@@ -1,0 +1,118 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SectionContainer from '@/components/SectionContainer.astro';
+import ComponentShowcase from '@/components/molecules/ComponentShowcase.astro';
+import CodeBlock from '@/components/molecules/CodeBlock.astro';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+---
+
+<BaseLayout title="Tabs Component">
+  <SectionContainer>
+    <div class="space-y-8">
+      <div>
+        <h1 class="text-4xl font-bold mb-2">Tabs</h1>
+        <p class="text-muted-foreground">
+          Organize content into separate views with tab navigation.
+        </p>
+      </div>
+
+      <ComponentShowcase title="Basic Tabs">
+        <Tabs client:load defaultValue="overview" class="w-full max-w-md">
+          <TabsList class="grid w-full grid-cols-3">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="details">Details</TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview">
+            <Card>
+              <CardHeader>
+                <CardTitle>Overview</CardTitle>
+                <CardDescription>General information about your submission</CardDescription>
+              </CardHeader>
+              <CardContent class="space-y-2">
+                <div class="flex justify-between text-sm">
+                  <span class="text-muted-foreground">Status:</span>
+                  <span class="font-medium">Processing</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                  <span class="text-muted-foreground">Type:</span>
+                  <span class="font-medium">Air Cavity</span>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="details">
+            <Card>
+              <CardHeader>
+                <CardTitle>Details</CardTitle>
+                <CardDescription>Technical specifications</CardDescription>
+              </CardHeader>
+              <CardContent class="space-y-2">
+                <div class="flex justify-between text-sm">
+                  <span class="text-muted-foreground">Wafer Type:</span>
+                  <span class="font-medium">Silicon</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                  <span class="text-muted-foreground">Quantity:</span>
+                  <span class="font-medium">500 units</span>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="history">
+            <Card>
+              <CardHeader>
+                <CardTitle>History</CardTitle>
+                <CardDescription>Submission timeline</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p class="text-sm text-muted-foreground">No history available</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+
+        <CodeBlock slot="code" code={`<Tabs defaultValue="overview">
+  <TabsList>
+    <TabsTrigger value="overview">Overview</TabsTrigger>
+    <TabsTrigger value="details">Details</TabsTrigger>
+  </TabsList>
+  <TabsContent value="overview">
+    Content for overview tab
+  </TabsContent>
+  <TabsContent value="details">
+    Content for details tab
+  </TabsContent>
+</Tabs>`} />
+      </ComponentShowcase>
+
+      <ComponentShowcase title="Admin Navigation">
+        <Tabs client:load defaultValue="submissions" class="w-full">
+          <TabsList>
+            <TabsTrigger value="submissions">Submissions</TabsTrigger>
+            <TabsTrigger value="customers">Customers</TabsTrigger>
+            <TabsTrigger value="audit">Audit Log</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </TabsList>
+          <TabsContent value="submissions" class="mt-4">
+            <h3 class="text-lg font-semibold mb-2">All Submissions</h3>
+            <p class="text-sm text-muted-foreground">View and manage build sheet submissions</p>
+          </TabsContent>
+          <TabsContent value="customers" class="mt-4">
+            <h3 class="text-lg font-semibold mb-2">Customer Management</h3>
+            <p class="text-sm text-muted-foreground">Manage customer accounts and access</p>
+          </TabsContent>
+          <TabsContent value="audit" class="mt-4">
+            <h3 class="text-lg font-semibold mb-2">Audit Log</h3>
+            <p class="text-sm text-muted-foreground">View system activity and changes</p>
+          </TabsContent>
+          <TabsContent value="settings" class="mt-4">
+            <h3 class="text-lg font-semibold mb-2">System Settings</h3>
+            <p class="text-sm text-muted-foreground">Configure system preferences</p>
+          </TabsContent>
+        </Tabs>
+      </ComponentShowcase>
+    </div>
+  </SectionContainer>
+</BaseLayout>

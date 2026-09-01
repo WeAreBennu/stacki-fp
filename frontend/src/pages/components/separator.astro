@@ -1,0 +1,116 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ComponentShowcase from '@/components/molecules/ComponentShowcase.astro';
+import CodeBlock from '@/components/molecules/CodeBlock.astro';
+import { Separator } from '@/components/ui/separator';
+---
+
+<BaseLayout title="Separator Component">
+  <div class="container mx-auto py-8 space-y-8">
+    <div>
+      <h1 class="text-4xl font-bold mb-2">Separator</h1>
+      <p class="text-muted-foreground">
+        Visually separate content with horizontal or vertical dividers.
+      </p>
+    </div>
+
+    <ComponentShowcase title="Horizontal Separator">
+      <div class="space-y-4">
+        <div>
+          <h4 class="text-sm font-medium">Assembly Configuration</h4>
+          <p class="text-sm text-muted-foreground">
+            Configure the basic assembly parameters
+          </p>
+        </div>
+        <Separator client:load />
+        <div>
+          <h4 class="text-sm font-medium">Material Specifications</h4>
+          <p class="text-sm text-muted-foreground">
+            Define wafer and substrate specifications
+          </p>
+        </div>
+        <Separator client:load />
+        <div>
+          <h4 class="text-sm font-medium">Testing Requirements</h4>
+          <p class="text-sm text-muted-foreground">
+            Specify quality and testing parameters
+          </p>
+        </div>
+      </div>
+
+      <CodeBlock slot="code" code={`<div className="space-y-4">
+  <div>
+    <h4>Assembly Configuration</h4>
+    <p>Configure the basic assembly parameters</p>
+  </div>
+  <Separator />
+  <div>
+    <h4>Material Specifications</h4>
+    <p>Define wafer and substrate specifications</p>
+  </div>
+</div>`} />
+    </ComponentShowcase>
+
+    <ComponentShowcase title="Vertical Separator">
+      <div class="flex h-20 items-center space-x-4">
+        <div class="text-sm">
+          <div class="font-medium">Air Cavity</div>
+          <div class="text-muted-foreground">12 submissions</div>
+        </div>
+        <Separator client:load orientation="vertical" />
+        <div class="text-sm">
+          <div class="font-medium">Solid State</div>
+          <div class="text-muted-foreground">8 submissions</div>
+        </div>
+        <Separator client:load orientation="vertical" />
+        <div class="text-sm">
+          <div class="font-medium">Hybrid</div>
+          <div class="text-muted-foreground">4 submissions</div>
+        </div>
+      </div>
+
+      <CodeBlock slot="code" code={`<div className="flex h-20 items-center space-x-4">
+  <div>Air Cavity</div>
+  <Separator orientation="vertical" />
+  <div>Solid State</div>
+  <Separator orientation="vertical" />
+  <div>Hybrid</div>
+</div>`} />
+    </ComponentShowcase>
+
+    <ComponentShowcase title="In Form Layout">
+      <div class="space-y-6 max-w-md">
+        <div class="space-y-2">
+          <label class="text-sm font-medium">Assembly Type</label>
+          <select class="w-full h-9 rounded-md border border-input bg-transparent px-3">
+            <option>Air Cavity</option>
+            <option>Solid State</option>
+            <option>Hybrid</option>
+          </select>
+        </div>
+
+        <Separator client:load />
+
+        <div class="space-y-2">
+          <label class="text-sm font-medium">Wafer Type</label>
+          <select class="w-full h-9 rounded-md border border-input bg-transparent px-3">
+            <option>Silicon</option>
+            <option>GaN</option>
+            <option>SiC</option>
+          </select>
+        </div>
+
+        <Separator client:load />
+
+        <div class="space-y-2">
+          <label class="text-sm font-medium">Quantity</label>
+          <input
+            type="number"
+            class="w-full h-9 rounded-md border border-input bg-transparent px-3"
+            placeholder="Enter quantity"
+          />
+        </div>
+      </div>
+    </ComponentShowcase>
+  </div>
+</BaseLayout>

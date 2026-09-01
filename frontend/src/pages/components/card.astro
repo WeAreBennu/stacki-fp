@@ -1,0 +1,107 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ComponentShowcase from '@/components/molecules/ComponentShowcase.astro';
+import CodeBlock from '@/components/molecules/CodeBlock.astro';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+---
+
+<BaseLayout title="Card Component">
+  <div class="container mx-auto py-8 space-y-8">
+    <div>
+      <h1 class="text-4xl font-bold mb-2">Card</h1>
+      <p class="text-muted-foreground">
+        A card component for displaying content in a contained format.
+      </p>
+    </div>
+
+    <ComponentShowcase title="Basic Card">
+      <Card client:load class="w-[350px]">
+        <CardHeader>
+          <CardTitle>Build Sheet Submission</CardTitle>
+          <CardDescription>View and manage your submission</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div class="space-y-2">
+            <div class="flex justify-between">
+              <span class="text-sm text-muted-foreground">ID:</span>
+              <span class="text-sm font-medium">BS-001</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-sm text-muted-foreground">Type:</span>
+              <span class="text-sm font-medium">Air Cavity</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-sm text-muted-foreground">Status:</span>
+              <span class="text-sm font-medium">Processing</span>
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter class="flex justify-between">
+          <Button client:load variant="outline">Cancel</Button>
+          <Button client:load>View Details</Button>
+        </CardFooter>
+      </Card>
+
+      <CodeBlock slot="code" code={`<Card>
+  <CardHeader>
+    <CardTitle>Build Sheet Submission</CardTitle>
+    <CardDescription>View and manage your submission</CardDescription>
+  </CardHeader>
+  <CardContent>
+    <div className="space-y-2">
+      <div className="flex justify-between">
+        <span>ID:</span>
+        <span>BS-001</span>
+      </div>
+    </div>
+  </CardContent>
+  <CardFooter>
+    <Button variant="outline">Cancel</Button>
+    <Button>View Details</Button>
+  </CardFooter>
+</Card>`} />
+    </ComponentShowcase>
+
+    <ComponentShowcase title="Stats Card">
+      <div class="grid gap-4 md:grid-cols-3">
+        <Card client:load>
+          <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle class="text-sm font-medium">Total Submissions</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div class="text-2xl font-bold">24</div>
+            <p class="text-xs text-muted-foreground">+12% from last month</p>
+          </CardContent>
+        </Card>
+
+        <Card client:load>
+          <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle class="text-sm font-medium">Processing</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div class="text-2xl font-bold">8</div>
+            <p class="text-xs text-muted-foreground">3 pending review</p>
+          </CardContent>
+        </Card>
+
+        <Card client:load>
+          <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle class="text-sm font-medium">Completed</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div class="text-2xl font-bold">16</div>
+            <p class="text-xs text-muted-foreground">67% completion rate</p>
+          </CardContent>
+        </Card>
+      </div>
+    </ComponentShowcase>
+  </div>
+</BaseLayout>

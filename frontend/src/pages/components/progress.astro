@@ -1,0 +1,113 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SectionContainer from '@/components/SectionContainer.astro';
+import ComponentShowcase from '@/components/molecules/ComponentShowcase.astro';
+import CodeBlock from '@/components/molecules/CodeBlock.astro';
+import { Progress } from '@/components/ui/progress';
+---
+
+<BaseLayout title="Progress Component">
+  <SectionContainer>
+    <div class="space-y-8">
+      <div>
+        <h1 class="text-4xl font-bold mb-2">Progress</h1>
+        <p class="text-muted-foreground">
+          Display progress indicators for multi-step forms and loading states.
+        </p>
+      </div>
+
+      <ComponentShowcase title="Basic Progress">
+        <div class="space-y-4 w-full max-w-md">
+          <div>
+            <div class="flex justify-between text-sm mb-2">
+              <span>Step 1 of 5</span>
+              <span>20%</span>
+            </div>
+            <Progress client:load value={20} />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm mb-2">
+              <span>Step 3 of 5</span>
+              <span>60%</span>
+            </div>
+            <Progress client:load value={60} />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm mb-2">
+              <span>Complete</span>
+              <span>100%</span>
+            </div>
+            <Progress client:load value={100} />
+          </div>
+        </div>
+
+        <CodeBlock slot="code" code={`<Progress value={60} />`} />
+      </ComponentShowcase>
+
+      <ComponentShowcase title="Multi-Step Form Progress">
+        <div class="w-full max-w-2xl">
+          <div class="mb-4">
+            <h3 class="text-lg font-semibold mb-2">Build Sheet Submission</h3>
+            <p class="text-sm text-muted-foreground">Step 2 of 5: Material Specifications</p>
+          </div>
+          
+          <Progress client:load value={40} class="mb-6" />
+          
+          <div class="flex justify-between text-sm text-muted-foreground">
+            <span>Assembly</span>
+            <span>Materials</span>
+            <span>Details</span>
+            <span>Testing</span>
+            <span>Shipping</span>
+          </div>
+        </div>
+
+        <CodeBlock slot="code" code={`<div>
+  <h3>Build Sheet Submission</h3>
+  <p>Step 2 of 5: Material Specifications</p>
+  <Progress value={40} />
+</div>`} />
+      </ComponentShowcase>
+
+      <ComponentShowcase title="Different Sizes">
+        <div class="space-y-6 w-full max-w-md">
+          <div>
+            <p class="text-sm mb-2">Small (h-1)</p>
+            <Progress client:load value={75} class="h-1" />
+          </div>
+
+          <div>
+            <p class="text-sm mb-2">Default (h-2)</p>
+            <Progress client:load value={75} />
+          </div>
+
+          <div>
+            <p class="text-sm mb-2">Large (h-4)</p>
+            <Progress client:load value={75} class="h-4" />
+          </div>
+        </div>
+      </ComponentShowcase>
+
+      <ComponentShowcase title="Custom Colors">
+        <div class="space-y-4 w-full max-w-md">
+          <div>
+            <p class="text-sm mb-2">Success (Green)</p>
+            <Progress client:load value={100} class="[&>div]:bg-green-500" />
+          </div>
+
+          <div>
+            <p class="text-sm mb-2">Warning (Yellow)</p>
+            <Progress client:load value={50} class="[&>div]:bg-yellow-500" />
+          </div>
+
+          <div>
+            <p class="text-sm mb-2">Danger (Red)</p>
+            <Progress client:load value={25} class="[&>div]:bg-red-500" />
+          </div>
+        </div>
+      </ComponentShowcase>
+    </div>
+  </SectionContainer>
+</BaseLayout>

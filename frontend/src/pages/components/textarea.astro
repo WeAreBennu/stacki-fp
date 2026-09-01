@@ -71,7 +71,7 @@ import Label from '@/components/ui/Label.astro';
           </div>
           <div class="flex flex-col gap-2">
             <Label>Read Only</Label>
-            <Textarea value="This is read-only content" readonly />
+            <Textarea value="This is read-only content" readOnly />
           </div>
           <div class="flex flex-col gap-2">
             <Label>Error State (aria-invalid)</Label>
@@ -89,7 +89,7 @@ import Label from '@/components/ui/Label.astro';
             <Textarea 
               placeholder="Enter at least 10 characters..."
               required
-              minlength={10}
+              minLength={10}
               aria-required="true"
             />
             <p class="text-sm text-muted-foreground">Minimum 10 characters required</p>
@@ -113,7 +113,7 @@ import Label from '@/components/ui/Label.astro';
             <Label>Invalid (too short)</Label>
             <Textarea 
               value="Short"
-              minlength={20}
+              minLength={20}
               aria-invalid="true"
               aria-describedby="short-error"
             />

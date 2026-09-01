@@ -18,7 +18,7 @@ export function FormCheckbox({ label, checked, onChange, helpText, error }: Form
         <Label className="text-sm font-medium">{label}</Label>
         {helpText && (
           <Tooltip>
-            <TooltipTrigger asChild>
+            <TooltipTrigger>
               <button
                 type="button"
                 className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-muted text-muted-foreground hover:bg-muted-foreground hover:text-muted transition-colors"

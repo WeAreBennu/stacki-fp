@@ -1,0 +1,37 @@
+---
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from './table';
+
+interface Props {
+  headers: string[];
+  rows: string[][];
+  class?: string;
+}
+
+const { headers, rows, class: className } = Astro.props;
+---
+
+<Table client:load className={className}>
+  <TableHeader>
+    <TableRow>
+      {headers.map((header) => (
+        <TableHead>{header}</TableHead>
+      ))}
+    </TableRow>
+  </TableHeader>
+  <TableBody>
+    {rows.map((row) => (
+      <TableRow>
+        {row.map((cell) => (
+          <TableCell>{cell}</TableCell>
+        ))}
+      </TableRow>
+    ))}
+  </TableBody>
+</Table>

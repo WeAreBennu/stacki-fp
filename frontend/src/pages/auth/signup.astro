@@ -1,0 +1,101 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+---
+
+<BaseLayout title="Sign Up">
+  <div class="min-h-screen flex items-center justify-center bg-muted/30">
+    <Card client:load class="w-full max-w-md">
+      <CardHeader class="space-y-1">
+        <CardTitle class="text-2xl font-bold">Create an account</CardTitle>
+        <CardDescription>
+          Enter your information to get started
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <Label client:load>First Name</Label>
+              <Input
+                client:load
+                type="text"
+                placeholder="John"
+                required
+              />
+            </div>
+            <div class="space-y-2">
+              <Label client:load>Last Name</Label>
+              <Input
+                client:load
+                type="text"
+                placeholder="Doe"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <Label client:load>Company</Label>
+            <Input
+              client:load
+              type="text"
+              placeholder="Acme Corp"
+              required
+            />
+          </div>
+
+          <div class="space-y-2">
+            <Label client:load>Email</Label>
+            <Input
+              client:load
+              type="email"
+              placeholder="you@company.com"
+              required
+            />
+          </div>
+
+          <div class="space-y-2">
+            <Label client:load>Phone (Optional)</Label>
+            <Input
+              client:load
+              type="tel"
+              placeholder="+1 (555) 000-0000"
+            />
+          </div>
+
+          <Alert client:load class="bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950 dark:border-blue-800 dark:text-blue-50">
+            <svg class="h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <AlertDescription>
+              Your account will be reviewed by our team before activation.
+            </AlertDescription>
+          </Alert>
+
+          <Button client:load type="submit" class="w-full">
+            Create Account
+          </Button>
+        </form>
+      </CardContent>
+      <CardFooter class="flex flex-col space-y-4">
+        <div class="text-sm text-muted-foreground text-center">
+          Already have an account?{' '}
+          <a href="/auth/login" class="text-primary hover:underline font-medium">
+            Sign in
+          </a>
+        </div>
+        <div class="text-xs text-muted-foreground text-center">
+          By creating an account, you agree to our{' '}
+          <a href="/terms" class="hover:underline">Terms of Service</a>
+          {' '}and{' '}
+          <a href="/privacy" class="hover:underline">Privacy Policy</a>
+        </div>
+      </CardFooter>
+    </Card>
+  </div>
+</BaseLayout>

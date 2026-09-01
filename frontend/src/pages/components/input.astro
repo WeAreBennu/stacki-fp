@@ -104,7 +104,7 @@ import Label from '@/components/ui/Label.astro';
           </div>
           <div class="flex flex-col gap-2">
             <Label>Read Only</Label>
-            <Input type="text" value="Read only value" readonly />
+            <Input type="text" value="Read only value" readOnly />
           </div>
           <div class="flex flex-col gap-2">
             <Label>Error State (aria-invalid)</Label>
@@ -161,7 +161,7 @@ import Label from '@/components/ui/Label.astro';
             <Input 
               type="text" 
               value="ab"
-              minlength={3}
+              minLength={3}
               aria-invalid="true"
               aria-describedby="minlength-error"
             />
