@@ -1,0 +1,103 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Accordion Component - QP Portal">
+  <div class="container mx-auto p-8 max-w-6xl">
+    <div class="mb-8">
+      <h1 class="text-4xl font-bold mb-2">Accordion Component</h1>
+      <p class="text-muted-foreground">
+        Collapsible content sections for FAQs and detailed information
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-12">
+      <!-- Live Interactive Example -->
+      <section class="border border-primary/20 rounded-lg p-6 bg-card">
+        <h2 class="text-2xl font-semibold mb-4">Live Example</h2>
+        <p class="text-sm text-muted-foreground mb-6">
+          Click on sections to expand and collapse content
+        </p>
+        <div class="max-w-2xl">
+          <div class="border rounded-lg divide-y">
+            <details class="group">
+              <summary class="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50 transition-colors">
+                <span class="font-medium">What is QP Technologies?</span>
+                <svg class="w-5 h-5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </summary>
+              <div class="p-4 pt-0 text-sm text-muted-foreground">
+                QP Technologies is a manufacturing company specializing in precision components and build sheet management systems.
+              </div>
+            </details>
+            <details class="group">
+              <summary class="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50 transition-colors">
+                <span class="font-medium">How do I submit a build sheet?</span>
+                <svg class="w-5 h-5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </summary>
+              <div class="p-4 pt-0 text-sm text-muted-foreground">
+                Navigate to the build sheets section, fill out the required information, and click submit. You'll receive a confirmation email.
+              </div>
+            </details>
+            <details class="group">
+              <summary class="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50 transition-colors">
+                <span class="font-medium">Can I save my progress?</span>
+                <svg class="w-5 h-5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </summary>
+              <div class="p-4 pt-0 text-sm text-muted-foreground">
+                Yes! Your progress is automatically saved as you work. You can return to incomplete forms at any time.
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Single Item -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Single Item</h2>
+        <div class="max-w-2xl border rounded-lg">
+          <details class="group">
+            <summary class="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50 transition-colors">
+              <span class="font-medium">Click to expand</span>
+              <svg class="w-5 h-5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="p-4 pt-0 text-sm text-muted-foreground">
+              This is the collapsible content that appears when you expand the accordion item.
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Usage Example -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Usage</h2>
+        <div class="bg-muted p-4 rounded-lg">
+          <pre class="text-sm overflow-x-auto"><code>{`<div class="border rounded-lg divide-y">
+  <details class="group">
+    <summary class="flex items-center justify-between p-4 cursor-pointer">
+      <span class="font-medium">Question</span>
+      <svg class="w-5 h-5 transition-transform group-open:rotate-180">
+        <!-- chevron icon -->
+      </svg>
+    </summary>
+    <div class="p-4 pt-0 text-sm text-muted-foreground">
+      Answer content here
+    </div>
+  </details>
+</div>`}</code></pre>
+        </div>
+      </section>
+    </div>
+
+    <div class="mt-12 pt-8 border-t">
+      <a href="/" class="text-primary hover:underline">← Back to Home</a>
+    </div>
+  </div>
+</BaseLayout>

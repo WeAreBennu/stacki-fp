@@ -1,0 +1,12 @@
+---
+import { Input as InputReact } from './input';
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof InputReact> & {
+  class?: string;
+};
+
+const { class: className, ...props } = Astro.props;
+---
+
+<InputReact client:load className={className} {...props} />

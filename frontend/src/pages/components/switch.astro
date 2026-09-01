@@ -1,0 +1,170 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Switch from '@/components/ui/Switch.astro';
+import Label from '@/components/ui/Label.astro';
+---
+
+<BaseLayout title="Switch Component - QP Portal">
+  <div class="container mx-auto p-8 max-w-6xl">
+    <div class="mb-8">
+      <h1 class="text-4xl font-bold mb-2">Switch Component</h1>
+      <p class="text-muted-foreground">
+        Toggle control for binary settings
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-12">
+      <!-- Live Interactive Example -->
+      <section class="border border-primary/20 rounded-lg p-6 bg-card">
+        <h2 class="text-2xl font-semibold mb-4">Live Example</h2>
+        <p class="text-sm text-muted-foreground mb-6">
+          Try interacting with these switches - they work just like they would in the actual application
+        </p>
+        <div class="flex flex-col gap-4 max-w-md">
+          <div class="flex items-center justify-between p-4 bg-muted/50 rounded-md">
+            <Label>Enable notifications</Label>
+            <Switch id="live-notifications" />
+          </div>
+          <div class="flex items-center justify-between p-4 bg-muted/50 rounded-md">
+            <Label>Dark mode</Label>
+            <Switch id="live-darkmode" />
+          </div>
+          <div class="flex items-center justify-between p-4 bg-muted/50 rounded-md">
+            <Label>Auto-save</Label>
+            <Switch id="live-autosave" checked />
+          </div>
+        </div>
+      </section>
+
+      <!-- Basic Switch -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Basic Switch</h2>
+        <div class="flex items-center gap-2">
+          <Switch id="basic" />
+          <Label>Enable notifications</Label>
+        </div>
+      </section>
+
+      <!-- Multiple Switches -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Settings Group</h2>
+        <div class="flex flex-col gap-4 max-w-md">
+          <div class="flex items-center justify-between">
+            <Label>Email notifications</Label>
+            <Switch id="email" />
+          </div>
+          <div class="flex items-center justify-between">
+            <Label>Push notifications</Label>
+            <Switch id="push" />
+          </div>
+          <div class="flex items-center justify-between">
+            <Label>SMS notifications</Label>
+            <Switch id="sms" />
+          </div>
+        </div>
+      </section>
+
+      <!-- States -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">States</h2>
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <Switch id="off" />
+            <Label>Off</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Switch id="on" checked />
+            <Label>On</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Switch id="disabled-off" disabled />
+            <Label class="opacity-50">Disabled Off</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Switch id="disabled-on" disabled checked />
+            <Label class="opacity-50">Disabled On</Label>
+          </div>
+        </div>
+      </section>
+
+      <!-- With Descriptions -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">With Descriptions</h2>
+        <div class="flex flex-col gap-4 max-w-md">
+          <div class="flex items-start justify-between">
+            <div class="flex flex-col gap-1">
+              <Label>Auto-save</Label>
+              <p class="text-sm text-muted-foreground">
+                Automatically save changes as you work
+              </p>
+            </div>
+            <Switch id="autosave" class="mt-1" />
+          </div>
+          <div class="flex items-start justify-between">
+            <div class="flex flex-col gap-1">
+              <Label>Dark mode</Label>
+              <p class="text-sm text-muted-foreground">
+                Use dark theme throughout the application
+              </p>
+            </div>
+            <Switch id="darkmode" class="mt-1" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Validation Examples -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Validation States</h2>
+        <div class="flex flex-col gap-4 max-w-md">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <Label>Enable two-factor authentication (valid)</Label>
+              <Switch 
+                id="2fa-valid" 
+                checked
+                required
+                aria-invalid="false"
+              />
+            </div>
+            <p class="text-sm text-green-600">Security requirement met</p>
+          </div>
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <Label>Enable two-factor authentication (invalid)</Label>
+              <Switch 
+                id="2fa-invalid" 
+                required
+                aria-invalid="true"
+                aria-describedby="2fa-error"
+              />
+            </div>
+            <p id="2fa-error" class="text-sm text-destructive">
+              Two-factor authentication is required for this account
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Usage Example -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Usage</h2>
+        <div class="bg-muted p-4 rounded-lg">
+          <pre class="text-sm overflow-x-auto"><code>{`---
+import Switch from '@/components/ui/Switch.astro';
+import Label from '@/components/ui/Label.astro';
+---
+
+<div class="flex items-center gap-2">
+  <Switch id="notifications" />
+  <Label>Enable notifications</Label>
+</div>`}</code></pre>
+        </div>
+      </section>
+    </div>
+
+    <div class="mt-12 pt-8 border-t">
+      <a href="/" class="text-primary hover:underline">← Back to Home</a>
+    </div>
+  </div>
+</BaseLayout>
+

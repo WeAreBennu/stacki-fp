@@ -1,0 +1,12 @@
+---
+import { Calendar as CalendarReact } from './calendar';
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof CalendarReact> & {
+  class?: string;
+};
+
+const { class: className, ...props } = Astro.props;
+---
+
+<CalendarReact client:load className={className} {...props} />

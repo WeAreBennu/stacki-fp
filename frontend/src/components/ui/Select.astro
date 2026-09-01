@@ -1,0 +1,21 @@
+---
+import {
+  Select as SelectReact,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './select';
+
+export { SelectContent, SelectItem, SelectTrigger, SelectValue };
+
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof SelectReact>;
+
+const props = Astro.props;
+---
+
+<SelectReact client:load {...props}>
+  <slot />
+</SelectReact>

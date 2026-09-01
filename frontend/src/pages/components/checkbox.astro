@@ -1,0 +1,195 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Checkbox from '@/components/ui/Checkbox.astro';
+import Label from '@/components/ui/Label.astro';
+---
+
+<BaseLayout title="Checkbox Component - QP Portal">
+  <div class="container mx-auto p-8 max-w-6xl">
+    <div class="mb-8">
+      <h1 class="text-4xl font-bold mb-2">Checkbox Component</h1>
+      <p class="text-muted-foreground">
+        Boolean selection control for forms
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-12">
+      <!-- Live Interactive Example -->
+      <section class="border border-primary/20 rounded-lg p-6 bg-card">
+        <h2 class="text-2xl font-semibold mb-4">Live Example</h2>
+        <p class="text-sm text-muted-foreground mb-6">
+          Check and uncheck these options - they work just like they would in the actual application
+        </p>
+        <div class="flex flex-col gap-3 max-w-md">
+          <div class="flex items-center gap-2 p-3 bg-muted/50 rounded-md">
+            <Checkbox id="live-terms" />
+            <Label>I accept the terms and conditions</Label>
+          </div>
+          <div class="flex items-center gap-2 p-3 bg-muted/50 rounded-md">
+            <Checkbox id="live-newsletter" />
+            <Label>Subscribe to newsletter</Label>
+          </div>
+          <div class="flex items-center gap-2 p-3 bg-muted/50 rounded-md">
+            <Checkbox id="live-updates" checked />
+            <Label>Receive product updates</Label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Basic Checkbox -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Basic Checkbox</h2>
+        <div class="flex items-center gap-2">
+          <Checkbox id="basic" />
+          <Label>Accept terms and conditions</Label>
+        </div>
+      </section>
+
+      <!-- Multiple Checkboxes -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Multiple Options</h2>
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <Checkbox id="option1" />
+            <Label>Option 1</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox id="option2" />
+            <Label>Option 2</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox id="option3" />
+            <Label>Option 3</Label>
+          </div>
+        </div>
+      </section>
+
+      <!-- States -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">States</h2>
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <Checkbox id="unchecked" />
+            <Label>Unchecked</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox id="checked" checked />
+            <Label>Checked</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox id="disabled" disabled />
+            <Label class="opacity-50">Disabled</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox id="disabled-checked" disabled checked />
+            <Label class="opacity-50">Disabled Checked</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox 
+              id="required" 
+              required
+              aria-required="true"
+            />
+            <Label>Required (must be checked)</Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox 
+              id="invalid" 
+              aria-invalid="true"
+              aria-describedby="checkbox-error"
+            />
+            <Label>Error State</Label>
+          </div>
+          <p id="checkbox-error" class="text-sm text-destructive ml-6">
+            You must accept the terms to continue
+          </p>
+        </div>
+      </section>
+
+      <!-- Validation Examples -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Validation States</h2>
+        <div class="flex flex-col gap-4 max-w-md">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2">
+              <Checkbox 
+                id="terms-valid" 
+                checked
+                required
+                aria-invalid="false"
+              />
+              <Label>I accept the terms and conditions</Label>
+            </div>
+            <p class="text-sm text-green-600 ml-6">Requirement met</p>
+          </div>
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2">
+              <Checkbox 
+                id="terms-invalid" 
+                required
+                aria-invalid="true"
+                aria-describedby="terms-error"
+              />
+              <Label>I accept the terms and conditions</Label>
+            </div>
+            <p id="terms-error" class="text-sm text-destructive ml-6">
+              You must accept the terms to continue
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- With Descriptions -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">With Descriptions</h2>
+        <div class="flex flex-col gap-4 max-w-md">
+          <div class="flex items-start gap-2">
+            <Checkbox id="marketing" class="mt-1" />
+            <div class="flex flex-col gap-1">
+              <Label>Marketing emails</Label>
+              <p class="text-sm text-muted-foreground">
+                Receive emails about new products and features
+              </p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2">
+            <Checkbox id="security" class="mt-1" />
+            <div class="flex flex-col gap-1">
+              <Label>Security updates</Label>
+              <p class="text-sm text-muted-foreground">
+                Get notified about security updates and patches
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Usage Example -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Usage</h2>
+        <div class="bg-muted p-4 rounded-lg">
+          <pre class="text-sm overflow-x-auto">
+            <code>
+              {`---
+import Checkbox from '@/components/ui/Checkbox.astro';
+import Label from '@/components/ui/Label.astro';
+---
+
+<div class="flex items-center gap-2">
+  <Checkbox id="terms" />
+  <Label>Accept terms and conditions</Label>
+</div>`}
+            </code>
+          </pre>
+        </div>
+      </section>
+    </div>
+
+    <div class="mt-12 pt-8 border-t">
+      <a href="/" class="text-primary hover:underline">← Back to Home</a>
+    </div>
+  </div>
+</BaseLayout>
+
+
+

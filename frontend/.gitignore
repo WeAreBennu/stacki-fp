@@ -1,0 +1,40 @@
+# build output
+dist/
+.astro/
+
+# dependencies
+node_modules/
+bun.lockb
+# Keep package-lock.json for Stacki IDE compatibility
+
+# logs
+*.log*
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# test coverage
+coverage/
+.nyc_output/
+
+# playwright
+playwright-report/
+test-results/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# secrets (never commit)
+*.pem
+*.key
+.env.local
+.env.production.local

@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Secret scanning
+echo "Running secret scan..."
+bun run security:scan
+
+# Lint staged files
+echo "Running lint-staged..."
+bunx lint-staged
+
+# Type check
+echo "Running type check..."
+bun run check

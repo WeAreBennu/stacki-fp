@@ -1,0 +1,22 @@
+{
+  "defaults": {
+    "standard": "WCAG2AA",
+    "timeout": 10000,
+    "wait": 1000,
+    "chromeLaunchConfig": {
+      "args": ["--no-sandbox"]
+    }
+  },
+  "urls": [
+    "http://localhost:4321/",
+    "http://localhost:4321/buildsheet",
+    "http://localhost:4321/design-system",
+    "http://localhost:4321/components/button",
+    "http://localhost:4321/components/input",
+    "http://localhost:4321/components/badge",
+    "http://localhost:4321/components/calendar",
+    "http://localhost:4321/components/accordion",
+    "http://localhost:4321/components/breadcrumb",
+    "http://localhost:4321/components/dialog"
+  ]
+}

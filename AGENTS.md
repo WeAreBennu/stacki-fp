@@ -1,0 +1,402 @@
+# QP Build Sheet Portal - Project Rules
+
+## Stack Requirements
+
+### Package Manager
+- **ALWAYS use `bun` or `bunx`** - never npm or npx unless absolutely required for core functionality
+- All dependency installations via `bun add`
+- All script execution via `bun run` or `bunx`
+
+### Core Stack
+- **Frontend**: Astro with Server Islands
+- **UI Components**: shadcn/ui (Radix + Tailwind)
+- **Styling**: Tailwind CSS
+- **Hosting**: Cloudflare Pages
+- **Database**: Supabase (PostgreSQL)
+- **Validation**: Zod schemas for all form inputs
+- **Auth**: Supabase Auth (magic link / passwordless)
+- **Email**: Supabase SMTP or Edge Functions
+- **PDF Generation**: Server-side rendering to PDF
+
+### Architecture Patterns
+- Each form must be an Astro Server Island
+- Every form field must be a reusable component
+- All form state must be saveable as drafts
+- Conditional logic must be declarative and testable
+- Row Level Security (RLS) enforced on all Supabase tables
+
+## Code Style
+
+### Typography & Formatting
+- **No emojis** anywhere in code, comments, or documentation
+- **No em-dashes** (not even `--` substitutes)
+- Use simple hyphens or restructure sentences
+- Professional, technical tone throughout
+
+### File Size & Structure
+- **Maximum 100 lines per file** (target, not hard limit)
+- Keep files focused on single responsibility
+- Split large components into smaller sub-components
+- Extract utilities and helpers into separate files
+- Backend features: one function per file when practical
+- Prefer many small files over few large files
+- Improves readability, testability, and maintainability
+
+### Database
+- Postgres 15 with row-level security on every table
+- JSONB for flexible form data storage
+- Audit triggers on build_sheets and submissions tables
+- Foreign keys with proper cascade rules
+
+### Validation
+- Zod schemas mirror database constraints
+- Client-side validation for UX
+- Server-side validation always enforced
+- Type safety from schema to database
+
+### Forms
+- Multi-step forms with progress persistence
+- Conditional field rendering based on prior answers
+- Validation prevents contradictory submissions
+- Draft autosave every N seconds
+
+## Security Requirements
+
+### Authentication & Authorization
+- **Supabase Auth** with magic link (passwordless)
+- **Row Level Security (RLS)** on all tables using customer_id
+- JWT tokens for API authentication
+- Session timeout and refresh handling
+- No service keys exposed to client (use anon key only)
+- Server-side validation of all auth tokens
+
+### Secrets Management
+- **Never commit secrets** to repository
+- Environment variables for all sensitive data
+- `.env` files in `.gitignore`
+- Cloudflare Pages environment variables for production
+- Supabase project URL and anon key (public, safe to expose)
+- Supabase service role key (server-side only, never in client code)
+
+### CI/CD Secret Detection
+- **Pre-commit hooks** to catch secrets before commit
+- **Gitleaks** or similar tool in CI/CD pipeline
+- Block merges if secrets detected
+- Automated scanning on every PR
+- Clear error messages with remediation steps
+- Whitelist for false positives (with justification)
+
+### Secret Rotation & Incident Response
+- Document secret rotation procedures
+- Incident response plan for leaked secrets
+- Automated alerts for secret exposure
+- Revoke and rotate immediately if leaked
+
+### Data Security
+- **HTTPS only** (enforced by Cloudflare)
+- **CORS policies** restrict API access
+- **CSP headers** prevent XSS attacks
+- **Input sanitization** on all user inputs
+- **SQL injection prevention** via Supabase parameterized queries
+- **XSS prevention** via framework escaping (Astro, React)
+- **CSRF protection** via SameSite cookies and token validation
+
+### ITAR Compliance (TBD)
+- Data residency requirements pending customer decision
+- May require US-only Supabase region
+- May require additional access controls
+- May require audit logging of all data access
+
+### Audit Logging
+- Log all authentication events
+- Log all data modifications (who, when, what)
+- Log all failed authorization attempts
+- Retain logs for compliance period (TBD)
+- Immutable audit trail (append-only table)
+
+## Project Scope - Phase 1
+
+### Deliverables
+1. Customer authentication (magic link)
+2. Four build sheet forms with conditional logic
+3. Draft autosave and resume capability
+4. Submission history per customer
+5. PDF export of each submission
+6. Email notifications to QP team
+7. Structured data storage in Supabase
+8. Audit logging (who, when, what changed)
+
+### Out of Scope (Phase 2)
+- Salesforce integration
+- HubSpot integration
+- ERP integration
+- Advanced routing/workflow automation
+
+## Design System - shadcn/ui
+
+### Component Library
+- **shadcn/ui** for all UI components
+- Radix UI primitives (accessible, unstyled)
+- Tailwind CSS for styling
+- Components copied into project (not npm dependency)
+- **Use shadcn defaults** for colors, typography, spacing
+- Custom theming deferred until design requirements finalized
+
+### Component Philosophy
+- Use shadcn components as base (built on Radix UI for accessibility)
+- Customize via Tailwind config and CSS variables
+- **Maintain and enhance accessibility** from Radix primitives
+- **WCAG 2.1 Level AA compliance** on all components
+- **Proper ARIA attributes** on all interactive elements
+- **Keyboard navigation** fully supported (Tab, Enter, Escape, Arrow keys)
+- **Focus indicators** visible and high contrast
+- **Error messages** programmatically associated with form fields
+- Mobile-first responsive design
+- Form components: Input, Select, Checkbox, Radio, Textarea, etc.
+
+### Accessibility Requirements for All Components
+- Semantic HTML elements (button, input, label, etc.)
+- Proper label association (htmlFor or aria-label)
+- ARIA roles only when semantic HTML insufficient
+- Focus management in modals and multi-step forms
+- Error states announced to screen readers (aria-live, aria-invalid)
+- Color contrast minimum 4.5:1 for text, 3:1 for UI components
+- Touch targets minimum 44x44px (mobile)
+- No keyboard traps
+- Skip links for navigation
+
+## Critical System Requirements
+
+**This system directly impacts manufacturing operations.**
+
+- Incorrect form data = incorrect parts manufactured
+- Downtime = blocked customer orders
+- Data loss = lost business and customer trust
+- Security breach = ITAR violations and legal liability
+- Accessibility violations = legal compliance risk + excluded users
+
+Therefore:
+- **TDD is mandatory** - use the `tdd` skill for all features
+- **100% test coverage** - enforced by CI/CD
+- **Failure states must be tested** - network, database, auth, email, PDF
+- **Fallbacks required** - graceful degradation, retry logic, local backup
+- **Uptime is critical** - monitoring, alerts, rollback capability
+- **WCAG 2.1 Level AA compliance required** - automated + manual testing
+- **Keyboard navigation mandatory** - all forms fully operable without mouse
+- **Screen reader compatible** - proper ARIA labels, semantic HTML
+
+## Development Workflow
+
+### File Structure
+```
+/src
+  /components
+    /ui             # shadcn/ui components (copied in)
+    /forms          # Form field components (built on shadcn)
+    /islands        # Astro Server Islands
+  /layouts
+  /pages
+    /auth
+    /portal
+    /sheets         # Individual build sheet pages
+  /lib
+    /db             # Supabase client & queries
+    /validation     # Zod schemas
+    /pdf            # PDF generation utilities
+    /utils          # shadcn utils (cn, etc.)
+  /styles
+    globals.css     # Tailwind + shadcn CSS variables
+```
+
+### Testing Strategy - MANDATORY TDD
+
+**100% code coverage required - no exceptions**
+
+This is a manufacturing system. Incorrect data leads to incorrect parts, wasted materials, and failed orders. Every line of code must be tested.
+
+#### Test-Driven Development (TDD)
+- **Red-Green-Refactor cycle mandatory** for all features
+- Write failing test first, then implementation
+- Use the `tdd` skill for all feature development
+- No PR merges without full test coverage
+
+#### Test Layers (All Required)
+1. **Unit Tests**
+   - Every Zod schema with valid/invalid cases
+   - Every utility function
+   - Every component in isolation
+   - Edge cases and boundary conditions
+
+2. **Integration Tests**
+   - Form submission end-to-end
+   - Database operations with RLS
+   - PDF generation from submission data
+   - Email delivery confirmation
+   - Draft save/restore cycles
+   - Conditional logic branching
+
+3. **E2E Tests (Critical Paths)**
+   - Complete user journey: sign in -> fill form -> submit -> view history
+   - Multi-step form with interruption and resume
+   - Concurrent edit detection and conflict prevention
+   - Session timeout and recovery
+   - Network failure during submission
+   - Invalid token handling
+
+4. **Accessibility & Compliance Tests (MANDATORY)**
+   - **WCAG 2.1 Level AA compliance** on all pages
+   - **ARIA attributes** validated on all interactive elements
+   - **Keyboard navigation** tested for all forms and controls
+   - **Screen reader compatibility** (NVDA, JAWS, VoiceOver)
+   - **Color contrast ratios** meet WCAG standards
+   - **Focus management** in multi-step forms
+   - **Form labels and error messages** properly associated
+   - **Semantic HTML** validation
+   - Automated accessibility audits in CI/CD
+   - Manual accessibility testing checklist
+
+5. **Failure State Coverage**
+   - Database connection loss
+   - Supabase service degradation
+   - Email delivery failure (retry logic)
+   - PDF generation failure (fallback to raw data)
+   - Cloudflare edge errors
+   - Invalid/expired auth tokens
+   - Malformed form data
+   - RLS policy violations
+
+#### Fallback & Resilience Requirements
+- **Draft autosave**: Local storage backup if network fails
+- **Submission retry**: Queue failed submissions for retry
+- **Graceful degradation**: Core form functionality works even if PDF/email fails
+- **Error boundaries**: User-friendly error states, never blank screens
+- **Audit trail**: Log all failures for debugging
+- **Health checks**: Monitoring endpoints for Supabase, email, PDF services
+
+#### Coverage Enforcement
+- CI/CD pipeline blocks merge if coverage < 100%
+- Mutation testing to verify test quality
+- No skipped or pending tests in main branch
+- Coverage reports generated per PR
+
+### Deployment
+- Cloudflare Pages for static + edge
+- Supabase hosted (region TBD for ITAR)
+- Environment variables via Cloudflare (encrypted at rest)
+- Preview deployments per branch
+- **Zero-downtime deployments required**
+- Rollback capability within 60 seconds
+- Health check gates before traffic switch
+- **Secret scanning** in CI/CD before deploy
+- **Security headers** configured (CSP, HSTS, X-Frame-Options)
+
+### Monitoring & Uptime
+- Uptime monitoring on all critical endpoints
+- Error tracking (Sentry or similar)
+- Performance monitoring (Core Web Vitals)
+- Database query performance tracking
+- Alert thresholds for failure rates
+- Incident response runbook
+
+## Open Questions (To Be Decided)
+
+1. Design from scratch or existing mockups?
+2. Magic link only or password option needed?
+3. ITAR data residency requirements?
+4. Routing rules documentation exists?
+5. Cloudflare Pages vs WordPress hosting?
+
+## Verification Commands
+
+```bash
+# Type check
+bun run astro check
+
+# Run all tests
+bun run test
+
+# Run tests with coverage (must be 100%)
+bun run test:coverage
+
+# Run E2E tests
+bun run test:e2e
+
+# Run accessibility tests
+bun run test:a11y
+
+# Run all accessibility checks (automated + linting)
+bun run a11y
+
+# Build
+bun run build
+
+# Preview production build
+bun run preview
+
+# Lint (if configured)
+bun run lint
+
+# Full verification pipeline (run before commit)
+bun run verify
+
+# Security checks
+bun run security:scan        # Run gitleaks + dependency audit
+bun run security:deps        # Check for vulnerable dependencies
+```
+
+## Pre-commit Hooks
+
+```bash
+# Install husky for git hooks
+bun add -D husky lint-staged
+
+# Pre-commit checks (automatic)
+- Secret scanning (gitleaks)
+- Linting (ESLint + Prettier)
+- Type checking (tsc --noEmit)
+- Unit tests for changed files
+- Accessibility linting
+
+# Pre-push checks (automatic)
+- Full test suite
+- Coverage threshold check
+- Build verification
+```
+
+## Test Tooling
+
+- **Unit/Integration**: Vitest (fast, Vite-native)
+- **E2E**: Playwright (cross-browser, reliable)
+- **Coverage**: c8 or Vitest coverage
+- **Mutation Testing**: Stryker (verify test quality)
+- **Visual Regression**: Playwright screenshots (optional)
+- **API Testing**: Supertest or direct fetch calls
+- **Database Testing**: Supabase local dev + test fixtures
+
+### Accessibility Testing Tools
+- **axe-core**: Automated WCAG testing (via @axe-core/playwright or vitest-axe)
+- **Playwright Accessibility**: Built-in accessibility tree snapshots
+- **pa11y**: Automated accessibility testing in CI
+- **eslint-plugin-jsx-a11y**: Linting for accessibility issues
+- **Testing Library**: Queries that encourage accessible selectors
+- **Manual Testing**: Screen readers (NVDA on Windows, VoiceOver on Mac)
+- **Keyboard Navigation**: Tab order, focus trapping, escape handling
+- **Color Contrast**: Automated checks in CI (axe-core includes this)
+
+### Security Testing Tools
+- **Gitleaks**: Secret scanning in pre-commit and CI/CD
+- **npm audit / bun audit**: Dependency vulnerability scanning
+- **OWASP ZAP**: Automated security testing (optional)
+- **Snyk**: Continuous dependency monitoring (optional)
+- **ESLint security plugins**: Catch common security issues
+- **Supabase RLS testing**: Verify row-level security policies
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on WeAreBennu/stacki-fp. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context repo. See `docs/agents/domain.md` and `CONTEXT.md`.

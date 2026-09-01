@@ -1,0 +1,20 @@
+---
+interface Props {
+  class?: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+}
+
+const { class: className, size = 'lg' } = Astro.props;
+
+const sizeClasses = {
+  sm: 'max-w-2xl',
+  md: 'max-w-4xl',
+  lg: 'max-w-6xl',
+  xl: 'max-w-7xl',
+  full: 'max-w-full',
+};
+---
+
+<div class:list={['container mx-auto p-8', sizeClasses[size], className]}>
+  <slot />
+</div>

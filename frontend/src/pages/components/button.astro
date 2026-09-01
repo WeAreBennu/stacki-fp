@@ -1,0 +1,185 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/ui/Button.astro';
+---
+
+<BaseLayout title="Button Component - QP Portal">
+  <div class="container mx-auto p-8 max-w-6xl">
+    <div class="mb-8">
+      <h1 class="text-4xl font-bold mb-2">Button Component</h1>
+      <p class="text-muted-foreground">
+        Interactive button component with multiple variants and sizes
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-12">
+      <!-- Live Interactive Example -->
+      <section class="border border-primary/20 rounded-lg p-6 bg-card">
+        <h2 class="text-2xl font-semibold mb-4">Live Example</h2>
+        <p class="text-sm text-muted-foreground mb-6">
+          Click these buttons - they work just like they would in the actual application
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <Button variant="default">Submit Form</Button>
+          <Button variant="outline">Cancel</Button>
+          <Button variant="destructive">Delete Item</Button>
+        </div>
+      </section>
+
+      <!-- Variants -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Variants</h2>
+        <div class="flex flex-wrap gap-4">
+          <Button variant="default">Default</Button>
+          <Button variant="secondary">Secondary</Button>
+          <Button variant="outline">Outline</Button>
+          <Button variant="ghost">Ghost</Button>
+          <Button variant="destructive">Destructive</Button>
+          <Button variant="link">Link</Button>
+        </div>
+      </section>
+
+      <!-- Sizes -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Sizes</h2>
+        <div class="flex flex-wrap items-center gap-4">
+          <Button size="xs">Extra Small</Button>
+          <Button size="sm">Small</Button>
+          <Button size="default">Default</Button>
+          <Button size="lg">Large</Button>
+        </div>
+      </section>
+
+      <!-- Icon Buttons -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Icon Sizes</h2>
+        <div class="flex flex-wrap items-center gap-4">
+          <Button size="icon-xs">XS</Button>
+          <Button size="icon-sm">SM</Button>
+          <Button size="icon">Icon</Button>
+          <Button size="icon-lg">LG</Button>
+        </div>
+      </section>
+
+      <!-- States -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">States</h2>
+        <div class="flex flex-wrap gap-4">
+          <Button>Normal</Button>
+          <Button disabled>Disabled</Button>
+        </div>
+      </section>
+
+      <!-- Combinations -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Variant + Size Combinations</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="flex flex-col gap-2">
+            <h3 class="text-sm font-medium text-muted-foreground">Default</h3>
+            <div class="flex flex-col gap-2">
+              <Button variant="default" size="xs">Extra Small</Button>
+              <Button variant="default" size="sm">Small</Button>
+              <Button variant="default" size="default">Default</Button>
+              <Button variant="default" size="lg">Large</Button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <h3 class="text-sm font-medium text-muted-foreground">Outline</h3>
+            <div class="flex flex-col gap-2">
+              <Button variant="outline" size="xs">Extra Small</Button>
+              <Button variant="outline" size="sm">Small</Button>
+              <Button variant="outline" size="default">Default</Button>
+              <Button variant="outline" size="lg">Large</Button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <h3 class="text-sm font-medium text-muted-foreground">Destructive</h3>
+            <div class="flex flex-col gap-2">
+              <Button variant="destructive" size="xs">Extra Small</Button>
+              <Button variant="destructive" size="sm">Small</Button>
+              <Button variant="destructive" size="default">Default</Button>
+              <Button variant="destructive" size="lg">Large</Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Usage Example -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Usage</h2>
+        <div class="bg-muted p-4 rounded-lg">
+          <pre class="text-sm overflow-x-auto"><code>{`---
+import Button from '@/components/ui/Button.astro';
+---
+
+<Button variant="default" size="default">
+  Click me
+</Button>
+
+<Button variant="outline" size="sm">
+  Small Outline
+</Button>
+
+<Button variant="destructive" disabled>
+  Disabled Destructive
+</Button>`}</code></pre>
+        </div>
+      </section>
+
+      <!-- Props Documentation -->
+      <section>
+        <h2 class="text-2xl font-semibold mb-4">Props</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="border-b">
+                <th class="text-left p-2">Prop</th>
+                <th class="text-left p-2">Type</th>
+                <th class="text-left p-2">Default</th>
+                <th class="text-left p-2">Description</th>
+              </tr>
+            </thead>
+            <tbody class="text-sm">
+              <tr class="border-b">
+                <td class="p-2 font-mono">variant</td>
+                <td class="p-2 font-mono text-xs">
+                  "default" | "secondary" | "outline" | "ghost" | "destructive" | "link"
+                </td>
+                <td class="p-2 font-mono">"default"</td>
+                <td class="p-2">Visual style variant</td>
+              </tr>
+              <tr class="border-b">
+                <td class="p-2 font-mono">size</td>
+                <td class="p-2 font-mono text-xs">
+                  "xs" | "sm" | "default" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg"
+                </td>
+                <td class="p-2 font-mono">"default"</td>
+                <td class="p-2">Button size</td>
+              </tr>
+              <tr class="border-b">
+                <td class="p-2 font-mono">disabled</td>
+                <td class="p-2 font-mono">boolean</td>
+                <td class="p-2 font-mono">false</td>
+                <td class="p-2">Disable button interaction</td>
+              </tr>
+              <tr class="border-b">
+                <td class="p-2 font-mono">class</td>
+                <td class="p-2 font-mono">string</td>
+                <td class="p-2 font-mono">-</td>
+                <td class="p-2">Additional CSS classes</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Navigation -->
+    <div class="mt-12 pt-8 border-t">
+      <a href="/" class="text-primary hover:underline">← Back to Home</a>
+    </div>
+  </div>
+</BaseLayout>
+

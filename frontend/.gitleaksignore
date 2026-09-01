@@ -1,0 +1,5 @@
+# Gitleaks ignore file
+# Add false positives here with justification
+
+# Example entries (remove if not needed):
+# .env.example:1  # Example file, not real secrets

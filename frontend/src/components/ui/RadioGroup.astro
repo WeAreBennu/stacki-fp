@@ -1,0 +1,17 @@
+---
+import { RadioGroup as RadioGroupReact, RadioGroupItem } from './radio-group';
+
+export { RadioGroupItem };
+
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof RadioGroupReact> & {
+  class?: string;
+};
+
+const { class: className, ...props } = Astro.props;
+---
+
+<RadioGroupReact client:load className={className} {...props}>
+  <slot />
+</RadioGroupReact>

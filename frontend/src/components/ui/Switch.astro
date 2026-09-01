@@ -1,0 +1,12 @@
+---
+import { Switch as SwitchReact } from './switch';
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof SwitchReact> & {
+  class?: string;
+};
+
+const { class: className, ...props } = Astro.props;
+---
+
+<SwitchReact client:load className={className} {...props} />

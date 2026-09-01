@@ -1,0 +1,28 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+  variant?: 'default' | 'highlight';
+  class?: string;
+}
+
+const {
+  title,
+  description,
+  variant = 'default',
+  class: className,
+} = Astro.props;
+
+const variantClasses = {
+  default: 'border rounded-lg p-6',
+  highlight: 'border border-primary/20 rounded-lg p-6 bg-card',
+};
+---
+
+<div class:list={[variantClasses[variant], className]}>
+  <h2 class="text-2xl font-semibold mb-4">{title}</h2>
+  {description && (
+    <p class="text-sm text-muted-foreground mb-6">{description}</p>
+  )}
+  <slot />
+</div>

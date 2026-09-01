@@ -1,0 +1,14 @@
+---
+import { Badge as BadgeReact } from './badge';
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof BadgeReact> & {
+  class?: string;
+};
+
+const { class: className, ...props } = Astro.props;
+---
+
+<BadgeReact client:load className={className} {...props}>
+  <slot />
+</BadgeReact>

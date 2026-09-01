@@ -1,0 +1,28 @@
+---
+import Section from './Section.astro';
+import Container from './Container.astro';
+
+interface Props {
+  class?: string;
+  sectionClass?: string;
+  containerClass?: string;
+  containerSize?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  id?: string;
+}
+
+const {
+  class: className,
+  sectionClass,
+  containerClass,
+  containerSize = 'lg',
+  id,
+} = Astro.props;
+---
+
+<Section id={id} class={sectionClass}>
+  <Container size={containerSize} class={containerClass}>
+    <div class={className}>
+      <slot />
+    </div>
+  </Container>
+</Section>

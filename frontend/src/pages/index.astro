@@ -1,0 +1,138 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="QP Build Sheet Portal">
+  <main class="container mx-auto p-8 max-w-4xl">
+    <section class="mb-12">
+      <h2 class="text-2xl font-semibold mb-4">Build Sheet Form</h2>
+      <p class="text-muted-foreground mb-6">
+        Multi-step assembly build sheet with conditional logic and validation
+      </p>
+      <a
+        href="/buildsheet"
+        class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-medium"
+      >
+        Open Build Sheet Form →
+      </a>
+    </section>
+
+    <section class="mb-12">
+      <h2 class="text-2xl font-semibold mb-4">Design System</h2>
+      <p class="text-muted-foreground mb-6">
+        View the complete design system including colors, typography, and spacing
+      </p>
+      <a
+        href="/design-system"
+        class="inline-flex items-center gap-2 px-6 py-3 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/90 transition-colors font-medium"
+      >
+        View Design System →
+      </a>
+    </section>
+
+    <section class="mb-12">
+      <h2 class="text-2xl font-semibold mb-4">Component Library</h2>
+      <p class="text-muted-foreground mb-6">
+        Interactive component showcase and documentation
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Form Components -->
+        <a
+          href="/components/button"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Button</h3>
+          <p class="text-sm text-muted-foreground">Interactive button with variants</p>
+        </a>
+
+        <a
+          href="/components/input"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Input</h3>
+          <p class="text-sm text-muted-foreground">Text input field</p>
+        </a>
+
+        <a
+          href="/components/textarea"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Textarea</h3>
+          <p class="text-sm text-muted-foreground">Multi-line text input</p>
+        </a>
+
+        <a
+          href="/components/checkbox"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Checkbox</h3>
+          <p class="text-sm text-muted-foreground">Boolean selection</p>
+        </a>
+
+        <a
+          href="/components/switch"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Switch</h3>
+          <p class="text-sm text-muted-foreground">Toggle control</p>
+        </a>
+
+        <!-- UI Components -->
+        <a
+          href="/components/badge"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Badge</h3>
+          <p class="text-sm text-muted-foreground">Status and count labels</p>
+        </a>
+
+        <a
+          href="/components/calendar"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Calendar</h3>
+          <p class="text-sm text-muted-foreground">Date picker</p>
+        </a>
+
+        <a
+          href="/components/accordion"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Accordion</h3>
+          <p class="text-sm text-muted-foreground">Collapsible content</p>
+        </a>
+
+        <a
+          href="/components/breadcrumb"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Breadcrumb</h3>
+          <p class="text-sm text-muted-foreground">Navigation trail</p>
+        </a>
+
+        <a
+          href="/components/dialog"
+          class="block p-6 border rounded-lg hover:bg-muted transition-colors"
+        >
+          <h3 class="font-semibold mb-2">Dialog</h3>
+          <p class="text-sm text-muted-foreground">Modal dialogs</p>
+        </a>
+
+        <div class="p-6 border rounded-lg opacity-50">
+          <h3 class="font-semibold mb-2">Select</h3>
+          <p class="text-sm text-muted-foreground">Dropdown selection</p>
+        </div>
+
+        <div class="p-6 border rounded-lg opacity-50">
+          <h3 class="font-semibold mb-2">Radio Group</h3>
+          <p class="text-sm text-muted-foreground">Single choice selection</p>
+        </div>
+
+        <div class="p-6 border rounded-lg opacity-50">
+          <h3 class="font-semibold mb-2">Label</h3>
+          <p class="text-sm text-muted-foreground">Form field label</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

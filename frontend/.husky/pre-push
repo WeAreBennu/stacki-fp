@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Run full test suite
+echo "Running tests..."
+bun run test:coverage
+
+# Run E2E tests
+echo "Running E2E tests..."
+bun run test:e2e
+
+# Build verification
+echo "Verifying build..."
+bun run build

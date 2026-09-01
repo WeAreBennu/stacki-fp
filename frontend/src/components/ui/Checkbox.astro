@@ -1,0 +1,12 @@
+---
+import { Checkbox as CheckboxReact } from './checkbox';
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof CheckboxReact> & {
+  class?: string;
+};
+
+const { class: className, ...props } = Astro.props;
+---
+
+<CheckboxReact client:load className={className} {...props} />

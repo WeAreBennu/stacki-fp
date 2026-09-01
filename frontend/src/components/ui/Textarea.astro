@@ -1,0 +1,12 @@
+---
+import { Textarea as TextareaReact } from './textarea';
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof TextareaReact> & {
+  class?: string;
+};
+
+const { class: className, ...props } = Astro.props;
+---
+
+<TextareaReact client:load className={className} {...props} />

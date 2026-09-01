@@ -1,0 +1,20 @@
+---
+import { Button as ButtonReact } from './button';
+import type { ComponentProps } from 'react';
+
+type Props = ComponentProps<typeof ButtonReact> & {
+  class?: string;
+};
+
+const { variant = 'default', size = 'default', class: className, ...props } = Astro.props;
+---
+
+<ButtonReact
+  client:load
+  variant={variant}
+  size={size}
+  className={className}
+  {...props}
+>
+  <slot />
+</ButtonReact>
