@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 
 interface FormRadioGroupProps {
   label: string;
+  name: string;
   value: string;
   onChange: (value: string) => void;
   options: Array<{ value: string; label: string }>;
@@ -14,6 +15,7 @@ interface FormRadioGroupProps {
 
 export function FormRadioGroup({
   label,
+  name,
   value,
   onChange,
   options,
@@ -22,7 +24,7 @@ export function FormRadioGroup({
   error,
 }: FormRadioGroupProps) {
   return (
-    <FormField label={label} required={required} helpText={helpText} error={error}>
+    <FormField label={label} name={name} required={required} helpText={helpText} error={error}>
       <div className="flex gap-4">
         {options.map((option) => (
           <label key={option.value} className="flex items-center gap-2 cursor-pointer">

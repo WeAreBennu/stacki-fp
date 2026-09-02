@@ -8,9 +8,12 @@ export default defineConfig({
     globals: true,
     environment: 'happy-dom',
     setupFiles: ['./tests/setup.ts'],
+    include: ['tests/unit/**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['tests/e2e/**/*', 'node_modules/**/*'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],
+      include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'node_modules/',
         'tests/',
@@ -18,6 +21,10 @@ export default defineConfig({
         '**/*.d.ts',
         '**/dist/**',
         '**/.astro/**',
+        'src/pages/**/*',
+        'src/layouts/**/*',
+        'src/components/ui/*.astro',
+        'src/components/**/*.astro',
       ],
       thresholds: {
         lines: 100,

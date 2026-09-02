@@ -2,6 +2,7 @@ import { FormField } from './FormField';
 
 interface FormSelectProps {
   label: string;
+  name: string;
   value: string;
   onChange: (value: string) => void;
   options: Array<{ value: string; label: string }>;
@@ -13,6 +14,7 @@ interface FormSelectProps {
 
 export function FormSelect({
   label,
+  name,
   value,
   onChange,
   options,
@@ -22,7 +24,7 @@ export function FormSelect({
   error,
 }: FormSelectProps) {
   return (
-    <FormField label={label} required={required} helpText={helpText} error={error}>
+    <FormField label={label} name={name} required={required} helpText={helpText} error={error}>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}

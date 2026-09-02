@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 
 interface FormInputProps {
   label: string;
+  name: string;
   type?: string;
   value: string | number;
   onChange: (value: string | number) => void;
@@ -17,6 +18,7 @@ interface FormInputProps {
 
 export function FormInput({
   label,
+  name,
   type = 'text',
   value,
   onChange,
@@ -29,7 +31,7 @@ export function FormInput({
   step,
 }: FormInputProps) {
   return (
-    <FormField label={label} required={required} helpText={helpText} error={error}>
+    <FormField label={label} name={name} required={required} helpText={helpText} error={error}>
       <Input
         type={type}
         value={value}
