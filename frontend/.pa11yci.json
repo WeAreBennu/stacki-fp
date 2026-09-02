@@ -9,14 +9,13 @@
   },
   "urls": [
     "http://localhost:4321/",
-    "http://localhost:4321/buildsheet",
     "http://localhost:4321/design-system",
+    "http://localhost:4321/auth/login",
+    "http://localhost:4321/auth/signup",
     "http://localhost:4321/components/button",
     "http://localhost:4321/components/input",
-    "http://localhost:4321/components/badge",
-    "http://localhost:4321/components/calendar",
-    "http://localhost:4321/components/accordion",
-    "http://localhost:4321/components/breadcrumb",
-    "http://localhost:4321/components/dialog"
+    "http://localhost:4321/components/table",
+    "http://localhost:4321/components/card",
+    "http://localhost:4321/components/alert"
   ]
 }

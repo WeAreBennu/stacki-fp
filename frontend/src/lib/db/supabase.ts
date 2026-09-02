@@ -1,33 +1,37 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    'Missing Supabase environment variables. Please check your .env file.'
-  );
-}
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true,
-  },
-});
-
-// Server-side client with service role key (use only in API routes/server islands)
-export function createServerClient() {
-  const serviceRoleKey = import.meta.env.SUPABASE_SERVICE_ROLE_KEY;
+function getEnv(key: string): string {
+  const value = typeof import.meta !== 'undefined' 
+    ? import.meta.env[key] 
+    : process.env[key];
   
-  if (!serviceRoleKey) {
-    throw new Error(
-      'Missing SUPABASE_SERVICE_ROLE_KEY. This function should only be called server-side.'
-    );
+  if (!value) {
+    throw new Error(`Missing environment variable: ${key}`);
   }
   
-  return createClient(supabaseUrl, serviceRoleKey, {
+  return value;
+}
+
+export function createClient() {
+  const supabaseUrl = getEnv('PUBLIC_SUPABASE_URL');
+  const supabaseAnonKey = getEnv('PUBLIC_SUPABASE_ANON_KEY');
+
+  return createSupabaseClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+    },
+  });
+}
+
+export const supabase = createClient();
+
+export function createServerClient() {
+  const supabaseUrl = getEnv('PUBLIC_SUPABASE_URL');
+  const serviceRoleKey = getEnv('SUPABASE_SERVICE_ROLE_KEY');
+  
+  return createSupabaseClient(supabaseUrl, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
