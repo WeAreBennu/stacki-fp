@@ -116,21 +116,41 @@
 
 ## Project Scope - Phase 1
 
-### Deliverables
+### Deliverables (Updated Sept 14, 2026)
 1. Customer authentication (magic link)
-2. Four build sheet forms with conditional logic
-3. Draft autosave and resume capability
-4. Submission history per customer
-5. PDF export of each submission
-6. Email notifications to QP team
-7. Structured data storage in Supabase
-8. Audit logging (who, when, what changed)
+2. **ONE unified build sheet form** with 5 service types:
+   - Back grinding
+   - Dicing
+   - 3 assembly types
+   - OCPP/OMPP
+3. Service type selection (checkbox-based, only selected sheets appear)
+4. Complex conditional logic:
+   - Cross-sheet validation (e.g., die thickness consistency)
+   - Auto-calculation (e.g., X index + street width + final dimension)
+   - Branch logic (e.g., package supplier determines question flow)
+   - Unit standardization (number + dropdown to prevent mixed-unit errors)
+5. Draft autosave and resume capability
+6. Submission history per customer
+7. PDF export of each submission
+8. Email notifications to QP team
+9. SharePoint integration
+10. Structured data storage in Supabase
+11. Audit logging (who, when, what changed)
+12. QP team internal access (review, troubleshoot, edit submissions)
 
-### Out of Scope (Phase 2)
-- Salesforce integration
-- HubSpot integration
-- ERP integration
+### Out of Scope (Phase 2 - December Target)
+- Salesforce OR Interatio integration (decision pending)
+- Substrate design and development (no build sheet exists)
 - Advanced routing/workflow automation
+
+### Key Changes from Original Scope
+- **CHANGED**: 4 separate forms → 1 unified form with 5 service types
+- **ADDED**: Cross-sheet validation engine
+- **ADDED**: Auto-calculation engine
+- **ADDED**: Unit standardization (number + dropdown)
+- **ADDED**: SharePoint integration
+- **ADDED**: QP team editing capability
+- **REMOVED**: $5k charge for additional forms (now 1 form)
 
 ## Design System - shadcn/ui
 
