@@ -3,21 +3,17 @@
 
 import type { APIRoute } from 'astro';
 import { getUser, updateUser, deleteUser } from '@/lib/users/userService';
-import type { UpdateUserInput } from '@/lib/users/types';
+import { updateUserSchema, userIdSchema } from '@/lib/users/validation';
+import { ZodError } from 'zod';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ params }) => {
   try {
-    const { id } = params;
-    if (!id) {
-      return new Response(JSON.stringify({ error: 'User ID is required' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+    // Validate user ID
+    const validatedParams = userIdSchema.parse({ id: params.id });
 
-    const user = await getUser(id);
+    const user = await getUser(validatedParams.id);
     if (!user) {
       return new Response(JSON.stringify({ error: 'User not found' }), {
         status: 404,
@@ -30,6 +26,16 @@ export const GET: APIRoute = async ({ params }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error) {
+    if (error instanceof ZodError) {
+      return new Response(JSON.stringify({ 
+        error: 'Invalid user ID',
+        details: error.errors 
+      }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    
     const message = error instanceof Error ? error.message : 'Unknown error';
     return new Response(JSON.stringify({ error: message }), {
       status: 500,
@@ -40,25 +46,33 @@ export const GET: APIRoute = async ({ params }) => {
 
 export const PATCH: APIRoute = async ({ params, request }) => {
   try {
-    const { id } = params;
-    if (!id) {
-      return new Response(JSON.stringify({ error: 'User ID is required' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+    // Validate user ID
+    const validatedParams = userIdSchema.parse({ id: params.id });
+    
+    // Validate request body
+    const body = await request.json();
+    const validatedData = updateUserSchema.parse(body);
 
-    const body = await request.json() as UpdateUserInput;
-    const user = await updateUser(id, body);
+    const user = await updateUser(validatedParams.id, validatedData);
 
     return new Response(JSON.stringify(user), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error) {
+    if (error instanceof ZodError) {
+      return new Response(JSON.stringify({ 
+        error: 'Validation failed',
+        details: error.errors 
+      }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    
     const message = error instanceof Error ? error.message : 'Unknown error';
     return new Response(JSON.stringify({ error: message }), {
-      status: 400,
+      status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
   }
@@ -66,21 +80,26 @@ export const PATCH: APIRoute = async ({ params, request }) => {
 
 export const DELETE: APIRoute = async ({ params }) => {
   try {
-    const { id } = params;
-    if (!id) {
-      return new Response(JSON.stringify({ error: 'User ID is required' }), {
+    // Validate user ID
+    const validatedParams = userIdSchema.parse({ id: params.id });
+
+    await deleteUser(validatedParams.id);
+
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    if (error instanceof ZodError) {
+      return new Response(JSON.stringify({ 
+        error: 'Invalid user ID',
+        details: error.errors 
+      }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
     }
-
-    await deleteUser(id);
-
-    return new Response(null, { status: 204 });
-  } catch (error) {
+    
     const message = error instanceof Error ? error.message : 'Unknown error';
     return new Response(JSON.stringify({ error: message }), {
-      status: 400,
+      status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
   }
