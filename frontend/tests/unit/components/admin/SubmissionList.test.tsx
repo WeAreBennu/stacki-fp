@@ -250,4 +250,117 @@ describe('SubmissionList', () => {
       expect(screen.getByText('Audit Log')).toBeInTheDocument();
     });
   });
+
+  it('should display export CSV button', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: mockSubmissions,
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    render(<SubmissionList />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Export CSV')).toBeInTheDocument();
+    });
+  });
+
+  it('should handle checkbox selection', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: mockSubmissions,
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    const user = userEvent.setup();
+    render(<SubmissionList />);
+
+    await waitFor(() => {
+      expect(screen.getByText('user@example.com')).toBeInTheDocument();
+    });
+
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes.length).toBeGreaterThan(0);
+
+    await user.click(checkboxes[1]); // Click first submission checkbox
+
+    await waitFor(() => {
+      expect(screen.getByText(/1 submission selected/i)).toBeInTheDocument();
+    });
+  });
+
+  it('should display bulk actions when items selected', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: mockSubmissions,
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    const user = userEvent.setup();
+    render(<SubmissionList />);
+
+    await waitFor(() => {
+      expect(screen.getByText('user@example.com')).toBeInTheDocument();
+    });
+
+    const checkboxes = screen.getAllByRole('checkbox');
+    await user.click(checkboxes[1]);
+
+    await waitFor(() => {
+      expect(screen.getByText('Update Status')).toBeInTheDocument();
+      expect(screen.getByText('Clear')).toBeInTheDocument();
+    });
+  });
+
+  it('should handle bulk status update', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: mockSubmissions,
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    const user = userEvent.setup();
+    render(<SubmissionList />);
+
+    await waitFor(() => {
+      expect(screen.getByText('user@example.com')).toBeInTheDocument();
+    });
+
+    const checkboxes = screen.getAllByRole('checkbox');
+    await user.click(checkboxes[1]);
+
+    await waitFor(() => {
+      expect(screen.getByText('Update Status')).toBeInTheDocument();
+    });
+
+    const updateButton = screen.getByText('Update Status');
+    await user.click(updateButton);
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/submissions/bulk',
+      expect.objectContaining({
+        method: 'POST',
+      })
+    );
+  });
 });

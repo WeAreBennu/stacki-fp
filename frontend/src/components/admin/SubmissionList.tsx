@@ -25,6 +25,8 @@ export function SubmissionList() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkStatus, setBulkStatus] = useState<SubmissionStatus>('processing');
 
   useEffect(() => {
     fetchSubmissions();
@@ -73,6 +75,68 @@ export function SubmissionList() {
         : [...prev, status]
     );
     setPage(1);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.length === submissions.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(submissions.map(s => s.id));
+    }
+  };
+
+  const handleSelectOne = (id: string) => {
+    setSelectedIds(prev =>
+      prev.includes(id)
+        ? prev.filter(sid => sid !== id)
+        : [...prev, id]
+    );
+  };
+
+  const handleBulkUpdate = async () => {
+    if (selectedIds.length === 0) return;
+
+    try {
+      const response = await fetch('/api/submissions/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ids: selectedIds,
+          status: bulkStatus,
+        }),
+      });
+
+      if (!response.ok) throw new Error('Failed to update submissions');
+
+      setSelectedIds([]);
+      fetchSubmissions();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update submissions');
+    }
+  };
+
+  const handleExportCSV = () => {
+    const headers = ['ID', 'User Email', 'Status', 'Submitted At', 'Created At'];
+    const rows = submissions.map(s => [
+      s.id,
+      s.user_email,
+      s.status,
+      s.submitted_at || '',
+      s.created_at,
+    ]);
+
+    const csv = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(',')),
+    ].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `submissions-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const getStatusColor = (status: SubmissionStatus) => {
@@ -144,9 +208,43 @@ export function SubmissionList() {
         </a>
       </nav>
 
+      {selectedIds.length > 0 && (
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between">
+              <span className="font-medium">
+                {selectedIds.length} submission{selectedIds.length !== 1 ? 's' : ''} selected
+              </span>
+              <div className="flex gap-2 items-center">
+                <select
+                  value={bulkStatus}
+                  onChange={(e) => setBulkStatus(e.target.value as SubmissionStatus)}
+                  className="border rounded px-3 py-1 text-sm"
+                >
+                  <option value="processing">Processing</option>
+                  <option value="completed">Completed</option>
+                  <option value="submitted">Submitted</option>
+                </select>
+                <Button onClick={handleBulkUpdate} size="sm">
+                  Update Status
+                </Button>
+                <Button onClick={() => setSelectedIds([])} variant="outline" size="sm">
+                  Clear
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
-          <CardTitle>Search and Filter</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>Search and Filter</CardTitle>
+            <Button onClick={handleExportCSV} variant="outline" size="sm">
+              Export CSV
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2">
@@ -191,6 +289,14 @@ export function SubmissionList() {
               <table className="w-full">
                 <thead className="bg-gray-50 border-b">
                   <tr>
+                    <th className="px-6 py-3 text-left">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.length === submissions.length && submissions.length > 0}
+                        onChange={handleSelectAll}
+                        className="rounded"
+                      />
+                    </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
@@ -201,6 +307,14 @@ export function SubmissionList() {
                 <tbody className="divide-y">
                   {submissions.map((submission) => (
                     <tr key={submission.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(submission.id)}
+                          onChange={() => handleSelectOne(submission.id)}
+                          className="rounded"
+                        />
+                      </td>
                       <td className="px-6 py-4 text-sm font-mono text-gray-900">
                         {submission.id.slice(0, 8)}...
                       </td>
@@ -210,7 +324,7 @@ export function SubmissionList() {
                       </td>
                       <td className="px-6 py-4">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
-                          {submission.status.replace('_', ' ')}
+                          {submission.status}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-500">
