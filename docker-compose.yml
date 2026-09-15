@@ -25,7 +25,7 @@ services:
 
   # Supabase Studio (UI for managing database)
   studio:
-    image: supabase/studio:20240101-5e5586d
+    image: supabase/studio:latest
     container_name: qp-buildsheet-studio
     ports:
       - "3000:3000"
