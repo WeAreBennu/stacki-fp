@@ -8,6 +8,8 @@
 
 ## Role Hierarchy
 
+**Permission Levels**: Developer > Admin > Client
+
 ### 1. Client (Customer)
 **Purpose**: Submit build sheets and view their own submissions
 
@@ -20,38 +22,41 @@
 - ✅ View own submission history
 - ✅ Download own submission PDFs
 - ✅ View own submission details
-- ❌ Cannot edit submitted forms (unless admin enables)
+- ❌ **Cannot edit submitted forms** (locked after submission)
 - ❌ Cannot see other clients' data
+- ❌ Cannot see admin/developer activity or edit history
 - ❌ Cannot access admin features
 - ❌ Cannot access form builder
 
-### 2. Admin (QP Team)
-**Purpose**: Manage clients, review submissions, configure forms
+### 2. Admin (QP Team) - "Super Admin" for MVP
+**Purpose**: Manage clients, review submissions, business operations
 
 **Permissions**:
 - ✅ All client permissions
 - ✅ View all clients
-- ✅ Create/edit/delete client users
+- ✅ Create/edit/deactivate client users
 - ✅ Assign forms to clients
 - ✅ View all submissions (all clients)
 - ✅ Edit client submissions (with audit trail)
 - ✅ Download any submission PDF
 - ✅ Export submission data (CSV, JSON)
 - ✅ View analytics dashboard
+- ✅ View audit logs (all user actions)
 - ✅ Manage form templates (Phase 2)
-- ✅ Configure email notifications
-- ✅ View audit logs
-- ❌ Cannot access form builder (Phase 2 - developer only)
-- ❌ Cannot modify RLS policies
-- ❌ Cannot access developer tools
+- ✅ Configure email notifications (Phase 2)
+- ❌ **Cannot access form builder** (developer only)
+- ❌ Cannot modify RLS policies (requires database access)
+- ❌ Cannot access developer tools or in-progress features
 
-### 3. Developer (QP Tech Team)
-**Purpose**: Build forms, configure system, manage infrastructure
+**Note**: Admin is the highest business role. They manage users and submissions but cannot modify forms or system configuration.
+
+### 3. Developer (QP Tech Team) - Highest Permissions
+**Purpose**: Build forms, configure system, manage infrastructure, access WIP features
 
 **Permissions**:
-- ✅ All admin permissions
-- ✅ Access form builder (Phase 2)
-- ✅ Create/edit/delete forms
+- ✅ **All admin permissions** (full business access)
+- ✅ **Access form builder** (create/edit/delete forms)
+- ✅ **Access WIP features** (in-progress development work)
 - ✅ Configure cross-sheet validation
 - ✅ Configure auto-calculation formulas
 - ✅ Manage form schemas
@@ -61,7 +66,9 @@
 - ✅ View system logs
 - ✅ Configure integrations (SharePoint, Salesforce, etc.)
 - ✅ Manage API keys (via Supabase dashboard, not in-app)
-- ⚠️ Cannot modify RLS policies (requires database access)
+- ⚠️ Cannot modify RLS policies (requires direct database access)
+
+**Note**: Developer is the highest role in the system. They have all admin permissions PLUS technical/development permissions.
 
 ---
 
@@ -421,14 +428,23 @@ QP Technologies Team
 
 ### 1. Email Notifications
 
-**When to Send**:
-- ✅ Client invitation (magic link)
+**MVP (Phase 1)** - Minimal emails only:
+- ✅ Client invitation (magic link) - **REQUIRED**
+- ✅ Password reset (magic link) - **REQUIRED**
+- ❌ Submission received (to admin) - **Deferred to Phase 2**
+- ❌ Submission reviewed/approved (to client) - **Deferred to Phase 2**
+- ❌ Admin edits submission (to client) - **Deferred to Phase 2**
+- ❌ Form access granted (to client) - **Deferred to Phase 2**
+- ❌ Form access revoked (to client) - **Deferred to Phase 2**
+
+**Phase 2** - Full email notifications:
+- ✅ All MVP emails
 - ✅ Submission received (to admin)
 - ✅ Submission reviewed/approved (to client)
 - ✅ Admin edits submission (optional, to client)
 - ✅ Form access granted (to client)
 - ✅ Form access revoked (to client)
-- ✅ Password reset (magic link)
+- ✅ Configurable email templates
 
 **Email Configuration**:
 ```sql
@@ -470,21 +486,37 @@ CREATE TABLE email_templates (
 
 ### 3. Submission Status Workflow
 
-**Status Transitions**:
+**MVP Status Transitions** (Simplified):
+```
+draft → submitted
+  ↓
+[auto-save]
+```
+
+**MVP Status Definitions**:
+- **draft**: Client is working on it, auto-saved every 30 seconds
+- **submitted**: Client clicked "Submit", form is locked
+
+**MVP Status Change Permissions**:
+- Client can: draft → submitted
+- Client **cannot** change status after submission
+- Admin can: edit submitted forms (creates version history)
+
+**Phase 2 Status Workflow** (Enhanced):
 ```
 draft → submitted → reviewed → approved/rejected
   ↓         ↓          ↓
 [auto-save] [email]  [email]
 ```
 
-**Status Definitions**:
+**Phase 2 Status Definitions**:
 - **draft**: Client is working on it, auto-saved
-- **submitted**: Client clicked "Submit", admin notified
+- **submitted**: Client clicked "Submit", admin notified via email
 - **reviewed**: Admin has reviewed, may have added notes
-- **approved**: Admin approved, client notified
-- **rejected**: Admin rejected, client notified with reason
+- **approved**: Admin approved, client notified via email
+- **rejected**: Admin rejected, client notified with reason via email
 
-**Status Change Permissions**:
+**Phase 2 Status Change Permissions**:
 - Client can: draft → submitted
 - Admin can: submitted → reviewed → approved/rejected
 - Admin can: approved/rejected → reviewed (reopen)
@@ -620,29 +652,53 @@ draft → submitted → reviewed → approved/rejected
 ## Implementation Phases
 
 ### Phase 1: MVP (Current)
+**Focus**: Core role-based access and user management
+
+**Included**:
 - ✅ Three roles (client, admin, developer)
-- ✅ Form permissions
-- ✅ Client invitation flow
-- ✅ Submission viewing (own vs. all)
-- ✅ PDF download
-- ✅ Basic audit logging
-- ✅ Admin can edit submissions
+- ✅ Form permissions (admin assigns forms to clients)
+- ✅ Client invitation flow (magic link)
+- ✅ Submission viewing (clients see own, admins see all)
+- ✅ PDF download (clients: own, admins: all)
+- ✅ Basic audit logging (who did what, when)
+- ✅ Admin can edit submissions (with required reason)
+- ✅ Submission version history (when admin edits)
+- ✅ User deactivation (archive user, retain data)
+- ✅ Client dashboard (assigned forms + submission history)
+- ✅ Admin dashboard (all users, all submissions)
 
-### Phase 2: Enhanced
-- ✅ Email notifications
-- ✅ Submission status workflow
-- ✅ Bulk operations
-- ✅ Analytics dashboard
-- ✅ Version history UI
-- ✅ Advanced filtering
+**Excluded from MVP** (deferred to Phase 2):
+- ❌ Email notifications (manual dashboard checking only)
+- ❌ Submission approval workflow (no review/approve/reject)
+- ❌ Clients cannot see admin edit history
+- ❌ Clients cannot edit submitted forms
+- ❌ Bulk operations
+- ❌ Analytics dashboard
 
-### Phase 3: Enterprise
-- ✅ Two-factor authentication
-- ✅ IP whitelisting
-- ✅ API access
-- ✅ Multi-tenancy
-- ✅ Advanced analytics
-- ✅ Data archival
+### Phase 2: Enhanced Features
+**Focus**: Automation and workflow
+
+**Included**:
+- ✅ Email notifications (invitation, submission received, etc.)
+- ✅ Submission status workflow (draft → submitted → reviewed → approved/rejected)
+- ✅ Bulk operations (import users, bulk assign forms, bulk export)
+- ✅ Analytics dashboard (user, submission, form metrics)
+- ✅ Version history UI (clients can see edit history)
+- ✅ Advanced filtering (submissions by client, form, status, date)
+- ✅ Form templates
+- ✅ Email template customization
+
+### Phase 3: Enterprise Features
+**Focus**: Security and scalability
+
+**Included**:
+- ✅ Two-factor authentication (TOTP)
+- ✅ IP whitelisting (ITAR compliance)
+- ✅ API access (REST API with key auth)
+- ✅ Multi-tenancy (white-label for other companies)
+- ✅ Advanced analytics (field-level, error tracking)
+- ✅ Data archival (cold storage for old submissions)
+- ✅ Client self-service (edit submitted forms with admin approval)
 
 ---
 
@@ -730,13 +786,46 @@ draft → submitted → reviewed → approved/rejected
 
 ---
 
-## Open Questions
+## Decisions Made
 
-1. **Should clients be able to edit submitted forms?** (Currently no, but configurable)
+1. **Should clients be able to edit submitted forms?** 
+   - ❌ **NO for MVP** - Potential Phase 2-3 feature
+   - Once submitted, forms are locked for clients
+   - Only admins can edit submitted forms
+
 2. **Should admins be notified immediately on submission or daily digest?**
-3. **What's the approval workflow?** (Auto-approve, manual review, or conditional?)
-4. **Should clients see admin edit history?** (Currently yes, via version history)
-5. **What happens to submissions when user is deactivated?** (Retain but mark as inactive user)
-6. **Should there be a "super admin" role?** (Currently admin and developer have same permissions)
-7. **IP whitelisting required for ITAR?** (TBD based on compliance requirements)
-8. **Multi-tenancy needed?** (Not in MVP, but plan for it)
+   - ❌ **Not for MVP** - No automatic notifications
+   - Admins check dashboard manually
+   - Email notifications deferred to Phase 2
+
+3. **What's the approval workflow?**
+   - ❌ **None for MVP** - No approval workflow
+   - Submissions go directly from "submitted" to "completed"
+   - Manual review workflow deferred to Phase 2
+
+4. **Should clients see admin edit history?**
+   - ❌ **NO** - Clients have no visibility into admin/dev roles or edit history
+   - Clients only see their own submissions
+   - Version history is admin-only feature
+
+5. **What happens to submissions when user is deactivated?**
+   - ✅ **Archive the user** - Soft delete with data retention
+   - User account marked as inactive
+   - Submissions retained and accessible to admins
+   - User cannot log in but data preserved
+
+6. **Should there be a "super admin" role?**
+   - ✅ **Admin is "super admin" for MVP**
+   - Admin has highest business permissions (manage users, edit submissions)
+   - Developer has highest technical permissions (form builder, system config)
+   - Developer > Admin in permission hierarchy (dev can do everything admin can + more)
+
+7. **IP whitelisting required for ITAR?**
+   - ⏸️ **TBD** - Based on compliance requirements
+   - Plan for it in architecture
+   - Implement if/when ITAR compliance confirmed
+
+8. **Multi-tenancy needed?**
+   - ❌ **Not in MVP** - Single tenant (QP Technologies only)
+   - Architecture should support future multi-tenancy
+   - Add tenant_id to schema but don't implement multi-tenant logic yet
