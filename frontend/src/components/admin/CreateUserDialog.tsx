@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import type { CreateUserInput } from '@/lib/users/types';
 import { checkPasswordStrength } from '@/lib/users/validation';
 
@@ -67,15 +68,15 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
     }
   };
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md">
-        <h2 className="text-2xl font-bold mb-4">Create New User</h2>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Create New User</DialogTitle>
+        </DialogHeader>
 
         {error && (
-          <Alert className="bg-red-50 border-red-200 text-red-900 mb-4">
+          <Alert className="bg-red-50 border-red-200 text-red-900">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
@@ -156,16 +157,16 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
             />
           </div>
 
-          <div className="flex gap-2 justify-end">
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
               {loading ? 'Creating...' : 'Create User'}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
