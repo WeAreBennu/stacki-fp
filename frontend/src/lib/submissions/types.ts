@@ -4,17 +4,15 @@
 export type SubmissionStatus = 
   | 'draft' 
   | 'submitted' 
-  | 'under_review' 
-  | 'approved' 
-  | 'rejected';
+  | 'processing' 
+  | 'completed';
 
 export interface Submission {
   id: string;
   user_id: string;
   status: SubmissionStatus;
   form_data: Record<string, any>;
-  reviewed_by: string | null;
-  review_notes: string | null;
+  notes: string | null;
   created_at: string;
   updated_at: string;
   submitted_at: string | null;
@@ -23,7 +21,6 @@ export interface Submission {
 export interface SubmissionWithUser extends Submission {
   user_email: string;
   user_role: string;
-  reviewer_email: string | null;
 }
 
 export interface SubmissionFilters {
@@ -46,12 +43,12 @@ export interface SubmissionListResponse {
 
 export interface UpdateSubmissionInput {
   status?: SubmissionStatus;
-  review_notes?: string;
+  notes?: string;
   form_data?: Record<string, any>;
 }
 
 export interface BulkUpdateInput {
   ids: string[];
   status: SubmissionStatus;
-  review_notes?: string;
+  notes?: string;
 }

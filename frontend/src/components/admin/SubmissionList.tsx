@@ -81,12 +81,10 @@ export function SubmissionList() {
         return 'bg-gray-100 text-gray-800';
       case 'submitted':
         return 'bg-blue-100 text-blue-800';
-      case 'under_review':
+      case 'processing':
         return 'bg-yellow-100 text-yellow-800';
-      case 'approved':
+      case 'completed':
         return 'bg-green-100 text-green-800';
-      case 'rejected':
-        return 'bg-red-100 text-red-800';
       default:
         return 'bg-gray-100 text-gray-800';
     }
@@ -163,7 +161,7 @@ export function SubmissionList() {
 
           <div className="flex gap-2 flex-wrap">
             <span className="text-sm font-medium py-2">Status:</span>
-            {(['draft', 'submitted', 'under_review', 'approved', 'rejected'] as SubmissionStatus[]).map(status => (
+            {(['draft', 'submitted', 'processing', 'completed'] as SubmissionStatus[]).map(status => (
               <button
                 key={status}
                 onClick={() => handleStatusChange(status)}
@@ -173,7 +171,7 @@ export function SubmissionList() {
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
-                {status.replace('_', ' ')}
+                {status}
               </button>
             ))}
           </div>

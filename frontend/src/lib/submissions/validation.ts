@@ -7,9 +7,8 @@ import { z } from 'zod';
 export const submissionStatusSchema = z.enum([
   'draft',
   'submitted',
-  'under_review',
-  'approved',
-  'rejected',
+  'processing',
+  'completed',
 ]);
 
 // UUID validation
@@ -18,7 +17,7 @@ const uuidSchema = z.string().uuid('Invalid submission ID format');
 // Update submission input schema
 export const updateSubmissionSchema = z.object({
   status: submissionStatusSchema.optional(),
-  review_notes: z.string().max(2000, 'Review notes must be less than 2000 characters').optional(),
+  notes: z.string().max(2000, 'Notes must be less than 2000 characters').optional(),
   form_data: z.record(z.any()).optional(),
 }).refine(
   (data) => Object.keys(data).length > 0,
@@ -29,7 +28,7 @@ export const updateSubmissionSchema = z.object({
 export const bulkUpdateSchema = z.object({
   ids: z.array(uuidSchema).min(1, 'At least one submission ID required').max(100, 'Maximum 100 submissions per bulk update'),
   status: submissionStatusSchema,
-  review_notes: z.string().max(2000, 'Review notes must be less than 2000 characters').optional(),
+  notes: z.string().max(2000, 'Notes must be less than 2000 characters').optional(),
 });
 
 // Submission filters schema

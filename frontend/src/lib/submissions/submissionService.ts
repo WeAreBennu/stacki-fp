@@ -61,21 +61,10 @@ export async function listSubmissions(
         .eq('id', item.user_id)
         .single();
 
-      let reviewer_email = null;
-      if (item.reviewed_by) {
-        const { data: reviewer } = await supabase
-          .from('profiles')
-          .select('email')
-          .eq('id', item.reviewed_by)
-          .single();
-        reviewer_email = reviewer?.email || null;
-      }
-
       return {
         ...item,
         user_email: user?.email || '',
         user_role: user?.role || '',
-        reviewer_email,
       };
     })
   );
@@ -114,21 +103,10 @@ export async function getSubmission(id: string): Promise<SubmissionWithUser | nu
     .eq('id', data.user_id)
     .single();
 
-  let reviewer_email = null;
-  if (data.reviewed_by) {
-    const { data: reviewer } = await supabase
-      .from('profiles')
-      .select('email')
-      .eq('id', data.reviewed_by)
-      .single();
-    reviewer_email = reviewer?.email || null;
-  }
-
   return {
     ...data,
     user_email: user?.email || '',
     user_role: user?.role || '',
-    reviewer_email,
   };
 }
 
@@ -161,8 +139,8 @@ export async function bulkUpdateSubmissions(input: BulkUpdateInput): Promise<voi
     updated_at: new Date().toISOString(),
   };
 
-  if (input.review_notes) {
-    updateData.review_notes = input.review_notes;
+  if (input.notes) {
+    updateData.notes = input.notes;
   }
 
   const { error } = await supabase
