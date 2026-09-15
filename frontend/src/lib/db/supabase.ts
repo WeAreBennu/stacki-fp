@@ -1,4 +1,8 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { validateEnv, getEnvVar } from '@/lib/env/validate';
+
+// Validate environment variables on module load
+validateEnv();
 
 function getEnv(key: string): string {
   const value = typeof import.meta !== 'undefined' 
