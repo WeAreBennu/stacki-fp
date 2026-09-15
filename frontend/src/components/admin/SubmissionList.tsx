@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import type { SubmissionWithUser, SubmissionFilters, SubmissionStatus } from '@/lib/submissions/types';
 
 interface SubmissionListResponse {
@@ -371,20 +372,14 @@ export function SubmissionList() {
         </div>
       )}
 
-      {viewingSubmission && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
-              <h2 className="text-2xl font-bold">Submission Details</h2>
-              <button
-                onClick={() => setViewingSubmission(null)}
-                className="text-gray-500 hover:text-gray-700 text-2xl"
-              >
-                ×
-              </button>
-            </div>
-            
-            <div className="p-6 space-y-6">
+      <Dialog open={!!viewingSubmission} onOpenChange={(open) => !open && setViewingSubmission(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Submission Details</DialogTitle>
+          </DialogHeader>
+          
+          {viewingSubmission && (
+            <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-gray-500">ID</label>
@@ -440,42 +435,44 @@ export function SubmissionList() {
                 </div>
               </div>
 
-              <div className="flex gap-2 pt-4 border-t">
-                <select
-                  value={viewingSubmission.status}
-                  onChange={async (e) => {
-                    const newStatus = e.target.value as SubmissionStatus;
-                    try {
-                      const response = await fetch(`/api/submissions/${viewingSubmission.id}`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ status: newStatus }),
-                      });
-                      if (!response.ok) throw new Error('Failed to update');
-                      setViewingSubmission({ ...viewingSubmission, status: newStatus });
-                      fetchSubmissions();
-                    } catch (err) {
-                      setError(err instanceof Error ? err.message : 'Failed to update');
-                    }
-                  }}
-                  className="border rounded px-3 py-2 text-sm"
-                >
-                  <option value="draft">Draft</option>
-                  <option value="submitted">Submitted</option>
-                  <option value="processing">Processing</option>
-                  <option value="completed">Completed</option>
-                </select>
-                <Button
-                  variant="outline"
-                  onClick={() => setViewingSubmission(null)}
-                >
-                  Close
-                </Button>
-              </div>
+              <DialogFooter className="pt-4 border-t">
+                <div className="flex gap-2 w-full">
+                  <select
+                    value={viewingSubmission.status}
+                    onChange={async (e) => {
+                      const newStatus = e.target.value as SubmissionStatus;
+                      try {
+                        const response = await fetch(`/api/submissions/${viewingSubmission.id}`, {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ status: newStatus }),
+                        });
+                        if (!response.ok) throw new Error('Failed to update');
+                        setViewingSubmission({ ...viewingSubmission, status: newStatus });
+                        fetchSubmissions();
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to update');
+                      }
+                    }}
+                    className="border rounded px-3 py-2 text-sm flex-1"
+                  >
+                    <option value="draft">Draft</option>
+                    <option value="submitted">Submitted</option>
+                    <option value="processing">Processing</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                  <Button
+                    variant="outline"
+                    onClick={() => setViewingSubmission(null)}
+                  >
+                    Close
+                  </Button>
+                </div>
+              </DialogFooter>
             </div>
-          </div>
-        </div>
-      )}
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
