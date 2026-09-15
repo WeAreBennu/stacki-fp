@@ -209,19 +209,67 @@ psql -h localhost -p 5432 -U postgres -d postgres -f supabase/migrations/YOUR_MI
 
 ## Environment Variables
 
-### Frontend (.env)
+### Setup
+
+1. Copy the example environment file:
+```bash
+cd frontend
+cp .env.example .env
+```
+
+2. Update `.env` with your local values (defaults work for Docker setup)
+
+### Required Variables
+
+The application validates these environment variables on startup:
+
+- `PUBLIC_SUPABASE_URL` - Supabase API URL (local: http://localhost:8000)
+- `PUBLIC_SUPABASE_ANON_KEY` - Supabase anonymous key (public, safe to expose)
+
+### Server-Side Only Variables
+
+These variables are only used server-side and never exposed to the client:
+
+- `SUPABASE_SERVICE_ROLE_KEY` - Supabase service role key (bypasses RLS)
+
+### Optional Variables
+
+- `PUBLIC_SITE_URL` - Application URL (default: http://localhost:4321)
+- `NODE_ENV` - Environment (development, production)
+
+### Local Development Values
+
+For local Docker Supabase, use these values in your `.env`:
 
 ```bash
 PUBLIC_SUPABASE_URL=http://localhost:8000
 PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
+PUBLIC_SITE_URL=http://localhost:4321
+NODE_ENV=development
+```
+
+### Environment Validation
+
+The application automatically validates required environment variables on startup. If any required variables are missing, you'll see a clear error message:
+
+```
+Error: Missing required environment variables: PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY
 ```
 
 ### Production vs Local
 
 Use environment-specific files:
-- `.env.local` - Local development
-- `.env.production` - Production (Cloudflare Pages)
+- `.env` - Local development (gitignored)
+- `.env.example` - Template with placeholders (committed)
+- Cloudflare Pages - Set environment variables in dashboard
+
+### Security
+
+- Never commit `.env` files with real secrets
+- `.env` is in `.gitignore` by default
+- Only `.env.example` should be committed (with placeholders)
+- Use Gitleaks to scan for accidentally committed secrets
 
 ## Common Commands
 
