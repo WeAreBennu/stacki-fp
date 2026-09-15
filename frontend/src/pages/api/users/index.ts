@@ -3,7 +3,8 @@
 
 import type { APIRoute } from 'astro';
 import { listUsers, createUser } from '@/lib/users/userService';
-import type { CreateUserInput } from '@/lib/users/types';
+import { createUserSchema } from '@/lib/users/validation';
+import { ZodError } from 'zod';
 
 export const GET: APIRoute = async () => {
   try {
@@ -23,16 +24,30 @@ export const GET: APIRoute = async () => {
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const body = await request.json() as CreateUserInput;
-    const user = await createUser(body);
+    const body = await request.json();
+    
+    // Validate input with Zod
+    const validatedData = createUserSchema.parse(body);
+    
+    const user = await createUser(validatedData);
     return new Response(JSON.stringify(user), {
       status: 201,
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error) {
+    if (error instanceof ZodError) {
+      return new Response(JSON.stringify({ 
+        error: 'Validation failed',
+        details: error.errors 
+      }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    
     const message = error instanceof Error ? error.message : 'Unknown error';
     return new Response(JSON.stringify({ error: message }), {
-      status: 400,
+      status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
   }
