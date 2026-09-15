@@ -1,7 +1,9 @@
 // Submission service for admin management
 // Part of Issue #15 - Implement Admin Submission Management
 
-import { supabase } from '@/lib/db/supabase';
+import { createServerClient } from '@/lib/db/supabase';
+
+const supabase = createServerClient();
 import type {
   Submission,
   SubmissionWithUser,

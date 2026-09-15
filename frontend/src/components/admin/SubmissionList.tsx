@@ -116,13 +116,13 @@ export function SubmissionList() {
   };
 
   const handleExportCSV = () => {
-    const headers = ['ID', 'User Email', 'Status', 'Submitted At', 'Created At'];
+    const headers = ['ID', 'User Email', 'Status', 'Created At', 'Company'];
     const rows = submissions.map(s => [
       s.id,
       s.user_email,
       s.status,
-      s.submitted_at || '',
       s.created_at,
+      s.form_data?.company_name || '',
     ]);
 
     const csv = [
@@ -328,9 +328,7 @@ export function SubmissionList() {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-500">
-                        {submission.submitted_at
-                          ? new Date(submission.submitted_at).toLocaleDateString()
-                          : 'Not submitted'}
+                        {new Date(submission.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4 text-sm">
                         <Button variant="outline" size="sm">

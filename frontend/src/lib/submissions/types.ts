@@ -10,12 +10,12 @@ export type SubmissionStatus =
 export interface Submission {
   id: string;
   user_id: string;
+  form_id: string;
   status: SubmissionStatus;
   form_data: Record<string, any>;
   notes: string | null;
   created_at: string;
   updated_at: string;
-  submitted_at: string | null;
 }
 
 export interface SubmissionWithUser extends Submission {
