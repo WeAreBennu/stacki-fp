@@ -26,6 +26,10 @@ jobs:
         working-directory: ./frontend
         run: npm ci --legacy-peer-deps
 
+      - name: Install Rolldown bindings
+        working-directory: ./frontend
+        run: npm install --no-save @rolldown/binding-linux-x64-gnu @rolldown/binding-wasm32-wasi || true
+
       # Type check disabled due to Rolldown/Bun compatibility issue
       # TODO: Re-enable when Astro/Rolldown supports Bun properly
       # - name: Type check
