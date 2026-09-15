@@ -20,16 +20,7 @@ export async function listSubmissions(
 
   let query = supabase
     .from('build_sheets')
-    .select(`
-      *,
-      profiles!build_sheets_user_id_fkey (
-        email,
-        role
-      ),
-      reviewer:profiles!build_sheets_reviewed_by_fkey (
-        email
-      )
-    `, { count: 'exact' });
+    .select('*', { count: 'exact' });
 
   if (filters.status && filters.status.length > 0) {
     query = query.in('status', filters.status);
@@ -61,12 +52,33 @@ export async function listSubmissions(
     throw new Error(error.message);
   }
 
-  const submissions: SubmissionWithUser[] = (data || []).map((item: any) => ({
-    ...item,
-    user_email: item.profiles?.email || '',
-    user_role: item.profiles?.role || '',
-    reviewer_email: item.reviewer?.email || null,
-  }));
+  // Fetch user details for each submission
+  const submissions: SubmissionWithUser[] = await Promise.all(
+    (data || []).map(async (item: any) => {
+      const { data: user } = await supabase
+        .from('profiles')
+        .select('email, role')
+        .eq('id', item.user_id)
+        .single();
+
+      let reviewer_email = null;
+      if (item.reviewed_by) {
+        const { data: reviewer } = await supabase
+          .from('profiles')
+          .select('email')
+          .eq('id', item.reviewed_by)
+          .single();
+        reviewer_email = reviewer?.email || null;
+      }
+
+      return {
+        ...item,
+        user_email: user?.email || '',
+        user_role: user?.role || '',
+        reviewer_email,
+      };
+    })
+  );
 
   return {
     submissions,
@@ -80,16 +92,7 @@ export async function listSubmissions(
 export async function getSubmission(id: string): Promise<SubmissionWithUser | null> {
   const { data, error } = await supabase
     .from('build_sheets')
-    .select(`
-      *,
-      profiles!build_sheets_user_id_fkey (
-        email,
-        role
-      ),
-      reviewer:profiles!build_sheets_reviewed_by_fkey (
-        email
-      )
-    `)
+    .select('*')
     .eq('id', id)
     .single();
 
@@ -104,11 +107,28 @@ export async function getSubmission(id: string): Promise<SubmissionWithUser | nu
     return null;
   }
 
+  // Fetch user details
+  const { data: user } = await supabase
+    .from('profiles')
+    .select('email, role')
+    .eq('id', data.user_id)
+    .single();
+
+  let reviewer_email = null;
+  if (data.reviewed_by) {
+    const { data: reviewer } = await supabase
+      .from('profiles')
+      .select('email')
+      .eq('id', data.reviewed_by)
+      .single();
+    reviewer_email = reviewer?.email || null;
+  }
+
   return {
     ...data,
-    user_email: data.profiles?.email || '',
-    user_role: data.profiles?.role || '',
-    reviewer_email: data.reviewer?.email || null,
+    user_email: user?.email || '',
+    user_role: user?.role || '',
+    reviewer_email,
   };
 }
 
