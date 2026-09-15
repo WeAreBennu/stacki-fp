@@ -24,7 +24,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./frontend
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       # Type check disabled due to Rolldown/Bun compatibility issue
       # TODO: Re-enable when Astro/Rolldown supports Bun properly
@@ -125,7 +125,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./frontend
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Audit dependencies
         working-directory: ./frontend
