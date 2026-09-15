@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { checkEnvironment, checkDatabase, getOverallHealth } from '@/lib/health/healthCheck';
-import { createClient } from '@supabase/supabase-js';
 
 describe('Health Check', () => {
   describe('checkEnvironment', () => {
@@ -203,8 +202,8 @@ describe('Health Check', () => {
         }),
       } as any;
 
-      const result1 = await getOverallHealth(mockClient, false);
-      const result2 = await getOverallHealth(mockClient, false);
+      await getOverallHealth(mockClient, false);
+      await getOverallHealth(mockClient, false);
 
       expect(mockClient.from).toHaveBeenCalledTimes(2);
     });

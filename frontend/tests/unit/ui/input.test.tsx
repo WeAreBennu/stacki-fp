@@ -29,12 +29,12 @@ describe('Input', () => {
   });
 
   it('should support different types', () => {
-    const { rerender } = render(<Input type="email" />);
+    const { rerender, container } = render(<Input type="email" />);
     let input = screen.getByRole('textbox');
     expect(input).toHaveAttribute('type', 'email');
 
     rerender(<Input type="password" />);
-    input = screen.getByLabelText(/password/i) || document.querySelector('input[type="password"]')!;
+    input = container.querySelector('input[type="password"]')!;
     expect(input).toHaveAttribute('type', 'password');
   });
 
