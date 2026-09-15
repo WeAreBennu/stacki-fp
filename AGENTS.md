@@ -79,12 +79,12 @@
 - Supabase service role key (server-side only, never in client code)
 
 ### CI/CD Secret Detection
-- **Pre-commit hooks** to catch secrets before commit
-- **Gitleaks** or similar tool in CI/CD pipeline
-- Block merges if secrets detected
-- Automated scanning on every PR
-- Clear error messages with remediation steps
-- Whitelist for false positives (with justification)
+- **GitHub Secret Scanning** enabled (automatic, free)
+- **Push protection** enabled to block commits with secrets
+- Automated scanning on every push and PR
+- Alerts created for detected secrets
+- Secret rotation procedures documented
+- No third-party tools required (GitHub built-in)
 
 ### Secret Rotation & Incident Response
 - Document secret rotation procedures
@@ -373,8 +373,7 @@ bun run build
 bun run verify
 
 # Security checks
-bun run security:scan        # Run gitleaks
-bun run security:deps        # Check dependencies
+bun run security:deps        # Check dependencies (bun audit)
 ```
 
 ## Pre-commit Hooks
@@ -384,7 +383,6 @@ bun run security:deps        # Check dependencies
 bun add -D husky lint-staged
 
 # Pre-commit checks (automatic)
-- Secret scanning (gitleaks)
 - Linting (ESLint + Prettier)
 - Type checking (tsc --noEmit)
 - Unit tests for changed files
@@ -394,6 +392,10 @@ bun add -D husky lint-staged
 - Full test suite
 - Coverage threshold check
 - Build verification
+
+# Secret scanning
+- GitHub secret scanning (automatic, free)
+- Push protection enabled in repository settings
 ```
 
 ## Test Tooling
@@ -417,8 +419,8 @@ bun add -D husky lint-staged
 - **Color Contrast**: Automated checks in CI (axe-core includes this)
 
 ### Security Testing Tools
-- **Gitleaks**: Secret scanning in pre-commit and CI/CD
-- **npm audit / bun audit**: Dependency vulnerability scanning
+- **GitHub Secret Scanning**: Automatic secret detection (free, built-in)
+- **bun audit**: Dependency vulnerability scanning
 - **OWASP ZAP**: Automated security testing (optional)
 - **Snyk**: Continuous dependency monitoring (optional)
 - **ESLint security plugins**: Catch common security issues
