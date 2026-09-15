@@ -1,12 +1,13 @@
 // Create user dialog component
 // Part of Milestone 2: Admin & Permissions
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { CreateUserInput } from '@/lib/users/types';
+import { checkPasswordStrength } from '@/lib/users/validation';
 
 interface CreateUserDialogProps {
   open: boolean;
@@ -23,6 +24,23 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const passwordStrength = useMemo(() => {
+    if (!formData.password) return null;
+    return checkPasswordStrength(formData.password);
+  }, [formData.password]);
+
+  const getStrengthColor = (score: number) => {
+    if (score < 3) return 'bg-red-500';
+    if (score < 5) return 'bg-yellow-500';
+    return 'bg-green-500';
+  };
+
+  const getStrengthLabel = (score: number) => {
+    if (score < 3) return 'Weak';
+    if (score < 5) return 'Medium';
+    return 'Strong';
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -85,6 +103,31 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
               required
               disabled={loading}
             />
+            {passwordStrength && (
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all ${getStrengthColor(passwordStrength.score)}`}
+                      style={{ width: `${(passwordStrength.score / 6) * 100}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-medium">
+                    {getStrengthLabel(passwordStrength.score)}
+                  </span>
+                </div>
+                {passwordStrength.feedback.length > 0 && (
+                  <ul className="text-xs text-gray-600 space-y-0.5">
+                    {passwordStrength.feedback.map((item, index) => (
+                      <li key={index}>• {item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            <p className="text-xs text-gray-500">
+              Min 12 characters, uppercase, lowercase, number, and special character
+            </p>
           </div>
 
           <div className="space-y-2">
