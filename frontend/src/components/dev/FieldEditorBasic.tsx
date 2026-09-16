@@ -1,10 +1,12 @@
 // Field Editor - Basic Properties
 // Always visible: label, type, ID, placeholder, help text
 
+import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { FormField, FieldType } from '@/lib/forms/types';
+import { generateFieldId } from '@/lib/forms/fieldUtils';
 
 interface FieldEditorBasicProps {
   field: FormField;
@@ -26,6 +28,18 @@ const FIELD_TYPES: { value: FieldType; label: string }[] = [
 ];
 
 export function FieldEditorBasic({ field, onUpdate }: FieldEditorBasicProps) {
+  const [idManuallyEdited, setIdManuallyEdited] = useState(false);
+
+  // Auto-generate ID from label if not manually edited
+  useEffect(() => {
+    if (!idManuallyEdited && field.label) {
+      const autoId = generateFieldId(field.label);
+      if (autoId !== field.id) {
+        onUpdate({ ...field, id: autoId });
+      }
+    }
+  }, [field.label, idManuallyEdited]);
+
   return (
     <div className="space-y-3">
       {/* Row 1: Label and Type */}
@@ -65,7 +79,10 @@ export function FieldEditorBasic({ field, onUpdate }: FieldEditorBasicProps) {
           <Label className="text-xs">Field ID</Label>
           <Input
             value={field.id}
-            onChange={(e) => onUpdate({ ...field, id: e.target.value })}
+            onChange={(e) => {
+              setIdManuallyEdited(true);
+              onUpdate({ ...field, id: e.target.value });
+            }}
             placeholder="field_id"
             className="bg-white font-mono text-sm"
           />

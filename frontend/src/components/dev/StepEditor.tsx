@@ -152,7 +152,7 @@ export function StepEditor({
               <div className="space-y-3">
                 {step.fields.map((field, index) => (
                   <FieldEditor
-                    key={field.id}
+                    key={index}
                     field={field}
                     fieldNumber={index + 1}
                     totalFields={step.fields.length}
