@@ -30,11 +30,11 @@ const FIELD_TYPES: { value: FieldType; label: string }[] = [
 export function FieldEditorBasic({ field, onUpdate }: FieldEditorBasicProps) {
   const [idManuallyEdited, setIdManuallyEdited] = useState(false);
 
-  // Auto-generate ID from label if not manually edited
+  // Auto-generate ID from label if not manually edited and label is not default
   useEffect(() => {
-    if (!idManuallyEdited && field.label) {
+    if (!idManuallyEdited && field.label && field.label !== 'New Field') {
       const autoId = generateFieldId(field.label);
-      if (autoId !== field.id) {
+      if (autoId !== field.id && !field.id.startsWith('field_')) {
         onUpdate({ ...field, id: autoId });
       }
     }
