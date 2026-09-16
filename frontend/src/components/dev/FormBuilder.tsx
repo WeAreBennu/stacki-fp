@@ -10,6 +10,7 @@ import { FormMetadata } from './FormMetadata';
 import { StepEditor } from './StepEditor';
 import { FormPreview } from './FormPreview';
 import { useFormBuilder } from './useFormBuilder';
+import { generateUniqueId } from '@/lib/forms/fieldUtils';
 
 interface FormBuilderProps {
   formId?: string;
@@ -32,7 +33,7 @@ export function FormBuilder({ formId }: FormBuilderProps) {
 
   const addStep = () => {
     const newStep: FormStep = {
-      id: `step_${steps.length + 1}`,
+      id: generateUniqueId('step'),
       title: `Step ${steps.length + 1}`,
       description: '',
       fields: [],

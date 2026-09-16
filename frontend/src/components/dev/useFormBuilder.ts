@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import type { FormSchema, FormStep } from '@/lib/forms/types';
+import { generateUniqueId } from '@/lib/forms/fieldUtils';
 
 export function useFormBuilder(formId?: string) {
   const [name, setName] = useState('');
@@ -22,7 +23,7 @@ export function useFormBuilder(formId?: string) {
 
   const initializeNewForm = () => {
     setSteps([{
-      id: 'step_1',
+      id: generateUniqueId('step'),
       title: 'Step 1',
       description: '',
       fields: [],

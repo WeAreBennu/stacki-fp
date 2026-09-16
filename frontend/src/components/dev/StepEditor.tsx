@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { FormStep, FormField } from '@/lib/forms/types';
 import { FieldEditor } from './FieldEditor';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
+import { generateUniqueId } from '@/lib/forms/fieldUtils';
 
 interface StepEditorProps {
   step: FormStep;
@@ -42,7 +43,7 @@ export function StepEditor({
 
   const addField = () => {
     const newField: FormField = {
-      id: `field_${step.fields.length + 1}`,
+      id: generateUniqueId('field'),
       type: 'text',
       label: 'New Field',
       validation: {},
