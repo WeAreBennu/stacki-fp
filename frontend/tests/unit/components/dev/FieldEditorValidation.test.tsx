@@ -66,8 +66,8 @@ describe('FieldEditorValidation', () => {
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
-    expect(screen.getByLabelText(/^min$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^max$/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/no minimum/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/no maximum/i)).toBeInTheDocument();
   });
 
   it('does not show min/max inputs for text fields', () => {
@@ -76,8 +76,8 @@ describe('FieldEditorValidation', () => {
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
-    expect(screen.queryByLabelText(/^min$/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/^max$/i)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/no minimum/i)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/no maximum/i)).not.toBeInTheDocument();
   });
 
   it('displays current min value', () => {
@@ -104,19 +104,19 @@ describe('FieldEditorValidation', () => {
     expect(screen.getByDisplayValue('100')).toBeInTheDocument();
   });
 
-  it('calls onUpdate when min is changed', async () => {
-    const user = userEvent.setup();
+  it('calls onUpdate when min is changed', () => {
     const field = createField({ type: 'number' });
     const onUpdate = vi.fn();
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
-    const minInput = screen.getByLabelText(/^min$/i);
-    await user.clear(minInput);
-    await user.type(minInput, '5');
+    const minInput = screen.getByPlaceholderText(/no minimum/i);
     
-    // user.type types character by character, so we get called with 5
-    expect(onUpdate).toHaveBeenLastCalledWith({
+    // Simulate user changing the value
+    fireEvent.change(minInput, { target: { value: '5' } });
+    
+    // Verify onUpdate was called with min: 5
+    expect(onUpdate).toHaveBeenCalledWith({
       ...field,
       validation: { min: 5 },
     });
@@ -128,7 +128,7 @@ describe('FieldEditorValidation', () => {
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
-    const maxInput = screen.getByLabelText(/^max$/i);
+    const maxInput = screen.getByPlaceholderText(/no maximum/i);
     
     // Simulate user changing the value
     fireEvent.change(maxInput, { target: { value: '50' } });

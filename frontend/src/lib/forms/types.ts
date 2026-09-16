@@ -25,9 +25,14 @@ export interface FieldCondition {
 
 export interface FieldValidation {
   required?: boolean;
+  requiredMessage?: string;
   min?: number;
+  minMessage?: string;
   max?: number;
+  maxMessage?: string;
   pattern?: string;
+  patternMessage?: string;
+  message?: string; // Legacy fallback
   custom?: string; // Custom validation function name
 }
 
