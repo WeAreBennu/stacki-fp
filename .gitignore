@@ -6,8 +6,9 @@
 # Docker volumes
 docker-compose.override.yml
 
-# Database backups
-*.sql
+# Database backups (repo root only - not recursive, so it doesn't
+# swallow supabase/migrations/*.sql, which must be committed)
+/*.sql
 *.dump
 
 # Logs
