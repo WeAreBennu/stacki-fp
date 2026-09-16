@@ -89,14 +89,9 @@ jobs:
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'test-service-key' }}
 
-      - name: Upload coverage reports
-        uses: codecov/codecov-action@v4
-        with:
-          files: ./frontend/coverage/lcov.info
-          flags: unittests
-          fail_ci_if_error: true
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      # Codecov upload removed: no CODECOV_TOKEN secret configured yet,
+      # and fail_ci_if_error: true was hard-failing CI on every run.
+      # Re-add once a real token is set up.
 
       # Mutation testing disabled until all unit tests pass
       # TODO: Enable once tests/unit/ui/input.test.tsx and API integration tests are fixed
