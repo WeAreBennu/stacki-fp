@@ -145,8 +145,7 @@ describe('AuditLogViewer', () => {
       expect(screen.getAllByText('admin@example.com')).toHaveLength(2);
     });
 
-    const dateInputs = screen.getAllByRole('textbox');
-    const dateFromInput = dateInputs.find(input => input.getAttribute('type') === 'date') || dateInputs[0];
+    const dateFromInput = screen.getByLabelText('Date From');
     await user.type(dateFromInput, '2024-01-01');
 
     await waitFor(() => {
@@ -245,7 +244,10 @@ describe('AuditLogViewer', () => {
     const mockClick = vi.fn();
     const mockAnchor = document.createElement('a');
     mockAnchor.click = mockClick;
-    vi.spyOn(document, 'createElement').mockReturnValue(mockAnchor);
+    const originalCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tagName: string) =>
+      tagName === 'a' ? mockAnchor : originalCreateElement(tagName)
+    );
 
     render(<AuditLogViewer />);
 

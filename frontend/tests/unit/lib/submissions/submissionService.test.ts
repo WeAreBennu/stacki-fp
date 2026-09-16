@@ -11,7 +11,7 @@ const mockSupabase = {
 };
 
 vi.mock('@/lib/db/supabase', () => ({
-  supabase: mockSupabase,
+  createServerClient: () => mockSupabase,
 }));
 
 // Import after mock
@@ -40,6 +40,14 @@ const mockSubmissions = [
   },
 ];
 
+function mockProfilesChain(email = 'user@example.com', role = 'client') {
+  return {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    single: vi.fn().mockResolvedValue({ data: { email, role }, error: null }),
+  };
+}
+
 describe('submissionService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -50,12 +58,13 @@ describe('submissionService', () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockOrder = vi.fn().mockReturnThis();
       const mockRange = vi.fn().mockResolvedValue({ data: mockSubmissions, error: null, count: 1 });
-      
-      mockSupabase.from.mockReturnValue({
-        select: mockSelect,
-        order: mockOrder,
-        range: mockRange,
-      });
+      const profilesChain = mockProfilesChain();
+
+      mockSupabase.from.mockImplementation((table: string) =>
+        table === 'profiles'
+          ? profilesChain
+          : { select: mockSelect, order: mockOrder, range: mockRange }
+      );
 
       const result = await listSubmissions({});
 
@@ -71,13 +80,13 @@ describe('submissionService', () => {
       const mockIn = vi.fn().mockReturnThis();
       const mockOrder = vi.fn().mockReturnThis();
       const mockRange = vi.fn().mockResolvedValue({ data: mockSubmissions, error: null, count: 1 });
-      
-      mockSupabase.from.mockReturnValue({
-        select: mockSelect,
-        in: mockIn,
-        order: mockOrder,
-        range: mockRange,
-      });
+      const profilesChain = mockProfilesChain();
+
+      mockSupabase.from.mockImplementation((table: string) =>
+        table === 'profiles'
+          ? profilesChain
+          : { select: mockSelect, in: mockIn, order: mockOrder, range: mockRange }
+      );
 
       const filters: SubmissionFilters = {
         status: ['submitted', 'approved'],
@@ -93,13 +102,13 @@ describe('submissionService', () => {
       const mockEq = vi.fn().mockReturnThis();
       const mockOrder = vi.fn().mockReturnThis();
       const mockRange = vi.fn().mockResolvedValue({ data: mockSubmissions, error: null, count: 1 });
-      
-      mockSupabase.from.mockReturnValue({
-        select: mockSelect,
-        eq: mockEq,
-        order: mockOrder,
-        range: mockRange,
-      });
+      const profilesChain = mockProfilesChain();
+
+      mockSupabase.from.mockImplementation((table: string) =>
+        table === 'profiles'
+          ? profilesChain
+          : { select: mockSelect, eq: mockEq, order: mockOrder, range: mockRange }
+      );
 
       const filters: SubmissionFilters = {
         user_id: '123e4567-e89b-12d3-a456-426614174001',
@@ -114,12 +123,13 @@ describe('submissionService', () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockOrder = vi.fn().mockReturnThis();
       const mockRange = vi.fn().mockResolvedValue({ data: mockSubmissions, error: null, count: 100 });
-      
-      mockSupabase.from.mockReturnValue({
-        select: mockSelect,
-        order: mockOrder,
-        range: mockRange,
-      });
+      const profilesChain = mockProfilesChain();
+
+      mockSupabase.from.mockImplementation((table: string) =>
+        table === 'profiles'
+          ? profilesChain
+          : { select: mockSelect, order: mockOrder, range: mockRange }
+      );
 
       const filters: SubmissionFilters = {
         page: 2,
@@ -151,12 +161,13 @@ describe('submissionService', () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
       const mockSingle = vi.fn().mockResolvedValue({ data: mockSubmissions[0], error: null });
-      
-      mockSupabase.from.mockReturnValue({
-        select: mockSelect,
-        eq: mockEq,
-        single: mockSingle,
-      });
+      const profilesChain = mockProfilesChain();
+
+      mockSupabase.from.mockImplementation((table: string) =>
+        table === 'profiles'
+          ? profilesChain
+          : { select: mockSelect, eq: mockEq, single: mockSingle }
+      );
 
       const result = await getSubmission('123e4567-e89b-12d3-a456-426614174000');
 

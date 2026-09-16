@@ -16,7 +16,23 @@ services:
       POSTGRES_DB: postgres
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./supabase/migrations:/docker-entrypoint-initdb.d
+      # Mounted as individual files into the image's own migrations/
+      # directory (not onto /docker-entrypoint-initdb.d itself) because
+      # that directory holds the image's own bootstrap (migrate.sh,
+      # init-scripts/, migrations/) that creates supabase_admin and the
+      # real auth/storage schemas. Mounting a directory there replaces
+      # its contents instead of adding to them, which silently skips
+      # that bootstrap entirely. Our files run after the image's own
+      # (alphabetically later - 2026... vs the image's 2023...-2024...).
+      - ./supabase/migrations/20260915000000_create_roles.sql:/docker-entrypoint-initdb.d/migrations/20260915000000_create_roles.sql
+      - ./supabase/migrations/20260915000001_create_build_sheets_table.sql:/docker-entrypoint-initdb.d/migrations/20260915000001_create_build_sheets_table.sql
+      - ./supabase/migrations/20260915000002_create_audit_log_table.sql:/docker-entrypoint-initdb.d/migrations/20260915000002_create_audit_log_table.sql
+      - ./supabase/migrations/20260915000003_create_rls_policies.sql:/docker-entrypoint-initdb.d/migrations/20260915000003_create_rls_policies.sql
+      - ./supabase/migrations/20260915151258_create_profiles_table.sql:/docker-entrypoint-initdb.d/migrations/20260915151258_create_profiles_table.sql
+      - ./supabase/migrations/20260915151259_create_form_permissions_table.sql:/docker-entrypoint-initdb.d/migrations/20260915151259_create_form_permissions_table.sql
+      - ./supabase/migrations/20260915151260_create_submission_versions_table.sql:/docker-entrypoint-initdb.d/migrations/20260915151260_create_submission_versions_table.sql
+      - ./supabase/migrations/20260915151261_update_build_sheets_table.sql:/docker-entrypoint-initdb.d/migrations/20260915151261_update_build_sheets_table.sql
+      - ./supabase/migrations/20260915151262_update_rls_policies.sql:/docker-entrypoint-initdb.d/migrations/20260915151262_update_rls_policies.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

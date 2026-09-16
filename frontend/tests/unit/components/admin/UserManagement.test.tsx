@@ -135,8 +135,12 @@ describe('UserManagement', () => {
     await user.type(screen.getByLabelText(/email/i), 'new@example.com');
     await user.type(screen.getByLabelText(/password/i), 'Password123!');
     
+    // The header's "Create User" button becomes aria-hidden while the
+    // Radix dialog is open (background content is correctly hidden from
+    // assistive tech), so only the dialog's own submit button remains
+    // accessible here.
     const submitButtons = screen.getAllByRole('button', { name: /create user/i });
-    await user.click(submitButtons[1]); // Click the submit button in dialog
+    await user.click(submitButtons[0]);
 
     await waitFor(() => {
       // Should have made POST + refresh GET
