@@ -1,7 +1,7 @@
 // FieldEditorValidation component tests
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FieldEditorValidation } from '@/components/dev/FieldEditorValidation';
 import type { FormField } from '@/lib/forms/types';
@@ -21,7 +21,7 @@ describe('FieldEditorValidation', () => {
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
-    expect(screen.getByLabelText(/required field/i)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /required field/i })).toBeInTheDocument();
   });
 
   it('shows checked required checkbox when field is required', () => {
@@ -30,7 +30,7 @@ describe('FieldEditorValidation', () => {
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
-    const checkbox = screen.getByLabelText(/required field/i);
+    const checkbox = screen.getByRole('checkbox', { name: /required field/i });
     expect(checkbox).toBeChecked();
   });
 
@@ -40,7 +40,7 @@ describe('FieldEditorValidation', () => {
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
-    const checkbox = screen.getByLabelText(/required field/i);
+    const checkbox = screen.getByRole('checkbox', { name: /required field/i });
     expect(checkbox).not.toBeChecked();
   });
 
@@ -51,7 +51,7 @@ describe('FieldEditorValidation', () => {
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
-    const checkbox = screen.getByLabelText(/required field/i);
+    const checkbox = screen.getByRole('checkbox', { name: /required field/i });
     await user.click(checkbox);
     
     expect(onUpdate).toHaveBeenCalledWith({
@@ -112,24 +112,28 @@ describe('FieldEditorValidation', () => {
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
     const minInput = screen.getByLabelText(/^min$/i);
+    await user.clear(minInput);
     await user.type(minInput, '5');
     
-    expect(onUpdate).toHaveBeenCalledWith({
+    // user.type types character by character, so we get called with 5
+    expect(onUpdate).toHaveBeenLastCalledWith({
       ...field,
       validation: { min: 5 },
     });
   });
 
-  it('calls onUpdate when max is changed', async () => {
-    const user = userEvent.setup();
+  it('calls onUpdate when max is changed', () => {
     const field = createField({ type: 'number' });
     const onUpdate = vi.fn();
     
     render(<FieldEditorValidation field={field} onUpdate={onUpdate} />);
     
     const maxInput = screen.getByLabelText(/^max$/i);
-    await user.type(maxInput, '50');
     
+    // Simulate user changing the value
+    fireEvent.change(maxInput, { target: { value: '50' } });
+    
+    // Verify onUpdate was called with max: 50
     expect(onUpdate).toHaveBeenCalledWith({
       ...field,
       validation: { max: 50 },
