@@ -1,0 +1,93 @@
+import { describe, it, expect } from 'vitest';
+import { createFormSchemaInput, updateFormSchemaInput } from '@/lib/forms/validation';
+
+const validStep = {
+  id: 'step_1',
+  title: 'Step 1',
+  fields: [
+    {
+      id: 'field_1',
+      type: 'text' as const,
+      label: 'Name',
+    },
+  ],
+};
+
+describe('createFormSchemaInput', () => {
+  it('accepts a valid minimal form', () => {
+    const result = createFormSchemaInput.parse({
+      name: 'Test form',
+      steps: [validStep],
+    });
+
+    expect(result.name).toBe('Test form');
+    expect(result.steps).toHaveLength(1);
+  });
+
+  it('rejects a missing name', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects an empty steps array', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', steps: [] })
+    ).toThrow();
+  });
+
+  it('rejects an unknown field type', () => {
+    expect(() =>
+      createFormSchemaInput.parse({
+        name: 'Test form',
+        steps: [
+          {
+            id: 'step_1',
+            title: 'Step 1',
+            fields: [{ id: 'f1', type: 'not-a-real-type', label: 'X' }],
+          },
+        ],
+      })
+    ).toThrow();
+  });
+
+  it('accepts conditional logic and validation config on a field', () => {
+    const result = createFormSchemaInput.parse({
+      name: 'Test form',
+      steps: [
+        {
+          id: 'step_1',
+          title: 'Step 1',
+          fields: [
+            {
+              id: 'field_1',
+              type: 'number',
+              label: 'Age',
+              validation: { required: true, min: 18, minMessage: 'Must be 18+' },
+              showIf: [{ field: 'step_0.has_age', operator: 'eq', value: true }],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.steps[0].fields[0].validation?.min).toBe(18);
+  });
+});
+
+describe('updateFormSchemaInput', () => {
+  it('accepts a valid update payload', () => {
+    const result = updateFormSchemaInput.parse({
+      name: 'Renamed form',
+      steps: [validStep],
+    });
+
+    expect(result.name).toBe('Renamed form');
+  });
+
+  it('rejects an empty steps array', () => {
+    expect(() =>
+      updateFormSchemaInput.parse({ name: 'Renamed form', steps: [] })
+    ).toThrow();
+  });
+});

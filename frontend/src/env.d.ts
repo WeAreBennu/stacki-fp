@@ -1,0 +1,16 @@
+/// <reference path="../.astro/types.d.ts" />
+/// <reference types="astro/client" />
+
+import type { UserRole } from '@/lib/users/types';
+
+declare global {
+  namespace App {
+    interface Locals {
+      user: {
+        id: string;
+        email: string;
+        role: UserRole;
+      } | null;
+    }
+  }
+}

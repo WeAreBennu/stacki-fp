@@ -1,0 +1,99 @@
+// Zod validation schemas for user management
+// Part of Issue #57 - Add Zod validation and security middleware
+
+import { z } from 'zod';
+
+// User role enum
+export const userRoleSchema = z.enum(['client', 'admin', 'developer']);
+
+// Email validation (RFC 5322 compliant)
+const emailSchema = z
+  .string()
+  .min(1, 'Email is required')
+  .email('Invalid email format')
+  .max(255, 'Email must be less than 255 characters');
+
+// Password validation (strong password requirements)
+const passwordSchema = z
+  .string()
+  .min(12, 'Password must be at least 12 characters')
+  .max(128, 'Password must be less than 128 characters')
+  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+  .regex(/[0-9]/, 'Password must contain at least one number')
+  .regex(/[^a-zA-Z0-9]/, 'Password must contain at least one special character');
+
+// Company name validation
+const companyNameSchema = z
+  .string()
+  .min(1, 'Company name cannot be empty')
+  .max(255, 'Company name must be less than 255 characters')
+  .optional();
+
+// UUID validation
+const uuidSchema = z
+  .string()
+  .uuid('Invalid user ID format');
+
+// Create user input schema
+export const createUserSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  role: userRoleSchema,
+  company_name: companyNameSchema,
+});
+
+// Update user input schema
+export const updateUserSchema = z.object({
+  email: emailSchema.optional(),
+  role: userRoleSchema.optional(),
+  company_name: companyNameSchema,
+  is_active: z.boolean().optional(),
+}).refine(
+  (data) => Object.keys(data).length > 0,
+  { message: 'At least one field must be provided for update' }
+);
+
+// User ID parameter schema
+export const userIdSchema = z.object({
+  id: uuidSchema,
+});
+
+// Password strength checker (returns strength level)
+export function checkPasswordStrength(password: string): {
+  score: number;
+  feedback: string[];
+} {
+  const feedback: string[] = [];
+  let score = 0;
+
+  if (password.length >= 12) score += 1;
+  if (password.length >= 16) score += 1;
+  if (/[a-z]/.test(password)) score += 1;
+  if (/[A-Z]/.test(password)) score += 1;
+  if (/[0-9]/.test(password)) score += 1;
+  if (/[^a-zA-Z0-9]/.test(password)) score += 1;
+
+  if (password.length < 12) {
+    feedback.push('Use at least 12 characters');
+  }
+  if (!/[a-z]/.test(password)) {
+    feedback.push('Add lowercase letters');
+  }
+  if (!/[A-Z]/.test(password)) {
+    feedback.push('Add uppercase letters');
+  }
+  if (!/[0-9]/.test(password)) {
+    feedback.push('Add numbers');
+  }
+  if (!/[^a-zA-Z0-9]/.test(password)) {
+    feedback.push('Add special characters');
+  }
+
+  return { score, feedback };
+}
+
+// Type exports
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+export type UserRole = z.infer<typeof userRoleSchema>;

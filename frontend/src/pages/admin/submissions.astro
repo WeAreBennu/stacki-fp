@@ -1,0 +1,11 @@
+---
+// Admin Submissions Management Page
+// Part of Issue #15 - Implement Admin Submission Management
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SubmissionList } from '@/components/admin/SubmissionList';
+---
+
+<BaseLayout title="Submissions - Admin">
+  <SubmissionList client:load />
+</BaseLayout>

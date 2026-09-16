@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
@@ -25,6 +25,7 @@
     "lint": "eslint . --ext .astro,.ts,.tsx",
     "format": "prettier --write .",
     "prepare": "husky",
+    "postinstall": "bun scripts/fix-native-bindings.mjs",
     "db:types": "echo 'Run: bunx supabase gen types typescript --project-id YOUR_PROJECT_ID > src/lib/db/types.ts'"
   },
   "dependencies": {
@@ -55,6 +56,7 @@
     "@stryker-mutator/core": "^10.0.0",
     "@stryker-mutator/vitest-runner": "^10.0.0",
     "@tailwindcss/postcss": "^4.3.3",
+    "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.6",

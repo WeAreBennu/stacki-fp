@@ -1,0 +1,11 @@
+---
+// Admin Dashboard
+// Part of Issue #14 - Create Admin Dashboard
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { AdminDashboard } from '@/components/admin/AdminDashboard';
+---
+
+<BaseLayout title="Admin Dashboard">
+  <AdminDashboard client:load />
+</BaseLayout>

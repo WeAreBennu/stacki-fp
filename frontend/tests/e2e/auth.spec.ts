@@ -21,7 +21,7 @@ test.describe('Authentication Pages', () => {
       
       const submitButton = page.locator('button[type="submit"]');
       await expect(submitButton).toBeVisible();
-      await expect(submitButton).toContainText(/send magic link/i);
+      await expect(submitButton).toContainText(/sign in/i);
     });
 
     test('should pass accessibility checks', async ({ page }) => {

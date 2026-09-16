@@ -1,0 +1,28 @@
+// User types for admin & permissions system
+// Part of Milestone 2: Admin & Permissions
+
+export type UserRole = 'client' | 'admin' | 'developer';
+
+export interface User {
+  id: string;
+  email: string;
+  role: UserRole;
+  company_name: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateUserInput {
+  email: string;
+  password: string;
+  role: UserRole;
+  company_name?: string;
+}
+
+export interface UpdateUserInput {
+  email?: string;
+  role?: UserRole;
+  company_name?: string;
+  is_active?: boolean;
+}
