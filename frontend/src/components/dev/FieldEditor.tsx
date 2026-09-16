@@ -7,6 +7,7 @@ import type { FormField, FormStep } from '@/lib/forms/types';
 import { FieldEditorBasic } from './FieldEditorBasic';
 import { FieldEditorValidation } from './FieldEditorValidation';
 import { FieldEditorOptions } from './FieldEditorOptions';
+import { ConditionalLogicEditor } from './ConditionalLogicEditor';
 
 interface FieldEditorProps {
   field: FormField;
@@ -79,6 +80,16 @@ export function FieldEditor({
         {/* Options/Units */}
         <div className="mt-4 pt-4 border-t">
           <FieldEditorOptions field={field} onUpdate={onUpdate} />
+        </div>
+
+        {/* Conditional Logic */}
+        <div className="mt-4 pt-4 border-t">
+          <ConditionalLogicEditor
+            conditions={field.showIf}
+            allSteps={allSteps}
+            currentStepId={currentStepId}
+            onUpdate={(conditions) => onUpdate({ ...field, showIf: conditions })}
+          />
         </div>
       </CardContent>
     </Card>

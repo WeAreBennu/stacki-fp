@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { FormStep, FormField } from '@/lib/forms/types';
 import { FieldEditor } from './FieldEditor';
+import { ConditionalLogicEditor } from './ConditionalLogicEditor';
 
 interface StepEditorProps {
   step: FormStep;
@@ -134,6 +135,18 @@ export function StepEditor({
               />
             </div>
           </div>
+
+          {/* Conditional Logic for Step */}
+          {stepNumber > 1 && (
+            <div className="mt-4 pt-4 border-t">
+              <ConditionalLogicEditor
+                conditions={step.showIf}
+                allSteps={allSteps.slice(0, stepNumber - 1)}
+                currentStepId={step.id}
+                onUpdate={(conditions) => onUpdate({ ...step, showIf: conditions })}
+              />
+            </div>
+          )}
 
           {/* Fields */}
           <div className="space-y-4">
