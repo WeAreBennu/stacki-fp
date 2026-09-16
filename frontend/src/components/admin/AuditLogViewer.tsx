@@ -159,31 +159,31 @@ export function AuditLogViewer() {
         </div>
       </div>
 
-      <nav className="flex gap-4 border-b pb-4">
-        <a
-          href="/admin"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
+      <nav className="flex gap-4 border-b pb-4" role="navigation">
+        <button
+          type="button"
+          onClick={() => window.location.href = '/admin'}
+          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900 bg-transparent border-0 cursor-pointer"
         >
           Dashboard
-        </a>
-        <a
-          href="/admin/users"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
+        </button>
+        <button
+          type="button"
+          onClick={() => window.location.href = '/admin/users'}
+          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900 bg-transparent border-0 cursor-pointer"
         >
           Users
-        </a>
-        <a
-          href="/admin/submissions"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
+        </button>
+        <button
+          type="button"
+          onClick={() => window.location.href = '/admin/submissions'}
+          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900 bg-transparent border-0 cursor-pointer"
         >
           Submissions
-        </a>
-        <a
-          href="/admin/audit"
-          className="px-4 py-2 font-medium border-b-2 border-blue-500 text-blue-600"
-        >
+        </button>
+        <span className="px-4 py-2 font-medium border-b-2 border-blue-500 text-blue-600">
           Audit Log
-        </a>
+        </span>
       </nav>
 
       <Card>
@@ -198,16 +198,18 @@ export function AuditLogViewer() {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-medium mb-2 block">Date From</label>
+              <label htmlFor="date-from" className="text-sm font-medium mb-2 block">Date From</label>
               <Input
+                id="date-from"
                 type="date"
                 value={dateFrom}
                 onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium mb-2 block">Date To</label>
+              <label htmlFor="date-to" className="text-sm font-medium mb-2 block">Date To</label>
               <Input
+                id="date-to"
                 type="date"
                 value={dateTo}
                 onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
@@ -314,27 +316,27 @@ export function AuditLogViewer() {
         </Card>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
-          >
-            Previous
-          </Button>
-          <span className="text-sm text-gray-600">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-          >
-            Next
-          </Button>
-        </div>
-      )}
+      <div className="flex items-center justify-between">
+        <Button
+          variant="outline"
+          onClick={() => setPage(p => Math.max(1, p - 1))}
+          disabled={page === 1}
+          aria-label="Previous page"
+        >
+          Previous
+        </Button>
+        <span className="text-sm text-gray-600">
+          Page {page} of {totalPages}
+        </span>
+        <Button
+          variant="outline"
+          onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+          disabled={page === totalPages}
+          aria-label="Next page"
+        >
+          Next
+        </Button>
+      </div>
 
       <Dialog open={!!viewingLog} onOpenChange={(open) => !open && setViewingLog(null)}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
