@@ -5,7 +5,11 @@ dist/
 # dependencies
 node_modules/
 bun.lockb
-# Keep package-lock.json for Stacki IDE compatibility
+
+# npm is not used for this project (bun only, see AGENTS.md).
+# package-lock.json may exist locally for Stacki IDE tooling but must
+# never be committed or relied on by CI.
+package-lock.json
 
 # logs
 *.log*
