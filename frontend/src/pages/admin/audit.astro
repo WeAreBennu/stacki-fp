@@ -1,0 +1,11 @@
+---
+// Admin Audit Log Page
+// Part of Issue #16 - Create Audit Log Viewer
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { AuditLogViewer } from '@/components/admin/AuditLogViewer';
+---
+
+<BaseLayout title="Audit Log - Admin">
+  <AuditLogViewer client:load />
+</BaseLayout>
