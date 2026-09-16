@@ -1,0 +1,20 @@
+---
+// Form Builder Demo Page
+// Test the multi-step form renderer
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { FormDemo } from '@/components/forms/FormDemo';
+---
+
+<BaseLayout title="Form Builder Demo">
+  <div class="container mx-auto py-8">
+    <div class="mb-8 text-center">
+      <h1 class="text-4xl font-bold mb-2">Form Builder Demo</h1>
+      <p class="text-gray-600">
+        Multi-step form with conditional logic and auto-calculation
+      </p>
+    </div>
+
+    <FormDemo client:load />
+  </div>
+</BaseLayout>
