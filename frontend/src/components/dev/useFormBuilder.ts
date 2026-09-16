@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import type { FormSchema, FormStep } from '@/lib/forms/types';
 import { generateUniqueId } from '@/lib/forms/fieldUtils';
+import { supabase } from '@/lib/db/supabase';
 
 export function useFormBuilder(formId?: string) {
   const [name, setName] = useState('');
@@ -64,15 +65,26 @@ export function useFormBuilder(formId?: string) {
         description,
         version: 1,
         steps,
-        created_by: 'current-user-id', // TODO: Get from auth
       };
 
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        setError('You must be signed in to save forms');
+        return false;
+      }
+
       const url = formId ? `/api/forms/${formId}/update` : '/api/forms/create';
-      const method = 'POST';
+      const method = formId ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify(schema),
       });
 

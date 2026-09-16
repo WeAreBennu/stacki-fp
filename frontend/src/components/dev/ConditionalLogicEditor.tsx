@@ -145,6 +145,7 @@ export function ConditionalLogicEditor({
                 size="sm"
                 variant="ghost"
                 onClick={() => deleteCondition(index)}
+                aria-label={`Delete condition ${index + 1}`}
                 className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
               >
                 ×
