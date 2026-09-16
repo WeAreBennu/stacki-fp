@@ -159,7 +159,8 @@ export function ConditionalLogicEditor({
                 <Select
                   value={condition.field}
                   onValueChange={(value) => {
-                    const newFieldInfo = getFieldInfo(value);
+                    if (!value) return;
+                    
                     const newOperators = getOperatorsForField(value);
                     const currentOpValid = newOperators.some(op => op.value === condition.operator);
                     
