@@ -33,6 +33,10 @@ services:
       - ./supabase/migrations/20260915151260_create_submission_versions_table.sql:/docker-entrypoint-initdb.d/migrations/20260915151260_create_submission_versions_table.sql
       - ./supabase/migrations/20260915151261_update_build_sheets_table.sql:/docker-entrypoint-initdb.d/migrations/20260915151261_update_build_sheets_table.sql
       - ./supabase/migrations/20260915151262_update_rls_policies.sql:/docker-entrypoint-initdb.d/migrations/20260915151262_update_rls_policies.sql
+      - ./supabase/migrations/20260916120000_create_form_schemas_table.sql:/docker-entrypoint-initdb.d/migrations/20260916120000_create_form_schemas_table.sql
+      - ./supabase/migrations/20260916120001_create_form_drafts_table.sql:/docker-entrypoint-initdb.d/migrations/20260916120001_create_form_drafts_table.sql
+      - ./supabase/migrations/20260916120002_add_form_schema_id_to_build_sheets.sql:/docker-entrypoint-initdb.d/migrations/20260916120002_add_form_schema_id_to_build_sheets.sql
+      - ./supabase/migrations/20260916120003_add_form_schema_rls_policies.sql:/docker-entrypoint-initdb.d/migrations/20260916120003_add_form_schema_rls_policies.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
