@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { AuditLogWithUser, AuditFilters, AuditAction, ResourceType } from '@/lib/audit/types';
-import { calculateDiff } from '@/lib/audit/auditService';
+import { calculateDiff } from '@/lib/audit/diffCalculator';
 
 interface AuditListResponse {
   logs: AuditLogWithUser[];
