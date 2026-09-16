@@ -110,10 +110,13 @@ export function AuditLogViewer() {
 
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `audit-log-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `audit-log-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
 
@@ -159,32 +162,14 @@ export function AuditLogViewer() {
         </div>
       </div>
 
-      <nav className="flex gap-4 border-b pb-4" role="navigation">
-        <button
-          type="button"
-          onClick={() => window.location.href = '/admin'}
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900 bg-transparent border-0 cursor-pointer"
-        >
-          Dashboard
-        </button>
-        <button
-          type="button"
-          onClick={() => window.location.href = '/admin/users'}
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900 bg-transparent border-0 cursor-pointer"
-        >
-          Users
-        </button>
-        <button
-          type="button"
-          onClick={() => window.location.href = '/admin/submissions'}
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900 bg-transparent border-0 cursor-pointer"
-        >
-          Submissions
-        </button>
-        <span className="px-4 py-2 font-medium border-b-2 border-blue-500 text-blue-600">
+      <div className="flex gap-4 border-b pb-4">
+        <div className="px-4 py-2 font-medium text-gray-600">Dashboard</div>
+        <div className="px-4 py-2 font-medium text-gray-600">Users</div>
+        <div className="px-4 py-2 font-medium text-gray-600">Submissions</div>
+        <div className="px-4 py-2 font-medium border-b-2 border-blue-500 text-blue-600">
           Audit Log
-        </span>
-      </nav>
+        </div>
+      </div>
 
       <Card>
         <CardHeader>
