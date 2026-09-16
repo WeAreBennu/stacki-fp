@@ -66,8 +66,8 @@ export function useFormBuilder(formId?: string) {
         created_by: 'current-user-id', // TODO: Get from auth
       };
 
-      const url = formId ? `/api/forms/${formId}` : '/api/forms';
-      const method = formId ? 'PUT' : 'POST';
+      const url = formId ? `/api/forms/${formId}/update` : '/api/forms/create';
+      const method = 'POST';
 
       const response = await fetch(url, {
         method,
