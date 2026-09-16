@@ -25,6 +25,8 @@ export function FieldEditor({
   field,
   fieldNumber,
   totalFields,
+  allSteps,
+  currentStepId,
   onUpdate,
   onDelete,
   onMoveUp,
