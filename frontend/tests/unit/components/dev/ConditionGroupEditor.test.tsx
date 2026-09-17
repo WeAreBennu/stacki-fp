@@ -120,6 +120,64 @@ describe('ConditionGroupEditor', () => {
     });
   });
 
+  it('updates a rule in place while leaving sibling rules untouched', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const group: ConditionGroup = {
+      logic: 'AND',
+      rules: [
+        { field: 'step_1.service_type', operator: 'eq', value: '' },
+        { field: 'step_1.service_type', operator: 'eq', value: 'kept' },
+      ],
+    };
+
+    render(<ConditionGroupEditor group={group} availableFields={availableFields} onChange={onChange} />);
+
+    await user.type(screen.getAllByPlaceholderText('Enter value...')[0], 'x');
+
+    expect(onChange).toHaveBeenCalledWith({
+      logic: 'AND',
+      rules: [
+        { field: 'step_1.service_type', operator: 'eq', value: 'x' },
+        { field: 'step_1.service_type', operator: 'eq', value: 'kept' },
+      ],
+    });
+  });
+
+  it('switches back to AND via the AND button', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const group: ConditionGroup = {
+      logic: 'OR',
+      rules: [{ field: 'step_1.service_type', operator: 'eq', value: 'dicing' }],
+    };
+
+    render(<ConditionGroupEditor group={group} availableFields={availableFields} onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'AND' }));
+
+    expect(onChange).toHaveBeenCalledWith({ ...group, logic: 'AND' });
+  });
+
+  it('bubbles up a nested group toggling its own AND/OR logic', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const group: ConditionGroup = {
+      logic: 'AND',
+      rules: [{ logic: 'AND', rules: [] }],
+    };
+
+    render(<ConditionGroupEditor group={group} availableFields={availableFields} onChange={onChange} />);
+
+    const orButtons = screen.getAllByRole('button', { name: 'OR' });
+    await user.click(orButtons[1]);
+
+    expect(onChange).toHaveBeenCalledWith({
+      logic: 'AND',
+      rules: [{ logic: 'OR', rules: [] }],
+    });
+  });
+
   it('adds a regex condition via the quick-add panel, targeting the first available field', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
