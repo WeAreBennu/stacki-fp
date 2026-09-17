@@ -9,13 +9,8 @@
   },
   "urls": [
     "http://localhost:4321/",
-    "http://localhost:4321/design-system",
     "http://localhost:4321/auth/login",
     "http://localhost:4321/auth/signup",
-    "http://localhost:4321/components/button",
-    "http://localhost:4321/components/input",
-    "http://localhost:4321/components/table",
-    "http://localhost:4321/components/card",
-    "http://localhost:4321/components/alert"
+    "http://localhost:4321/forms/demo"
   ]
 }

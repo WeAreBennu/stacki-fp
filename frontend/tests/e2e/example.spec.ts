@@ -23,6 +23,6 @@ test.describe('Homepage', () => {
     await expect(buildSheetLink).toBeVisible();
     
     await buildSheetLink.click();
-    await expect(page).toHaveURL(/\/buildsheet/);
+    await expect(page).toHaveURL(/\/forms\/demo/);
   });
 });
