@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { authFetch } from '@/lib/db/authFetch';
 
 interface DashboardStats {
   totalUsers: number;
@@ -26,7 +27,7 @@ export function AdminDashboard() {
       setLoading(true);
       
       // Fetch users
-      const usersResponse = await fetch('/api/users');
+      const usersResponse = await authFetch('/api/users');
       if (!usersResponse.ok) throw new Error('Failed to fetch users');
       const users = await usersResponse.json();
 

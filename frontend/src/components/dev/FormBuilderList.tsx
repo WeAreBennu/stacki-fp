@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { FormSchema } from '@/lib/forms/types';
+import { authFetch } from '@/lib/db/authFetch';
 
 export function FormBuilderList() {
   const [schemas, setSchemas] = useState<FormSchema[]>([]);
@@ -19,7 +20,7 @@ export function FormBuilderList() {
   const fetchSchemas = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/forms');
+      const response = await authFetch('/api/forms');
       if (!response.ok) throw new Error('Failed to fetch forms');
 
       const data = await response.json();

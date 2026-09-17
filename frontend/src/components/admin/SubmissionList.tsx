@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import type { SubmissionWithUser, SubmissionFilters, SubmissionStatus } from '@/lib/submissions/types';
+import { authFetch } from '@/lib/db/authFetch';
 
 interface SubmissionListResponse {
   submissions: SubmissionWithUser[];
@@ -51,7 +52,7 @@ export function SubmissionList() {
         params.append('status', statusFilter.join(','));
       }
 
-      const response = await fetch(`/api/submissions?${params}`);
+      const response = await authFetch(`/api/submissions?${params}`);
       if (!response.ok) throw new Error('Failed to fetch submissions');
 
       const data: SubmissionListResponse = await response.json();
@@ -99,7 +100,7 @@ export function SubmissionList() {
     if (selectedIds.length === 0) return;
 
     try {
-      const response = await fetch('/api/submissions/bulk', {
+      const response = await authFetch('/api/submissions/bulk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -442,7 +443,7 @@ export function SubmissionList() {
                     onChange={async (e) => {
                       const newStatus = e.target.value as SubmissionStatus;
                       try {
-                        const response = await fetch(`/api/submissions/${viewingSubmission.id}`, {
+                        const response = await authFetch(`/api/submissions/${viewingSubmission.id}`, {
                           method: 'PATCH',
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({ status: newStatus }),

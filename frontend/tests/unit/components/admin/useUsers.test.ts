@@ -3,6 +3,16 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { useUsers } from '@/components/admin/useUsers';
 import type { User } from '@/lib/users/types';
 
+vi.mock('@/lib/db/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({
+        data: { session: { access_token: 'test-token' } },
+      }),
+    },
+  },
+}));
+
 global.fetch = vi.fn();
 
 const mockUsers: User[] = [
@@ -33,7 +43,10 @@ describe('useUsers', () => {
 
     expect(result.current.users).toEqual(mockUsers);
     expect(result.current.error).toBeNull();
-    expect(global.fetch).toHaveBeenCalledWith('/api/users');
+
+    const [url, options] = (global.fetch as any).mock.calls[0];
+    expect(url).toBe('/api/users');
+    expect(new Headers(options.headers).get('Authorization')).toBe('Bearer test-token');
   });
 
   it('sets an error message when the response is not ok', async () => {

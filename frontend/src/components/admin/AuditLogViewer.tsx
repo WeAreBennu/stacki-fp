@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { AuditLogWithUser, AuditFilters, AuditAction, ResourceType } from '@/lib/audit/types';
 import { calculateDiff } from '@/lib/audit/diffCalculator';
+import { authFetch } from '@/lib/db/authFetch';
 
 interface AuditListResponse {
   logs: AuditLogWithUser[];
@@ -60,7 +61,7 @@ export function AuditLogViewer() {
         params.append('date_to', new Date(dateTo).toISOString());
       }
 
-      const response = await fetch(`/api/audit?${params}`);
+      const response = await authFetch(`/api/audit?${params}`);
       if (!response.ok) throw new Error('Failed to fetch audit logs');
 
       const data: AuditListResponse = await response.json();

@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import type { FormSchema, FormStep } from '@/lib/forms/types';
 import { generateUniqueId } from '@/lib/forms/fieldUtils';
 import { supabase } from '@/lib/db/supabase';
+import { authFetch } from '@/lib/db/authFetch';
 
 export function useFormBuilder(formId?: string) {
   const [name, setName] = useState('');
@@ -33,7 +34,7 @@ export function useFormBuilder(formId?: string) {
 
   const loadForm = async () => {
     try {
-      const response = await fetch(`/api/forms/${formId}`);
+      const response = await authFetch(`/api/forms/${formId}`);
       if (!response.ok) throw new Error('Failed to load form');
       
       const schema: FormSchema = await response.json();

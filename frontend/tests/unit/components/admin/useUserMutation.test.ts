@@ -3,7 +3,22 @@ import { renderHook, act } from '@testing-library/react';
 import { useUserMutation } from '@/components/admin/useUserMutation';
 import type { CreateUserInput } from '@/lib/users/types';
 
+vi.mock('@/lib/db/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({
+        data: { session: { access_token: 'test-token' } },
+      }),
+    },
+  },
+}));
+
 global.fetch = vi.fn();
+
+function authHeaderOf(callIndex = 0): string | null {
+  const [, options] = (global.fetch as any).mock.calls[callIndex];
+  return new Headers(options.headers).get('Authorization');
+}
 
 const input: CreateUserInput = {
   email: 'new@example.com',
@@ -29,11 +44,12 @@ describe('useUserMutation', () => {
         response = await result.current.createUser(input);
       });
 
-      expect(global.fetch).toHaveBeenCalledWith('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      });
+      const [url, options] = (global.fetch as any).mock.calls[0];
+      expect(url).toBe('/api/users');
+      expect(options.method).toBe('POST');
+      expect(options.body).toBe(JSON.stringify(input));
+      expect(new Headers(options.headers).get('Content-Type')).toBe('application/json');
+      expect(authHeaderOf()).toBe('Bearer test-token');
       expect(response).toEqual(created);
       expect(result.current.loading).toBe(false);
       expect(result.current.error).toBeNull();
@@ -84,7 +100,10 @@ describe('useUserMutation', () => {
         await result.current.deleteUser('1');
       });
 
-      expect(global.fetch).toHaveBeenCalledWith('/api/users/1', { method: 'DELETE' });
+      const [url, options] = (global.fetch as any).mock.calls[0];
+      expect(url).toBe('/api/users/1');
+      expect(options.method).toBe('DELETE');
+      expect(authHeaderOf()).toBe('Bearer test-token');
       expect(result.current.error).toBeNull();
     });
 
@@ -111,7 +130,10 @@ describe('useUserMutation', () => {
         await result.current.deactivateUser('1');
       });
 
-      expect(global.fetch).toHaveBeenCalledWith('/api/users/1/deactivate', { method: 'POST' });
+      const [url, options] = (global.fetch as any).mock.calls[0];
+      expect(url).toBe('/api/users/1/deactivate');
+      expect(options.method).toBe('POST');
+      expect(authHeaderOf()).toBe('Bearer test-token');
     });
 
     it('sets an error and rethrows on failure', async () => {

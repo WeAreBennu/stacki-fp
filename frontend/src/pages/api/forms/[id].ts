@@ -3,10 +3,14 @@
 
 import type { APIRoute } from 'astro';
 import { getFormSchema } from '@/lib/forms/formService';
+import { requireRole } from '@/lib/auth/requireRole';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params }) => {
+export const GET: APIRoute = async ({ params, locals }) => {
+  const authResult = requireRole(locals);
+  if (authResult instanceof Response) return authResult;
+
   try {
     const { id } = params;
     
