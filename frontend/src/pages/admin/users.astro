@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { UserManagement } from '@/components/admin/UserManagement';
+import { UserManagementPage } from '@/components/admin/UserManagementPage';
 
 export const prerender = false;
 ---
@@ -13,6 +13,6 @@ export const prerender = false;
         Manage users, roles, and permissions
       </p>
     </div>
-    <UserManagement client:load />
+    <UserManagementPage client:load />
   </div>
 </BaseLayout>
