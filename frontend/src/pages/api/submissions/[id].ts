@@ -4,11 +4,15 @@
 import type { APIRoute } from 'astro';
 import { getSubmission, updateSubmission } from '@/lib/submissions/submissionService';
 import { submissionIdSchema, updateSubmissionSchema } from '@/lib/submissions/validation';
+import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params }) => {
+export const GET: APIRoute = async ({ params, locals }) => {
+  const authResult = requireRole(locals, ['admin', 'developer']);
+  if (authResult instanceof Response) return authResult;
+
   try {
     // Validate submission ID
     const validatedParams = submissionIdSchema.parse({ id: params.id });
@@ -45,7 +49,10 @@ export const GET: APIRoute = async ({ params }) => {
   }
 };
 
-export const PATCH: APIRoute = async ({ params, request }) => {
+export const PATCH: APIRoute = async ({ params, request, locals }) => {
+  const authResult = requireRole(locals, ['admin', 'developer']);
+  if (authResult instanceof Response) return authResult;
+
   try {
     // Validate submission ID
     const validatedParams = submissionIdSchema.parse({ id: params.id });

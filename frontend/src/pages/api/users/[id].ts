@@ -4,11 +4,15 @@
 import type { APIRoute } from 'astro';
 import { getUser, updateUser, deleteUser } from '@/lib/users/userService';
 import { updateUserSchema, userIdSchema } from '@/lib/users/validation';
+import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params }) => {
+export const GET: APIRoute = async ({ params, locals }) => {
+  const authResult = requireRole(locals, ['admin', 'developer']);
+  if (authResult instanceof Response) return authResult;
+
   try {
     // Validate user ID
     const validatedParams = userIdSchema.parse({ id: params.id });
@@ -44,7 +48,10 @@ export const GET: APIRoute = async ({ params }) => {
   }
 };
 
-export const PATCH: APIRoute = async ({ params, request }) => {
+export const PATCH: APIRoute = async ({ params, request, locals }) => {
+  const authResult = requireRole(locals, ['admin', 'developer']);
+  if (authResult instanceof Response) return authResult;
+
   try {
     // Validate user ID
     const validatedParams = userIdSchema.parse({ id: params.id });
@@ -78,7 +85,10 @@ export const PATCH: APIRoute = async ({ params, request }) => {
   }
 };
 
-export const DELETE: APIRoute = async ({ params }) => {
+export const DELETE: APIRoute = async ({ params, locals }) => {
+  const authResult = requireRole(locals, ['admin', 'developer']);
+  if (authResult instanceof Response) return authResult;
+
   try {
     // Validate user ID
     const validatedParams = userIdSchema.parse({ id: params.id });

@@ -110,16 +110,20 @@ describe('CreateUserDialog', () => {
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: 'newuser@example.com',
-          password: 'SecurePass123!',
-          role: 'admin',
-          company_name: 'Acme Corp',
-        }),
-      });
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/users',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            email: 'newuser@example.com',
+            password: 'SecurePass123!',
+            role: 'admin',
+            company_name: 'Acme Corp',
+          }),
+        })
+      );
+      const [, options] = (global.fetch as any).mock.calls[0];
+      expect(new Headers(options.headers).get('Content-Type')).toBe('application/json');
     });
   });
 

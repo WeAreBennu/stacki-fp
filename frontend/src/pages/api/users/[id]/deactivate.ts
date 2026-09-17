@@ -3,10 +3,14 @@
 
 import type { APIRoute } from 'astro';
 import { deactivateUser } from '@/lib/users/userService';
+import { requireRole } from '@/lib/auth/requireRole';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ params }) => {
+export const POST: APIRoute = async ({ params, locals }) => {
+  const authResult = requireRole(locals, ['admin', 'developer']);
+  if (authResult instanceof Response) return authResult;
+
   try {
     const { id } = params;
     if (!id) {

@@ -4,11 +4,15 @@
 import type { APIRoute } from 'astro';
 import { getAuditLog } from '@/lib/audit/auditService';
 import { auditIdSchema } from '@/lib/audit/validation';
+import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params }) => {
+export const GET: APIRoute = async ({ params, locals }) => {
+  const authResult = requireRole(locals, ['admin', 'developer']);
+  if (authResult instanceof Response) return authResult;
+
   try {
     // Validate audit log ID
     const validatedParams = auditIdSchema.parse({ id: params.id });

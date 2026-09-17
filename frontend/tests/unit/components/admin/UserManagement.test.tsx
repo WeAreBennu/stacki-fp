@@ -56,7 +56,7 @@ describe('UserManagement', () => {
       expect(screen.getByText('admin@qp.local')).toBeInTheDocument();
     });
 
-    expect(global.fetch).toHaveBeenCalledWith('/api/users');
+    expect(global.fetch).toHaveBeenCalledWith('/api/users', expect.anything());
   });
 
   it('should render card with title', async () => {
@@ -194,9 +194,10 @@ describe('UserManagement', () => {
     await user.click(deleteButtons[0]);
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith('/api/users/1', {
-        method: 'DELETE',
-      });
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/users/1',
+        expect.objectContaining({ method: 'DELETE' })
+      );
     });
   });
 
@@ -267,9 +268,10 @@ describe('UserManagement', () => {
     await user.click(deactivateButtons[0]);
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith('/api/users/1/deactivate', {
-        method: 'POST',
-      });
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/users/1/deactivate',
+        expect.objectContaining({ method: 'POST' })
+      );
     });
   });
 

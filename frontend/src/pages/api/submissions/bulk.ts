@@ -4,11 +4,15 @@
 import type { APIRoute } from 'astro';
 import { bulkUpdateSubmissions } from '@/lib/submissions/submissionService';
 import { bulkUpdateSchema } from '@/lib/submissions/validation';
+import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
+  const authResult = requireRole(locals, ['admin', 'developer']);
+  if (authResult instanceof Response) return authResult;
+
   try {
     const body = await request.json();
     

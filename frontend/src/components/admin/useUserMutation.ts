@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { CreateUserInput, User } from '@/lib/users/types';
 import { getErrorMessage } from '@/lib/errors/getErrorMessage';
+import { authFetch } from '@/lib/db/authFetch';
 
 export function useUserMutation() {
   const [loading, setLoading] = useState(false);
@@ -12,7 +13,7 @@ export function useUserMutation() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/users', {
+      const response = await authFetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input),
@@ -36,7 +37,7 @@ export function useUserMutation() {
   const deleteUser = async (id: string): Promise<void> => {
     setError(null);
     try {
-      const response = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+      const response = await authFetch(`/api/users/${id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Failed to delete user');
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to delete user'));
@@ -47,7 +48,7 @@ export function useUserMutation() {
   const deactivateUser = async (id: string): Promise<void> => {
     setError(null);
     try {
-      const response = await fetch(`/api/users/${id}/deactivate`, { method: 'POST' });
+      const response = await authFetch(`/api/users/${id}/deactivate`, { method: 'POST' });
       if (!response.ok) throw new Error('Failed to deactivate user');
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to deactivate user'));

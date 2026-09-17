@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { User } from '@/lib/users/types';
 import { getErrorMessage } from '@/lib/errors/getErrorMessage';
+import { authFetch } from '@/lib/db/authFetch';
 
 export function useUsers() {
   const [users, setUsers] = useState<User[]>([]);
@@ -13,7 +14,7 @@ export function useUsers() {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch('/api/users');
+      const response = await authFetch('/api/users');
       if (!response.ok) {
         throw new Error('Failed to fetch users');
       }

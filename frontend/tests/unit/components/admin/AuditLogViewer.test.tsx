@@ -114,7 +114,8 @@ describe('AuditLogViewer', () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('action=INSERT')
+        expect.stringContaining('action=INSERT'),
+        expect.anything()
       );
     });
   });
@@ -132,7 +133,8 @@ describe('AuditLogViewer', () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('resource_type=user')
+        expect.stringContaining('resource_type=user'),
+        expect.anything()
       );
     });
   });
@@ -150,7 +152,8 @@ describe('AuditLogViewer', () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('date_from=')
+        expect.stringContaining('date_from='),
+        expect.anything()
       );
     });
   });
@@ -181,7 +184,8 @@ describe('AuditLogViewer', () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('page=2')
+        expect.stringContaining('page=2'),
+        expect.anything()
       );
     });
   });
@@ -327,7 +331,8 @@ describe('AuditLogViewer', () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringMatching(/action=INSERT.*resource_type=user|resource_type=user.*action=INSERT/)
+        expect.stringMatching(/action=INSERT.*resource_type=user|resource_type=user.*action=INSERT/),
+        expect.anything()
       );
     });
   });
