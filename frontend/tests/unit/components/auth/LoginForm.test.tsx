@@ -163,6 +163,16 @@ describe('LoginForm', () => {
     expect(screen.getByLabelText(/password/i)).toBeDisabled();
   });
 
+  it('should switch to the magic link tab and hide the password form', async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    await user.click(screen.getByRole('tab', { name: /magic link/i }));
+
+    expect(screen.getByRole('button', { name: /send magic link/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+  });
+
   it('should handle unexpected errors gracefully', async () => {
     const user = userEvent.setup();
     mockSignInWithPassword.mockRejectedValue(new Error('Network error'));

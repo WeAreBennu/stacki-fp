@@ -1,5 +1,6 @@
 ---
 import '@/styles/globals.css';
+import { SignOutButton } from '@/components/auth/SignOutButton';
 
 interface Props {
   title?: string;
@@ -17,6 +18,9 @@ const { title = 'QP Build Sheet Portal' } = Astro.props;
     <title>{title}</title>
   </head>
   <body class="min-h-screen bg-background font-sans text-foreground">
+    <div class="fixed top-4 right-4 z-50">
+      <SignOutButton client:load />
+    </div>
     <slot />
   </body>
 </html>

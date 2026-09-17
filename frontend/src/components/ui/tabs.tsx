@@ -31,8 +31,8 @@ Tabs.displayName = "Tabs"
 
 const TabsList = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLDivElement> & { currentValue?: string; onValueChange?: (value: string) => void }
+>(({ className, children, currentValue, onValueChange, ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
@@ -40,7 +40,14 @@ const TabsList = React.forwardRef<
       className
     )}
     {...props}
-  />
+  >
+    {React.Children.map(children, (child) => {
+      if (React.isValidElement(child)) {
+        return React.cloneElement(child, { currentValue, onValueChange } as any)
+      }
+      return child
+    })}
+  </div>
 ))
 TabsList.displayName = "TabsList"
 
