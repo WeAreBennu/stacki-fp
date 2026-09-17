@@ -1,0 +1,94 @@
+import { describe, it, expect } from 'vitest';
+import { validateStepFields } from '@/lib/forms/stepValidation';
+import type { FormField } from '@/lib/forms/types';
+
+describe('validateStepFields', () => {
+  it('reports an error when a required field has no value', () => {
+    const fields: FormField[] = [
+      { id: 'name', type: 'text', label: 'Name', validation: { required: true } },
+    ];
+
+    const result = validateStepFields(fields, {});
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.name).toBe('Name is required');
+  });
+
+  it('is valid when a required field has a value', () => {
+    const fields: FormField[] = [
+      { id: 'name', type: 'text', label: 'Name', validation: { required: true } },
+    ];
+
+    const result = validateStepFields(fields, { name: 'Ada' });
+
+    expect(result.valid).toBe(true);
+    expect(result.errors).toEqual({});
+  });
+
+  it('uses a custom requiredMessage when provided', () => {
+    const fields: FormField[] = [
+      {
+        id: 'name',
+        type: 'text',
+        label: 'Name',
+        validation: { required: true, requiredMessage: 'Please tell us your name' },
+      },
+    ];
+
+    const result = validateStepFields(fields, {});
+
+    expect(result.errors.name).toBe('Please tell us your name');
+  });
+
+  it('reports an error when a number is below the configured minimum', () => {
+    const fields: FormField[] = [
+      { id: 'age', type: 'number', label: 'Age', validation: { min: 18 } },
+    ];
+
+    const result = validateStepFields(fields, { age: 12 });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.age).toBe('Age must be at least 18');
+  });
+
+  it('reports an error when a number is above the configured maximum', () => {
+    const fields: FormField[] = [
+      { id: 'age', type: 'number', label: 'Age', validation: { max: 65 } },
+    ];
+
+    const result = validateStepFields(fields, { age: 90 });
+
+    expect(result.errors.age).toBe('Age must be at most 65');
+  });
+
+  it('is valid when a number falls within min and max', () => {
+    const fields: FormField[] = [
+      { id: 'age', type: 'number', label: 'Age', validation: { min: 18, max: 65 } },
+    ];
+
+    const result = validateStepFields(fields, { age: 30 });
+
+    expect(result.valid).toBe(true);
+  });
+
+  it('reports an error when a value does not match the configured pattern', () => {
+    const fields: FormField[] = [
+      { id: 'zip', type: 'text', label: 'Zip Code', validation: { pattern: '^\\d{5}$' } },
+    ];
+
+    const result = validateStepFields(fields, { zip: 'abcde' });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.zip).toBe('Zip Code format is invalid');
+  });
+
+  it('is valid when a value matches the configured pattern', () => {
+    const fields: FormField[] = [
+      { id: 'zip', type: 'text', label: 'Zip Code', validation: { pattern: '^\\d{5}$' } },
+    ];
+
+    const result = validateStepFields(fields, { zip: '94103' });
+
+    expect(result.valid).toBe(true);
+  });
+});

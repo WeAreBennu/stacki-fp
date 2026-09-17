@@ -1,0 +1,42 @@
+// Renders one step's fields, filtered by conditional visibility
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { FormStep as FormStepType, EvaluationContext } from '@/lib/forms/types';
+import { shouldShowField } from '@/lib/forms/conditionalLogic';
+import { FieldRenderer } from './FieldRenderer';
+
+interface FormStepProps {
+  step: FormStepType;
+  stepData: Record<string, any>;
+  errors: Record<string, string>;
+  onFieldChange: (fieldId: string, value: any) => void;
+  context: EvaluationContext;
+}
+
+export function FormStep({ step, stepData, errors, onFieldChange, context }: FormStepProps) {
+  const visibleFields = step.fields.filter(field => shouldShowField(field, context));
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{step.title}</CardTitle>
+        {step.description && (
+          <p className="text-sm text-muted-foreground">{step.description}</p>
+        )}
+      </CardHeader>
+
+      <CardContent className="space-y-6">
+        {visibleFields.map(field => (
+          <FieldRenderer
+            key={field.id}
+            field={field}
+            value={stepData[field.id]}
+            onChange={value => onFieldChange(field.id, value)}
+            error={errors[field.id]}
+            context={context}
+          />
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
