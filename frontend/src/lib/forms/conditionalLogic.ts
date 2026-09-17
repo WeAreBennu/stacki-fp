@@ -1,7 +1,19 @@
 // Conditional logic engine
 // Evaluates field and step visibility based on previous step data
 
-import type { FieldCondition, EvaluationContext, ComparisonOperator } from './types';
+import type { FieldCondition, EvaluationContext, ComparisonOperator, ConditionGroup, ShowIfCondition } from './types';
+
+export function isConditionGroup(rule: FieldCondition | ConditionGroup): rule is ConditionGroup {
+  return 'logic' in rule && 'rules' in rule;
+}
+
+export function evaluateConditionGroup(group: ConditionGroup, context: EvaluationContext): boolean {
+  const results = group.rules.map(rule =>
+    isConditionGroup(rule) ? evaluateConditionGroup(rule, context) : evaluateCondition(rule, context)
+  );
+
+  return group.logic === 'OR' ? results.some(Boolean) : results.every(Boolean);
+}
 
 export function evaluateCondition(
   condition: FieldCondition,
@@ -63,7 +75,14 @@ export function evaluateOperator(
         return false;
       }
       return fieldValue.includes(String(compareValue));
-    
+
+    case 'regex':
+      try {
+        return new RegExp(String(compareValue)).test(String(fieldValue));
+      } catch {
+        return false;
+      }
+
     default:
       console.warn(`Unknown operator: ${operator}`);
       return false;
@@ -71,26 +90,31 @@ export function evaluateOperator(
 }
 
 export function evaluateConditions(
-  conditions: FieldCondition[] | undefined,
+  conditions: ShowIfCondition | undefined,
   context: EvaluationContext
 ): boolean {
-  if (!conditions || conditions.length === 0) {
+  if (!conditions) {
     return true; // No conditions means always visible
   }
-  
-  // All conditions must be true (AND logic)
-  return conditions.every(condition => evaluateCondition(condition, context));
+
+  if (Array.isArray(conditions)) {
+    if (conditions.length === 0) return true;
+    // Legacy shape: a flat list is implicitly AND-combined
+    return conditions.every(condition => evaluateCondition(condition, context));
+  }
+
+  return evaluateConditionGroup(conditions, context);
 }
 
 export function shouldShowField(
-  field: { showIf?: FieldCondition[] },
+  field: { showIf?: ShowIfCondition },
   context: EvaluationContext
 ): boolean {
   return evaluateConditions(field.showIf, context);
 }
 
 export function shouldShowStep(
-  step: { showIf?: FieldCondition[] },
+  step: { showIf?: ShowIfCondition },
   context: EvaluationContext
 ): boolean {
   return evaluateConditions(step.showIf, context);
