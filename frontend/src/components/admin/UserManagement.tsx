@@ -1,43 +1,24 @@
 // User management component
 // Part of Milestone 2: Admin & Permissions
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import type { User } from '@/lib/users/types';
 import { UserTable } from './UserTable';
 import { CreateUserDialog } from './CreateUserDialog';
+import { useUsers } from './useUsers';
+import { useUserMutation } from './useUserMutation';
 
 export function UserManagement() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { users, loading, error: fetchError, refetch } = useUsers();
+  const mutation = useUserMutation();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-
-  const fetchUsers = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('/api/users');
-      if (!response.ok) {
-        throw new Error('Failed to fetch users');
-      }
-      const data = await response.json();
-      setUsers(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchUsers();
-  }, []);
+  const error = fetchError || mutation.error;
 
   const handleUserCreated = () => {
     setShowCreateDialog(false);
-    fetchUsers();
+    refetch();
   };
 
   const handleUserDeleted = async (userId: string) => {
@@ -46,33 +27,19 @@ export function UserManagement() {
     }
 
     try {
-      const response = await fetch(`/api/users/${userId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete user');
-      }
-
-      fetchUsers();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete user');
+      await mutation.deleteUser(userId);
+      refetch();
+    } catch {
+      // error already captured in mutation.error
     }
   };
 
   const handleUserDeactivated = async (userId: string) => {
     try {
-      const response = await fetch(`/api/users/${userId}/deactivate`, {
-        method: 'POST',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to deactivate user');
-      }
-
-      fetchUsers();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to deactivate user');
+      await mutation.deactivateUser(userId);
+      refetch();
+    } catch {
+      // error already captured in mutation.error
     }
   };
 
