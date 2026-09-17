@@ -25,6 +25,7 @@ const comparisonOperatorSchema = z.enum([
   'lte',
   'in',
   'contains',
+  'regex',
 ]);
 
 const fieldConditionSchema = z.object({
@@ -32,6 +33,18 @@ const fieldConditionSchema = z.object({
   operator: comparisonOperatorSchema,
   value: z.any(),
 });
+
+const conditionGroupSchema: z.ZodType<{
+  logic: 'AND' | 'OR';
+  rules: Array<z.infer<typeof fieldConditionSchema> | any>;
+}> = z.lazy(() =>
+  z.object({
+    logic: z.enum(['AND', 'OR']),
+    rules: z.array(z.union([fieldConditionSchema, conditionGroupSchema])),
+  })
+);
+
+const showIfSchema = z.union([z.array(fieldConditionSchema), conditionGroupSchema]);
 
 const fieldValidationSchema = z.object({
   required: z.boolean().optional(),
@@ -65,7 +78,7 @@ const formFieldSchema = z.object({
   helpText: z.string().optional(),
   defaultValue: z.any().optional(),
   validation: fieldValidationSchema.optional(),
-  showIf: z.array(fieldConditionSchema).optional(),
+  showIf: showIfSchema.optional(),
   options: z.array(selectOptionSchema).optional(),
   units: z.array(unitOptionSchema).optional(),
   accept: z.string().optional(),
@@ -82,7 +95,7 @@ const formStepSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   description: z.string().optional(),
-  showIf: z.array(fieldConditionSchema).optional(),
+  showIf: showIfSchema.optional(),
   fields: z.array(formFieldSchema),
 });
 

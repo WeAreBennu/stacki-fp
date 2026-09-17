@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { FormField } from '@/lib/forms/types';
+import { QUICK_TEXT_PATTERNS } from '@/lib/forms/quickPatterns';
 
 interface FieldEditorValidationProps {
   field: FormField;
@@ -171,46 +172,19 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
         <div className="space-y-2">
           <Label className="text-xs text-gray-600">Quick patterns</Label>
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                updateValidation('pattern', '^[A-Za-z\\s]+$');
-                updateValidation('patternMessage', 'Only letters and spaces allowed');
-              }}
-              className="text-xs px-2 py-1 border rounded hover:bg-gray-50 text-left"
-            >
-              Letters only
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                updateValidation('pattern', '^[0-9]+$');
-                updateValidation('patternMessage', 'Only numbers allowed');
-              }}
-              className="text-xs px-2 py-1 border rounded hover:bg-gray-50 text-left"
-            >
-              Numbers only
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                updateValidation('pattern', '^[A-Z0-9]+$');
-                updateValidation('patternMessage', 'Only uppercase letters and numbers');
-              }}
-              className="text-xs px-2 py-1 border rounded hover:bg-gray-50 text-left"
-            >
-              Uppercase + numbers
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                updateValidation('pattern', '^\\d{3}-\\d{3}-\\d{4}$');
-                updateValidation('patternMessage', 'Format: 123-456-7890');
-              }}
-              className="text-xs px-2 py-1 border rounded hover:bg-gray-50 text-left"
-            >
-              Phone (US)
-            </button>
+            {QUICK_TEXT_PATTERNS.map(preset => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  updateValidation('pattern', preset.pattern);
+                  updateValidation('patternMessage', preset.message);
+                }}
+                className="text-xs px-2 py-1 border rounded hover:bg-gray-50 text-left"
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
         </div>
       )}

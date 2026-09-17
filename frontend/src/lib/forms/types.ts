@@ -14,7 +14,7 @@ export type FieldType =
   | 'file'
   | 'unit'; // number + unit dropdown (e.g., "10 mm")
 
-export type ComparisonOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'contains';
+export type ComparisonOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'contains' | 'regex';
 
 export interface FieldCondition {
   // Reference to a field in a previous step
@@ -22,6 +22,18 @@ export interface FieldCondition {
   operator: ComparisonOperator;
   value: any;
 }
+
+export type LogicOperator = 'AND' | 'OR';
+
+// A group of rules (conditions or nested groups) combined with AND/OR logic
+export interface ConditionGroup {
+  logic: LogicOperator;
+  rules: Array<FieldCondition | ConditionGroup>;
+}
+
+// showIf accepts either a flat list of conditions (legacy shape, implicit AND)
+// or a ConditionGroup for AND/OR/nested logic
+export type ShowIfCondition = FieldCondition[] | ConditionGroup;
 
 export interface FieldValidation {
   required?: boolean;
@@ -59,8 +71,8 @@ export interface FormField {
   validation?: FieldValidation;
   
   // Conditional visibility
-  showIf?: FieldCondition[];
-  
+  showIf?: ShowIfCondition;
+
   // Field-specific config
   options?: SelectOption[]; // For select, radio, checkbox
   units?: UnitOption[]; // For unit type
@@ -80,8 +92,8 @@ export interface FormStep {
   description?: string;
   
   // Conditional step visibility
-  showIf?: FieldCondition[];
-  
+  showIf?: ShowIfCondition;
+
   fields: FormField[];
 }
 

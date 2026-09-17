@@ -51,6 +51,71 @@ describe('createFormSchemaInput', () => {
     ).toThrow();
   });
 
+  it('accepts a ConditionGroup with AND/OR logic on a field', () => {
+    const result = createFormSchemaInput.parse({
+      name: 'Test form',
+      steps: [
+        {
+          id: 'step_1',
+          title: 'Step 1',
+          fields: [
+            {
+              id: 'field_1',
+              type: 'text',
+              label: 'X',
+              showIf: {
+                logic: 'OR',
+                rules: [
+                  { field: 'step_0.a', operator: 'eq', value: true },
+                  { field: 'step_0.b', operator: 'eq', value: true },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.steps[0].fields[0].showIf).toEqual({
+      logic: 'OR',
+      rules: [
+        { field: 'step_0.a', operator: 'eq', value: true },
+        { field: 'step_0.b', operator: 'eq', value: true },
+      ],
+    });
+  });
+
+  it('accepts a nested ConditionGroup', () => {
+    const result = createFormSchemaInput.parse({
+      name: 'Test form',
+      steps: [
+        {
+          id: 'step_1',
+          title: 'Step 1',
+          fields: [
+            {
+              id: 'field_1',
+              type: 'text',
+              label: 'X',
+              showIf: {
+                logic: 'AND',
+                rules: [
+                  { field: 'step_0.a', operator: 'eq', value: true },
+                  {
+                    logic: 'OR',
+                    rules: [{ field: 'step_0.b', operator: 'regex', value: '^x' }],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.steps[0].fields[0].showIf).toBeDefined();
+  });
+
   it('accepts conditional logic and validation config on a field', () => {
     const result = createFormSchemaInput.parse({
       name: 'Test form',

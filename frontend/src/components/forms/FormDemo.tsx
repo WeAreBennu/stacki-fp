@@ -2,7 +2,7 @@
 // Demonstrates the form renderer with example schema
 
 import { useState } from 'react';
-import { FormRenderer } from './FormRenderer';
+import { MultiStepForm } from './MultiStepForm';
 import { exampleBuildSheetSchema } from '@/lib/forms/exampleSchema';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -10,20 +10,11 @@ export function FormDemo() {
   const [submitted, setSubmitted] = useState(false);
   const [submittedData, setSubmittedData] = useState<any>(null);
 
-  const handleSave = async (data: Record<string, Record<string, any>>, currentStep: number) => {
-    console.log('Saving draft:', { data, currentStep });
-    // In production, this would call the API
-    // await fetch(`/api/forms/${schema.id}/draft`, {
-    //   method: 'POST',
-    //   body: JSON.stringify({ data, current_step: currentStep }),
-    // });
-  };
-
   const handleSubmit = async (data: Record<string, Record<string, any>>) => {
     console.log('Submitting form:', data);
     setSubmittedData(data);
     setSubmitted(true);
-    
+
     // In production, this would call the API
     // await fetch(`/api/forms/${schema.id}/submit`, {
     //   method: 'POST',
@@ -73,13 +64,12 @@ export function FormDemo() {
           <li>• Auto-calculated fields (total width = die width + street width)</li>
           <li>• Unit fields (value + unit dropdown)</li>
           <li>• Validation with error messages</li>
-          <li>• Auto-save every 30 seconds (console logs)</li>
+          <li>• Auto-save every 30 seconds (draft persisted to your account)</li>
         </ul>
       </div>
 
-      <FormRenderer
+      <MultiStepForm
         schema={exampleBuildSheetSchema}
-        onSave={handleSave}
         onSubmit={handleSubmit}
         autoSaveInterval={30000}
       />
