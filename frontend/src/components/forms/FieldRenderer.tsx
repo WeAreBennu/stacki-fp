@@ -145,7 +145,7 @@ export function FieldRenderer({ field, value, onChange, error, context }: FieldR
         );
 
       case 'checkbox':
-        if (field.multiple && field.options) {
+        if (field.options && field.options.length > 0) {
           // Multiple checkboxes
           const selectedValues = Array.isArray(displayValue) ? displayValue : [];
           
