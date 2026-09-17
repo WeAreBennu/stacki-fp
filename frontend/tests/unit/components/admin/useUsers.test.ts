@@ -1,0 +1,70 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { useUsers } from '@/components/admin/useUsers';
+import type { User } from '@/lib/users/types';
+
+global.fetch = vi.fn();
+
+const mockUsers: User[] = [
+  {
+    id: '1',
+    email: 'dev@qp.local',
+    role: 'developer',
+    company_name: 'QP',
+    is_active: true,
+    created_at: '2026-09-15T10:00:00Z',
+    updated_at: '2026-09-15T10:00:00Z',
+  },
+];
+
+describe('useUsers', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('starts loading and then populates users on success', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => mockUsers });
+
+    const { result } = renderHook(() => useUsers());
+
+    expect(result.current.loading).toBe(true);
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.users).toEqual(mockUsers);
+    expect(result.current.error).toBeNull();
+    expect(global.fetch).toHaveBeenCalledWith('/api/users');
+  });
+
+  it('sets an error message when the response is not ok', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: false, json: async () => ({ error: 'nope' }) });
+
+    const { result } = renderHook(() => useUsers());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBe('Failed to fetch users');
+  });
+
+  it('sets a fallback error message when fetch rejects with a non-Error', async () => {
+    (global.fetch as any).mockRejectedValue('offline');
+
+    const { result } = renderHook(() => useUsers());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBe('An error occurred');
+  });
+
+  it('refetches users when refetch is called', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => mockUsers });
+
+    const { result } = renderHook(() => useUsers());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    const callsBefore = (global.fetch as any).mock.calls.length;
+    await result.current.refetch();
+
+    expect((global.fetch as any).mock.calls.length).toBeGreaterThan(callsBefore);
+  });
+});
