@@ -2,6 +2,7 @@
 // Validates the values entered for one form step against each field's rules
 
 import type { FormField, ValidationResult } from './types';
+import { convertBetweenUnits } from './unitConversions';
 
 export function validateStepFields(
   fields: FormField[],
@@ -26,6 +27,28 @@ export function validateStepFields(
       if (field.validation?.max !== undefined && numValue > field.validation.max) {
         errors[field.id] =
           field.validation.maxMessage || `${field.label} must be at most ${field.validation.max}`;
+      }
+    }
+
+    if (field.type === 'unit' && value?.value !== undefined && value?.value !== null && value.value !== '') {
+      // min/max are expressed in the field's first-listed unit; convert
+      // whatever unit the user currently has selected into that before comparing
+      const canonicalUnit = field.units?.[0];
+      const currentUnit = field.units?.find(u => u.value === value.unit);
+      if (canonicalUnit && currentUnit) {
+        const converted = convertBetweenUnits(
+          Number(value.value),
+          currentUnit.conversionFactor ?? 1,
+          canonicalUnit.conversionFactor ?? 1
+        );
+        if (field.validation?.min !== undefined && converted < field.validation.min) {
+          errors[field.id] =
+            field.validation.minMessage || `${field.label} must be at least ${field.validation.min}`;
+        }
+        if (field.validation?.max !== undefined && converted > field.validation.max) {
+          errors[field.id] =
+            field.validation.maxMessage || `${field.label} must be at most ${field.validation.max}`;
+        }
       }
     }
 

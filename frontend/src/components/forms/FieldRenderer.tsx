@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
 import { calculateFieldValue } from '@/lib/forms/conditionalLogic';
+import { UnitConverter } from './UnitConverter';
 
 interface FieldRendererProps {
   field: FormField;
@@ -186,40 +187,14 @@ export function FieldRenderer({ field, value, onChange, error, context }: FieldR
         }
 
       case 'unit':
-        // Number + unit dropdown
-        const unitValue = displayValue || { value: '', unit: '' };
-        
         return (
-          <div className="flex gap-2">
-            <Input
-              type="number"
-              value={unitValue.value || ''}
-              onChange={(e) => onChange({
-                ...unitValue,
-                value: e.target.value ? Number(e.target.value) : '',
-              })}
-              placeholder="Value"
-              disabled={isCalculated}
-              className="flex-1"
-              aria-invalid={!!error}
-            />
-            <Select
-              value={unitValue.unit || ''}
-              onValueChange={(unit) => onChange({ ...unitValue, unit })}
-              disabled={isCalculated}
-            >
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="Unit" />
-              </SelectTrigger>
-              <SelectContent>
-                {field.units?.map((unit) => (
-                  <SelectItem key={unit.value} value={unit.value}>
-                    {unit.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <UnitConverter
+            field={field}
+            value={displayValue}
+            onChange={onChange}
+            error={error}
+            disabled={isCalculated}
+          />
         );
 
       case 'file':

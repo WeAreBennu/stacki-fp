@@ -91,4 +91,79 @@ describe('validateStepFields', () => {
 
     expect(result.valid).toBe(true);
   });
+
+  describe('unit fields', () => {
+    const thicknessField: FormField = {
+      id: 'thickness',
+      type: 'unit',
+      label: 'Thickness',
+      units: [
+        { label: 'Microns', value: 'um', conversionFactor: 1 },
+        { label: 'Mils', value: 'mil', conversionFactor: 25.4 },
+      ],
+      validation: { min: 10, max: 100 },
+    };
+
+    it('validates min/max against the first-listed unit, converting from whatever unit is selected', () => {
+      // 1 mil = 25.4 microns, so 5 mils = 127 microns, over the max of 100
+      const result = validateStepFields([thicknessField], {
+        thickness: { value: 5, unit: 'mil' },
+      });
+
+      expect(result.valid).toBe(false);
+      expect(result.errors.thickness).toBe('Thickness must be at most 100');
+    });
+
+    it('is valid when the converted value falls within min/max', () => {
+      const result = validateStepFields([thicknessField], {
+        thickness: { value: 50, unit: 'um' },
+      });
+
+      expect(result.valid).toBe(true);
+    });
+
+    it('reports below-minimum using the canonical unit scale', () => {
+      const result = validateStepFields([thicknessField], {
+        thickness: { value: 1, unit: 'um' },
+      });
+
+      expect(result.errors.thickness).toBe('Thickness must be at least 10');
+    });
+
+    it('skips min/max validation when there is no value yet', () => {
+      const result = validateStepFields([thicknessField], {
+        thickness: { value: '', unit: 'um' },
+      });
+
+      expect(result.valid).toBe(true);
+    });
+
+    it('skips min/max validation when the selected unit is not one of the field units', () => {
+      const result = validateStepFields([thicknessField], {
+        thickness: { value: 500, unit: 'inch' },
+      });
+
+      expect(result.valid).toBe(true);
+    });
+
+    it('treats a unit missing conversionFactor as factor 1 on both sides', () => {
+      const fieldWithGap: FormField = {
+        id: 'thickness',
+        type: 'unit',
+        label: 'Thickness',
+        units: [
+          { label: 'Microns', value: 'um' },
+          { label: 'Mils', value: 'mil' },
+        ],
+        validation: { min: 10, max: 100 },
+      };
+
+      const result = validateStepFields([fieldWithGap], {
+        thickness: { value: 5, unit: 'mil' },
+      });
+
+      expect(result.valid).toBe(false);
+      expect(result.errors.thickness).toBe('Thickness must be at least 10');
+    });
+  });
 });

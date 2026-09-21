@@ -5,6 +5,31 @@ import type { FormField } from '@/lib/forms/types';
 
 const context = { formData: {}, currentStep: 0 };
 
+describe('FieldRenderer unit', () => {
+  it('delegates to UnitConverter, wiring value/unit and showing live conversions', () => {
+    const field: FormField = {
+      id: 'wafer_thickness',
+      type: 'unit',
+      label: 'Wafer Thickness',
+      units: [
+        { label: 'Microns', value: 'um', conversionFactor: 1 },
+        { label: 'Mils', value: 'mil', conversionFactor: 25.4 },
+      ],
+    };
+
+    render(
+      <FieldRenderer
+        field={field}
+        value={{ value: 100, unit: 'um' }}
+        onChange={vi.fn()}
+        context={context}
+      />
+    );
+
+    expect(screen.getByText('3.937 Mils')).toBeInTheDocument();
+  });
+});
+
 describe('FieldRenderer checkbox', () => {
   it('renders one checkbox per option, labeled with the option label', () => {
     const field: FormField = {
