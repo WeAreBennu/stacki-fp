@@ -84,6 +84,20 @@ jobs:
             sleep 2
           done
 
+          # TEMP DIAGNOSTIC: migrations are now confirmed fully applied
+          # before this point, yet rls-active-user.test.ts still gets
+          # "new row violates row-level security policy" on inserts that
+          # should be allowed - including via the SERVICE_ROLE_KEY client,
+          # which should bypass RLS entirely via BYPASSRLS. That specific
+          # error message only fires when RLS is on and zero policies match
+          # the CURRENT role - suggesting PostgREST's SET ROLE (its
+          # connecting "postgres" user -> service_role/authenticated) isn't
+          # taking effect. Test that directly over SQL.
+          echo "--- diagnostic: can postgres assume service_role/authenticated? ---"
+          docker compose exec -T db psql -U postgres -c "SELECT rolname FROM pg_roles WHERE pg_has_role('postgres', rolname, 'member');"
+          echo "--- diagnostic: raw SQL insert as service_role ---"
+          docker compose exec -T db psql -U postgres -c "SET ROLE service_role; INSERT INTO audit_log (user_id, action, resource_type, resource_id) VALUES (gen_random_uuid(), 'INSERT', 'diag', gen_random_uuid()); RESET ROLE;"
+
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
           # yet - depends_on only orders container start, not readiness.
