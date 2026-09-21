@@ -153,23 +153,21 @@ export async function submitForm(submission: {
   user_id: string;
   data: Record<string, Record<string, any>>;
 }): Promise<string> {
-  const { data, error } = await supabase
-    .from('build_sheets')
-    .insert({
-      form_schema_id: submission.form_id,
-      user_id: submission.user_id,
-      form_data: submission.data,
-      status: 'submitted',
-    })
-    .select('id')
-    .single();
+  // Inserting the submission and clearing the draft in one DB transaction
+  // (see 20260921190000_atomic_submit_and_clear_draft.sql) avoids a
+  // duplicate-submission risk: with two separate calls, a failure in the
+  // draft delete after a successful insert would throw here, and a client
+  // retry could create a second submission even though the first had
+  // already gone through.
+  const { data, error } = await supabase.rpc('submit_form_and_clear_draft', {
+    p_form_schema_id: submission.form_id,
+    p_user_id: submission.user_id,
+    p_form_data: submission.data,
+  });
 
   if (error) {
     throw new Error(error.message);
   }
 
-  // Delete draft after successful submission
-  await deleteDraft(submission.form_id, submission.user_id);
-
-  return data.id;
+  return data;
 }
