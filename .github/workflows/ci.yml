@@ -36,8 +36,9 @@ jobs:
       # http://localhost:8000 and the standard Supabase local-dev demo
       # keys/JWT secret (public, documented in Supabase's own self-host
       # quickstart - not a real secret), so this just needs to match them.
-      # Only db/kong/rest are started: nothing under test here touches
-      # auth, storage, realtime, or the other services in docker-compose.yml.
+      # db/kong/rest/auth are started: tests/integration/db/rls-active-user.test.ts
+      # uses the GoTrue admin API (via Kong's /auth/v1 route) to create and sign
+      # in real test users. storage/realtime aren't touched by anything under test.
       - name: Start local Supabase
         env:
           POSTGRES_PASSWORD: postgres
@@ -47,7 +48,7 @@ jobs:
           API_EXTERNAL_URL: http://localhost:8000
           SITE_URL: http://localhost:4321
         run: |
-          docker compose up -d db kong rest
+          docker compose up -d db kong rest auth
 
           echo "Waiting for Postgres..."
           for i in $(seq 1 60); do
@@ -63,6 +64,16 @@ jobs:
             code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/rest/v1/ -H "apikey: $ANON_KEY" || echo "000")
             if [ "$code" != "000" ]; then
               echo "Kong/REST is reachable (HTTP $code)"
+              break
+            fi
+            sleep 2
+          done
+
+          echo "Waiting for Auth API via Kong..."
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/auth/v1/health -H "apikey: $ANON_KEY" || echo "000")
+            if [ "$code" != "000" ]; then
+              echo "Kong/Auth is reachable (HTTP $code)"
               break
             fi
             sleep 2
