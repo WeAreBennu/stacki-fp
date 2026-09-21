@@ -2,7 +2,8 @@
 // Part of Form Builder MVP
 
 import type { APIRoute } from 'astro';
-import { submitForm } from '@/lib/forms/formService';
+import { getFormSchema, submitForm } from '@/lib/forms/formService';
+import { validateSubmission } from '@/lib/forms/submissionValidation';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
@@ -36,10 +37,26 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       });
     }
 
+    const schema = await getFormSchema(formId);
+    if (!schema) {
+      return new Response(JSON.stringify({ error: 'Form not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const validation = validateSubmission(schema, data);
+    if (!validation.valid) {
+      return new Response(
+        JSON.stringify({ error: 'Validation failed', details: validation.errors }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const submissionId = await submitForm({
       form_id: formId,
       user_id: userId,
-      data,
+      data: validation.data,
     });
 
     return new Response(JSON.stringify({ id: submissionId }), {
