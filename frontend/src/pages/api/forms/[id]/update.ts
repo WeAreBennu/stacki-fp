@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro';
 import { ZodError } from 'zod';
 import { updateFormSchemaInput } from '@/lib/forms/validation';
 import { requireRole } from '@/lib/auth/requireRole';
+import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
 
@@ -49,10 +50,6 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       );
     }
 
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeApiErrorResponse(error);
   }
 };

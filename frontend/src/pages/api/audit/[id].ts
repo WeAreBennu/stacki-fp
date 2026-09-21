@@ -6,6 +6,7 @@ import { getAuditLog } from '@/lib/audit/auditService';
 import { auditIdSchema } from '@/lib/audit/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
+import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
 
@@ -41,10 +42,6 @@ export const GET: APIRoute = async ({ params, locals }) => {
       });
     }
 
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeApiErrorResponse(error);
   }
 };

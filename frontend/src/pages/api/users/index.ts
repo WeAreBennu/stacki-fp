@@ -6,6 +6,7 @@ import { listUsers, createUser } from '@/lib/users/userService';
 import { createUserSchema } from '@/lib/users/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
+import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
 
@@ -20,11 +21,7 @@ export const GET: APIRoute = async ({ locals }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeApiErrorResponse(error);
   }
 };
 
@@ -53,11 +50,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+
+    return safeApiErrorResponse(error);
   }
 };
