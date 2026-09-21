@@ -64,23 +64,25 @@ jobs:
             sleep 2
           done
 
-          # TEMP DIAGNOSTIC: pg_proc/pg_policies came back completely empty
-          # for build_sheets/profiles, including get_user_role() - a
-          # function defined by an old, unrelated pre-existing migration,
-          # not anything added in this PR. RLS is clearly enabled (hence
-          # the 42501s) but none of the policy-defining SQL seems to have
-          # taken effect. Get the actual Postgres error from applying the
-          # migrations instead of inferring further.
-          echo "--- diagnostic: db container migration/error log ---"
-          docker compose logs db --no-color 2>&1 | grep -iE "error|fatal|migrations|enforce_active_user|update_rls_policies" | head -100
-          echo "--- diagnostic: auth schema present? ---"
-          docker compose exec -T db psql -U postgres -c "SELECT proname FROM pg_proc WHERE pronamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'auth');"
-          echo "--- diagnostic: is_active_user function ---"
-          docker compose exec -T db psql -U postgres -c "SELECT proname, prosecdef, prosrc FROM pg_proc WHERE proname IN ('is_active_user', 'get_user_role');"
-          echo "--- diagnostic: build_sheets policies ---"
-          docker compose exec -T db psql -U postgres -c "SELECT policyname, cmd, qual, with_check FROM pg_policies WHERE tablename = 'build_sheets';"
-          echo "--- diagnostic: profiles policies ---"
-          docker compose exec -T db psql -U postgres -c "SELECT policyname, cmd, qual, with_check FROM pg_policies WHERE tablename = 'profiles';"
+          # pg_isready only proves the server is accepting connections, not
+          # that docker-entrypoint-initdb.d's migrate.sh has finished - it
+          # runs 50+ built-in Supabase migrations before ours even start,
+          # all sequentially over a single psql session, and each commits as
+          # it goes. Confirmed by direct inspection: pg_isready succeeding
+          # coincided with build_sheets still on its original (pre-Milestone
+          # 2) policy names and is_active_user() not existing yet, even
+          # though `auth` schema and later profiles policies were already
+          # applied - a live snapshot mid-migration. Wait for our own last
+          # migration's function to actually exist before trusting the
+          # schema is complete.
+          echo "Waiting for migrations to finish applying..."
+          for i in $(seq 1 60); do
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_proc WHERE proname = 'is_active_user'" 2>/dev/null | grep -q 1; then
+              echo "Migrations applied"
+              break
+            fi
+            sleep 2
+          done
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
