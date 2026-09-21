@@ -84,6 +84,19 @@ jobs:
             sleep 2
           done
 
+          # TEMP DIAGNOSTIC: rls-active-user.test.ts's admin.createUser call
+          # fails in CI with "name resolution failed" even with mailhog
+          # running. Hit the same endpoint directly to see the real
+          # Kong/GoTrue response body instead of guessing further.
+          echo "--- diagnostic: docker compose ps ---"
+          docker compose ps
+          echo "--- diagnostic: raw admin createUser response ---"
+          curl -s -w '\nHTTP_STATUS:%{http_code}\n' -X POST http://localhost:8000/auth/v1/admin/users \
+            -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"email":"diag-test@example.com","password":"TestPassword123!","email_confirm":true}'
+
       - name: Run unit tests
         working-directory: ./frontend
         run: bun run test -- --run
