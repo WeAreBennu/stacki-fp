@@ -106,11 +106,17 @@ jobs:
           # backstop for the same issue in local dev).
           docker compose up -d kong rest auth mailhog
 
+          # Same false-positive-readiness lesson as auth below: a non-000
+          # code (even a 502 while rest itself is still starting behind
+          # Kong) was letting this pass prematurely, confirmed when a POST
+          # right after this loop got a raw connection failure (curl exit
+          # 52, "got nothing") from Kong/rest not actually being ready yet.
+          # Require an actual 200 like the auth check does.
           echo "Waiting for REST API via Kong..."
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/rest/v1/ -H "apikey: $ANON_KEY" || echo "000")
-            if [ "$code" != "000" ]; then
-              echo "Kong/REST is reachable (HTTP $code)"
+            if [ "$code" = "200" ]; then
+              echo "Kong/REST is healthy (HTTP $code)"
               break
             fi
             sleep 2
@@ -122,13 +128,15 @@ jobs:
           # rls-active-user.test.ts still fails via supabase-js over HTTP,
           # so test the exact same HTTP path directly to isolate whether
           # Kong or PostgREST is the one not switching roles correctly.
+          # Retried with `|| true` since a transient connection error here
+          # shouldn't abort the whole step under `set -e`.
           echo "--- diagnostic: raw REST insert via Kong+PostgREST as service_role ---"
           curl -s -w '\nHTTP_STATUS:%{http_code}\n' -X POST "http://localhost:8000/rest/v1/audit_log" \
             -H "apikey: $SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
             -H "Content-Type: application/json" \
             -H "Prefer: return=representation" \
-            -d '{"action":"INSERT","resource_type":"diag"}'
+            -d '{"action":"INSERT","resource_type":"diag"}' || true
           echo "--- diagnostic: PostgREST log ---"
           docker compose logs rest --no-color 2>&1 | tail -50
 
