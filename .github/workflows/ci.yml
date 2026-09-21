@@ -84,20 +84,6 @@ jobs:
             sleep 2
           done
 
-          # TEMP DIAGNOSTIC: migrations are now confirmed fully applied
-          # before this point, yet rls-active-user.test.ts still gets
-          # "new row violates row-level security policy" on inserts that
-          # should be allowed - including via the SERVICE_ROLE_KEY client,
-          # which should bypass RLS entirely via BYPASSRLS. That specific
-          # error message only fires when RLS is on and zero policies match
-          # the CURRENT role - suggesting PostgREST's SET ROLE (its
-          # connecting "postgres" user -> service_role/authenticated) isn't
-          # taking effect. Test that directly over SQL.
-          echo "--- diagnostic: can postgres assume service_role/authenticated? ---"
-          docker compose exec -T db psql -U postgres -c "SELECT rolname FROM pg_roles WHERE pg_has_role('postgres', rolname, 'member');"
-          echo "--- diagnostic: raw SQL insert as service_role ---"
-          docker compose exec -T db psql -U postgres -c "SET ROLE service_role; INSERT INTO audit_log (user_id, action, resource_type, resource_id) VALUES (gen_random_uuid(), 'INSERT', 'diag', gen_random_uuid()); RESET ROLE;"
-
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
           # yet - depends_on only orders container start, not readiness.
@@ -121,24 +107,6 @@ jobs:
             fi
             sleep 2
           done
-
-          # TEMP DIAGNOSTIC: raw SQL (SET ROLE service_role; INSERT) works
-          # fine, and postgres is confirmed a member of service_role/
-          # authenticated/anon - so this isn't a Postgres role/grant issue.
-          # rls-active-user.test.ts still fails via supabase-js over HTTP,
-          # so test the exact same HTTP path directly to isolate whether
-          # Kong or PostgREST is the one not switching roles correctly.
-          # Retried with `|| true` since a transient connection error here
-          # shouldn't abort the whole step under `set -e`.
-          echo "--- diagnostic: raw REST insert via Kong+PostgREST as service_role ---"
-          curl -s -w '\nHTTP_STATUS:%{http_code}\n' -X POST "http://localhost:8000/rest/v1/audit_log" \
-            -H "apikey: $SERVICE_ROLE_KEY" \
-            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            -H "Content-Type: application/json" \
-            -H "Prefer: return=representation" \
-            -d '{"action":"INSERT","resource_type":"diag"}' || true
-          echo "--- diagnostic: PostgREST log ---"
-          docker compose logs rest --no-color 2>&1 | tail -50
 
           echo "Waiting for Auth API via Kong..."
           for i in $(seq 1 60); do

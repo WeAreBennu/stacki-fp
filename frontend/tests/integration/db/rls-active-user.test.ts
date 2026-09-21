@@ -10,7 +10,18 @@ const ANON_KEY =
 const SERVICE_ROLE_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
 
-const supabaseAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+// vitest.config.ts sets environment: 'happy-dom' globally (needed for React
+// component tests), which gives every test file a real window/localStorage.
+// supabase-js persists sessions there by default, and every createClient()
+// call here points at the same SUPABASE_URL, so without persistSession:
+// false they'd all derive the same storage key - a real user's session from
+// one signInWithPassword call would silently leak into (and override) the
+// service-role client's auth state on later requests.
+const NO_SESSION_PERSISTENCE = {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+};
+
+const supabaseAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, NO_SESSION_PERSISTENCE);
 
 async function createSignedInTestUser() {
   const email = `rls-test-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
@@ -35,7 +46,7 @@ async function createSignedInTestUser() {
     throw new Error(`Failed to create test profile: ${profileError.message}`);
   }
 
-  const client = createClient(SUPABASE_URL, ANON_KEY);
+  const client = createClient(SUPABASE_URL, ANON_KEY, NO_SESSION_PERSISTENCE);
   const { error: signInError } = await client.auth.signInWithPassword({ email, password });
   if (signInError) {
     throw new Error(`Failed to sign in test user: ${signInError.message}`);
