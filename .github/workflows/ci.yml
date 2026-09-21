@@ -36,8 +36,14 @@ jobs:
       # http://localhost:8000 and the standard Supabase local-dev demo
       # keys/JWT secret (public, documented in Supabase's own self-host
       # quickstart - not a real secret), so this just needs to match them.
-      # Only db/kong/rest are started: nothing under test here touches
-      # auth, storage, realtime, or the other services in docker-compose.yml.
+      # db/kong/rest/auth/mailhog are started: tests/integration/db/rls-active-user.test.ts
+      # uses the GoTrue admin API (via Kong's /auth/v1 route) to create and sign
+      # in real test users. mailhog is required too - GoTrue's default
+      # GOTRUE_SMTP_HOST is 'mailhog' (docker-compose.yml), and admin.createUser
+      # attempts to send mail even with email_confirm: true; without the
+      # container up, that SMTP connection fails DNS resolution and the whole
+      # admin API call errors out. storage/realtime aren't touched by anything
+      # under test.
       - name: Start local Supabase
         env:
           POSTGRES_PASSWORD: postgres
@@ -47,7 +53,7 @@ jobs:
           API_EXTERNAL_URL: http://localhost:8000
           SITE_URL: http://localhost:4321
         run: |
-          docker compose up -d db kong rest
+          docker compose up -d db
 
           echo "Waiting for Postgres..."
           for i in $(seq 1 60); do
@@ -58,11 +64,55 @@ jobs:
             sleep 2
           done
 
+          # pg_isready only proves the server is accepting connections, not
+          # that docker-entrypoint-initdb.d's migrate.sh has finished - it
+          # runs 50+ built-in Supabase migrations before ours even start,
+          # all sequentially over a single psql session, and each commits as
+          # it goes. Confirmed by direct inspection: pg_isready succeeding
+          # coincided with build_sheets still on its original (pre-Milestone
+          # 2) policy names and is_active_user() not existing yet, even
+          # though `auth` schema and later profiles policies were already
+          # applied - a live snapshot mid-migration. Wait for our own last
+          # migration's function to actually exist before trusting the
+          # schema is complete.
+          echo "Waiting for migrations to finish applying..."
+          for i in $(seq 1 60); do
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_proc WHERE proname = 'is_active_user'" 2>/dev/null | grep -q 1; then
+              echo "Migrations applied"
+              break
+            fi
+            sleep 2
+          done
+
+          # auth (GoTrue) runs its own DB migrations on startup and exits
+          # fatally with no retry if Postgres isn't accepting connections
+          # yet - depends_on only orders container start, not readiness.
+          # Starting it only after Postgres is confirmed ready avoids that
+          # race (docker-compose.yml also sets restart: on-failure as a
+          # backstop for the same issue in local dev).
+          docker compose up -d kong rest auth mailhog
+
+          # Same false-positive-readiness lesson as auth below: a non-000
+          # code (even a 502 while rest itself is still starting behind
+          # Kong) was letting this pass prematurely, confirmed when a POST
+          # right after this loop got a raw connection failure (curl exit
+          # 52, "got nothing") from Kong/rest not actually being ready yet.
+          # Require an actual 200 like the auth check does.
           echo "Waiting for REST API via Kong..."
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/rest/v1/ -H "apikey: $ANON_KEY" || echo "000")
-            if [ "$code" != "000" ]; then
-              echo "Kong/REST is reachable (HTTP $code)"
+            if [ "$code" = "200" ]; then
+              echo "Kong/REST is healthy (HTTP $code)"
+              break
+            fi
+            sleep 2
+          done
+
+          echo "Waiting for Auth API via Kong..."
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/auth/v1/health -H "apikey: $ANON_KEY" || echo "000")
+            if [ "$code" = "200" ]; then
+              echo "Kong/Auth is healthy (HTTP $code)"
               break
             fi
             sleep 2
