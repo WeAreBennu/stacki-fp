@@ -1,0 +1,84 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/lib/forms/formService', () => ({
+  getDraft: vi.fn(),
+  getFormSchema: vi.fn(),
+  saveDraft: vi.fn(),
+}));
+
+import { GET, POST } from '@/pages/api/forms/[id]/draft';
+import { getDraft, getFormSchema, saveDraft } from '@/lib/forms/formService';
+
+const schema = {
+  id: 'form_1',
+  steps: [
+    {
+      id: 'step_1',
+      title: 'Step 1',
+      fields: [{ id: 'name', type: 'text', label: 'Name', validation: { required: true } }],
+    },
+  ],
+} as any;
+
+function ctx(user: any, body?: any) {
+  return {
+    locals: { user },
+    params: { id: 'form_1' },
+    request: body !== undefined ? { json: async () => body } : undefined,
+  } as any;
+}
+
+describe('GET /api/forms/[id]/draft', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns 401 when unauthenticated', async () => {
+    const response = await GET(ctx(null));
+    expect(response.status).toBe(401);
+  });
+
+  it('returns the draft for an authenticated user', async () => {
+    vi.mocked(getDraft).mockResolvedValue({ id: 'draft-1' } as any);
+    const response = await GET(ctx({ id: 'u1' }));
+    expect(response.status).toBe(200);
+  });
+});
+
+describe('POST /api/forms/[id]/draft', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns 401 when unauthenticated', async () => {
+    const response = await POST(ctx(null, { data: {} }));
+    expect(response.status).toBe(401);
+  });
+
+  it('returns 404 when the form schema does not exist', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(null);
+    const response = await POST(ctx({ id: 'u1' }, { data: {} }));
+    expect(response.status).toBe(404);
+  });
+
+  it('allows a partial draft missing required fields (drafts are WIP)', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    vi.mocked(saveDraft).mockResolvedValue({ id: 'draft-1' } as any);
+
+    const response = await POST(ctx({ id: 'u1' }, { data: { step_1: {} } }));
+
+    expect(response.status).toBe(200);
+    expect(saveDraft).toHaveBeenCalled();
+  });
+
+  it('rejects a draft containing a field id that does not exist in the schema', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+
+    const response = await POST(ctx({ id: 'u1' }, { data: { step_1: { made_up: 'x' } } }));
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.details['step_1.made_up']).toBeDefined();
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+});
