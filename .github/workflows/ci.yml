@@ -111,7 +111,12 @@ jobs:
       #     path: frontend/reports/mutation/
       #     retention-days: 30
 
+      # E2E/a11y/build are already non-blocking (continue-on-error) and only
+      # meaningfully validate the actual deployed target, so they're skipped
+      # on pull_request runs entirely (not just non-blocking) to cut CI time
+      # and bot usage on every PR push. They still run on push to main.
       - name: Install Playwright browsers
+        if: github.event_name == 'push'
         working-directory: ./frontend
         run: bunx playwright install --with-deps
 
@@ -121,6 +126,7 @@ jobs:
       # decision are tracked in #61/#62, not fixed here. Re-enable
       # enforcement once those land.
       - name: Run E2E tests
+        if: github.event_name == 'push'
         working-directory: ./frontend
         run: bun run test:e2e
         continue-on-error: true
@@ -129,14 +135,15 @@ jobs:
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
 
       - name: Upload Playwright report
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: playwright-report
           path: frontend/playwright-report/
           retention-days: 30
 
       - name: Run accessibility tests
+        if: github.event_name == 'push'
         working-directory: ./frontend
         run: bun run test:a11y
         continue-on-error: true
@@ -147,6 +154,7 @@ jobs:
       # Deployment Configuration, Cloudflare Pages). Re-enable enforcement
       # once that adapter is configured.
       - name: Build
+        if: github.event_name == 'push'
         working-directory: ./frontend
         run: bun run build
         continue-on-error: true
