@@ -64,6 +64,18 @@ jobs:
             sleep 2
           done
 
+          # TEMP DIAGNOSTIC: rls-active-user.test.ts fails with 42501
+          # (RLS violation) on inserts that should be allowed for an
+          # active, correctly-signed-in user. Confirm the migration
+          # actually applied and inspect the live policy/function
+          # definitions directly rather than guess further.
+          echo "--- diagnostic: is_active_user function ---"
+          docker compose exec -T db psql -U postgres -c "SELECT proname, prosecdef, prosrc FROM pg_proc WHERE proname IN ('is_active_user', 'get_user_role');"
+          echo "--- diagnostic: build_sheets policies ---"
+          docker compose exec -T db psql -U postgres -c "SELECT policyname, cmd, qual, with_check FROM pg_policies WHERE tablename = 'build_sheets';"
+          echo "--- diagnostic: profiles policies ---"
+          docker compose exec -T db psql -U postgres -c "SELECT policyname, cmd, qual, with_check FROM pg_policies WHERE tablename = 'profiles';"
+
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
           # yet - depends_on only orders container start, not readiness.
