@@ -1,4 +1,5 @@
 import React, { Component, type ReactNode } from 'react';
+import * as Sentry from '@sentry/astro';
 import { handleError, formatError } from '@/lib/errors/errorHandler';
 
 interface Props {
@@ -22,6 +23,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error): void {
     handleError(error, { boundary: 'ErrorBoundary' });
+    Sentry.captureException(error);
   }
 
   handleReset = (): void => {

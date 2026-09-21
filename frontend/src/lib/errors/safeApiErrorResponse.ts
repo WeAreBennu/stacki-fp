@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/astro';
 import { logger } from '@/lib/logging/logger';
 
 const GENERIC_MESSAGE = 'An unexpected error occurred. Please try again.';
@@ -9,6 +10,7 @@ export function safeApiErrorResponse(error: unknown, status = 500): Response {
   const message = error instanceof Error ? error.message : String(error);
   const stack = error instanceof Error ? error.stack : undefined;
   logger.error('API request failed', { error: message, stack });
+  Sentry.captureException(error);
 
   return new Response(JSON.stringify({ error: GENERIC_MESSAGE }), {
     status,

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ErrorBoundary } from '@/components/errors/ErrorBoundary';
 import { handleError } from '@/lib/errors/errorHandler';
+import * as Sentry from '@sentry/astro';
 
 vi.mock('@/lib/errors/errorHandler', () => ({
   handleError: vi.fn(),
@@ -11,6 +12,10 @@ vi.mock('@/lib/errors/errorHandler', () => ({
     message: error.message,
     userMessage: 'An unexpected error occurred.',
   })),
+}));
+
+vi.mock('@sentry/astro', () => ({
+  captureException: vi.fn(),
 }));
 
 const ThrowError = ({ shouldThrow }: { shouldThrow: boolean }) => {
@@ -67,6 +72,18 @@ describe('ErrorBoundary', () => {
     expect(handleError).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Test error' }),
       expect.objectContaining({ boundary: 'ErrorBoundary' })
+    );
+  });
+
+  it('should report the error to Sentry when caught', () => {
+    render(
+      <ErrorBoundary>
+        <ThrowError shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    expect(Sentry.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Test error' })
     );
   });
 
