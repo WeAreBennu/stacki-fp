@@ -84,12 +84,14 @@ jobs:
             sleep 2
           done
 
-          # TEMP DIAGNOSTIC: rls-active-user.test.ts's admin.createUser call
-          # fails in CI with "name resolution failed" even with mailhog
-          # running. Hit the same endpoint directly to see the real
-          # Kong/GoTrue response body instead of guessing further.
-          echo "--- diagnostic: docker compose ps ---"
-          docker compose ps
+          # TEMP DIAGNOSTIC: the auth container never answers a 200 within
+          # the wait loop, and plain `docker compose ps` (running only)
+          # doesn't list it afterward - it starts, then appears to crash.
+          # Dump its actual state and logs to find out why.
+          echo "--- diagnostic: docker compose ps -a ---"
+          docker compose ps -a
+          echo "--- diagnostic: auth container logs ---"
+          docker compose logs auth --no-color
           echo "--- diagnostic: raw admin createUser response ---"
           curl -s -w '\nHTTP_STATUS:%{http_code}\n' -X POST http://localhost:8000/auth/v1/admin/users \
             -H "apikey: $SERVICE_ROLE_KEY" \
