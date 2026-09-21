@@ -116,6 +116,22 @@ jobs:
             sleep 2
           done
 
+          # TEMP DIAGNOSTIC: raw SQL (SET ROLE service_role; INSERT) works
+          # fine, and postgres is confirmed a member of service_role/
+          # authenticated/anon - so this isn't a Postgres role/grant issue.
+          # rls-active-user.test.ts still fails via supabase-js over HTTP,
+          # so test the exact same HTTP path directly to isolate whether
+          # Kong or PostgREST is the one not switching roles correctly.
+          echo "--- diagnostic: raw REST insert via Kong+PostgREST as service_role ---"
+          curl -s -w '\nHTTP_STATUS:%{http_code}\n' -X POST "http://localhost:8000/rest/v1/audit_log" \
+            -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=representation" \
+            -d '{"action":"INSERT","resource_type":"diag"}'
+          echo "--- diagnostic: PostgREST log ---"
+          docker compose logs rest --no-color 2>&1 | tail -50
+
           echo "Waiting for Auth API via Kong..."
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/auth/v1/health -H "apikey: $ANON_KEY" || echo "000")
