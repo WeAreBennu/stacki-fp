@@ -79,6 +79,11 @@ services:
   auth:
     image: supabase/gotrue:v2.99.0
     container_name: qp-buildsheet-auth
+    # GoTrue runs its own DB migrations on startup and exits fatally (no
+    # retry) if Postgres isn't accepting connections yet - depends_on only
+    # orders container start, not Postgres readiness. Self-heals from that
+    # race instead of staying dead until someone notices and restarts it.
+    restart: on-failure
     ports:
       - "9999:9999"
     environment:

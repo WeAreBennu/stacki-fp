@@ -53,7 +53,7 @@ jobs:
           API_EXTERNAL_URL: http://localhost:8000
           SITE_URL: http://localhost:4321
         run: |
-          docker compose up -d db kong rest auth mailhog
+          docker compose up -d db
 
           echo "Waiting for Postgres..."
           for i in $(seq 1 60); do
@@ -63,6 +63,14 @@ jobs:
             fi
             sleep 2
           done
+
+          # auth (GoTrue) runs its own DB migrations on startup and exits
+          # fatally with no retry if Postgres isn't accepting connections
+          # yet - depends_on only orders container start, not readiness.
+          # Starting it only after Postgres is confirmed ready avoids that
+          # race (docker-compose.yml also sets restart: on-failure as a
+          # backstop for the same issue in local dev).
+          docker compose up -d kong rest auth mailhog
 
           echo "Waiting for REST API via Kong..."
           for i in $(seq 1 60); do
@@ -83,21 +91,6 @@ jobs:
             fi
             sleep 2
           done
-
-          # TEMP DIAGNOSTIC: the auth container never answers a 200 within
-          # the wait loop, and plain `docker compose ps` (running only)
-          # doesn't list it afterward - it starts, then appears to crash.
-          # Dump its actual state and logs to find out why.
-          echo "--- diagnostic: docker compose ps -a ---"
-          docker compose ps -a
-          echo "--- diagnostic: auth container logs ---"
-          docker compose logs auth --no-color
-          echo "--- diagnostic: raw admin createUser response ---"
-          curl -s -w '\nHTTP_STATUS:%{http_code}\n' -X POST http://localhost:8000/auth/v1/admin/users \
-            -H "apikey: $SERVICE_ROLE_KEY" \
-            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            -H "Content-Type: application/json" \
-            -d '{"email":"diag-test@example.com","password":"TestPassword123!","email_confirm":true}'
 
       - name: Run unit tests
         working-directory: ./frontend
