@@ -6,6 +6,7 @@ import { ZodError } from 'zod';
 import { createFormSchema } from '@/lib/forms/formService';
 import { createFormSchemaInput } from '@/lib/forms/validation';
 import { requireRole } from '@/lib/auth/requireRole';
+import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
 
@@ -37,10 +38,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
       );
     }
 
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeApiErrorResponse(error);
   }
 };

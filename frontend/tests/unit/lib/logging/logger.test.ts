@@ -108,6 +108,49 @@ describe('Logger', () => {
     });
   });
 
+  describe('redaction', () => {
+    it('redacts a top-level password field', () => {
+      logger.info('Login attempt', { email: 'a@b.com', password: 'hunter2' });
+
+      const logCall = consoleLogSpy.mock.calls[0][0];
+      expect(logCall).toContain('"email":"a@b.com"');
+      expect(logCall).toContain('"password":"[REDACTED]"');
+      expect(logCall).not.toContain('hunter2');
+    });
+
+    it('redacts common sensitive key variants case-insensitively', () => {
+      logger.error('Auth failure', {
+        Token: 'abc',
+        api_key: 'def',
+        accessToken: 'ghi',
+        Authorization: 'Bearer xyz',
+      });
+
+      const logCall = consoleErrorSpy.mock.calls[0][0];
+      expect(logCall).not.toContain('abc');
+      expect(logCall).not.toContain('def');
+      expect(logCall).not.toContain('ghi');
+      expect(logCall).not.toContain('xyz');
+    });
+
+    it('redacts sensitive fields nested inside a context object', () => {
+      logger.warn('Request failed', { user: { id: '1', password: 'hunter2' } });
+
+      const logCall = consoleWarnSpy.mock.calls[0][0];
+      expect(logCall).toContain('"id":"1"');
+      expect(logCall).toContain('"password":"[REDACTED]"');
+      expect(logCall).not.toContain('hunter2');
+    });
+
+    it('leaves non-sensitive context untouched', () => {
+      const context = { userId: '123', action: 'test' };
+      logger.debug('Debug with context', context);
+
+      const logCall = consoleLogSpy.mock.calls[0][0];
+      expect(logCall).toContain(JSON.stringify(context));
+    });
+  });
+
   describe('setLevel', () => {
     it('should filter logs below the set level', () => {
       logger.setLevel(LogLevel.WARN);

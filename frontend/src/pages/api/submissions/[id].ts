@@ -6,6 +6,7 @@ import { getSubmission, updateSubmission } from '@/lib/submissions/submissionSer
 import { submissionIdSchema, updateSubmissionSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
+import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
 
@@ -41,11 +42,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
       });
     }
 
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeApiErrorResponse(error);
   }
 };
 
@@ -78,10 +75,6 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
       });
     }
 
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeApiErrorResponse(error);
   }
 };

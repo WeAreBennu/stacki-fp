@@ -11,7 +11,6 @@ export function FormDemo() {
   const [submittedData, setSubmittedData] = useState<any>(null);
 
   const handleSubmit = async (data: Record<string, Record<string, any>>) => {
-    console.log('Submitting form:', data);
     setSubmittedData(data);
     setSubmitted(true);
 
