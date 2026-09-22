@@ -13,7 +13,8 @@ export function validateStepFields(
   for (const field of fields) {
     const value = stepData?.[field.id];
 
-    if (field.validation?.required && !value) {
+    const isEmpty = Array.isArray(value) ? value.length === 0 : !value;
+    if (field.validation?.required && isEmpty) {
       errors[field.id] = field.validation.requiredMessage || `${field.label} is required`;
       continue;
     }
