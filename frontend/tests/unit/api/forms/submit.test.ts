@@ -5,8 +5,13 @@ vi.mock('@/lib/forms/formService', () => ({
   submitForm: vi.fn(),
 }));
 
+vi.mock('@/lib/forms/permissionsService', () => ({
+  ensureFormAccess: vi.fn(),
+}));
+
 import { POST } from '@/pages/api/forms/[id]/submit';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
+import { ensureFormAccess } from '@/lib/forms/permissionsService';
 
 const schema = {
   id: 'form_1',
@@ -30,6 +35,7 @@ function ctx(user: any, body: any) {
 describe('POST /api/forms/[id]/submit', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(ensureFormAccess).mockResolvedValue(null);
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -38,19 +44,29 @@ describe('POST /api/forms/[id]/submit', () => {
   });
 
   it('returns 400 when data is missing', async () => {
-    const response = await POST(ctx({ id: 'u1' }, {}));
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, {}));
     expect(response.status).toBe(400);
   });
 
   it('returns 404 when the form schema does not exist', async () => {
     vi.mocked(getFormSchema).mockResolvedValue(null);
-    const response = await POST(ctx({ id: 'u1' }, { data: { step_1: { name: 'Ada' } } }));
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: { name: 'Ada' } } }));
     expect(response.status).toBe(404);
+  });
+
+  it('returns 403 for a client without a form_permissions grant', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    vi.mocked(ensureFormAccess).mockResolvedValue(new Response(null, { status: 403 }));
+
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: { step_1: { name: 'Ada' } } }));
+
+    expect(response.status).toBe(403);
+    expect(submitForm).not.toHaveBeenCalled();
   });
 
   it('returns 400 with field errors when the submission fails schema validation', async () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema);
-    const response = await POST(ctx({ id: 'u1' }, { data: { step_1: {} } }));
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: {} } }));
     const body = await response.json();
 
     expect(response.status).toBe(400);
@@ -62,7 +78,7 @@ describe('POST /api/forms/[id]/submit', () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema);
     vi.mocked(submitForm).mockResolvedValue('new-id');
 
-    const response = await POST(ctx({ id: 'u1' }, { data: { step_1: { name: 'Ada' } } }));
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: { step_1: { name: 'Ada' } } }));
     const body = await response.json();
 
     expect(response.status).toBe(200);

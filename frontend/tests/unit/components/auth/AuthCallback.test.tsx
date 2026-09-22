@@ -57,7 +57,7 @@ describe('AuthCallback', () => {
     await waitFor(() => expect(window.location.href).toBe('/admin/users'));
   });
 
-  it('redirects a client to /forms/demo', async () => {
+  it('redirects a client to /forms (their available-forms list)', async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: { access_token: 'x' } },
       error: null,
@@ -66,7 +66,7 @@ describe('AuthCallback', () => {
 
     render(<AuthCallback />);
 
-    await waitFor(() => expect(window.location.href).toBe('/forms/demo'));
+    await waitFor(() => expect(window.location.href).toBe('/forms'));
   });
 
   it('shows a signing-in indicator initially', () => {

@@ -6,8 +6,13 @@ vi.mock('@/lib/forms/formService', () => ({
   saveDraft: vi.fn(),
 }));
 
+vi.mock('@/lib/forms/permissionsService', () => ({
+  ensureFormAccess: vi.fn(),
+}));
+
 import { GET, POST } from '@/pages/api/forms/[id]/draft';
 import { getDraft, getFormSchema, saveDraft } from '@/lib/forms/formService';
+import { ensureFormAccess } from '@/lib/forms/permissionsService';
 
 const schema = {
   id: 'form_1',
@@ -31,6 +36,7 @@ function ctx(user: any, body?: any) {
 describe('GET /api/forms/[id]/draft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(ensureFormAccess).mockResolvedValue(null);
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -40,14 +46,24 @@ describe('GET /api/forms/[id]/draft', () => {
 
   it('returns the draft for an authenticated user', async () => {
     vi.mocked(getDraft).mockResolvedValue({ id: 'draft-1' } as any);
-    const response = await GET(ctx({ id: 'u1' }));
+    const response = await GET(ctx({ id: 'u1', role: 'developer' }));
     expect(response.status).toBe(200);
+  });
+
+  it('returns 403 for a client without a form_permissions grant', async () => {
+    vi.mocked(ensureFormAccess).mockResolvedValue(new Response(null, { status: 403 }));
+
+    const response = await GET(ctx({ id: 'u1', role: 'client' }));
+
+    expect(response.status).toBe(403);
+    expect(getDraft).not.toHaveBeenCalled();
   });
 });
 
 describe('POST /api/forms/[id]/draft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(ensureFormAccess).mockResolvedValue(null);
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -57,15 +73,25 @@ describe('POST /api/forms/[id]/draft', () => {
 
   it('returns 404 when the form schema does not exist', async () => {
     vi.mocked(getFormSchema).mockResolvedValue(null);
-    const response = await POST(ctx({ id: 'u1' }, { data: {} }));
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: {} }));
     expect(response.status).toBe(404);
+  });
+
+  it('returns 403 for a client without a form_permissions grant', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    vi.mocked(ensureFormAccess).mockResolvedValue(new Response(null, { status: 403 }));
+
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: {} }));
+
+    expect(response.status).toBe(403);
+    expect(saveDraft).not.toHaveBeenCalled();
   });
 
   it('allows a partial draft missing required fields (drafts are WIP)', async () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema);
     vi.mocked(saveDraft).mockResolvedValue({ id: 'draft-1' } as any);
 
-    const response = await POST(ctx({ id: 'u1' }, { data: { step_1: {} } }));
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: {} } }));
 
     expect(response.status).toBe(200);
     expect(saveDraft).toHaveBeenCalled();
@@ -74,7 +100,7 @@ describe('POST /api/forms/[id]/draft', () => {
   it('rejects a draft containing a field id that does not exist in the schema', async () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema);
 
-    const response = await POST(ctx({ id: 'u1' }, { data: { step_1: { made_up: 'x' } } }));
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: { made_up: 'x' } } }));
     const body = await response.json();
 
     expect(response.status).toBe(400);

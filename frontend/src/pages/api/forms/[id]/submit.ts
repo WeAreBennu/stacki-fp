@@ -4,21 +4,19 @@
 import type { APIRoute } from 'astro';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
 import { validateSubmission } from '@/lib/forms/submissionValidation';
+import { ensureFormAccess } from '@/lib/forms/permissionsService';
+import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ params, request, locals }) => {
+  const authResult = requireRole(locals);
+  if (authResult instanceof Response) return authResult;
+
   try {
     const { id: formId } = params;
-    const userId = locals.user?.id;
-
-    if (!userId) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+    const userId = authResult.id;
 
     if (!formId) {
       return new Response(JSON.stringify({ error: 'Form ID required' }), {
@@ -44,6 +42,9 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
+
+    const accessCheck = await ensureFormAccess(formId, authResult);
+    if (accessCheck) return accessCheck;
 
     const validation = validateSubmission(schema, data);
     if (!validation.valid) {

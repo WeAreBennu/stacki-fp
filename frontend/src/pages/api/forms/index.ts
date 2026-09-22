@@ -3,6 +3,7 @@
 
 import type { APIRoute } from 'astro';
 import { listFormSchemas } from '@/lib/forms/formService';
+import { listAccessibleFormIds } from '@/lib/forms/permissionsService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
@@ -13,7 +14,14 @@ export const GET: APIRoute = async ({ locals }) => {
   if (authResult instanceof Response) return authResult;
 
   try {
-    const schemas = await listFormSchemas();
+    let schemas = await listFormSchemas();
+
+    // admin/developer manage forms and need to see all of them; a client
+    // only sees forms they've been explicitly granted access to.
+    if (authResult.role === 'client') {
+      const accessibleIds = new Set(await listAccessibleFormIds(authResult.id));
+      schemas = schemas.filter(schema => accessibleIds.has(schema.id));
+    }
 
     return new Response(JSON.stringify({ schemas }), {
       status: 200,

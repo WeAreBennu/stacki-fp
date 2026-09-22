@@ -39,6 +39,7 @@ services:
       - ./supabase/migrations/20260916120003_add_form_schema_rls_policies.sql:/docker-entrypoint-initdb.d/migrations/20260916120003_add_form_schema_rls_policies.sql
       - ./supabase/migrations/20260921120000_enforce_active_user_rls.sql:/docker-entrypoint-initdb.d/migrations/20260921120000_enforce_active_user_rls.sql
       - ./supabase/migrations/20260921190000_atomic_submit_and_clear_draft.sql:/docker-entrypoint-initdb.d/migrations/20260921190000_atomic_submit_and_clear_draft.sql
+      - ./supabase/migrations/20260922120000_form_permissions_uuid_and_client_gating.sql:/docker-entrypoint-initdb.d/migrations/20260922120000_form_permissions_uuid_and_client_gating.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
