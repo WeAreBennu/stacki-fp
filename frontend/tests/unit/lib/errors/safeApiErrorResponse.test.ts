@@ -1,16 +1,30 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { logger } from '@/lib/logging/logger';
+import * as Sentry from '@sentry/astro';
+
+vi.mock('@sentry/astro', () => ({
+  captureException: vi.fn(),
+}));
 
 describe('safeApiErrorResponse', () => {
   let loggerErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     loggerErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    vi.mocked(Sentry.captureException).mockClear();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('reports the error to Sentry', () => {
+    const error = new Error('boom');
+
+    safeApiErrorResponse(error);
+
+    expect(Sentry.captureException).toHaveBeenCalledWith(error);
   });
 
   it('returns a generic error message in the response body, not the raw exception message', async () => {
@@ -58,5 +72,11 @@ describe('safeApiErrorResponse', () => {
 
     expect(response.status).toBe(500);
     expect(typeof body.error).toBe('string');
+  });
+
+  it('reports a non-Error thrown value to Sentry too', () => {
+    safeApiErrorResponse('a plain string throw');
+
+    expect(Sentry.captureException).toHaveBeenCalledWith('a plain string throw');
   });
 });

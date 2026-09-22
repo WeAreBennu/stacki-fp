@@ -203,6 +203,12 @@ jobs:
       # a real build. None is installed yet - tracked in #18 (Production
       # Deployment Configuration, Cloudflare Pages). Re-enable enforcement
       # once that adapter is configured.
+      #
+      # SENTRY_AUTH_TOKEN (issue #17) is wired in ahead of time so source-map
+      # upload works the moment #18 lands - it's a no-op today since the
+      # build fails on the missing adapter before Sentry's plugin ever runs.
+      # Requires a repo secret named SENTRY_AUTH_TOKEN (Settings > Secrets
+      # and variables > Actions), scope: project:releases.
       - name: Build
         if: github.event_name == 'push'
         working-directory: ./frontend
@@ -211,6 +217,8 @@ jobs:
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
+          PUBLIC_SENTRY_DSN: ${{ secrets.PUBLIC_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
   security:
     runs-on: ubuntu-latest
