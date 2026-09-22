@@ -88,6 +88,38 @@ export async function createFormSchema(
   };
 }
 
+export async function updateFormSchema(
+  id: string,
+  schema: Omit<FormSchema, 'id' | 'created_at' | 'updated_at' | 'created_by'>
+): Promise<FormSchema> {
+  const { data, error } = await supabase
+    .from('form_schemas')
+    .update({
+      name: schema.name,
+      description: schema.description,
+      version: schema.version,
+      schema: { steps: schema.steps },
+    })
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return {
+    id: data.id,
+    name: data.name,
+    description: data.description,
+    version: data.version,
+    steps: data.schema.steps,
+    created_at: data.created_at,
+    updated_at: data.updated_at,
+    created_by: data.created_by,
+  };
+}
+
 // Form drafts
 export async function getDraft(formId: string, userId: string): Promise<FormDraft | null> {
   const { data, error } = await supabase
