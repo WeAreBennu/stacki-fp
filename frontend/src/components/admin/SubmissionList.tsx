@@ -6,9 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { SubmissionEditDialog, getStatusColor } from '@/components/admin/SubmissionEditDialog';
 import type { SubmissionWithUser, SubmissionFilters, SubmissionStatus } from '@/lib/submissions/types';
 import { authFetch } from '@/lib/db/authFetch';
+
+const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
+const BULK_STATUS_OPTIONS: SubmissionStatus[] = ['under_review', 'approved', 'rejected'];
 
 interface SubmissionListResponse {
   submissions: SubmissionWithUser[];
@@ -28,7 +31,7 @@ export function SubmissionList() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [bulkStatus, setBulkStatus] = useState<SubmissionStatus>('processing');
+  const [bulkStatus, setBulkStatus] = useState<SubmissionStatus>('under_review');
   const [viewingSubmission, setViewingSubmission] = useState<SubmissionWithUser | null>(null);
 
   useEffect(() => {
@@ -142,21 +145,6 @@ export function SubmissionList() {
     URL.revokeObjectURL(url);
   };
 
-  const getStatusColor = (status: SubmissionStatus) => {
-    switch (status) {
-      case 'draft':
-        return 'bg-gray-100 text-gray-800';
-      case 'submitted':
-        return 'bg-blue-100 text-blue-800';
-      case 'processing':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'completed':
-        return 'bg-green-100 text-green-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
   if (loading && submissions.length === 0) {
     return (
       <div className="p-8">
@@ -224,9 +212,11 @@ export function SubmissionList() {
                   onChange={(e) => setBulkStatus(e.target.value as SubmissionStatus)}
                   className="border rounded px-3 py-1 text-sm"
                 >
-                  <option value="processing">Processing</option>
-                  <option value="completed">Completed</option>
-                  <option value="submitted">Submitted</option>
+                  {BULK_STATUS_OPTIONS.map(option => (
+                    <option key={option} value={option}>
+                      {option.replace(/_/g, ' ')}
+                    </option>
+                  ))}
                 </select>
                 <Button onClick={handleBulkUpdate} size="sm">
                   Update Status
@@ -262,7 +252,7 @@ export function SubmissionList() {
 
           <div className="flex gap-2 flex-wrap">
             <span className="text-sm font-medium py-2">Status:</span>
-            {(['draft', 'submitted', 'processing', 'completed'] as SubmissionStatus[]).map(status => (
+            {STATUS_FILTER_OPTIONS.map(status => (
               <button
                 key={status}
                 onClick={() => handleStatusChange(status)}
@@ -272,7 +262,7 @@ export function SubmissionList() {
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
-                {status}
+                {status.replace(/_/g, ' ')}
               </button>
             ))}
           </div>
@@ -327,7 +317,7 @@ export function SubmissionList() {
                       </td>
                       <td className="px-6 py-4">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
-                          {submission.status}
+                          {submission.status.replace(/_/g, ' ')}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-500">
@@ -373,107 +363,16 @@ export function SubmissionList() {
         </div>
       )}
 
-      <Dialog open={!!viewingSubmission} onOpenChange={(open) => !open && setViewingSubmission(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Submission Details</DialogTitle>
-          </DialogHeader>
-          
-          {viewingSubmission && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-500">ID</label>
-                  <p className="font-mono text-sm">{viewingSubmission.id}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Status</label>
-                  <p>
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(viewingSubmission.status)}`}>
-                      {viewingSubmission.status}
-                    </span>
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">User</label>
-                  <p>{viewingSubmission.user_email}</p>
-                  <p className="text-sm text-gray-500">{viewingSubmission.user_role}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Created</label>
-                  <p>{new Date(viewingSubmission.created_at).toLocaleString()}</p>
-                </div>
-              </div>
-
-              {viewingSubmission.notes && (
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Admin Notes</label>
-                  <p className="mt-1 p-3 bg-yellow-50 border border-yellow-200 rounded">
-                    {viewingSubmission.notes}
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <label className="text-sm font-medium text-gray-500 mb-2 block">Form Data</label>
-                <div className="bg-gray-50 rounded-lg p-4 space-y-3">
-                  {Object.entries(viewingSubmission.form_data).map(([key, value]) => (
-                    <div key={key} className="border-b border-gray-200 pb-2 last:border-0">
-                      <label className="text-xs font-medium text-gray-600 uppercase">
-                        {key.replace(/_/g, ' ')}
-                      </label>
-                      <div className="mt-1">
-                        {typeof value === 'object' && value !== null ? (
-                          <pre className="text-sm bg-white p-2 rounded border overflow-x-auto">
-                            {JSON.stringify(value, null, 2)}
-                          </pre>
-                        ) : (
-                          <p className="text-sm">{String(value)}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <DialogFooter className="pt-4 border-t">
-                <div className="flex gap-2 w-full">
-                  <select
-                    value={viewingSubmission.status}
-                    onChange={async (e) => {
-                      const newStatus = e.target.value as SubmissionStatus;
-                      try {
-                        const response = await authFetch(`/api/submissions/${viewingSubmission.id}`, {
-                          method: 'PATCH',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ status: newStatus }),
-                        });
-                        if (!response.ok) throw new Error('Failed to update');
-                        setViewingSubmission({ ...viewingSubmission, status: newStatus });
-                        fetchSubmissions();
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : 'Failed to update');
-                      }
-                    }}
-                    className="border rounded px-3 py-2 text-sm flex-1"
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="submitted">Submitted</option>
-                    <option value="processing">Processing</option>
-                    <option value="completed">Completed</option>
-                  </select>
-                  <Button
-                    variant="outline"
-                    onClick={() => setViewingSubmission(null)}
-                  >
-                    Close
-                  </Button>
-                </div>
-              </DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {viewingSubmission && (
+        <SubmissionEditDialog
+          submission={viewingSubmission}
+          onClose={() => setViewingSubmission(null)}
+          onUpdated={() => {
+            setViewingSubmission(null);
+            fetchSubmissions();
+          }}
+        />
+      )}
     </div>
   );
 }

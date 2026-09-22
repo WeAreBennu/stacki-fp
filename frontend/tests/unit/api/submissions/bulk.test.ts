@@ -14,7 +14,7 @@ function ctx(user: any, body: any) {
   } as any;
 }
 
-const body = { ids: ['123e4567-e89b-12d3-a456-426614174000'], status: 'processing' };
+const body = { ids: ['123e4567-e89b-12d3-a456-426614174000'], status: 'under_review' };
 
 describe('POST /api/submissions/bulk', () => {
   it('returns 401 when unauthenticated', async () => {

@@ -5,12 +5,29 @@ import { createServerClient } from '@/lib/db/supabase';
 import type {
   AuditLog,
   AuditLogWithUser,
+  AuditAction,
+  ResourceType,
   AuditFilters,
   AuditListResponse,
   AuditDiff,
 } from './types';
 
 const supabase = createServerClient();
+
+export async function createAuditLogEntry(entry: {
+  user_id: string;
+  action: AuditAction;
+  resource_type: ResourceType;
+  resource_id: string;
+  old_data?: Record<string, any> | null;
+  new_data?: Record<string, any> | null;
+}): Promise<void> {
+  const { error } = await supabase.from('audit_log').insert(entry);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
 
 export async function listAuditLogs(
   filters: AuditFilters

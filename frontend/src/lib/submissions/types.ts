@@ -1,19 +1,27 @@
 // Submission types for admin management
 // Part of Issue #15 - Implement Admin Submission Management
 
-export type SubmissionStatus = 
-  | 'draft' 
-  | 'submitted' 
-  | 'processing' 
-  | 'completed';
+// Matches the real build_sheets_status_check constraint
+// (supabase/migrations/20260915151261_update_build_sheets_table.sql) -
+// this previously said 'processing'/'completed', which aren't valid
+// values in the database at all.
+export type SubmissionStatus =
+  | 'draft'
+  | 'submitted'
+  | 'under_review'
+  | 'approved'
+  | 'rejected';
 
 export interface Submission {
   id: string;
   user_id: string;
-  form_id: string;
+  form_id: string | null;
+  form_schema_id: string | null;
   status: SubmissionStatus;
   form_data: Record<string, any>;
-  notes: string | null;
+  review_notes: string | null;
+  reviewed_by: string | null;
+  version: number;
   created_at: string;
   updated_at: string;
 }
@@ -43,12 +51,22 @@ export interface SubmissionListResponse {
 
 export interface UpdateSubmissionInput {
   status?: SubmissionStatus;
-  notes?: string;
+  review_notes?: string;
   form_data?: Record<string, any>;
 }
 
 export interface BulkUpdateInput {
   ids: string[];
   status: SubmissionStatus;
-  notes?: string;
+  review_notes?: string;
+}
+
+export interface SubmissionVersion {
+  id: string;
+  submission_id: string;
+  edited_by: string;
+  edit_reason: string;
+  old_data: Record<string, any>;
+  new_data: Record<string, any>;
+  created_at: string;
 }

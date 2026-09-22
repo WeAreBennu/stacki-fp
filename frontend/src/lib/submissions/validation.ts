@@ -3,24 +3,31 @@
 
 import { z } from 'zod';
 
-// Submission status enum
+// Submission status enum - matches the real build_sheets_status_check
+// constraint (supabase/migrations/20260915151261_update_build_sheets_table.sql).
 export const submissionStatusSchema = z.enum([
   'draft',
   'submitted',
-  'processing',
-  'completed',
+  'under_review',
+  'approved',
+  'rejected',
 ]);
 
 // UUID validation
 const uuidSchema = z.string().uuid('Invalid submission ID format');
 
-// Update submission input schema
+// Update submission input schema. edit_reason and expected_version are
+// always required (issue #45: edit reason required for every edit; #10:
+// optimistic concurrency - the caller must supply the version it read so a
+// stale edit is rejected instead of silently overwriting someone else's).
 export const updateSubmissionSchema = z.object({
   status: submissionStatusSchema.optional(),
-  notes: z.string().max(2000, 'Notes must be less than 2000 characters').optional(),
-  form_data: z.record(z.any()).optional(),
+  review_notes: z.string().max(2000, 'Notes must be less than 2000 characters').optional(),
+  form_data: z.record(z.string(), z.any()).optional(),
+  edit_reason: z.string().min(1, 'Edit reason is required'),
+  expected_version: z.number().int().nonnegative(),
 }).refine(
-  (data) => Object.keys(data).length > 0,
+  (data) => data.status !== undefined || data.review_notes !== undefined || data.form_data !== undefined,
   { message: 'At least one field must be provided for update' }
 );
 
@@ -28,7 +35,7 @@ export const updateSubmissionSchema = z.object({
 export const bulkUpdateSchema = z.object({
   ids: z.array(uuidSchema).min(1, 'At least one submission ID required').max(100, 'Maximum 100 submissions per bulk update'),
   status: submissionStatusSchema,
-  notes: z.string().max(2000, 'Notes must be less than 2000 characters').optional(),
+  review_notes: z.string().max(2000, 'Notes must be less than 2000 characters').optional(),
 });
 
 // Submission filters schema

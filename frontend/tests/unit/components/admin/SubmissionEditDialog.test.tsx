@@ -1,0 +1,106 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
+import type { SubmissionWithUser } from '@/lib/submissions/types';
+
+vi.mock('@/lib/db/authFetch', () => ({
+  authFetch: vi.fn(),
+}));
+
+import { authFetch } from '@/lib/db/authFetch';
+
+const submission: SubmissionWithUser = {
+  id: 'sub-1',
+  user_id: 'user-1',
+  form_id: null,
+  form_schema_id: 'form-1',
+  status: 'submitted',
+  form_data: { width: 10 },
+  review_notes: null,
+  reviewed_by: null,
+  version: 3,
+  created_at: 't',
+  updated_at: 't',
+  user_email: 'client@example.com',
+  user_role: 'client',
+};
+
+describe('SubmissionEditDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('requires an edit reason before saving', async () => {
+    const user = userEvent.setup();
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(screen.getByText(/edit reason is required/i)).toBeInTheDocument();
+    expect(authFetch).not.toHaveBeenCalled();
+  });
+
+  it('sends the changed fields plus edit reason and the version it read', async () => {
+    const user = userEvent.setup();
+    const updated = { ...submission, status: 'approved', version: 4 };
+    vi.mocked(authFetch).mockResolvedValue({ ok: true, json: async () => updated } as any);
+    const onUpdated = vi.fn();
+
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={onUpdated} />);
+
+    await user.selectOptions(screen.getByLabelText(/status/i), 'approved');
+    await user.type(screen.getByLabelText(/reason for this edit/i), 'Reviewed and approved');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(updated));
+
+    const [url, options] = vi.mocked(authFetch).mock.calls[0];
+    expect(url).toBe('/api/submissions/sub-1');
+    const body = JSON.parse(options!.body as string);
+    expect(body).toEqual({
+      status: 'approved',
+      edit_reason: 'Reviewed and approved',
+      expected_version: 3,
+    });
+  });
+
+  it('shows a conflict message and the latest data on a 409', async () => {
+    const user = userEvent.setup();
+    const latest = { ...submission, status: 'rejected', version: 5 };
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: 'Submission has been modified since you loaded it', current: latest }),
+    } as any);
+
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.selectOptions(screen.getByLabelText(/status/i), 'approved');
+    await user.type(screen.getByLabelText(/reason for this edit/i), 'Reviewed');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/modified since you loaded it/i)).toBeInTheDocument()
+    );
+    expect(screen.getByText(/status: rejected/i)).toBeInTheDocument();
+  });
+
+  it('shows a generic error on other failures', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({ error: 'An unexpected error occurred. Please try again.' }),
+    } as any);
+
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/reason for this edit/i), 'Reviewed');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/unexpected error occurred/i)).toBeInTheDocument()
+    );
+  });
+});
