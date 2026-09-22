@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CardFooter } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { FormSchema, FormDraft, EvaluationContext } from '@/lib/forms/types';
 import { validateStepFields } from '@/lib/forms/stepValidation';
 import { useMultiStep } from './useMultiStep';
@@ -21,6 +22,7 @@ interface MultiStepFormProps {
 export function MultiStepForm({ schema, draft, onSubmit, autoSaveInterval = 30000 }: MultiStepFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const formDraft = useFormDraft(schema.id, draft, autoSaveInterval);
   const multiStep = useMultiStep(schema.steps, formDraft.formData, draft?.current_step);
@@ -58,8 +60,11 @@ export function MultiStepForm({ schema, draft, onSubmit, autoSaveInterval = 3000
   const handleSubmit = async () => {
     if (!validateCurrentStep()) return;
     setSubmitting(true);
+    setSubmitError(null);
     try {
       await onSubmit(formDraft.formData);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Failed to submit form');
     } finally {
       setSubmitting(false);
     }
@@ -76,6 +81,12 @@ export function MultiStepForm({ schema, draft, onSubmit, autoSaveInterval = 3000
         onFieldChange={handleFieldChange}
         context={context}
       />
+
+      {submitError && (
+        <Alert variant="destructive">
+          <AlertDescription>{submitError}</AlertDescription>
+        </Alert>
+      )}
 
       <CardFooter className="flex justify-between px-0">
         <Button variant="outline" onClick={handlePrevious} disabled={multiStep.isFirstStep}>

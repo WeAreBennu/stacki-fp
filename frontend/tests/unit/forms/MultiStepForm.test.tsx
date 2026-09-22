@@ -189,4 +189,32 @@ describe('MultiStepForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText('Email is required')).toBeInTheDocument();
   });
+
+  it('shows an error and re-enables Submit when onSubmit rejects', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockRejectedValue(new Error('Failed to submit form'));
+
+    render(
+      <MultiStepForm
+        schema={schema}
+        draft={{
+          id: 'draft_1',
+          form_id: 'form_1',
+          user_id: 'user_1',
+          current_step: 1,
+          completed_steps: [0],
+          data: { step_1: { name: 'Ada' } },
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          last_saved_at: '2026-01-01T00:00:00Z',
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(await screen.findByText('Failed to submit form')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit' })).not.toBeDisabled();
+  });
 });

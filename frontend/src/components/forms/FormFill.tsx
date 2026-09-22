@@ -51,7 +51,11 @@ export function FormFill({ formId }: FormFillProps) {
 
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
-      throw new Error(body.error || 'Failed to submit form');
+      const message = body.error || 'Failed to submit form';
+      const details = body.details
+        ? Object.values(body.details as Record<string, string>).join('; ')
+        : null;
+      throw new Error(details ? `${message}: ${details}` : message);
     }
 
     setSubmitted(true);
