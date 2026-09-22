@@ -93,6 +93,14 @@ export function useFormBuilder(formId?: string) {
 
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
+
+      // Just created (no formId yet) - move to the edit URL for the new
+      // form so a second save updates it instead of creating another one.
+      if (!formId) {
+        const created = await response.json();
+        window.location.href = `/dev/forms/${created.id}/edit`;
+      }
+
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save form');

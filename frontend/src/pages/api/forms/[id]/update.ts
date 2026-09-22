@@ -4,6 +4,7 @@
 import type { APIRoute } from 'astro';
 import { ZodError } from 'zod';
 import { updateFormSchemaInput } from '@/lib/forms/validation';
+import { updateFormSchema } from '@/lib/forms/formService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
@@ -26,22 +27,17 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     const body = await request.json();
     const input = updateFormSchemaInput.parse(body);
 
-    // TODO: Implement updateFormSchema in formService
-    // For now, return success
-    return new Response(
-      JSON.stringify({
-        id,
-        name: input.name,
-        description: input.description,
-        version: input.version,
-        steps: input.steps,
-        updated_at: new Date().toISOString(),
-      }),
-      {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }
-    );
+    const schema = await updateFormSchema(id, {
+      name: input.name,
+      description: input.description,
+      version: input.version || 1,
+      steps: input.steps,
+    });
+
+    return new Response(JSON.stringify(schema), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
   } catch (error) {
     if (error instanceof ZodError) {
       return new Response(
