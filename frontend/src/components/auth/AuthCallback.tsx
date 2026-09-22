@@ -28,7 +28,7 @@ export function AuthCallback() {
       }
 
       const me = await response.json();
-      window.location.href = me.role === 'client' ? '/forms/demo' : '/admin/users';
+      window.location.href = me.role === 'client' ? '/forms' : '/admin/users';
     })();
   }, []);
 

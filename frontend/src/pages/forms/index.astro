@@ -1,0 +1,9 @@
+---
+// Forms the signed-in user can open and fill out.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { AvailableFormsPage } from '../../components/forms/AvailableFormsPage';
+---
+
+<BaseLayout title="Available Forms">
+  <AvailableFormsPage client:load />
+</BaseLayout>

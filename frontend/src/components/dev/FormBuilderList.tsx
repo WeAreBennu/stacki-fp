@@ -7,11 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { FormSchema } from '@/lib/forms/types';
 import { authFetch } from '@/lib/db/authFetch';
+import { FormPermissionsDialog } from './FormPermissionsDialog';
 
 export function FormBuilderList() {
   const [schemas, setSchemas] = useState<FormSchema[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [assigningSchema, setAssigningSchema] = useState<FormSchema | null>(null);
 
   useEffect(() => {
     fetchSchemas();
@@ -99,6 +101,13 @@ export function FormBuilderList() {
                     >
                       Preview
                     </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setAssigningSchema(schema)}
+                    >
+                      Assign Access
+                    </Button>
                   </div>
                 </div>
               </CardHeader>
@@ -123,6 +132,15 @@ export function FormBuilderList() {
             </Card>
           ))}
         </div>
+      )}
+
+      {assigningSchema && (
+        <FormPermissionsDialog
+          formId={assigningSchema.id}
+          formName={assigningSchema.name}
+          open
+          onClose={() => setAssigningSchema(null)}
+        />
       )}
     </div>
   );
