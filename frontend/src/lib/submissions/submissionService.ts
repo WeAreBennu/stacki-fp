@@ -2,6 +2,7 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import { createServerClient } from '@/lib/db/supabase';
+import { createAuditLogEntry } from '@/lib/audit/auditService';
 
 const supabase = createServerClient();
 import type {
@@ -11,7 +12,21 @@ import type {
   SubmissionListResponse,
   UpdateSubmissionInput,
   BulkUpdateInput,
+  SubmissionVersion,
 } from './types';
+
+// Thrown when expectedVersion doesn't match the row's current version -
+// someone else edited it first. currentSubmission is the latest row, so
+// the caller can show the conflict (and let the user retry against it).
+export class SubmissionConflictError extends Error {
+  currentSubmission: Submission;
+
+  constructor(currentSubmission: Submission) {
+    super('Submission has been modified since you loaded it');
+    this.name = 'SubmissionConflictError';
+    this.currentSubmission = currentSubmission;
+  }
+}
 
 export async function listSubmissions(
   filters: SubmissionFilters
@@ -114,10 +129,21 @@ export async function getSubmission(id: string): Promise<SubmissionWithUser | nu
 
 export async function updateSubmission(
   id: string,
-  input: UpdateSubmissionInput
+  input: UpdateSubmissionInput,
+  context: { editedBy: string; editReason: string; expectedVersion: number }
 ): Promise<Submission> {
+  const current = await getSubmission(id);
+  if (!current) {
+    throw new Error('Submission not found');
+  }
+
+  if (current.version !== context.expectedVersion) {
+    throw new SubmissionConflictError(current);
+  }
+
   const updateData: any = {
     ...input,
+    version: current.version + 1,
     updated_at: new Date().toISOString(),
   };
 
@@ -125,11 +151,37 @@ export async function updateSubmission(
     .from('build_sheets')
     .update(updateData)
     .eq('id', id)
+    .eq('version', context.expectedVersion)
     .select()
     .single();
 
   if (error) {
+    if (error.code === 'PGRST116') {
+      // The WHERE (id AND version) matched nothing - someone else updated
+      // this row between our read above and this write.
+      const latest = await getSubmission(id);
+      throw new SubmissionConflictError(latest as Submission);
+    }
     throw new Error(error.message);
+  }
+
+  await createAuditLogEntry({
+    user_id: context.editedBy,
+    action: 'UPDATE',
+    resource_type: 'submission',
+    resource_id: id,
+    old_data: current,
+    new_data: data,
+  });
+
+  if (input.form_data) {
+    await createSubmissionVersion({
+      submission_id: id,
+      edited_by: context.editedBy,
+      edit_reason: context.editReason,
+      old_data: current.form_data,
+      new_data: data.form_data,
+    });
   }
 
   return data;
@@ -141,8 +193,8 @@ export async function bulkUpdateSubmissions(input: BulkUpdateInput): Promise<voi
     updated_at: new Date().toISOString(),
   };
 
-  if (input.notes) {
-    updateData.notes = input.notes;
+  if (input.review_notes) {
+    updateData.review_notes = input.review_notes;
   }
 
   const { error } = await supabase
@@ -153,4 +205,32 @@ export async function bulkUpdateSubmissions(input: BulkUpdateInput): Promise<voi
   if (error) {
     throw new Error(error.message);
   }
+}
+
+export async function createSubmissionVersion(entry: {
+  submission_id: string;
+  edited_by: string;
+  edit_reason: string;
+  old_data: Record<string, any>;
+  new_data: Record<string, any>;
+}): Promise<void> {
+  const { error } = await supabase.from('submission_versions').insert(entry);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function listSubmissionVersions(submissionId: string): Promise<SubmissionVersion[]> {
+  const { data, error } = await supabase
+    .from('submission_versions')
+    .select('*')
+    .eq('submission_id', submissionId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data as SubmissionVersion[];
 }

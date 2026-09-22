@@ -2,7 +2,7 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { SubmissionFilters, UpdateSubmissionInput, BulkUpdateInput } from '@/lib/submissions/types';
+import type { SubmissionFilters, BulkUpdateInput } from '@/lib/submissions/types';
 
 // Mock Supabase client
 const mockFrom = vi.fn();
@@ -18,7 +18,6 @@ vi.mock('@/lib/db/supabase', () => ({
 const {
   listSubmissions,
   getSubmission,
-  updateSubmission,
   bulkUpdateSubmissions,
 } = await import('@/lib/submissions/submissionService');
 
@@ -211,76 +210,10 @@ describe('submissionService', () => {
     });
   });
 
-  describe('updateSubmission', () => {
-    it('should update submission status', async () => {
-      const mockUpdate = vi.fn().mockReturnThis();
-      const mockEq = vi.fn().mockReturnThis();
-      const mockSelect = vi.fn().mockReturnThis();
-      const mockSingle = vi.fn().mockResolvedValue({ data: { ...mockSubmissions[0], status: 'approved' }, error: null });
-      
-      mockSupabase.from.mockReturnValue({
-        update: mockUpdate,
-        eq: mockEq,
-        select: mockSelect,
-        single: mockSingle,
-      });
-
-      const input: UpdateSubmissionInput = {
-        status: 'approved',
-      };
-
-      const result = await updateSubmission('123e4567-e89b-12d3-a456-426614174000', input);
-
-      expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: 'approved' }));
-      expect(result.status).toBe('approved');
-    });
-
-    it('should update review notes', async () => {
-      const mockUpdate = vi.fn().mockReturnThis();
-      const mockEq = vi.fn().mockReturnThis();
-      const mockSelect = vi.fn().mockReturnThis();
-      const mockSingle = vi.fn().mockResolvedValue({ 
-        data: { ...mockSubmissions[0], review_notes: 'Looks good' }, 
-        error: null 
-      });
-      
-      mockSupabase.from.mockReturnValue({
-        update: mockUpdate,
-        eq: mockEq,
-        select: mockSelect,
-        single: mockSingle,
-      });
-
-      const input: UpdateSubmissionInput = {
-        review_notes: 'Looks good',
-      };
-
-      const result = await updateSubmission('123e4567-e89b-12d3-a456-426614174000', input);
-
-      expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ review_notes: 'Looks good' }));
-      expect(result.review_notes).toBe('Looks good');
-    });
-
-    it('should throw error when update fails', async () => {
-      const mockUpdate = vi.fn().mockReturnThis();
-      const mockEq = vi.fn().mockReturnThis();
-      const mockSelect = vi.fn().mockReturnThis();
-      const mockSingle = vi.fn().mockResolvedValue({ data: null, error: { message: 'Update failed' } });
-      
-      mockSupabase.from.mockReturnValue({
-        update: mockUpdate,
-        eq: mockEq,
-        select: mockSelect,
-        single: mockSingle,
-      });
-
-      const input: UpdateSubmissionInput = {
-        status: 'approved',
-      };
-
-      await expect(updateSubmission('123e4567-e89b-12d3-a456-426614174000', input)).rejects.toThrow('Update failed');
-    });
-  });
+  // updateSubmission now requires concurrency/audit context (optimistic
+  // version check, edit reason, audit_log + submission_versions writes -
+  // see #10/#45) - covered comprehensively in its own file:
+  // submissionService/updateSubmission.test.ts
 
   describe('bulkUpdateSubmissions', () => {
     it('should update multiple submissions', async () => {
@@ -301,6 +234,28 @@ describe('submissionService', () => {
 
       expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: 'approved' }));
       expect(mockIn).toHaveBeenCalledWith('id', input.ids);
+    });
+
+    it('includes review_notes in the update when provided', async () => {
+      const mockUpdate = vi.fn().mockReturnThis();
+      const mockIn = vi.fn().mockResolvedValue({ data: mockSubmissions, error: null });
+
+      mockSupabase.from.mockReturnValue({
+        update: mockUpdate,
+        in: mockIn,
+      });
+
+      const input: BulkUpdateInput = {
+        ids: ['123e4567-e89b-12d3-a456-426614174000'],
+        status: 'approved',
+        review_notes: 'Batch approved',
+      };
+
+      await bulkUpdateSubmissions(input);
+
+      expect(mockUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ review_notes: 'Batch approved' })
+      );
     });
 
     it('should throw error when bulk update fails', async () => {
