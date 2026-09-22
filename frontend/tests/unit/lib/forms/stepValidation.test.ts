@@ -25,6 +25,48 @@ describe('validateStepFields', () => {
     expect(result.errors).toEqual({});
   });
 
+  it('reports an error when a required multi-select checkbox field has no selections', () => {
+    // An empty array is truthy in JS, so a naive `!value` check never
+    // catches this - "at least one must be selected" needs an explicit
+    // array-length check.
+    const fields: FormField[] = [
+      {
+        id: 'service_type',
+        type: 'checkbox',
+        label: 'Services Required',
+        options: [
+          { label: 'Back Grinding', value: 'back_grinding' },
+          { label: 'Dicing', value: 'dicing' },
+        ],
+        validation: { required: true },
+      },
+    ];
+
+    const result = validateStepFields(fields, { service_type: [] });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.service_type).toBe('Services Required is required');
+  });
+
+  it('is valid when a required multi-select checkbox field has at least one selection', () => {
+    const fields: FormField[] = [
+      {
+        id: 'service_type',
+        type: 'checkbox',
+        label: 'Services Required',
+        options: [
+          { label: 'Back Grinding', value: 'back_grinding' },
+          { label: 'Dicing', value: 'dicing' },
+        ],
+        validation: { required: true },
+      },
+    ];
+
+    const result = validateStepFields(fields, { service_type: ['dicing'] });
+
+    expect(result.valid).toBe(true);
+  });
+
   it('uses a custom requiredMessage when provided', () => {
     const fields: FormField[] = [
       {

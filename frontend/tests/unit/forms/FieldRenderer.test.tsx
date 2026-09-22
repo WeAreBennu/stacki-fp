@@ -61,4 +61,47 @@ describe('FieldRenderer checkbox', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     expect(screen.getByRole('checkbox', { name: 'Wire Bonding Required' })).toBeInTheDocument();
   });
+
+  it('groups a multi-option checkbox field under a properly labeled fieldset/legend', () => {
+    const field: FormField = {
+      id: 'service_type',
+      type: 'checkbox',
+      label: 'Services Required',
+      validation: { required: true },
+      options: [
+        { label: 'Back Grinding', value: 'back_grinding' },
+        { label: 'Dicing', value: 'dicing' },
+      ],
+    };
+
+    render(<FieldRenderer field={field} value={[]} onChange={vi.fn()} context={context} />);
+
+    // The overall question ("Services Required") must be programmatically
+    // associated with the checkbox group, not just a floating <label> whose
+    // htmlFor points at an id that doesn't exist on any element - that's
+    // invisible to screen readers (WCAG 1.3.1/4.1.2).
+    const group = screen.getByRole('group', { name: /Services Required/ });
+    expect(group.tagName).toBe('FIELDSET');
+    expect(screen.getByRole('checkbox', { name: 'Back Grinding' })).toBeInTheDocument();
+  });
+});
+
+describe('FieldRenderer radio', () => {
+  it('groups radio options under a properly labeled fieldset/legend', () => {
+    const field: FormField = {
+      id: 'wafer_type',
+      type: 'radio',
+      label: 'Wafer Type',
+      options: [
+        { label: 'Silicon', value: 'silicon' },
+        { label: 'GaAs', value: 'gaas' },
+      ],
+    };
+
+    render(<FieldRenderer field={field} value="" onChange={vi.fn()} context={context} />);
+
+    const group = screen.getByRole('group', { name: /Wafer Type/ });
+    expect(group.tagName).toBe('FIELDSET');
+    expect(screen.getByRole('radio', { name: 'Silicon' })).toBeInTheDocument();
+  });
 });

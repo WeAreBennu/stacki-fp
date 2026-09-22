@@ -42,18 +42,44 @@ export function FieldRenderer({ field, value, onChange, error, context }: FieldR
   const isCalculated = !!field.calculate;
   const displayValue = isCalculated ? calculatedValue : value;
 
+  // radio and multi-option checkbox fields render several inputs for one
+  // logical question - a top-level <label htmlFor> pointing at field.id
+  // doesn't associate with anything (no single element has that id), which
+  // is invisible to screen readers. A fieldset/legend groups them properly.
+  const isGroup = field.type === 'radio' || (field.type === 'checkbox' && !!field.options?.length);
+
+  const labelContent = (
+    <>
+      {field.label}
+      {field.validation?.required && <span className="text-red-500 ml-1">*</span>}
+    </>
+  );
+
   return (
     <div className="space-y-2">
-      <Label htmlFor={field.id}>
-        {field.label}
-        {field.validation?.required && <span className="text-red-500 ml-1">*</span>}
-      </Label>
+      {isGroup ? (
+        <fieldset className="space-y-2">
+          <legend className="flex items-center gap-2 text-sm leading-none font-medium">
+            {labelContent}
+          </legend>
 
-      {field.helpText && (
-        <p className="text-sm text-gray-500">{field.helpText}</p>
+          {field.helpText && (
+            <p className="text-sm text-gray-500">{field.helpText}</p>
+          )}
+
+          {renderField()}
+        </fieldset>
+      ) : (
+        <>
+          <Label htmlFor={field.id}>{labelContent}</Label>
+
+          {field.helpText && (
+            <p className="text-sm text-gray-500">{field.helpText}</p>
+          )}
+
+          {renderField()}
+        </>
       )}
-
-      {renderField()}
 
       {error && (
         <p className="text-sm text-red-600">{error}</p>
