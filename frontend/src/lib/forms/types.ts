@@ -148,6 +148,16 @@ export interface FormSubmission {
 export interface EvaluationContext {
   formData: Record<string, Record<string, any>>;
   currentStep: number;
+  // The form schema id - needed by file fields to namespace uploads per form.
+  formId?: string;
+}
+
+// What a 'file' field stores in form_data once the upload completes -
+// never the raw browser File object, which JSON.stringify silently drops.
+export interface UploadedFileRef {
+  path: string;
+  name: string;
+  size: number;
 }
 
 // Validation result

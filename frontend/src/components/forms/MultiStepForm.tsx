@@ -27,7 +27,11 @@ export function MultiStepForm({ schema, draft, onSubmit, autoSaveInterval = 3000
   const formDraft = useFormDraft(schema.id, draft, autoSaveInterval);
   const multiStep = useMultiStep(schema.steps, formDraft.formData, draft?.current_step);
 
-  const context: EvaluationContext = { formData: formDraft.formData, currentStep: multiStep.currentStep };
+  const context: EvaluationContext = {
+    formData: formDraft.formData,
+    currentStep: multiStep.currentStep,
+    formId: schema.id,
+  };
   const stepData = formDraft.formData[multiStep.currentStepData.id] || {};
 
   const handleFieldChange = (fieldId: string, value: any) => {
