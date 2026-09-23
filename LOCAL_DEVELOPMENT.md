@@ -12,7 +12,7 @@
 
 ```bash
 # Copy environment file
-cp .env.local .env
+cp .env.example .env
 
 # Start all services
 docker-compose up -d
@@ -45,8 +45,8 @@ Web UI for managing your database, auth, and storage.
 
 **Login Credentials:**
 - URL: http://localhost:8000
-- Anon Key: (from .env.local)
-- Service Role Key: (from .env.local)
+- Anon Key: (from .env)
+- Service Role Key: (from .env)
 
 ### MailHog (Port 8025)
 Catches all emails sent by the application for testing.
@@ -65,7 +65,7 @@ psql -h localhost -p 5432 -U postgres -d postgres
 # Host: localhost
 # Port: 5432
 # User: postgres
-# Password: postgres (from .env.local)
+# Password: postgres (from .env)
 # Database: postgres
 ```
 
@@ -84,11 +84,18 @@ psql -h localhost -p 5432 -U postgres -d postgres
 All emails are auto-confirmed in local development (`ENABLE_EMAIL_AUTOCONFIRM=true`).
 
 To test real confirmation flows:
-1. Set `ENABLE_EMAIL_AUTOCONFIRM=false` in `.env.local`
+1. Set `ENABLE_EMAIL_AUTOCONFIRM=false` in `.env`
 2. Restart services: `docker-compose restart auth`
 3. Check MailHog for confirmation emails
 
 ## Testing File Storage
+
+The `build-sheets` bucket and its RLS policies are created automatically by
+`supabase/migrations/20260923000000_build_sheets_storage_bucket_and_policies.sql`
+when the `db` container starts - no manual Studio setup needed. Each user is
+scoped to their own `<user_id>/...` folder; admin/developer can read across
+all folders. Files are stored at `<user_id>/<form_id>/<field_id>/<filename>`
+(see `frontend/src/lib/storage/buildSheetUploads.ts`).
 
 ### Upload Files
 
@@ -98,45 +105,17 @@ import { supabase } from '@/lib/db/supabase';
 // Upload a file
 const { data, error } = await supabase.storage
   .from('build-sheets')
-  .upload('public/test.pdf', file);
+  .upload(`${userId}/${formId}/${fieldId}/test.pdf`, file);
 
 // Download a file
 const { data } = supabase.storage
   .from('build-sheets')
-  .getPublicUrl('public/test.pdf');
+  .getPublicUrl(`${userId}/${formId}/${fieldId}/test.pdf`);
 ```
 
-### Storage Buckets
-
-Create buckets via Supabase Studio:
-1. Go to http://localhost:3000
-2. Navigate to Storage
-3. Create a new bucket (e.g., `build-sheets`)
-4. Set policies (public or private)
-
-### Storage Policies
-
-Example RLS policy for customer-only access:
-
-```sql
--- Allow customers to upload to their own folder
-CREATE POLICY "Customers can upload to own folder"
-ON storage.objects FOR INSERT
-TO authenticated
-WITH CHECK (
-  bucket_id = 'build-sheets' AND
-  (storage.foldername(name))[1] = auth.uid()::text
-);
-
--- Allow customers to read their own files
-CREATE POLICY "Customers can read own files"
-ON storage.objects FOR SELECT
-TO authenticated
-USING (
-  bucket_id = 'build-sheets' AND
-  (storage.foldername(name))[1] = auth.uid()::text
-);
-```
+If you need a different bucket for something else, either add a new
+migration (preferred, so it's reproducible for every environment) or create
+one ad hoc via Supabase Studio at http://localhost:3000 → Storage.
 
 ## Database Migrations
 
@@ -348,7 +327,7 @@ docker-compose restart db
 # Check auth service logs
 docker-compose logs auth
 
-# Verify JWT secret matches in .env.local
+# Verify JWT secret matches in .env
 # Restart auth service
 docker-compose restart auth
 ```
@@ -372,7 +351,7 @@ docker-compose restart storage
 # Check MailHog logs
 docker-compose logs mailhog
 
-# Verify SMTP settings in .env.local
+# Verify SMTP settings in .env
 # Check auth service is using correct SMTP host
 docker-compose logs auth | grep SMTP
 ```
