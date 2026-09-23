@@ -11,6 +11,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
 import { calculateFieldValue } from '@/lib/forms/conditionalLogic';
 import { UnitConverter } from './UnitConverter';
+import { FileUploadField } from './FileUploadField';
 
 interface FieldRendererProps {
   field: FormField;
@@ -225,21 +226,12 @@ export function FieldRenderer({ field, value, onChange, error, context }: FieldR
 
       case 'file':
         return (
-          <Input
-            id={field.id}
-            type="file"
-            onChange={(e) => {
-              const files = e.target.files;
-              if (field.multiple) {
-                onChange(files ? Array.from(files) : []);
-              } else {
-                onChange(files?.[0] || null);
-              }
-            }}
-            accept={field.accept}
-            multiple={field.multiple}
+          <FileUploadField
+            field={field}
+            value={displayValue}
+            onChange={onChange}
+            formId={context.formId}
             disabled={isCalculated}
-            aria-invalid={!!error}
           />
         );
 

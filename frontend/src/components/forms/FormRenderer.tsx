@@ -71,6 +71,7 @@ export function FormRenderer({
   const context: EvaluationContext = {
     formData,
     currentStep,
+    formId: schema.id,
   };
 
   const visibleFields = currentStepData.fields.filter(field =>
