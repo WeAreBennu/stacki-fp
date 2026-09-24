@@ -19,6 +19,16 @@ bun run dev
 - Supabase Studio: http://localhost:3000
 - MailHog (magic links and other auth email): http://localhost:8025
 
+### Test accounts
+
+There is no public signup: accounts are created by an admin. Seed the 10 local QA accounts (3 developers, 3 admins, 4 clients) with:
+
+```bash
+bun run scripts/seed-qa-users.ts
+```
+
+Staff sign in with a password; clients sign in with a magic link from MailHog. The accounts and passwords are listed on the wiki's [Manual QA](https://github.com/WeAreBennu/stacki-fp/wiki/Manual-QA) page. Sessions are kept in a cookie until you sign out.
+
 ### After pulling new migrations
 
 Project migrations run only when the database volume is first created, so an existing local database does not pick up new files in `supabase/migrations/`. To rebuild it (deletes all local data):
@@ -47,12 +57,14 @@ If the `storage` container exits on a cold start (it can race Postgres), run `do
 - **Testing**: Vitest + Playwright + axe-core
 - **Monitoring**: Sentry (error tracking and performance)
 
-## Current Status (2026-09-23)
+## Current Status (2026-09-24)
 
 - **Milestone 1 (Foundation & Infrastructure)**: complete.
-- **Milestone 2 (Admin & Permissions)**: complete. RLS, user management, audit log viewer, hybrid auth, and Sentry error tracking (#17) are shipped.
-- **Milestone 3 (Multi-Step Forms & Form Builder)**: multi-step framework, visual form builder with conditional logic, unit conversion, server-side submission validation, form access permissions (clients see only forms they are granted), file uploads to Supabase Storage, and staff submission editing with optimistic concurrency, audit trail and version history (#10, #45) are shipped. Remaining: the manufacturing business-logic engines and sheet types (#26-#30, #44), and the client-facing submission history (#13).
-- **Manual QA pass (2026-09-23)**: found and fixed a fresh-volume DB init failure and broken magic-link URLs (PR #89), checkbox-group conditions never matching (PR #90), and admin list flashing plus narrow detail dialogs (PR #91). Open: submissions are not locked against client changes at the RLS layer, and clients need an edit-request flow instead (#88).
-- **796 unit and integration tests** pass locally with the Docker stack running.
+- **Milestone 2 (Admin & Permissions)**: complete. RLS, user management, audit log viewer, Sentry (#17). Auth: password for staff, magic link for clients, with cookie sessions that last until Sign out and server-side page guards on `/forms`, `/admin` and `/dev` (#110).
+- **Account completion**: `/auth/signup` is not a public signup. A client fills in their name, company and job title after their first magic-link sign-in, and `/forms` waits until they do (#110).
+- **Milestone 3 (Multi-Step Forms & Form Builder)**: multi-step framework, visual form builder with conditional logic, unit conversion, server-side submission validation, form access permissions, file uploads to Supabase Storage, and staff submission editing with optimistic concurrency, audit trail and version history. Forms are routed by name (`/forms/<slug>`; page URLs never contain database ids, and old id links redirect), and builder field ids fill in from the label and are unique per form (#111). Remaining: the manufacturing business-logic engines and sheet types (#26-#30, #44), and client submission history (#13).
+- **QA**: the manual checklist is automated in Playwright (`cd frontend && bun run test:e2e:qa`, opt-in, needs the local stack). Known bugs run on every pass as `test.fail` and are tracked as #88 and #95-#108.
+- **CI**: failures now fail the build (no `continue-on-error` or `|| true`). E2E, accessibility and build run on push to `main` and are red until #61, #62 and #18 are fixed.
+- **914 unit and integration tests** pass locally with the Docker stack running.
 
 See the [wiki](https://github.com/WeAreBennu/stacki-fp/wiki) for full architecture, schema, and history.
