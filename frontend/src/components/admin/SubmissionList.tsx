@@ -1,7 +1,7 @@
 // Submission List Component
 // Part of Issue #15 - Implement Admin Submission Management
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,8 @@ interface SubmissionListResponse {
 export function SubmissionList() {
   const [submissions, setSubmissions] = useState<SubmissionWithUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const latestRequest = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<SubmissionStatus[]>([]);
@@ -39,6 +41,8 @@ export function SubmissionList() {
   }, [page, statusFilter]);
 
   const fetchSubmissions = async () => {
+    // Filters can change faster than responses arrive; only the latest wins
+    const requestId = ++latestRequest.current;
     try {
       setLoading(true);
       
@@ -59,13 +63,18 @@ export function SubmissionList() {
       if (!response.ok) throw new Error('Failed to fetch submissions');
 
       const data: SubmissionListResponse = await response.json();
+      if (requestId !== latestRequest.current) return;
       setSubmissions(data.submissions);
       setTotal(data.total);
       setTotalPages(data.totalPages);
     } catch (err) {
+      if (requestId !== latestRequest.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load submissions');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) {
+        setLoading(false);
+        setHasLoaded(true);
+      }
     }
   };
 
@@ -145,7 +154,8 @@ export function SubmissionList() {
     URL.revokeObjectURL(url);
   };
 
-  if (loading && submissions.length === 0) {
+  // Full-page loader only on first load; refetches keep the filters mounted
+  if (loading && !hasLoaded) {
     return (
       <div className="p-8">
         <div className="text-center text-muted-foreground">Loading submissions...</div>
@@ -269,6 +279,7 @@ export function SubmissionList() {
         </CardContent>
       </Card>
 
+      <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       {submissions.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-gray-500">
@@ -340,6 +351,7 @@ export function SubmissionList() {
           </CardContent>
         </Card>
       )}
+      </div>
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
