@@ -21,8 +21,8 @@ test.describe('2. Role boundaries', () => {
 
   // Known bug (no issue number yet): /dev/forms, /dev/forms/new and
   // /dev/forms/{id}/edit have no RequireAuth guard, so they render for any
-  // visitor. Change test.fixme to test once they are wrapped like /admin.
-  test.fixme('client1: `/dev/forms` - page must be redirected/blocked (missing `RequireAuth` guard)', async ({ as }) => {
+  // visitor. Remove .fail (plain test()) once they are wrapped like /admin.
+  test.fail('client1: `/dev/forms` - page must be redirected/blocked (missing `RequireAuth` guard) (known bug #103)', async ({ as }) => {
     const page = await as('client1');
     await expectLoginRedirect(page, '/dev/forms');
     await expectLoginRedirect(page, '/dev/forms/new');

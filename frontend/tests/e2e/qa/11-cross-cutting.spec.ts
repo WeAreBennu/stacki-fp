@@ -58,7 +58,7 @@ test.describe('11. Cross-cutting', () => {
   // SUPABASE_URL / SUPABASE_ANON_KEY, variables the app never defines (it
   // uses PUBLIC_SUPABASE_*, see .env.example). Health is always 503, so
   // /admin logs a console error and shows the system as unhealthy.
-  test.fixme('No console errors on the `/admin` dashboard for dev1, admin1 (health check)', async ({ as }) => {
+  test.fail('No console errors on the `/admin` dashboard for dev1, admin1 (health check) (known bug #99)', async ({ as }) => {
     expect([...(await consoleErrors(as, 'dev1', ['/admin'])), ...(await consoleErrors(as, 'admin1', ['/admin']))]).toEqual([]);
   });
 
@@ -68,8 +68,8 @@ test.describe('11. Cross-cutting', () => {
 
   // NEW bug (no issue yet): at 375px the admin nav tabs and page header do
   // not wrap, so /admin/submissions scrolls sideways (WCAG 1.4.10 Reflow).
-  // The table itself scrolls inside its own container. Change to test() once fixed.
-  test.fixme('375px viewport: submissions table usable, page does not scroll sideways', async ({ as }) => {
+  // The table itself scrolls inside its own container. Remove .fail (plain test()) once fixed.
+  test.fail('375px viewport: submissions table usable, page does not scroll sideways (known bug #101)', async ({ as }) => {
     const page = await narrow(as, 'admin1');
     await openSubmissions(page);
     expect(await noSideScroll(page), 'submissions page scrolls sideways').toBe(true);
@@ -108,7 +108,7 @@ test.describe('11. Cross-cutting', () => {
   // NEW bug (no issue yet): BaseLayout's fixed "Sign out" button
   // (top-4 right-4, z-50) sits on top of the form builder's "Save Form"
   // button, so a mouse click on Save Form hits Sign out's wrapper instead.
-  test.fixme('Form builder: the Save Form button is not covered by the fixed Sign out button', async ({ as }) => {
+  test.fail('Form builder: the Save Form button is not covered by the fixed Sign out button (known bug #100)', async ({ as }) => {
     const page = await as('dev1');
     await page.goto('/dev/forms/new');
     await page.getByRole('button', { name: 'Save Form' }).click({ trial: true, timeout: 5_000 });
@@ -116,12 +116,12 @@ test.describe('11. Cross-cutting', () => {
 
   // Known bug (listed in the QA brief, noted in PR #91): one failed fetch on
   // /admin/submissions or /admin/audit replaces the page with an error that
-  // is never cleared. Change to test() once a later fetch clears it.
+  // is never cleared. Remove .fail (plain test()) once a later fetch clears it.
   for (const [path, api, filter] of [
     ['/admin/submissions', '**/api/submissions?*', 'approved'],
     ['/admin/audit', '**/api/audit?*', 'UPDATE'],
   ]) {
-    test.fixme(`A failed list fetch on \`${path}\` recovers on the next filter change`, async ({ as }) => {
+    test.fail(`A failed list fetch on \`${path}\` recovers on the next filter change (known bug #104)`, async ({ as }) => {
       const page = await as('admin1');
       await page.goto(path);
       await waitForAccessCheck(page);

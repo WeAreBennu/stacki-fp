@@ -48,8 +48,8 @@ test.describe('10. User management and deactivation (#73)', () => {
   // NEW bug (no issue yet): after the role change (made through the API,
   // since /admin/users has no role editor), a password login always goes
   // to /admin/users, whose guard then bounces a client to /auth/login;
-  // the user never lands on /forms. Change to test() once fixed.
-  test.fixme('Change dev3 to client - dev3 re-logs in, loses admin pages, lands on `/forms`', async ({ api, browser }) => {
+  // the user never lands on /forms. Remove .fail (plain test()) once fixed.
+  test.fail('Change dev3 to client - dev3 re-logs in, loses admin pages, lands on `/forms` (known bug #98)', async ({ api, browser }) => {
     const { id } = await profileByEmail(dev3.email);
     expect((await api('admin1', 'PATCH', `/api/users/${id}`, { role: 'client' })).status()).toBe(200);
     const ctx = await browser.newContext();

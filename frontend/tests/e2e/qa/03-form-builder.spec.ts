@@ -118,8 +118,8 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
   // NEW bug found by this suite (no issue yet): axe reports
   // aria-progressbar-name (FormProgress bar has no accessible name) and
   // color-contrast (the "Step 1 of 1" muted text, which is also a misused
-  // role="alert", and a primary button). Change to test() once fixed.
-  test.fixme('Keyboard: fill-out form with checkbox and radio groups passes an axe WCAG 2.1 AA scan', async ({ as }) => {
+  // role="alert", and a primary button). Remove .fail (plain test()) once fixed.
+  test.fail('Keyboard: fill-out form with checkbox and radio groups passes an axe WCAG 2.1 AA scan (known bug #102)', async ({ as }) => {
     const id = await createForm(`${RUN_ID} axe`, SINGLE_STEP);
     created.push(id);
     const page = await as('dev1');
