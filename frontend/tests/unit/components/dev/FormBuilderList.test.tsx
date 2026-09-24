@@ -16,6 +16,7 @@ import { authFetch } from '@/lib/db/authFetch';
 
 const schema = {
   id: 'form-1',
+  slug: 'intake-form',
   name: 'Intake Form',
   version: 1,
   steps: [{ id: 'step_1', title: 'Step 1', fields: [] }],
@@ -41,5 +42,18 @@ describe('FormBuilderList', () => {
     await user.click(screen.getByRole('button', { name: /assign access/i }));
 
     expect(screen.getByText('Assign Access dialog for Intake Form')).toBeInTheDocument();
+  });
+  it('opens Edit and Preview by slug, never by database id', async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    Object.defineProperty(window, 'location', { value: { href: '' }, writable: true });
+    render(<FormBuilderList />);
+
+    await waitFor(() => screen.getByText('Intake Form'));
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(open).toHaveBeenCalledWith('/forms/intake-form', '_blank');
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(window.location.href).toBe('/dev/forms/intake-form/edit');
   });
 });

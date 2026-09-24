@@ -1,15 +1,16 @@
 // Field Editor - Basic Properties
 // Always visible: label, type, ID, placeholder, help text
 
-import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { FormField, FieldType } from '@/lib/forms/types';
-import { generateFieldId } from '@/lib/forms/fieldUtils';
+import { generateFieldId, uniqueFieldId } from '@/lib/forms/fieldUtils';
 
 interface FieldEditorBasicProps {
   field: FormField;
+  // Ids of every other field in this form (all steps).
+  takenIds: string[];
   onUpdate: (field: FormField) => void;
 }
 
@@ -27,28 +28,30 @@ const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'unit', label: 'Unit (Number + Unit)' },
 ];
 
-export function FieldEditorBasic({ field, onUpdate }: FieldEditorBasicProps) {
-  const [idManuallyEdited, setIdManuallyEdited] = useState(false);
+export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasicProps) {
+  const labelId = `field-label-${field.id}`;
+  const idInputId = `field-id-${field.id}`;
+  const duplicate = takenIds.includes(field.id);
 
-  // Auto-generate ID from label if not manually edited and label is not default
-  useEffect(() => {
-    if (!idManuallyEdited && field.label && field.label !== 'New Field') {
-      const autoId = generateFieldId(field.label);
-      if (autoId !== field.id && !field.id.startsWith('field_')) {
-        onUpdate({ ...field, id: autoId });
-      }
-    }
-  }, [field.label, idManuallyEdited]);
+  // A new field's id follows its label (unique within the form). Saved
+  // fields keep their id, since submissions and conditions reference it.
+  const changeLabel = (label: string) =>
+    onUpdate({
+      ...field,
+      label,
+      ...(field.idAuto ? { id: uniqueFieldId(generateFieldId(label), takenIds) } : {}),
+    });
 
   return (
     <div className="space-y-3">
       {/* Row 1: Label and Type */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label className="text-xs">Label *</Label>
+          <Label htmlFor={labelId} className="text-xs">Label *</Label>
           <Input
+            id={labelId}
             value={field.label}
-            onChange={(e) => onUpdate({ ...field, label: e.target.value })}
+            onChange={(e) => changeLabel(e.target.value)}
             placeholder="Field Label"
             className="bg-white"
           />
@@ -76,16 +79,21 @@ export function FieldEditorBasic({ field, onUpdate }: FieldEditorBasicProps) {
       {/* Row 2: ID and Placeholder */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label className="text-xs">Field ID</Label>
+          <Label htmlFor={idInputId} className="text-xs">Field ID</Label>
           <Input
+            id={idInputId}
             value={field.id}
-            onChange={(e) => {
-              setIdManuallyEdited(true);
-              onUpdate({ ...field, id: e.target.value });
-            }}
+            onChange={(e) => onUpdate({ ...field, id: e.target.value, idAuto: false })}
             placeholder="field_id"
+            aria-invalid={duplicate}
+            aria-describedby={duplicate ? `${idInputId}-error` : undefined}
             className="bg-white font-mono text-sm"
           />
+          {duplicate && (
+            <p id={`${idInputId}-error`} className="text-xs text-destructive mt-1">
+              Another field in this form already uses this ID
+            </p>
+          )}
         </div>
         <div>
           <Label className="text-xs">Placeholder</Label>

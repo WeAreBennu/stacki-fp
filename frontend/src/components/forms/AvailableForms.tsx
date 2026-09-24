@@ -9,6 +9,7 @@ import { authFetch } from '@/lib/db/authFetch';
 
 interface AvailableForm {
   id: string;
+  slug: string;
   name: string;
   description?: string;
 }
@@ -56,7 +57,7 @@ export function AvailableForms() {
       ) : (
         <div className="grid gap-4">
           {schemas.map(schema => (
-            <a key={schema.id} href={`/forms/${schema.id}`} className="block">
+            <a key={schema.id} href={`/forms/${schema.slug}`} className="block">
               <Card className="hover:bg-accent transition-colors">
                 <CardHeader>
                   <CardTitle>{schema.name}</CardTitle>

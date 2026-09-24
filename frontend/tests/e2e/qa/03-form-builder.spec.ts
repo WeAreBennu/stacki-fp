@@ -2,7 +2,7 @@
 
 import { addField, clickSave, saveForm, startForm } from './support/builder';
 import { removeForms } from './support/cleanup';
-import { createForm, formsNamed } from './support/data';
+import { createForm, formsNamed, formPath } from './support/data';
 import { rest } from './support/db';
 import { RUN_ID } from './support/env';
 import { axeViolations, expect, test } from './support/fixtures';
@@ -39,7 +39,7 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     expect(step2.fields[0].showIf.rules).toEqual([{ field: `${step1.id}.services`, operator: 'contains', value: 'dicing' }]);
   });
 
-  test('Save, then Save again - URL moves to `/dev/forms/{id}/edit` and no duplicate appears in the list', async ({ as }) => {
+  test('Save, then Save again - URL moves to `/dev/forms/{slug}/edit` and no duplicate appears in the list', async ({ as }) => {
     const page = await as('dev1');
     const name = `${RUN_ID} save twice`;
     await startForm(page, name);
@@ -57,7 +57,7 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     const id = await createForm(`${RUN_ID} reload`, TINY);
     created.push(id);
     const page = await as('dev1');
-    await page.goto(`/dev/forms/${id}/edit`);
+    await page.goto(await formPath(id, true));
     await expect(page.getByLabel('Form Name')).toHaveValue(`${RUN_ID} reload`);
     await page.getByLabel('Description', { exact: true }).first().fill('changed by e2e');
     await clickSave(page);
@@ -66,7 +66,7 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     await expect(page.getByLabel('Description', { exact: true }).first()).toHaveValue('changed by e2e');
   });
 
-  test('Preview from `/dev/forms` opens `/forms/{id}` (no 404)', async ({ as }) => {
+  test('Preview from `/dev/forms` opens `/forms/{slug}` (no 404)', async ({ as }) => {
     const name = `${RUN_ID} preview`;
     const id = await createForm(name, TINY);
     created.push(id);
@@ -74,7 +74,7 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     await page.goto('/dev/forms');
     const card = page.locator('div.rounded-lg').filter({ has: page.getByText(name, { exact: true }) }).last();
     const [popup] = await Promise.all([page.waitForEvent('popup'), card.getByRole('button', { name: 'Preview' }).click()]);
-    await expect(popup).toHaveURL(new RegExp(`/forms/${id}$`));
+    await expect(popup).toHaveURL(new RegExp(`${await formPath(id)}$`));
     await expect(popup.getByRole('heading', { name })).toBeVisible();
   });
 
@@ -91,7 +91,7 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     const id = await createForm(`${RUN_ID} keyboard`, SINGLE_STEP);
     created.push(id);
     const page = await as('dev1');
-    await page.goto(`/forms/${id}`);
+    await page.goto(await formPath(id));
     await page.getByLabel('Reference').focus();
 
     await page.keyboard.press('Tab');
@@ -123,7 +123,7 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     const id = await createForm(`${RUN_ID} axe`, SINGLE_STEP);
     created.push(id);
     const page = await as('dev1');
-    await page.goto(`/forms/${id}`);
+    await page.goto(await formPath(id));
     await expect(page.getByRole('group', { name: /Services Required/ })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });

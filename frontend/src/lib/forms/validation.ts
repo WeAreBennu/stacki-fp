@@ -99,18 +99,34 @@ const formStepSchema = z.object({
   fields: z.array(formFieldSchema),
 });
 
+// Field ids are unique within a form (across all steps); other forms may
+// reuse the same ids freely.
+const stepsSchema = z
+  .array(formStepSchema)
+  .min(1, 'At least one step is required')
+  .superRefine((steps, ctx) => {
+    const seen = new Set<string>();
+    for (const field of steps.flatMap((step) => step.fields)) {
+      if (seen.has(field.id)) {
+        ctx.addIssue({ code: 'custom', message: `Field ID "${field.id}" is used more than once in this form` });
+        return;
+      }
+      seen.add(field.id);
+    }
+  });
+
 export const createFormSchemaInput = z.object({
   name: z.string().min(1, 'Name is required').max(255),
   description: z.string().max(2000).optional(),
   version: z.number().int().positive().optional(),
-  steps: z.array(formStepSchema).min(1, 'At least one step is required'),
+  steps: stepsSchema,
 });
 
 export const updateFormSchemaInput = z.object({
   name: z.string().min(1, 'Name is required').max(255),
   description: z.string().max(2000).optional(),
   version: z.number().int().positive().optional(),
-  steps: z.array(formStepSchema).min(1, 'At least one step is required'),
+  steps: stepsSchema,
 });
 
 export const grantFormAccessInput = z.object({

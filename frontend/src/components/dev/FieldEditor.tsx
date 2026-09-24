@@ -14,6 +14,8 @@ interface FieldEditorProps {
   fieldNumber: number;
   totalFields: number;
   allSteps: FormStep[];
+  // Ids of every other field in this form, for uniqueness.
+  takenIds: string[];
   currentStepId: string;
   onUpdate: (field: FormField) => void;
   onDelete: () => void;
@@ -26,6 +28,7 @@ export function FieldEditor({
   fieldNumber,
   totalFields,
   allSteps,
+  takenIds,
   currentStepId,
   onUpdate,
   onDelete,
@@ -72,7 +75,7 @@ export function FieldEditor({
         </div>
 
         {/* Basic Properties */}
-        <FieldEditorBasic field={field} onUpdate={onUpdate} />
+        <FieldEditorBasic field={field} takenIds={takenIds} onUpdate={onUpdate} />
 
         {/* Validation */}
         <div className="mt-4 pt-4 border-t">

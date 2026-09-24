@@ -20,6 +20,7 @@ beforeEach(() => {
 
 const schema: FormSchema = {
   id: 'form_1',
+  slug: 'test-form',
   name: 'Test Form',
   version: 1,
   created_at: '2026-01-01T00:00:00Z',

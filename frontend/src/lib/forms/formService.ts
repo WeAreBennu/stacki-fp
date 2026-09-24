@@ -3,8 +3,24 @@
 
 import { createServerClient } from '@/lib/db/supabase';
 import type { FormSchema, FormDraft } from './types';
+import { slugify, uniqueSlug } from './slug';
+import { slugTaken } from './formRoutes';
 
 const supabase = createServerClient();
+
+function toFormSchema(row: any): FormSchema {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    description: row.description,
+    version: row.version,
+    steps: row.schema.steps,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    created_by: row.created_by,
+  };
+}
 
 // Form schemas
 export async function getFormSchema(id: string): Promise<FormSchema | null> {
@@ -22,16 +38,7 @@ export async function getFormSchema(id: string): Promise<FormSchema | null> {
     throw new Error(error.message);
   }
 
-  return {
-    id: data.id,
-    name: data.name,
-    description: data.description,
-    version: data.version,
-    steps: data.schema.steps,
-    created_at: data.created_at,
-    updated_at: data.updated_at,
-    created_by: data.created_by,
-  };
+  return toFormSchema(data);
 }
 
 export async function listFormSchemas(): Promise<FormSchema[]> {
@@ -45,25 +52,20 @@ export async function listFormSchemas(): Promise<FormSchema[]> {
     throw new Error(error.message);
   }
 
-  return (data || []).map(item => ({
-    id: item.id,
-    name: item.name,
-    description: item.description,
-    version: item.version,
-    steps: item.schema.steps,
-    created_at: item.created_at,
-    updated_at: item.updated_at,
-    created_by: item.created_by,
-  }));
+  return (data || []).map(toFormSchema);
 }
 
+// The slug is generated once from the name and never changed by renames,
+// so /forms/<slug> links stay valid.
 export async function createFormSchema(
-  schema: Omit<FormSchema, 'id' | 'created_at' | 'updated_at'>
+  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at'>
 ): Promise<FormSchema> {
+  const slug = await uniqueSlug(slugify(schema.name), slugTaken);
   const { data, error } = await supabase
     .from('form_schemas')
     .insert({
       name: schema.name,
+      slug,
       description: schema.description,
       version: schema.version,
       schema: { steps: schema.steps },
@@ -76,21 +78,12 @@ export async function createFormSchema(
     throw new Error(error.message);
   }
 
-  return {
-    id: data.id,
-    name: data.name,
-    description: data.description,
-    version: data.version,
-    steps: data.schema.steps,
-    created_at: data.created_at,
-    updated_at: data.updated_at,
-    created_by: data.created_by,
-  };
+  return toFormSchema(data);
 }
 
 export async function updateFormSchema(
   id: string,
-  schema: Omit<FormSchema, 'id' | 'created_at' | 'updated_at' | 'created_by'>
+  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at' | 'created_by'>
 ): Promise<FormSchema> {
   const { data, error } = await supabase
     .from('form_schemas')
@@ -108,16 +101,7 @@ export async function updateFormSchema(
     throw new Error(error.message);
   }
 
-  return {
-    id: data.id,
-    name: data.name,
-    description: data.description,
-    version: data.version,
-    steps: data.schema.steps,
-    created_at: data.created_at,
-    updated_at: data.updated_at,
-    created_by: data.created_by,
-  };
+  return toFormSchema(data);
 }
 
 // Form drafts

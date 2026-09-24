@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { ACCOUNTS } from './support/accounts';
 import { removeForms } from './support/cleanup';
-import { createForm, grant, grantedEmails, revoke } from './support/data';
+import { createForm, grant, grantedEmails, revoke, formPath } from './support/data';
 import { RUN_ID } from './support/env';
 import { expect, test, waitForAccessCheck } from './support/fixtures';
 import { FORM_A_STEPS, TINY } from './support/schemas';
@@ -43,7 +43,7 @@ async function grantInDialog(page: Page, formName: string, emails: string[]) {
 }
 
 async function expectBlocked(page: Page, formId: string, formName: string) {
-  await page.goto(`/forms/${formId}`);
+  await page.goto(await formPath(formId));
   await waitForAccessCheck(page);
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('heading', { name: formName })).toHaveCount(0);

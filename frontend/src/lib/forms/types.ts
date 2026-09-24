@@ -61,6 +61,9 @@ export interface UnitOption {
 
 export interface FormField {
   id: string;
+  // Builder-only: the id still follows the label (new, unsaved field).
+  // Stripped before saving so saved field ids never change.
+  idAuto?: boolean;
   type: FieldType;
   label: string;
   placeholder?: string;
@@ -100,6 +103,8 @@ export interface FormStep {
 export interface FormSchema {
   id: string;
   name: string;
+  // URL slug: page routes use /forms/<slug>, never the id (AGENTS.md).
+  slug: string;
   description?: string;
   version: number;
   

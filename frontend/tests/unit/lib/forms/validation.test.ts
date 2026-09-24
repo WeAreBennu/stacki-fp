@@ -156,3 +156,24 @@ describe('updateFormSchemaInput', () => {
     ).toThrow();
   });
 });
+
+describe('field ids are unique within a form', () => {
+  const field = (id: string) => ({ id, type: 'text' as const, label: id });
+  const twoSteps = (a: string, b: string) => [
+    { id: 'step_1', title: 'Step 1', fields: [field(a)] },
+    { id: 'step_2', title: 'Step 2', fields: [field(b)] },
+  ];
+
+  it.each([
+    ['createFormSchemaInput', createFormSchemaInput],
+    ['updateFormSchemaInput', updateFormSchemaInput],
+  ])('%s rejects the same field id twice in one form, even across steps', (_name, schema) => {
+    const result = schema.safeParse({ name: 'Form', steps: twoSteps('first_name', 'first_name') });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe('Field ID "first_name" is used more than once in this form');
+  });
+
+  it('accepts distinct ids (the same id in a different form is never a conflict)', () => {
+    expect(createFormSchemaInput.safeParse({ name: 'Form', steps: twoSteps('first_name', 'last_name') }).success).toBe(true);
+  });
+});
