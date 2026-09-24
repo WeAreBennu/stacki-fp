@@ -48,4 +48,17 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'B' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'A' })).toHaveAttribute('aria-selected', 'false');
   });
+  it('spaces the tabs apart by the same amount as the list padding', () => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList data-testid="list">
+          <TabsTrigger value="a">A</TabsTrigger>
+          <TabsTrigger value="b">B</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    const list = screen.getByTestId('list');
+    expect(list).toHaveClass('p-1');
+    expect(list).toHaveClass('gap-1');
+  });
 });
