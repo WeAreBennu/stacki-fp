@@ -1,4 +1,4 @@
-// Password sign-in for staff (admin/developer) accounts
+// Password sign-in (staff accounts, and any client given a password)
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/lib/db/supabase';
+import { redirectAfterSignIn } from '@/lib/auth/redirectAfterSignIn';
 
 export function PasswordLoginForm() {
   const [email, setEmail] = useState('');
@@ -31,8 +32,16 @@ export function PasswordLoginForm() {
       }
 
       if (data.user) {
+        // Route by the verified profile (role, account completion); a
+        // deactivated account signs straight back out instead.
+        const destination = await redirectAfterSignIn();
+        if (!destination) {
+          await supabase.auth.signOut();
+          setError('Could not verify your account. Contact QP if this continues.');
+          return;
+        }
         setSuccess(true);
-        window.location.href = '/admin/users';
+        window.location.href = destination;
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');

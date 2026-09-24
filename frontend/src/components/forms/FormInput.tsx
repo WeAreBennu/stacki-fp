@@ -14,6 +14,7 @@ interface FormInputProps {
   min?: number;
   max?: number;
   step?: number;
+  autoComplete?: string;
 }
 
 export function FormInput({
@@ -29,11 +30,18 @@ export function FormInput({
   min,
   max,
   step,
+  autoComplete,
 }: FormInputProps) {
   return (
     <FormField label={label} name={name} required={required} helpText={helpText} error={error}>
       <Input
+        id={name}
+        name={name}
         type={type}
+        required={required}
+        autoComplete={autoComplete}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${name}-error` : undefined}
         value={value}
         onChange={(e) =>
           type === 'number' ? onChange(Number(e.target.value)) : onChange(e.target.value)

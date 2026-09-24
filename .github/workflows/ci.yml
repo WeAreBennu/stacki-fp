@@ -110,14 +110,14 @@ jobs:
           ready=0
           for i in $(seq 1 60); do
             assert_db_running
-            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM storage.buckets WHERE id = 'build-sheets'" 2>/dev/null | grep -q 1; then
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM information_schema.columns WHERE table_name = 'profiles' AND column_name = 'job_title'" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
               ready=1
               break
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: storage.buckets row 'build-sheets' (latest migration's effect) never appeared. A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: profiles.job_title column (latest migration's effect) never appeared. A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections

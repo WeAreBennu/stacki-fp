@@ -119,4 +119,30 @@ describe('FormInput', () => {
     const input = screen.getByRole('textbox');
     expect(input).toHaveValue('123');
   });
+  it('associates the label with the input so it has an accessible name', () => {
+    render(<FormInput {...defaultProps} />);
+    expect(screen.getByRole('textbox', { name: 'Test Input' })).toHaveAttribute('id', 'testInput');
+  });
+
+  it('marks the input invalid and links it to the error message', () => {
+    render(<FormInput {...defaultProps} error="Error message" />);
+    const input = screen.getByRole('textbox', { name: 'Test Input' });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('aria-describedby', 'testInput-error');
+    expect(input).toHaveAccessibleDescription('Error message');
+  });
+
+  it('is not marked invalid without an error', () => {
+    render(<FormInput {...defaultProps} />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    expect(input).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('sets the native required and autocomplete attributes', () => {
+    render(<FormInput {...defaultProps} required autoComplete="given-name" />);
+    const input = screen.getByRole('textbox');
+    expect(input).toBeRequired();
+    expect(input).toHaveAttribute('autocomplete', 'given-name');
+  });
 });

@@ -20,7 +20,7 @@ const mockUsers: User[] = [
     id: '1',
     email: 'dev@qp.local',
     role: 'developer',
-    company_name: 'QP',
+    company_name: 'QP', first_name: null, last_name: null, job_title: null,
     is_active: true,
     created_at: '2026-09-15T10:00:00Z',
     updated_at: '2026-09-15T10:00:00Z',

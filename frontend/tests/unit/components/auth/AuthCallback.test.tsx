@@ -31,6 +31,8 @@ describe('AuthCallback', () => {
     render(<AuthCallback />);
 
     expect(await screen.findByText(/invalid or expired/i)).toBeInTheDocument();
+    // PKCE: a magic link only completes in the browser that requested it.
+    expect(screen.getByText(/same browser/i)).toBeInTheDocument();
   });
 
   it('shows an error when the account cannot be verified', async () => {
@@ -57,16 +59,28 @@ describe('AuthCallback', () => {
     await waitFor(() => expect(window.location.href).toBe('/admin/users'));
   });
 
-  it('redirects a client to /forms (their available-forms list)', async () => {
+  it('redirects a client with a completed account to /forms (their available-forms list)', async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: { access_token: 'x' } },
       error: null,
     } as any);
-    (fetch as any).mockResolvedValue({ ok: true, json: async () => ({ role: 'client' }) });
+    (fetch as any).mockResolvedValue({ ok: true, json: async () => ({ role: 'client', profileComplete: true }) });
 
     render(<AuthCallback />);
 
     await waitFor(() => expect(window.location.href).toBe('/forms'));
+  });
+
+  it('sends a new client to the account page (/auth/signup) first', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { access_token: 'x' } },
+      error: null,
+    } as any);
+    (fetch as any).mockResolvedValue({ ok: true, json: async () => ({ role: 'client', profileComplete: false }) });
+
+    render(<AuthCallback />);
+
+    await waitFor(() => expect(window.location.href).toBe('/auth/signup'));
   });
 
   it('shows a signing-in indicator initially', () => {

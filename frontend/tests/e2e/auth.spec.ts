@@ -36,27 +36,13 @@ test.describe('Authentication Pages', () => {
   });
 
   test.describe('Signup Page', () => {
-    test('should load signup page', async ({ page }) => {
+    // Not a public signup: /auth/signup is the account-completion page for a
+    // signed-in client, guarded server-side (routeAccess).
+    test('should not be publicly reachable: redirects signed-out visitors to login', async ({ page }) => {
       await page.goto('/auth/signup');
-      
-      await expect(page.locator('h1, h2')).toContainText(/create an account/i);
-    });
 
-    test('should have required form fields', async ({ page }) => {
-      await page.goto('/auth/signup');
-      
-      await expect(page.locator('input[type="text"]').first()).toBeVisible();
-      await expect(page.locator('input[type="email"]')).toBeVisible();
-    });
-
-    test('should pass accessibility checks', async ({ page }) => {
-      await page.goto('/auth/signup');
-      
-      const accessibilityScanResults = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
-      
-      expect(accessibilityScanResults.violations).toEqual([]);
+      await expect(page).toHaveURL(/\/auth\/login$/);
+      await expect(page.getByRole('heading', { name: /sign in/i })).toBeVisible();
     });
   });
 });

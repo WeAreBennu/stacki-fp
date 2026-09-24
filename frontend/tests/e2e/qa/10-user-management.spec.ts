@@ -6,7 +6,7 @@ import { ACCOUNTS, ACCOUNT_KEYS } from './support/accounts';
 import { passwordGrant } from './support/auth';
 import { profileByEmail, updateProfile } from './support/db';
 import { APP_URL } from './support/env';
-import { expect, expectLoginRedirect, test, waitForAccessCheck } from './support/fixtures';
+import { expect, expectLoginRedirect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
 import { loginWithPassword, requestMagicLink } from './support/login';
 import { deleteMessage, waitForMagicLink } from './support/mailhog';
 
@@ -45,18 +45,14 @@ test.describe('10. User management and deactivation (#73)', () => {
     }
   });
 
-  // NEW bug (no issue yet): after the role change (made through the API,
-  // since /admin/users has no role editor), a password login always goes
-  // to /admin/users, whose guard then bounces a client to /auth/login;
-  // the user never lands on /forms. Remove .fail (plain test()) once fixed.
-  test.fail('Change dev3 to client - dev3 re-logs in, loses admin pages, lands on `/forms` (known bug #98)', async ({ api, browser }) => {
+  test('Change dev3 to client - dev3 re-logs in, loses admin pages, lands on `/forms` (#98)', async ({ api, browser }) => {
     const { id } = await profileByEmail(dev3.email);
     expect((await api('admin1', 'PATCH', `/api/users/${id}`, { role: 'client' })).status()).toBe(200);
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await loginWithPassword(page, dev3);
     await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
-    await expectLoginRedirect(page, '/admin');
+    await expectRedirect(page, '/admin', /\/forms$/);
     await ctx.close();
   });
 
@@ -68,9 +64,8 @@ test.describe('10. User management and deactivation (#73)', () => {
     await userRow(admin, admin3.email).getByRole('button', { name: 'Deactivate' }).click();
     await expect(userRow(admin, admin3.email)).toContainText('Inactive');
 
-    const next = other.waitForResponse(r => r.url().endsWith('/api/auth/me'));
+    // The server-side guard sees the deactivated profile on the next page load.
     await other.reload();
-    expect((await next).status()).toBe(401);
     await expect(other).toHaveURL(/\/auth\/login$/);
 
     // GoTrue still issues a token; the app refuses it on every request.

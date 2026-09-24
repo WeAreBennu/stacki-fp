@@ -2,7 +2,8 @@
 
 import { ACCOUNTS } from './support/accounts';
 import { authUserExists } from './support/db';
-import { RUN_ID, STORAGE_KEY } from './support/env';
+import { RUN_ID } from './support/env';
+import { hasSessionCookie } from './support/auth';
 import { expect, expectLoginRedirect, test, waitForAccessCheck } from './support/fixtures';
 import { deleteMessage, waitForMagicLink } from './support/mailhog';
 import { loginWithPassword, requestMagicLink } from './support/login';
@@ -58,7 +59,7 @@ test.describe('1. Auth (#67)', () => {
     await waitForAccessCheck(page);
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/auth\/login$/);
-    expect(await page.evaluate(k => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
+    expect(await hasSessionCookie(page.context())).toBe(false);
     await expectLoginRedirect(page, '/admin');
   });
 
@@ -69,10 +70,8 @@ test.describe('1. Auth (#67)', () => {
     }
   });
 
-  test('Known gap, just confirm: `/auth/signup` is an unwired mockup (not expected to work)', async ({ page }) => {
-    await page.goto('/auth/signup');
-    await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
-    // Unwired: the form has no action or handler, so there is nothing to submit to.
-    await expect(page.locator('form')).not.toHaveAttribute('action', /.+/);
+  test('`/auth/signup` is not a public signup: signed-out visitors are redirected to login', async ({ page }) => {
+    await expectLoginRedirect(page, '/auth/signup');
+    await expect(page.getByRole('heading', { name: 'Sign in to QP Portal' })).toBeVisible();
   });
 });
