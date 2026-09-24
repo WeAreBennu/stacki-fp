@@ -1,7 +1,7 @@
 // Audit Log Viewer Component
 // Part of Issue #16 - Create Audit Log Viewer
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,8 @@ interface AuditListResponse {
 export function AuditLogViewer() {
   const [logs, setLogs] = useState<AuditLogWithUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const latestRequest = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [actionFilter, setActionFilter] = useState<AuditAction[]>([]);
   const [resourceFilter, setResourceFilter] = useState<ResourceType[]>([]);
@@ -37,6 +39,8 @@ export function AuditLogViewer() {
   }, [page, actionFilter, resourceFilter, dateFrom, dateTo]);
 
   const fetchLogs = async () => {
+    // Filters can change faster than responses arrive; only the latest wins
+    const requestId = ++latestRequest.current;
     try {
       setLoading(true);
       
@@ -65,13 +69,18 @@ export function AuditLogViewer() {
       if (!response.ok) throw new Error('Failed to fetch audit logs');
 
       const data: AuditListResponse = await response.json();
+      if (requestId !== latestRequest.current) return;
       setLogs(data.logs);
       setTotal(data.total);
       setTotalPages(data.totalPages);
     } catch (err) {
+      if (requestId !== latestRequest.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load audit logs');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) {
+        setLoading(false);
+        setHasLoaded(true);
+      }
     }
   };
 
@@ -134,7 +143,8 @@ export function AuditLogViewer() {
     }
   };
 
-  if (loading && logs.length === 0) {
+  // Full-page loader only on first load; refetches keep the filters mounted
+  if (loading && !hasLoaded) {
     return (
       <div className="p-8">
         <div className="text-center text-muted-foreground">Loading audit logs...</div>
@@ -243,6 +253,7 @@ export function AuditLogViewer() {
         </CardContent>
       </Card>
 
+      <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       {logs.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-gray-500">
@@ -301,6 +312,7 @@ export function AuditLogViewer() {
           </CardContent>
         </Card>
       )}
+      </div>
 
       <div className="flex items-center justify-between">
         <Button
@@ -325,13 +337,13 @@ export function AuditLogViewer() {
       </div>
 
       <Dialog open={!!viewingLog} onOpenChange={(open) => !open && setViewingLog(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Audit Log Details</DialogTitle>
           </DialogHeader>
           
           {viewingLog && (
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-gray-500">Time</label>
@@ -373,7 +385,7 @@ export function AuditLogViewer() {
                               {diff.old_value === null ? (
                                 <span className="text-gray-400 italic">null</span>
                               ) : typeof diff.old_value === 'object' ? (
-                                <pre className="text-xs overflow-x-auto">{JSON.stringify(diff.old_value, null, 2)}</pre>
+                                <pre className="text-xs whitespace-pre-wrap break-all">{JSON.stringify(diff.old_value, null, 2)}</pre>
                               ) : (
                                 String(diff.old_value)
                               )}
@@ -385,7 +397,7 @@ export function AuditLogViewer() {
                               {diff.new_value === null ? (
                                 <span className="text-gray-400 italic">null</span>
                               ) : typeof diff.new_value === 'object' ? (
-                                <pre className="text-xs overflow-x-auto">{JSON.stringify(diff.new_value, null, 2)}</pre>
+                                <pre className="text-xs whitespace-pre-wrap break-all">{JSON.stringify(diff.new_value, null, 2)}</pre>
                               ) : (
                                 String(diff.new_value)
                               )}
