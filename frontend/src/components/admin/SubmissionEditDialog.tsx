@@ -92,12 +92,12 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Submission Details</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {error && (
             <Alert className="bg-red-50 border-red-200 text-red-900">
               <AlertDescription>{error}</AlertDescription>
@@ -179,7 +179,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
                   <Label className="text-xs uppercase text-gray-600">{key.replace(/_/g, ' ')}</Label>
                   <div className="mt-1">
                     {typeof value === 'object' && value !== null ? (
-                      <pre className="text-sm bg-white p-2 rounded border overflow-x-auto">
+                      <pre className="text-sm bg-white p-2 rounded border whitespace-pre-wrap break-all">
                         {JSON.stringify(value, null, 2)}
                       </pre>
                     ) : (
