@@ -1,6 +1,6 @@
-// Client-side route guard. Our auth is Bearer-token/localStorage based
-// (not cookies), so Astro can't check auth during SSR - this runs after
-// hydration and redirects if the visitor isn't signed in or lacks the role.
+// Client-side route guard, kept as defense in depth. The primary guard is
+// now server-side (src/middleware.ts + routeAccess, reading the session
+// cookie); this still redirects after hydration if the session is gone.
 
 import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';

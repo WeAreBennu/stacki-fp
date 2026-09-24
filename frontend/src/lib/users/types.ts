@@ -8,6 +8,9 @@ export interface User {
   email: string;
   role: UserRole;
   company_name: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  job_title: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

@@ -2,7 +2,7 @@
 
 import { TINY } from './support/schemas';
 import { RUN_ID } from './support/env';
-import { expect, expectLoginRedirect, test, waitForAccessCheck } from './support/fixtures';
+import { expect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
 
 const ADMIN_PAGES: [string, string][] = [
   ['/admin', 'Admin Dashboard'],
@@ -13,19 +13,25 @@ const ADMIN_PAGES: [string, string][] = [
 
 test.describe('2. Role boundaries', () => {
   test('client1: `/admin`, `/admin/submissions`, `/admin/users`, `/admin/audit` are redirected/blocked', async ({ as }) => {
+    // Server-side guard: a signed-in client is sent to their own home page.
     const page = await as('client1');
     for (const [path] of ADMIN_PAGES) {
-      await expectLoginRedirect(page, path);
+      await expectRedirect(page, path, /\/forms$/);
     }
   });
 
-  // Known bug (no issue number yet): /dev/forms, /dev/forms/new and
-  // /dev/forms/{id}/edit have no RequireAuth guard, so they render for any
-  // visitor. Remove .fail (plain test()) once they are wrapped like /admin.
-  test.fail('client1: `/dev/forms` - page must be redirected/blocked (missing `RequireAuth` guard) (known bug #103)', async ({ as }) => {
+  // #103: /dev pages are now guarded server-side (routeAccess).
+  test('client1: `/dev/forms` - page must be redirected/blocked (#103)', async ({ as }) => {
     const page = await as('client1');
-    await expectLoginRedirect(page, '/dev/forms');
-    await expectLoginRedirect(page, '/dev/forms/new');
+    await expectRedirect(page, '/dev/forms', /\/forms$/);
+    await expectRedirect(page, '/dev/forms/new', /\/forms$/);
+  });
+
+  test('admin1 can open the `/dev/forms` list (Assign Access) but not create or edit forms (#103)', async ({ as }) => {
+    const page = await as('admin1');
+    await page.goto('/dev/forms');
+    await expect(page).toHaveURL(/\/dev\/forms$/);
+    await expectRedirect(page, '/dev/forms/new', /\/admin\/users$/);
   });
 
   test('client1: `/dev/forms` - the API still refuses (create form should 403)', async ({ api }) => {
