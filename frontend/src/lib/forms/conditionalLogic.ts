@@ -2,6 +2,7 @@
 // Evaluates field and step visibility based on previous step data
 
 import type { FieldCondition, EvaluationContext, ComparisonOperator, ConditionGroup, ShowIfCondition } from './types';
+import { evaluateMultiSelectOperator, toList } from './multiSelectOperator';
 
 export function isConditionGroup(rule: FieldCondition | ConditionGroup): rule is ConditionGroup {
   return 'logic' in rule && 'rules' in rule;
@@ -45,6 +46,11 @@ export function evaluateOperator(
   operator: ComparisonOperator,
   compareValue: any
 ): boolean {
+  if (Array.isArray(fieldValue)) {
+    const result = evaluateMultiSelectOperator(fieldValue, operator, compareValue);
+    if (result !== undefined) return result;
+  }
+
   switch (operator) {
     case 'eq':
       return fieldValue === compareValue;
@@ -65,10 +71,8 @@ export function evaluateOperator(
       return Number(fieldValue) <= Number(compareValue);
     
     case 'in':
-      if (!Array.isArray(compareValue)) {
-        return false;
-      }
-      return compareValue.includes(fieldValue);
+      // The rule editor saves a single option value, not a list
+      return toList(compareValue).includes(fieldValue);
     
     case 'contains':
       if (typeof fieldValue !== 'string') {
