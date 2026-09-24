@@ -26,9 +26,6 @@ Changes:
 
 Closes #47
 
-Generated with [Devin](https://devin.ai)
-
-Co-Authored-By: Devin <158243242+devin-ai-integration[bot]@users.noreply.github.com>
 "
 ```
 
@@ -66,9 +63,6 @@ Closes #47
 - [x] Documentation updated
 - [x] Conventional commit format used
 
-Generated with [Devin](https://devin.ai)
-
-Co-Authored-By: Devin <158243242+devin-ai-integration[bot]@users.noreply.github.com>
 EOF
 )" \
   --base main \
@@ -137,9 +131,6 @@ Follow conventional commits:
 
 Closes #<issue-number>
 
-Generated with [Devin](https://devin.ai)
-
-Co-Authored-By: Devin <158243242+devin-ai-integration[bot]@users.noreply.github.com>
 ```
 
 Types:
@@ -160,6 +151,7 @@ Before creating a PR:
 - [ ] Tests added/updated and passing
 - [ ] Documentation updated
 - [ ] No emojis or em-dashes in code/docs
+- [ ] No AI attribution (no "Generated with ..." lines or AI `Co-Authored-By` trailers) in commits, PRs or issues
 - [ ] Code follows AGENTS.md guidelines
 - [ ] Branch pushed to origin
 
@@ -193,9 +185,6 @@ Implements Issue #47
 
 Closes #47
 
-Generated with [Devin](https://devin.ai)
-
-Co-Authored-By: Devin <158243242+devin-ai-integration[bot]@users.noreply.github.com>
 "
 
 # 3. Push branch

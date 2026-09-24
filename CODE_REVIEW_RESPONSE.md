@@ -3,7 +3,6 @@
 **Branch**: `feature/issue-46-admin-permissions`  
 **Date**: September 15, 2026  
 **Reviewer**: User  
-**Developer**: Devin AI
 
 ---
 
@@ -251,5 +250,4 @@ I appreciate the thorough code review and am committed to addressing all issues 
 
 ---
 
-**Signed**: Devin AI  
 **Date**: September 15, 2026
