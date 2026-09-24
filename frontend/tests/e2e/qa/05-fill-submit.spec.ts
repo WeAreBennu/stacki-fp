@@ -75,9 +75,9 @@ test.describe('5. Fill-out and submit (#77, #81, #85)', () => {
 
   // Show/hide is fixed by #90 (test above). Still blocked by a NEW bug: step
   // validation checks hidden fields too (stepValidation ignores showIf), so a
-  // hidden required field makes Submit a silent no-op. Change to test() once
+  // hidden required field makes Submit a silent no-op. Remove .fail (plain test()) once
   // that is fixed.
-  test.fixme("`showIf` field appears/disappears as the checkbox group changes; hidden required field doesn't block submit", async ({ as }) => {
+  test.fail("`showIf` field appears/disappears as the checkbox group changes; hidden required field doesn't block submit (known bug #95)", async ({ as }) => {
     const page = await as('client1');
     await openForm(page, ids.strict, STRICT);
     await fillFormADetails(page, { customer: `${RUN_ID} showif`, services: ['Dicing'] });
@@ -107,8 +107,8 @@ test.describe('5. Fill-out and submit (#77, #81, #85)', () => {
   // NEW bug (no issue yet): with Rush reason and Dicing notes both hidden,
   // Submit does nothing and shows no message - the hidden required fields
   // fail client-side validation (stepValidation.ts ignores showIf) and their
-  // errors have nowhere to render. Change to test() once fixed.
-  test.fixme('Hidden required field (radio `showIf`) does not block submit', async ({ as }) => {
+  // errors have nowhere to render. Remove .fail (plain test()) once fixed.
+  test.fail('Hidden required field (radio `showIf`) does not block submit (known bug #95)', async ({ as }) => {
     const page = await as('client1');
     await openForm(page, ids.strict, STRICT);
     await fillFormADetails(page, { customer: `${RUN_ID} hidden required`, priority: 'Standard' });

@@ -34,8 +34,8 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
   // NEW bug (no issue yet): every search returns 500. listSubmissions()
   // filters with `form_data::text.ilike...` inside .or(), which PostgREST
   // rejects (PGRST100 "failed to parse logic tree"), and the failed fetch
-  // then leaves the permanent error screen. Change to test() once fixed.
-  test.fixme('Search and status filters work, and combine', async ({ as }) => {
+  // then leaves the permanent error screen. Remove .fail (plain test()) once fixed.
+  test.fail('Search and status filters work, and combine (known bug #96)', async ({ as }) => {
     const page = await as('admin1');
     await openSubmissions(page, MARK);
     await expect(bodyRows(page)).toHaveCount(3);
@@ -143,8 +143,8 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
   // closing and reopening the dialog shows the stale row (old notes, old
   // version) and the next save conflicts again; only a page reload helps.
   // The 409 body carries `current`, but it is only rendered in the alert.
-  // Change to test() once fixed.
-  test.fixme('After the conflict, reopening shows the latest state', async ({ as, api }) => {
+  // Remove .fail (plain test()) once fixed.
+  test.fail('After the conflict, reopening shows the latest state (known bug #97)', async ({ as, api }) => {
     const page = await as('admin2');
     await openSubmissions(page);
     let dialog = await openDialog(page, ids.c2);

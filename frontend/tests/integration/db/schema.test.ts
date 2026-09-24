@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createServerClient } from '@/lib/db/supabase';
 
+const TEST_USER_ID = '00000000-0000-0000-0000-000000000001';
+
 describe('Database Schema Integration Tests', () => {
   let supabase: ReturnType<typeof createServerClient>;
 
@@ -9,9 +11,10 @@ describe('Database Schema Integration Tests', () => {
   });
 
   afterAll(async () => {
-    // Cleanup: delete test data
-    await supabase.from('build_sheets').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('audit_log').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    // Only this suite's rows: an unscoped delete here wiped every submission
+    // in whatever database the suite ran against, including local dev data.
+    // audit_log is append-only (trigger blocks DELETE), so its test rows stay.
+    await supabase.from('build_sheets').delete().eq('user_id', TEST_USER_ID);
   });
 
   describe('build_sheets table', () => {
@@ -29,7 +32,7 @@ describe('Database Schema Integration Tests', () => {
       const { error } = await supabase
         .from('build_sheets')
         .insert({
-          user_id: '00000000-0000-0000-0000-000000000001',
+          user_id: TEST_USER_ID,
           form_id: 'test-form',
           form_data: { test: 'data' },
           status: 'invalid-status',
@@ -43,7 +46,7 @@ describe('Database Schema Integration Tests', () => {
       const { data, error } = await supabase
         .from('build_sheets')
         .insert({
-          user_id: '00000000-0000-0000-0000-000000000001',
+          user_id: TEST_USER_ID,
           form_id: 'test-form',
           form_data: { test: 'data' },
           status: 'draft',
@@ -60,7 +63,7 @@ describe('Database Schema Integration Tests', () => {
       const { data, error } = await supabase
         .from('build_sheets')
         .insert({
-          user_id: '00000000-0000-0000-0000-000000000001',
+          user_id: TEST_USER_ID,
           form_id: 'test-form',
           form_data: { test: 'data' },
           status: 'submitted',
@@ -77,7 +80,7 @@ describe('Database Schema Integration Tests', () => {
       const { data, error } = await supabase
         .from('build_sheets')
         .insert({
-          user_id: '00000000-0000-0000-0000-000000000001',
+          user_id: TEST_USER_ID,
           form_id: 'test-form',
           form_data: { test: 'data' },
           status: 'draft',
@@ -94,7 +97,7 @@ describe('Database Schema Integration Tests', () => {
       const { data, error } = await supabase
         .from('build_sheets')
         .insert({
-          user_id: '00000000-0000-0000-0000-000000000001',
+          user_id: TEST_USER_ID,
           form_id: 'test-form',
           form_data: { test: 'data' },
           status: 'draft',

@@ -17,8 +17,10 @@ The suite seeds the accounts itself (`scripts/seed-qa-users.ts`), creates its
 own forms and submissions (names start with `e2e-`), and removes them after.
 It is not part of `bun run test:e2e` or CI, which have no seeded accounts.
 
-In the report: `test.fixme` = blocked by a known bug (the comment names the
-PR or issue; change it to `test` once the fix merges), `skip` with
+In the report: `test.fail` = known bug, confirmed on every run. The test
+asserts the correct behavior and its title ends in `(known bug #N)`; it
+passes while the bug reproduces and turns red once the bug is fixed, at
+which point remove `.fail` to make it a regular test. `skip` with
 `manual:` = needs a human.
 
 ## Accounts
@@ -60,7 +62,7 @@ email from MailHog; it needs the GoTrue mailer URLs from PR #89).
 ## 2. Role boundaries
 
 Automated: all items, `02-role-boundaries.spec.ts`. The `/dev/forms` guard for
-clients is `fixme` (known bug: no `RequireAuth` on the `/dev/forms` pages).
+clients is `test.fail` (known bug) (known bug: no `RequireAuth` on the `/dev/forms` pages).
 
 - [ ] client1: `/admin`, `/admin/submissions`, `/admin/users`, `/admin/audit` are redirected/blocked
 - [ ] client1: `/dev/forms` - **known bug**: page has no `RequireAuth` guard, so it renders.
@@ -75,7 +77,7 @@ clients is `fixme` (known bug: no `RequireAuth` on the `/dev/forms` pages).
 Automated: all items except the screen reader check, `03-form-builder.spec.ts`
 (Form A is built through the real builder UI and its saved schema is checked).
 Manual: NVDA/VoiceOver announcement. The axe scan of the fill-out form is
-`fixme` for new findings (progressbar name, contrast).
+`test.fail` (known bug) for new findings (progressbar name, contrast).
 
 - [ ] Create **Form A** at `/dev/forms/new` with: text, number, unit (length), select, radio group,
       required checkbox group ("Services Required"), a `showIf` field depending on the checkbox group,
@@ -102,7 +104,7 @@ the Assign Access dialog; direct URLs are checked in the UI and the API).
 
 Automated: all items, `05-fill-submit.spec.ts` (Studio checks are done with
 service-role queries; offline uses Playwright's offline mode). The `showIf`
-item is `fixme`: PR #90 (checkbox-group conditions never match) plus a new
+item is `test.fail` (known bug): PR #90 (checkbox-group conditions never match) plus a new
 bug where hidden required fields silently block Submit.
 
 - [ ] client1 starts Form A, fills a few fields, refreshes - data restored from draft
@@ -120,7 +122,7 @@ bug where hidden required fields silently block Submit.
 
 Automated: all items, `06-client-isolation.spec.ts` (app API, PostgREST and
 Storage, each with client2's own token). Also covers issue #88 (clients can
-insert submissions directly through RLS) as `fixme`.
+insert submissions directly through RLS) as `test.fail` (known bug).
 
 - [ ] client2 cannot see client1's submission or draft by any page or `/api/*` call
 - [ ] client2 cannot read client1's uploaded file (Storage API with client2 token returns 403/404)
@@ -128,7 +130,7 @@ insert submissions directly through RLS) as `fixme`.
 ## 7. Admin submissions and edit dialog (#84)
 
 Automated: all items, `07-admin-submissions.spec.ts` (admin1 and admin2 in
-separate browser contexts for the conflict). Search is `fixme` (new bug: every
+separate browser contexts for the conflict). Search is `test.fail` (known bug) (new bug: every
 search returns 500), and so is reopening after a conflict (new bug: the dialog
 reopens with stale data until the page is reloaded).
 
@@ -164,7 +166,7 @@ admin2 edits, so it does not depend on sections 7-8).
 
 Automated: all items, `10-user-management.spec.ts` (serial; restores dev3,
 admin3 and client3 afterwards). There is no role editor in `/admin/users`, so
-the role change goes through `PATCH /api/users/{id}`. The dev3 item is `fixme`
+the role change goes through `PATCH /api/users/{id}`. The dev3 item is `test.fail` (known bug)
 (new bug: password login always goes to `/admin/users`, so a client bounces to
 the login page instead of landing on `/forms`).
 
@@ -177,7 +179,7 @@ the login page instead of landing on `/forms`).
 
 Automated: console errors and the 375px viewport, `11-cross-cutting.spec.ts`.
 Manual: dark mode (visual judgement) and Sentry (needs a DSN and the Sentry
-dashboard). `fixme`: the `/admin` dashboard health-check error, sideways
+dashboard). `test.fail` (known bug): the `/admin` dashboard health-check error, sideways
 scrolling of `/admin/submissions` at 375px, the Sign out button covering Save
 Form, and the permanent error screen after one failed fetch on the audit and
 submissions pages (known).

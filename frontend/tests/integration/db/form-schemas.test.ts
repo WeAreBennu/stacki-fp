@@ -34,9 +34,11 @@ describe('form_schemas and form_drafts Integration Tests', () => {
   afterAll(async () => {
     // Dependency order: build_sheets/form_drafts reference form_schemas,
     // form_schemas.created_by and form_drafts.user_id reference profiles.
+    // Scoped to this suite's user: an unscoped delete here wiped every form
+    // and draft in whatever database the suite ran against (local dev data).
     await supabase.from('build_sheets').delete().eq('user_id', TEST_USER_ID);
-    await supabase.from('form_drafts').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('form_schemas').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await supabase.from('form_drafts').delete().eq('user_id', TEST_USER_ID);
+    await supabase.from('form_schemas').delete().eq('created_by', TEST_USER_ID);
     await sql`DELETE FROM profiles WHERE id = ${TEST_USER_ID}`;
     await sql`DELETE FROM auth.users WHERE id = ${TEST_USER_ID}`;
     await sql.end();
