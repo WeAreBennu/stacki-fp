@@ -213,31 +213,27 @@ jobs:
       #     path: frontend/reports/mutation/
       #     retention-days: 30
 
-      # E2E/a11y/build are already non-blocking (continue-on-error) and only
-      # meaningfully validate the actual deployed target, so they're skipped
-      # on pull_request runs entirely (not just non-blocking) to cut CI time
-      # and bot usage on every PR push. They still run on push to main.
+      # E2E/a11y/build only meaningfully validate the actual deployed target,
+      # so they're skipped on pull_request runs to cut CI time and bot usage
+      # on every PR push. They run, and fail the job, on push to main.
       - name: Install Playwright browsers
         if: github.event_name == 'push'
         working-directory: ./frontend
         run: bunx playwright install --with-deps
 
-      # Non-blocking for now: known pre-existing accessibility violations
-      # (color-contrast, missing home-page nav landmark, a non-interactive
-      # table checkbox) and an unresolved magic-link-vs-password auth
-      # decision are tracked in #61/#62, not fixed here. Re-enable
-      # enforcement once those land.
+      # Blocking. Known failures tracked in #61/#62 (accessibility
+      # violations, /auth/login dev-toolbar rendering) fail this step until
+      # fixed; they are not hidden with continue-on-error.
       - name: Run E2E tests
         if: github.event_name == 'push'
         working-directory: ./frontend
         run: bun run test:e2e
-        continue-on-error: true
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
 
       - name: Upload Playwright report
-        if: github.event_name == 'push'
+        if: ${{ !cancelled() && github.event_name == 'push' }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -245,16 +241,14 @@ jobs:
           retention-days: 30
 
       - name: Run accessibility tests
-        if: github.event_name == 'push'
+        if: ${{ !cancelled() && github.event_name == 'push' }}
         working-directory: ./frontend
         run: bun run test:a11y
-        continue-on-error: true
 
-      # Non-blocking for now: astro.config.mjs sets output: 'server' (needed
-      # for the API routes), which requires a deployment adapter to produce
-      # a real build. None is installed yet - tracked in #18 (Production
-      # Deployment Configuration, Cloudflare Pages). Re-enable enforcement
-      # once that adapter is configured.
+      # Blocking. astro.config.mjs sets output: 'server' (needed for the API
+      # routes), which requires a deployment adapter to produce a real build.
+      # None is installed yet (#18, Cloudflare Pages), so this step fails
+      # until that adapter is configured.
       #
       # SENTRY_AUTH_TOKEN (issue #17) is wired in ahead of time so source-map
       # upload works the moment #18 lands - it's a no-op today since the
@@ -262,10 +256,9 @@ jobs:
       # Requires a repo secret named SENTRY_AUTH_TOKEN (Settings > Secrets
       # and variables > Actions), scope: project:releases.
       - name: Build
-        if: github.event_name == 'push'
+        if: ${{ !cancelled() && github.event_name == 'push' }}
         working-directory: ./frontend
         run: bun run build
-        continue-on-error: true
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
@@ -293,9 +286,8 @@ jobs:
 
       - name: Audit dependencies
         working-directory: ./frontend
-        run: bun audit || true  # Allow moderate vulnerabilities
+        run: bun audit
 
       - name: Check for outdated dependencies
         working-directory: ./frontend
         run: bun outdated
-        continue-on-error: true
