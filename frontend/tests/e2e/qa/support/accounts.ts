@@ -1,6 +1,7 @@
-// The 9 seeded QA accounts (see scripts/seed-qa-users.ts).
+// The 10 seeded QA accounts (see scripts/seed-qa-users.ts).
 // *1 = primary, *2 = concurrency partner, dev3 = role-change target,
-// admin3 / client3 = deactivation targets.
+// admin3 / client3 = deactivation targets, client4 = account-completion
+// target (seeded with no name, so it always starts on /auth/signup).
 
 export type Role = 'developer' | 'admin' | 'client';
 
@@ -24,6 +25,7 @@ export const ACCOUNTS = {
   client1: client('client1@acme.example.com'),
   client2: client('client2@globex.example.com'),
   client3: client('client3@initech.example.com'),
+  client4: client('client4@umbrella.example.com'),
 } as const;
 
 export type AccountKey = keyof typeof ACCOUNTS;

@@ -74,6 +74,12 @@ export async function waitForAccessCheck(page: Page): Promise<void> {
 }
 
 export async function expectLoginRedirect(page: Page, path: string): Promise<void> {
+  await expectRedirect(page, path, /\/auth\/login$/);
+}
+
+// Server-side guards (routeAccess) send a signed-in user who may not open a
+// page to their own home instead: clients to /forms, staff to /admin/users.
+export async function expectRedirect(page: Page, path: string, to: RegExp): Promise<void> {
   await page.goto(path);
-  await expect(page).toHaveURL(/\/auth\/login$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(to, { timeout: 20_000 });
 }

@@ -11,9 +11,13 @@ vi.mock('@/lib/db/supabase', () => ({
   supabase: {
     auth: {
       signInWithPassword: vi.fn(),
+      signOut: vi.fn(),
     },
   },
 }));
+
+const { redirectAfterSignIn } = vi.hoisted(() => ({ redirectAfterSignIn: vi.fn() }));
+vi.mock('@/lib/auth/redirectAfterSignIn', () => ({ redirectAfterSignIn }));
 
 import { supabase } from '@/lib/db/supabase';
 const mockSignInWithPassword = supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>;
@@ -41,11 +45,12 @@ describe('LoginForm', () => {
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
   });
 
-  it('should display test credentials', () => {
+  it('never shows test credentials or a real account as a hint', () => {
     render(<LoginForm />);
 
-    expect(screen.getByText(/dev@qp\.local/)).toBeInTheDocument();
-    expect(screen.getByText(/DevPassword123!/)).toBeInTheDocument();
+    expect(screen.queryByText(/test credentials/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/DevPassword123!/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toHaveAttribute('placeholder', 'you@company.com');
   });
 
   it('should update email field on input', async () => {
@@ -91,6 +96,7 @@ describe('LoginForm', () => {
 
   it('should redirect to /admin/users on successful login', async () => {
     const user = userEvent.setup();
+    redirectAfterSignIn.mockResolvedValue('/admin/users');
     mockSignInWithPassword.mockResolvedValue({
       data: { user: { id: '123' } },
       error: null,
@@ -186,5 +192,33 @@ describe('LoginForm', () => {
     await waitFor(() => {
       expect(screen.getByText(/network error/i)).toBeInTheDocument();
     });
+  });
+  it('routes by role: a client who signs in with a password lands on /forms (#98)', async () => {
+    const user = userEvent.setup();
+    redirectAfterSignIn.mockResolvedValue('/forms');
+    mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
+
+    render(<LoginForm />);
+    await user.type(screen.getByLabelText(/email/i), 'client@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'pw');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    await waitFor(() => expect(window.location.href).toBe('/forms'));
+  });
+
+  it('signs out and explains when the account cannot be verified (e.g. deactivated)', async () => {
+    const user = userEvent.setup();
+    redirectAfterSignIn.mockResolvedValue(null);
+    mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
+
+    render(<LoginForm />);
+    await user.type(screen.getByLabelText(/email/i), 'admin3@qp.local');
+    await user.type(screen.getByLabelText(/password/i), 'pw');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(await screen.findByText(/could not verify your account/i)).toBeInTheDocument();
+    expect(screen.queryByText(/login successful/i)).not.toBeInTheDocument();
+    expect(supabase.auth.signOut).toHaveBeenCalled();
+    expect(window.location.href).toBe('');
   });
 });

@@ -42,6 +42,10 @@ export interface Profile {
   email: string;
   role: string;
   is_active: boolean;
+  company_name: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  job_title: string | null;
 }
 
 export async function profileByEmail(email: string): Promise<Profile> {

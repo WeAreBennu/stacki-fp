@@ -1,11 +1,12 @@
-// Lands the magic-link click. supabase-js auto-exchanges the URL's token
-// during client init (detectSessionInUrl: true); getSession() here waits
-// for that to settle before we act on the result.
+// Lands the magic-link click. The browser client exchanges the URL's auth
+// code during init (detectSessionInUrl: true, PKCE via @supabase/ssr) and
+// stores the session in cookies; getSession() waits for that to settle.
+// PKCE means the link only completes in the browser that requested it.
 
 import { useState, useEffect } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/lib/db/supabase';
-import { authFetch } from '@/lib/db/authFetch';
+import { redirectAfterSignIn } from '@/lib/auth/redirectAfterSignIn';
 
 export function AuthCallback() {
   const [error, setError] = useState<string | null>(null);
@@ -17,18 +18,19 @@ export function AuthCallback() {
       } = await supabase.auth.getSession();
 
       if (!session) {
-        setError('Sign-in link is invalid or expired.');
+        setError(
+          'Sign-in link is invalid or expired. Open the link in the same browser you requested it from, or request a new one.'
+        );
         return;
       }
 
-      const response = await authFetch('/api/auth/me');
-      if (!response.ok) {
+      const destination = await redirectAfterSignIn();
+      if (!destination) {
         setError('Could not verify your account.');
         return;
       }
 
-      const me = await response.json();
-      window.location.href = me.role === 'client' ? '/forms' : '/admin/users';
+      window.location.href = destination;
     })();
   }, []);
 

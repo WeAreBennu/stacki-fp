@@ -1,4 +1,5 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { createBrowserClient } from '@supabase/ssr';
 import { validateEnv, getEnvVar } from '@/lib/env/validate';
 
 // Validate environment variables on module load
@@ -16,11 +17,14 @@ function getEnv(key: string): string {
   return value;
 }
 
+// Browser client. @supabase/ssr keeps the session in cookies (SameSite=Lax,
+// path /) instead of localStorage, so the middleware can read it on every
+// page request and the user stays signed in until they sign out.
 export function createClient() {
   const supabaseUrl = getEnv('PUBLIC_SUPABASE_URL');
   const supabaseAnonKey = getEnv('PUBLIC_SUPABASE_ANON_KEY');
 
-  return createSupabaseClient(supabaseUrl, supabaseAnonKey, {
+  return createBrowserClient(supabaseUrl, supabaseAnonKey, {
     auth: {
       autoRefreshToken: true,
       persistSession: true,

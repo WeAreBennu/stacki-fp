@@ -45,6 +45,7 @@ export default defineConfig({
       '@/lib': path.resolve(__dirname, './src/lib'),
       '@/layouts': path.resolve(__dirname, './src/layouts'),
       '@/styles': path.resolve(__dirname, './src/styles'),
+      'astro:middleware': path.resolve(__dirname, './tests/stubs/astro-middleware.ts'),
     },
   },
 });

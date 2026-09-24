@@ -10,6 +10,8 @@ declare global {
         id: string;
         email: string;
         role: UserRole;
+        // False for a client who has not filled in the account page yet.
+        profileComplete: boolean;
       } | null;
     }
   }

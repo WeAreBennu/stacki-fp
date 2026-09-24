@@ -1,9 +1,11 @@
-// Seeds the 9 QA accounts (3 per role) used by frontend/tests/e2e/qa and
+// Seeds the 10 QA accounts (3 per role, plus client4) used by frontend/tests/e2e/qa and
 // frontend/tests/MANUAL_QA_CHECKLIST.md.
 //
 // Idempotent: creates missing auth users, then resets every account's
-// password and profile (role, company, is_active) to its seeded state, so a
-// run interrupted mid role-change or deactivation test is repaired.
+// password and profile (role, company, names, is_active) to its seeded state,
+// so a run interrupted mid role-change or deactivation test is repaired.
+// client4 is always reset to no name: it is the account-completion target
+// (first magic-link sign-in lands on /auth/signup).
 //
 // Run from anywhere: bun run scripts/seed-qa-users.ts
 // Keys are read from the environment, falling back to the repo-root .env.
@@ -12,15 +14,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 type Role = 'developer' | 'admin' | 'client';
-interface QaAccount { email: string; password: string; role: Role; company_name: string }
+interface QaAccount {
+  email: string; password: string; role: Role; company_name: string;
+  first_name: string | null; last_name: string | null;
+}
 
 const QP = 'QP Technologies';
 export const QA_ACCOUNTS: QaAccount[] = [
-  ...[1, 2, 3].map(n => ({ email: `dev${n}@qp.local`, password: 'DevPassword123!', role: 'developer' as Role, company_name: QP })),
-  ...[1, 2, 3].map(n => ({ email: `admin${n}@qp.local`, password: 'AdminPassword123!', role: 'admin' as Role, company_name: QP })),
-  { email: 'client1@acme.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Acme Semiconductor' },
-  { email: 'client2@globex.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Globex Devices' },
-  { email: 'client3@initech.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Initech Microsystems' },
+  ...[1, 2, 3].map(n => ({ email: `dev${n}@qp.local`, password: 'DevPassword123!', role: 'developer' as Role, company_name: QP, first_name: 'Dev', last_name: `User ${n}` })),
+  ...[1, 2, 3].map(n => ({ email: `admin${n}@qp.local`, password: 'AdminPassword123!', role: 'admin' as Role, company_name: QP, first_name: 'Admin', last_name: `User ${n}` })),
+  { email: 'client1@acme.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Acme Semiconductor', first_name: 'Casey', last_name: 'Acme' },
+  { email: 'client2@globex.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Globex Devices', first_name: 'Jordan', last_name: 'Globex' },
+  { email: 'client3@initech.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Initech Microsystems', first_name: 'Riley', last_name: 'Initech' },
+  { email: 'client4@umbrella.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Umbrella Photonics', first_name: null, last_name: null },
 ];
 
 function readEnvFile(): Record<string, string> {
@@ -65,7 +71,10 @@ export async function seedQaUsers(): Promise<void> {
     await call('/rest/v1/profiles?on_conflict=id', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ id, email: u.email, role: u.role, company_name: u.company_name, is_active: true }),
+      body: JSON.stringify({
+        id, email: u.email, role: u.role, company_name: u.company_name,
+        first_name: u.first_name, last_name: u.last_name, job_title: null, is_active: true,
+      }),
     });
     console.log(`${ids.has(u.email) ? 'reset' : 'created'}  ${u.email} (${u.role})`);
   }
