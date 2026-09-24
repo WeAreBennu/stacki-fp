@@ -43,6 +43,7 @@ services:
       - ./supabase/migrations/20260922180000_build_sheets_version_for_optimistic_concurrency.sql:/docker-entrypoint-initdb.d/migrations/20260922180000_build_sheets_version_for_optimistic_concurrency.sql
       - ./supabase/migrations/20260923000000_build_sheets_storage_bucket_and_policies.sql:/docker-entrypoint-initdb.d/migrations/20260923000000_build_sheets_storage_bucket_and_policies.sql
       - ./supabase/migrations/20260924120000_profiles_account_details.sql:/docker-entrypoint-initdb.d/migrations/20260924120000_profiles_account_details.sql
+      - ./supabase/migrations/20260924150000_form_schemas_slug.sql:/docker-entrypoint-initdb.d/migrations/20260924150000_form_schemas_slug.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

@@ -2,9 +2,10 @@
 
 import { expect, type Page } from '@playwright/test';
 import { waitForAccessCheck } from './fixtures';
+import { formPath } from './data';
 
 export async function openForm(page: Page, formId: string, name: string): Promise<void> {
-  await page.goto(`/forms/${formId}`);
+  await page.goto(await formPath(formId));
   await waitForAccessCheck(page);
   await expect(page.getByRole('heading', { name })).toBeVisible();
 }

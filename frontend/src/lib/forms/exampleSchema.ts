@@ -5,6 +5,7 @@ import type { FormSchema } from './types';
 
 export const exampleBuildSheetSchema: FormSchema = {
   id: 'build-sheet-v1',
+  slug: 'build-sheet-form',
   name: 'Build Sheet Form',
   description: 'Multi-step build sheet with conditional logic',
   version: 1,

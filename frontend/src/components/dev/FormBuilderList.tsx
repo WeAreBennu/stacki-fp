@@ -90,14 +90,14 @@ export function FormBuilderList() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => window.location.href = `/dev/forms/${schema.id}/edit`}
+                      onClick={() => window.location.href = `/dev/forms/${schema.slug}/edit`}
                     >
                       Edit
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => window.open(`/forms/${schema.id}`, '_blank')}
+                      onClick={() => window.open(`/forms/${schema.slug}`, '_blank')}
                     >
                       Preview
                     </Button>

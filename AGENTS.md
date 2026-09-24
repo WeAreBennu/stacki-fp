@@ -24,6 +24,14 @@
 - All form state must be saveable as drafts
 - Conditional logic must be declarative and testable
 - Row Level Security (RLS) enforced on all Supabase tables
+- **Never put database ids in page URLs.** No Supabase row ids (UUIDs) or other
+  internal keys in any URL a user sees or shares. Pages are routed by
+  human-readable slugs, e.g. `/forms/<form-slug>` and
+  `/dev/forms/<form-slug>/edit`. A slug is generated from the name at creation
+  (`src/lib/forms/slug.ts`), is unique, and does not change on rename, so links
+  stay valid. Who may open a slug URL is decided by the signed-in user's access,
+  not by the URL. Old id URLs must redirect to the slug URL. Internal `/api/*`
+  routes may keep using ids (never shown to users).
 
 ## Code Style
 

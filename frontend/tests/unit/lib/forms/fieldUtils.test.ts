@@ -2,7 +2,7 @@
 // Test ID generation functions
 
 import { describe, it, expect } from 'vitest';
-import { generateFieldId, generateUniqueId } from '@/lib/forms/fieldUtils';
+import { generateFieldId, generateUniqueId, uniqueFieldId, collectFieldIds, createNewField } from '@/lib/forms/fieldUtils';
 
 describe('generateFieldId', () => {
   it('converts label to snake_case', () => {
@@ -81,5 +81,33 @@ describe('generateUniqueId', () => {
     expect(randomPart).toBeTruthy();
     expect(randomPart.length).toBeGreaterThan(0);
     expect(randomPart).toMatch(/^[a-z0-9]+$/);
+  });
+});
+
+describe('uniqueFieldId', () => {
+  it('keeps the id when it is free in this form', () => {
+    expect(uniqueFieldId('first_name', [])).toBe('first_name');
+  });
+
+  it('appends the first free numeric suffix when the form already uses it', () => {
+    expect(uniqueFieldId('first_name', ['first_name'])).toBe('first_name_2');
+    expect(uniqueFieldId('first_name', ['first_name', 'first_name_2'])).toBe('first_name_3');
+  });
+});
+
+describe('collectFieldIds', () => {
+  it('lists every field id across all steps of one form', () => {
+    const steps = [
+      { id: 's1', title: 'A', fields: [{ id: 'first_name', type: 'text' as const, label: 'First name' }] },
+      { id: 's2', title: 'B', fields: [{ id: 'notes', type: 'text' as const, label: 'Notes' }] },
+    ];
+    expect(collectFieldIds(steps)).toEqual(['first_name', 'notes']);
+  });
+});
+
+describe('createNewField', () => {
+  it('starts a new field with an auto id that is unique in the form', () => {
+    const steps = [{ id: 's1', title: 'A', fields: [{ id: 'new_field', type: 'text' as const, label: 'New Field' }] }];
+    expect(createNewField(steps)).toEqual({ id: 'new_field_2', idAuto: true, type: 'text', label: 'New Field', validation: {} });
   });
 });

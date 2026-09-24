@@ -9,8 +9,8 @@ vi.mock('@/lib/db/authFetch', () => ({
 import { authFetch } from '@/lib/db/authFetch';
 
 const schemas = [
-  { id: 'form-1', name: 'Dicing Order', description: 'Order a dicing run' },
-  { id: 'form-2', name: 'Assembly Order' },
+  { id: 'form-1', slug: 'dicing-order', name: 'Dicing Order', description: 'Order a dicing run' },
+  { id: 'form-2', slug: 'assembly-order', name: 'Assembly Order' },
 ];
 
 describe('AvailableForms', () => {
@@ -28,13 +28,13 @@ describe('AvailableForms', () => {
     expect(screen.getByText('Order a dicing run')).toBeInTheDocument();
   });
 
-  it('links each form to its real fill-out page', async () => {
+  it('links each form to its fill-out page by slug, never by database id', async () => {
     vi.mocked(authFetch).mockResolvedValue({ ok: true, json: async () => ({ schemas }) } as any);
 
     render(<AvailableForms />);
 
     await waitFor(() => screen.getByText('Dicing Order'));
-    expect(screen.getByRole('link', { name: /Dicing Order/i })).toHaveAttribute('href', '/forms/form-1');
+    expect(screen.getByRole('link', { name: /Dicing Order/i })).toHaveAttribute('href', '/forms/dicing-order');
   });
 
   it('shows an empty state when no forms are available', async () => {

@@ -26,7 +26,7 @@ describe('useFormBuilder', () => {
   });
 
   it('creates a new form via POST when there is no formId', async () => {
-    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ id: 'new-id' }) });
+    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ id: 'new-id', slug: 'my-form' }) });
 
     const { result } = renderHook(() => useFormBuilder());
     act(() => result.current.setName('My Form'));
@@ -41,7 +41,7 @@ describe('useFormBuilder', () => {
   });
 
   it('navigates to the edit page for the newly created form, so a second save updates it', async () => {
-    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ id: 'new-id' }) });
+    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ id: 'new-id', slug: 'my-form' }) });
 
     const { result } = renderHook(() => useFormBuilder());
     act(() => result.current.setName('My Form'));
@@ -50,7 +50,7 @@ describe('useFormBuilder', () => {
       await result.current.saveForm();
     });
 
-    expect(window.location.href).toBe('/dev/forms/new-id/edit');
+    expect(window.location.href).toBe('/dev/forms/my-form/edit');
   });
 
   it('updates the existing form via PUT when a formId is already present', async () => {
@@ -74,5 +74,44 @@ describe('useFormBuilder', () => {
     expect(options.method).toBe('PUT');
     // Already editing this form - no navigation needed.
     expect(window.location.href).toBe('');
+  });
+  it('strips the builder-only idAuto flag so saved field ids never change', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ id: 'new-id', slug: 'my-form' }) });
+    const { result } = renderHook(() => useFormBuilder());
+    act(() => result.current.setName('My Form'));
+    act(() =>
+      result.current.setSteps([
+        { id: 's1', title: 'Step 1', fields: [{ id: 'first_name', idAuto: true, type: 'text', label: 'First name' }] },
+      ])
+    );
+
+    await act(async () => {
+      await result.current.saveForm();
+    });
+
+    const body = JSON.parse((global.fetch as any).mock.calls[0][1].body);
+    expect(body.steps[0].fields[0]).toEqual({ id: 'first_name', type: 'text', label: 'First name' });
+    // The builder's own state is locked too, so later label edits keep the id.
+    expect(result.current.steps[0].fields[0].idAuto).toBeUndefined();
+  });
+
+  it('refuses to save when two fields in the form share an id', async () => {
+    const { result } = renderHook(() => useFormBuilder());
+    act(() => result.current.setName('My Form'));
+    act(() =>
+      result.current.setSteps([
+        { id: 's1', title: 'A', fields: [{ id: 'email', type: 'text', label: 'Email' }] },
+        { id: 's2', title: 'B', fields: [{ id: 'email', type: 'text', label: 'Work email' }] },
+      ])
+    );
+
+    let saved: boolean | undefined;
+    await act(async () => {
+      saved = await result.current.saveForm();
+    });
+
+    expect(saved).toBe(false);
+    expect(result.current.error).toBe('Field ID "email" is used more than once in this form');
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });

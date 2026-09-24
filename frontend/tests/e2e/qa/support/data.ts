@@ -3,6 +3,7 @@
 // cleanup.ts.
 
 import type { FormStep } from '../../../../src/lib/forms/types';
+import { slugify } from '../../../../src/lib/forms/slug';
 import { profileByEmail, rest } from './db';
 
 type FormData = Record<string, Record<string, unknown>>;
@@ -11,9 +12,16 @@ export async function createForm(name: string, steps: FormStep[], creator = 'dev
   const { id: created_by } = await profileByEmail(creator);
   const [row] = await rest<{ id: string }[]>('form_schemas', {
     method: 'POST',
-    body: JSON.stringify({ name, description: `${name} (QA fixture)`, version: 1, created_by, schema: { steps } }),
+    body: JSON.stringify({ name, slug: slugify(name), description: `${name} (QA fixture)`, version: 1, created_by, schema: { steps } }),
   });
   return row.id;
+}
+
+// Page URL for a form: routed by slug, never by id (AGENTS.md).
+export async function formPath(formId: string, edit = false): Promise<string> {
+  const [row] = await rest<{ slug: string }[]>(`form_schemas?id=eq.${formId}&select=slug`);
+  if (!row) throw new Error(`no form ${formId}`);
+  return edit ? `/dev/forms/${row.slug}/edit` : `/forms/${row.slug}`;
 }
 
 export async function grant(formId: string, email: string, grantedBy = 'dev1@qp.local'): Promise<void> {

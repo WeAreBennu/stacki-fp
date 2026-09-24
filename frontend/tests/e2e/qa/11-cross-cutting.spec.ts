@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import type { AccountKey } from './support/accounts';
 import { builderPanel } from './support/builder';
 import { removeForms } from './support/cleanup';
-import { createForm, createSubmission, grant } from './support/data';
+import { createForm, createSubmission, grant, formPath } from './support/data';
 import { RUN_ID } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { openForm } from './support/fill';
@@ -47,9 +47,9 @@ test.describe('11. Cross-cutting', () => {
   test('No console errors on any page for dev1, admin1, client1', async ({ as }) => {
     const admin = ['/admin/users', '/admin/submissions', '/admin/audit'];
     const errors = [
-      ...(await consoleErrors(as, 'dev1', ['/dev/forms', '/dev/forms/new', `/dev/forms/${ids.form}/edit`, ...admin])),
+      ...(await consoleErrors(as, 'dev1', ['/dev/forms', '/dev/forms/new', await formPath(ids.form, true), ...admin])),
       ...(await consoleErrors(as, 'admin1', admin)),
-      ...(await consoleErrors(as, 'client1', ['/forms', `/forms/${ids.form}`])),
+      ...(await consoleErrors(as, 'client1', ['/forms', await formPath(ids.form)])),
     ];
     expect(errors).toEqual([]);
   });

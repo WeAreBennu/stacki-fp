@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import type { FormSchema, FormStep } from '@/lib/forms/types';
-import { generateUniqueId } from '@/lib/forms/fieldUtils';
+import { generateUniqueId, collectFieldIds } from '@/lib/forms/fieldUtils';
 import { supabase } from '@/lib/db/supabase';
 import { authFetch } from '@/lib/db/authFetch';
 
@@ -57,15 +57,25 @@ export function useFormBuilder(formId?: string) {
       return false;
     }
 
+    // Field ids must be unique within this form (other forms may reuse them).
+    const ids = collectFieldIds(steps);
+    const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
+    if (duplicate) {
+      setError(`Field ID "${duplicate}" is used more than once in this form`);
+      return false;
+    }
+
     try {
       setSaving(true);
       setError(null);
 
+      // idAuto is builder-only: saved ids are fixed from here on.
+      const savedSteps = steps.map((step) => ({ ...step, fields: step.fields.map(({ idAuto: _idAuto, ...field }) => field) }));
       const schema = {
         name,
         description,
         version: 1,
-        steps,
+        steps: savedSteps,
       };
 
       const {
@@ -91,6 +101,7 @@ export function useFormBuilder(formId?: string) {
 
       if (!response.ok) throw new Error('Failed to save form');
 
+      setSteps(savedSteps);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
 
@@ -98,7 +109,7 @@ export function useFormBuilder(formId?: string) {
       // form so a second save updates it instead of creating another one.
       if (!formId) {
         const created = await response.json();
-        window.location.href = `/dev/forms/${created.id}/edit`;
+        window.location.href = `/dev/forms/${created.slug}/edit`;
       }
 
       return true;

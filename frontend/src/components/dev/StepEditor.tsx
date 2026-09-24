@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { FormStep, FormField } from '@/lib/forms/types';
 import { FieldEditor } from './FieldEditor';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
-import { generateUniqueId } from '@/lib/forms/fieldUtils';
+import { collectFieldIds, createNewField } from '@/lib/forms/fieldUtils';
 
 interface StepEditorProps {
   step: FormStep;
@@ -42,13 +42,17 @@ export function StepEditor({
   };
 
   const addField = () => {
-    const newField: FormField = {
-      id: generateUniqueId('field'),
-      type: 'text',
-      label: 'New Field',
-      validation: {},
-    };
-    onUpdate({ ...step, fields: [...step.fields, newField] });
+    onUpdate({ ...step, fields: [...step.fields, createNewField(allSteps)] });
+  };
+
+  // Every other field id in the whole form: drop only this field's own
+  // occurrence, so a real duplicate elsewhere is still flagged.
+  const formIds = collectFieldIds(allSteps);
+  const takenIdsFor = (id: string) => {
+    const others = [...formIds];
+    const own = others.indexOf(id);
+    if (own >= 0) others.splice(own, 1);
+    return others;
   };
 
   const deleteField = (index: number) => {
@@ -171,6 +175,7 @@ export function StepEditor({
                     fieldNumber={index + 1}
                     totalFields={step.fields.length}
                     allSteps={allSteps}
+                    takenIds={takenIdsFor(field.id)}
                     currentStepId={step.id}
                     onUpdate={(updatedField) => updateField(index, updatedField)}
                     onDelete={() => deleteField(index)}

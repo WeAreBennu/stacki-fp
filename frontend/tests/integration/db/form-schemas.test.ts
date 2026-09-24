@@ -57,6 +57,7 @@ describe('form_schemas and form_drafts Integration Tests', () => {
         .from('form_schemas')
         .insert({
           name: 'Test Form',
+          slug: `test-form-${crypto.randomUUID()}`,
           description: 'A test form schema',
           version: 1,
           schema: { steps: [{ id: 'step_1', title: 'Step 1', fields: [] }] },
@@ -87,6 +88,7 @@ describe('form_schemas and form_drafts Integration Tests', () => {
     it('should reject a created_by that has no matching profile', async () => {
       const { error } = await supabase.from('form_schemas').insert({
         name: 'Orphan Form',
+        slug: `orphan-form-${crypto.randomUUID()}`,
         version: 1,
         schema: { steps: [] },
         created_by: '00000000-0000-0000-0000-000000000099',
@@ -99,6 +101,7 @@ describe('form_schemas and form_drafts Integration Tests', () => {
     it('should require a non-null schema', async () => {
       const { error } = await supabase.from('form_schemas').insert({
         name: 'No Schema Form',
+        slug: `no-schema-form-${crypto.randomUUID()}`,
         version: 1,
         created_by: TEST_USER_ID,
       });
@@ -112,6 +115,7 @@ describe('form_schemas and form_drafts Integration Tests', () => {
         .from('form_schemas')
         .insert({
           name: 'Soft Delete Test',
+          slug: `soft-delete-test-${crypto.randomUUID()}`,
           version: 1,
           schema: { steps: [] },
           created_by: TEST_USER_ID,
@@ -210,6 +214,7 @@ describe('form_schemas and form_drafts Integration Tests', () => {
         .from('form_schemas')
         .insert({
           name: 'Cascade Test Form',
+          slug: `cascade-test-form-${crypto.randomUUID()}`,
           version: 1,
           schema: { steps: [] },
           created_by: TEST_USER_ID,

@@ -136,6 +136,7 @@ export function FormBuilder({ formId }: FormBuilderProps) {
           <FormPreview
             schema={{
               id: formId || 'preview',
+              slug: 'preview',
               name,
               description,
               version: 1,
