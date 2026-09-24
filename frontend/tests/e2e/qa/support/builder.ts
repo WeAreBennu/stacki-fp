@@ -1,0 +1,73 @@
+// Page object for the developer form builder (/dev/forms/new, /edit).
+// The builder's field editors have no accessible grouping (no fieldset or
+// region per field, and most inputs are labelled only by placeholder), so
+// two CSS hooks are unavoidable: the left builder panel and the field cards.
+
+import type { Locator, Page } from '@playwright/test';
+import { waitForHydration } from './fixtures';
+
+export interface FieldSpec {
+  id: string;
+  label: string;
+  type: 'Text' | 'Number' | 'Unit (Number + Unit)' | 'Dropdown' | 'Radio Buttons' | 'Checkboxes' | 'File Upload';
+  required?: boolean;
+  options?: [label: string, value: string][];
+  units?: [label: string, value: string, factor: number][];
+  // Quick-add a showIf rule on this earlier field, with operator and value.
+  showIf?: { fieldLabel: string; operator: string; value: string };
+}
+
+export const builderPanel = (page: Page) => page.locator('div.border-r.bg-gray-50');
+const fieldCards = (page: Page) => builderPanel(page).locator('.bg-white.border-2');
+
+async function pick(page: Page, combobox: Locator, option: string) {
+  await combobox.click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+async function fillRows(card: Locator, noun: 'Option' | 'Unit', rows: (string | number)[][]) {
+  const columns = noun === 'Option' ? ['Label', 'Value'] : ['Label', 'Value', 'Factor'];
+  for (const [i, row] of rows.entries()) {
+    await card.getByRole('button', { name: `+ Add ${noun}` }).click();
+    for (const [c, value] of row.entries()) {
+      await card.getByLabel(`${columns[c]} for row ${i + 1}`).fill(String(value));
+    }
+  }
+}
+
+export async function addField(page: Page, stepIndex: number, spec: FieldSpec): Promise<void> {
+  await builderPanel(page).getByRole('button', { name: 'Add Field' }).nth(stepIndex).click();
+  const card = fieldCards(page).last();
+  await card.getByPlaceholder('Field Label').fill(spec.label);
+  await card.getByPlaceholder('field_id').fill(spec.id);
+  await pick(page, card.getByRole('combobox').first(), spec.type);
+  if (spec.required) await card.getByRole('checkbox', { name: 'Required field' }).check();
+  if (spec.options) await fillRows(card, 'Option', spec.options);
+  if (spec.units) await fillRows(card, 'Unit', spec.units);
+  if (spec.showIf) {
+    await card.getByRole('button', { name: spec.showIf.fieldLabel, exact: true }).click();
+    // comboboxes in the card: field type, rule field, rule operator
+    await pick(page, card.getByRole('combobox').nth(2), spec.showIf.operator);
+    await card.getByPlaceholder('Enter value...').fill(spec.showIf.value);
+  }
+}
+
+export async function startForm(page: Page, name: string): Promise<void> {
+  await page.goto('/dev/forms/new');
+  await waitForHydration(page);
+  await page.getByLabel('Form Name').fill(name);
+}
+
+// Saves and, for a new form, waits for the redirect to its edit URL.
+// Uses the keyboard: at desktop widths the fixed "Sign out" button covers
+// the Save Form button, so a mouse click never reaches it (a new bug, see
+// the layout test in 11-cross-cutting.spec.ts).
+export async function clickSave(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Save Form' }).press('Enter');
+}
+
+export async function saveForm(page: Page): Promise<string> {
+  await clickSave(page);
+  await page.waitForURL(/\/dev\/forms\/[0-9a-f-]{36}\/edit$/);
+  return page.url().match(/forms\/([0-9a-f-]{36})\/edit/)![1];
+}

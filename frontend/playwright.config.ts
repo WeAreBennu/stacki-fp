@@ -1,20 +1,48 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// The QA checklist suite (tests/e2e/qa) needs the local Supabase stack with
+// the seeded QA accounts, which CI does not have. Its projects only exist
+// when PW_QA=1 (set by `bun run test:e2e:qa`), and the default projects
+// ignore that folder, so `bun run test:e2e` and CI never pick it up.
+const QA = process.env.PW_QA === '1';
+
+const qaProjects = [
+  {
+    name: 'qa-setup',
+    testDir: './tests/e2e/qa',
+    testMatch: /qa\.setup\.ts$/,
+    testIgnore: [],
+  },
+  {
+    name: 'qa',
+    testDir: './tests/e2e/qa',
+    testMatch: /.*\.spec\.ts$/,
+    testIgnore: [],
+    dependencies: ['qa-setup'],
+    // Files run in parallel; tests inside a file run in order in one worker.
+    fullyParallel: false,
+    timeout: 90_000,
+    expect: { timeout: 15_000 },
+    use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure' as const },
+  },
+];
+
 export default defineConfig({
   testDir: './tests/e2e',
+  testIgnore: ['**/qa/**'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
-  
+  workers: process.env.CI ? 1 : QA ? 4 : undefined,
+  reporter: QA ? [['list'], ['html', { open: 'never' }]] : 'html',
+
   use: {
     baseURL: 'http://localhost:4321',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
 
-  projects: [
+  projects: QA ? qaProjects : [
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },

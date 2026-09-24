@@ -26,6 +26,7 @@ coverage/
 # playwright
 playwright-report/
 test-results/
+tests/e2e/qa/.auth/
 
 # OS files
 .DS_Store
