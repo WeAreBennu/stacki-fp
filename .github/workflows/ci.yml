@@ -53,16 +53,46 @@ jobs:
           API_EXTERNAL_URL: http://localhost:8000
           SITE_URL: http://localhost:4321
         run: |
+          # Every wait loop below must fail the step if its check never
+          # passes. Falling through silently let a broken DB init (the db
+          # container exited mid-migration) go unnoticed: the later
+          # `up -d kong rest auth` restarted db via depends_on on the
+          # half-initialized volume, and tests ran against an incomplete
+          # schema while the job still reported success.
+          fail() {
+            echo "::error::$1"
+            echo "--- docker compose ps -a ---"
+            docker compose ps -a
+            echo "--- docker compose logs db (last 50 lines) ---"
+            docker compose logs db | tail -50
+            exit 1
+          }
+
+          # db has no restart policy, so an init script that errors out
+          # (migrate.sh runs with ON_ERROR_STOP) leaves it exited. Checked
+          # on every iteration so that case fails in seconds, not after
+          # the full timeout.
+          assert_db_running() {
+            state=$(docker compose ps -a --format '{{.State}}' db)
+            if [ "$state" != "running" ]; then
+              fail "db container is '$state' (expected 'running') - it likely exited during init. See db logs below."
+            fi
+          }
+
           docker compose up -d db
 
           echo "Waiting for Postgres..."
+          ready=0
           for i in $(seq 1 60); do
+            assert_db_running
             if docker compose exec -T db pg_isready -U postgres > /dev/null 2>&1; then
               echo "Postgres is ready"
+              ready=1
               break
             fi
             sleep 2
           done
+          [ "$ready" = 1 ] || fail "Postgres did not become ready within 120s"
 
           # pg_isready only proves the server is accepting connections, not
           # that docker-entrypoint-initdb.d's migrate.sh has finished - it
@@ -77,13 +107,17 @@ jobs:
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
           echo "Waiting for migrations to finish applying..."
+          ready=0
           for i in $(seq 1 60); do
+            assert_db_running
             if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM storage.buckets WHERE id = 'build-sheets'" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
+              ready=1
               break
             fi
             sleep 2
           done
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: storage.buckets row 'build-sheets' (latest migration's effect) never appeared. A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
@@ -100,45 +134,62 @@ jobs:
           # 52, "got nothing") from Kong/rest not actually being ready yet.
           # Require an actual 200 like the auth check does.
           echo "Waiting for REST API via Kong..."
+          ready=0
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/rest/v1/ -H "apikey: $ANON_KEY" || echo "000")
             if [ "$code" = "200" ]; then
               echo "Kong/REST is healthy (HTTP $code)"
+              ready=1
               break
             fi
             sleep 2
           done
+          [ "$ready" = 1 ] || fail "REST API via Kong did not return 200 within 120s (last HTTP $code)"
 
           echo "Waiting for Auth API via Kong..."
+          ready=0
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/auth/v1/health -H "apikey: $ANON_KEY" || echo "000")
             if [ "$code" = "200" ]; then
               echo "Kong/Auth is healthy (HTTP $code)"
+              ready=1
               break
             fi
             sleep 2
           done
+          [ "$ready" = 1 ] || fail "Auth API via Kong did not return 200 within 120s (last HTTP $code)"
 
-      - name: Run unit tests
+      # Single run that both gates CI on test failures and prints the
+      # coverage report. Previously a second full run (`test:coverage ||
+      # true`) happened AFTER `docker compose down -v`, so every
+      # integration test in it timed out against a dead stack and `|| true`
+      # hid the failures - that is where the "Test timed out in 5000ms"
+      # lines in green runs came from.
+      #
+      # The 100% thresholds in vitest.config.ts are overridden to 0 here so
+      # coverage stays informational (as it already effectively was) while
+      # test failures now fail the job. Drop the overrides to enforce the
+      # 100% gate once coverage actually reaches it.
+      - name: Run unit and integration tests (with coverage)
         working-directory: ./frontend
-        run: bun run test -- --run
+        run: >-
+          bun run test:coverage
+          --coverage.thresholds.lines=0
+          --coverage.thresholds.functions=0
+          --coverage.thresholds.branches=0
+          --coverage.thresholds.statements=0
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'test-service-key' }}
+
+      - name: Dump Supabase logs on failure
+        if: failure()
+        run: docker compose logs --tail 100 db rest auth kong
 
       - name: Stop local Supabase
         if: always()
         run: docker compose down -v
-
-      # Coverage reporting (informational only, doesn't fail CI)
-      - name: Generate coverage report
-        working-directory: ./frontend
-        run: bun run test:coverage || true
-        env:
-          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
-          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'test-service-key' }}
 
       # Codecov upload removed: no CODECOV_TOKEN secret configured yet,
       # and fail_ci_if_error: true was hard-failing CI on every run.
