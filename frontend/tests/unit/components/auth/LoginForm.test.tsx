@@ -45,11 +45,12 @@ describe('LoginForm', () => {
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
   });
 
-  it('should display test credentials', () => {
+  it('never shows test credentials or a real account as a hint', () => {
     render(<LoginForm />);
 
-    expect(screen.getByText(/dev@qp\.local/)).toBeInTheDocument();
-    expect(screen.getByText(/DevPassword123!/)).toBeInTheDocument();
+    expect(screen.queryByText(/test credentials/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/DevPassword123!/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toHaveAttribute('placeholder', 'you@company.com');
   });
 
   it('should update email field on input', async () => {

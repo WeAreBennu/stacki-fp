@@ -69,7 +69,7 @@ export function PasswordLoginForm() {
         <Input
           id="email"
           type="email"
-          placeholder="dev@qp.local"
+          placeholder="you@company.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -93,11 +93,6 @@ export function PasswordLoginForm() {
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? 'Signing in...' : 'Sign In'}
       </Button>
-
-      <div className="text-sm text-muted-foreground text-center">
-        <p>Test credentials:</p>
-        <p className="font-mono text-xs mt-1">dev@qp.local / DevPassword123!</p>
-      </div>
     </form>
   );
 }
