@@ -6,8 +6,13 @@
 -- Files are stored under <user_id>/<form_id>/<field_id>/<filename>, so the
 -- (storage.foldername(name))[1] = auth.uid()::text check below scopes each
 -- user to their own folder, matching the example in LOCAL_DEVELOPMENT.md.
-insert into storage.buckets (id, name, public)
-values ('build-sheets', 'build-sheets', false)
+--
+-- No explicit "public" column: on a fresh volume this runs before the
+-- storage-api container has applied its own migrations, and "public" is
+-- added by one of those (default false, which is what this bucket needs).
+-- Naming it here aborts DB init on a clean `docker compose up`.
+insert into storage.buckets (id, name)
+values ('build-sheets', 'build-sheets')
 on conflict (id) do nothing;
 
 create policy "Users can upload to their own build-sheets folder"
