@@ -1,0 +1,72 @@
+// Form data of a submission, field by field. Confidential fields carry a
+// badge, and encrypted file uploads get a Download button (the server
+// decrypts and logs the download).
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { ConfidentialBadge } from '@/components/confidential/ItarBanner';
+import { downloadSubmissionFile } from '@/lib/confidential/downloadSubmissionFile';
+import type { SubmissionWithUser } from '@/lib/submissions/types';
+import type { UploadedFileRef } from '@/lib/forms/types';
+
+const isEncryptedFile = (value: unknown): value is UploadedFileRef =>
+  !!value && typeof value === 'object' && (value as UploadedFileRef).encrypted === true;
+
+function Value({ submissionId, fieldKey, value }: { submissionId: string; fieldKey: string; value: unknown }) {
+  const [error, setError] = useState<string | null>(null);
+  const files = (Array.isArray(value) ? value : [value]).filter(isEncryptedFile);
+
+  if (files.length > 0) {
+    return (
+      <div className="space-y-1">
+        {files.map((file, index) => (
+          <Button
+            key={file.path}
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              downloadSubmissionFile(submissionId, fieldKey, index, file.name).catch((err: Error) => setError(err.message))
+            }
+          >
+            Download {file.name}
+          </Button>
+        ))}
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      </div>
+    );
+  }
+
+  if (typeof value === 'object' && value !== null) {
+    return (
+      <pre className="text-sm bg-white p-2 rounded border whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</pre>
+    );
+  }
+  return <p className="text-sm">{String(value)}</p>;
+}
+
+export function SubmissionFormData({ submission }: { submission: SubmissionWithUser }) {
+  const confidential = new Set(submission.confidential_fields ?? []);
+  const rows = Object.entries(submission.form_data || {}).flatMap(([stepId, stepData]) =>
+    stepData && typeof stepData === 'object' && !Array.isArray(stepData)
+      ? Object.entries(stepData).map(([fieldId, value]) => ({ key: `${stepId}.${fieldId}`, label: fieldId, value }))
+      : [{ key: stepId, label: stepId, value: stepData }]
+  );
+
+  return (
+    <div className="bg-gray-50 rounded-lg p-4 space-y-3">
+      {rows.map(({ key, label, value }) => (
+        <div key={key} className="border-b border-gray-200 pb-2 last:border-0">
+          <Label className="text-xs uppercase text-gray-600">
+            {label.replace(/_/g, ' ')}
+            {confidential.has(key) && <ConfidentialBadge />}
+          </Label>
+          <div className="mt-1">
+            <Value submissionId={submission.id} fieldKey={key} value={value} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

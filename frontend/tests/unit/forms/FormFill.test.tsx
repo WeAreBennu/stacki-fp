@@ -120,4 +120,29 @@ describe('FormFill', () => {
       expect(screen.getByText(/Name is required/)).toBeInTheDocument()
     );
   });
+
+  it('shows the ITAR marking above a form with confidential fields', async () => {
+    mockAuthFetch.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/forms/form-1'
+          ? { ok: true, json: async () => ({ ...schema, itar_marking: 'Export restricted' }) }
+          : { ok: true, json: async () => ({ draft: null }) }
+      )
+    );
+
+    render(<FormFill formId="form-1" />);
+
+    expect(await screen.findByRole('note', { name: 'Export control notice' })).toHaveTextContent('Export restricted');
+  });
+
+  it('shows no marking on an ordinary form', async () => {
+    mockAuthFetch.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/forms/form-1' ? { ok: true, json: async () => schema } : { ok: true, json: async () => ({ draft: null }) })
+    );
+
+    render(<FormFill formId="form-1" />);
+
+    await screen.findByText('Rendering: Intake Form');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
 });

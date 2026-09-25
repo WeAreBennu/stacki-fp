@@ -31,10 +31,17 @@ describe('submitForm', () => {
       p_form_schema_id: 'form-schema-1',
       p_user_id: 'user-1',
       p_form_data: { step1: { name: 'Ada' } },
+      p_itar_controlled: false,
     });
     // The old two-step path (insert then separate delete) is gone -
     // nothing should touch the tables directly from this function anymore.
     expect(mockSupabase.from).not.toHaveBeenCalled();
+  });
+
+  it('marks the submission ITAR controlled when asked', async () => {
+    mockSupabase.rpc.mockResolvedValue({ data: 'id', error: null });
+    await submitForm({ form_id: 'f', user_id: 'u', data: {}, itar_controlled: true });
+    expect(mockSupabase.rpc.mock.calls[0][1].p_itar_controlled).toBe(true);
   });
 
   it('throws when the RPC call fails, without a partial submission left behind', async () => {

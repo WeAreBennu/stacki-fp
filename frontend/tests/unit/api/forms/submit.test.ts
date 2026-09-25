@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('@/lib/forms/formService', () => ({
   getFormSchema: vi.fn(),
@@ -12,6 +12,7 @@ vi.mock('@/lib/forms/permissionsService', () => ({
 import { POST } from '@/pages/api/forms/[id]/submit';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
+import { decryptValue, isEncryptedValue } from '@/lib/confidential/cipher';
 
 const schema = {
   id: 'form_1',
@@ -87,6 +88,41 @@ describe('POST /api/forms/[id]/submit', () => {
       form_id: 'form_1',
       user_id: 'u1',
       data: { step_1: { name: 'Ada' } },
+      itar_controlled: false,
+    });
+  });
+
+  describe('with a confidential field', () => {
+    const controlled = {
+      ...schema,
+      steps: [{ ...schema.steps[0], fields: [{ ...schema.steps[0].fields[0], confidential: true }] }],
+    };
+
+    afterEach(() => {
+      delete process.env.CONFIDENTIAL_DATA_KEY;
+    });
+
+    it('stores the value encrypted and marks the submission ITAR controlled', async () => {
+      process.env.CONFIDENTIAL_DATA_KEY = Buffer.alloc(32, 9).toString('base64');
+      vi.mocked(getFormSchema).mockResolvedValue(controlled);
+      vi.mocked(submitForm).mockResolvedValue('new-id');
+
+      const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: { step_1: { name: 'Ada' } } }));
+
+      expect(response.status).toBe(200);
+      const saved = vi.mocked(submitForm).mock.calls[0][0];
+      expect(saved.itar_controlled).toBe(true);
+      expect(isEncryptedValue(saved.data.step_1.name)).toBe(true);
+      expect(await decryptValue(saved.data.step_1.name, 'form_1:step_1.name')).toBe('Ada');
+    });
+
+    it('refuses to store anything when encryption is not configured', async () => {
+      vi.mocked(getFormSchema).mockResolvedValue(controlled);
+
+      const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: { step_1: { name: 'Ada' } } }));
+
+      expect(response.status).toBe(500);
+      expect(submitForm).not.toHaveBeenCalled();
     });
   });
 });

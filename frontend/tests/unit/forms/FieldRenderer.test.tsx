@@ -105,3 +105,14 @@ describe('FieldRenderer radio', () => {
     expect(screen.getByRole('radio', { name: 'Silicon' })).toBeInTheDocument();
   });
 });
+
+describe('FieldRenderer confidential fields', () => {
+  it('marks a confidential field in its label, and only that field', () => {
+    const field: FormField = { id: 'die_spec', type: 'text', label: 'Die spec', confidential: true };
+    const { rerender } = render(<FieldRenderer field={field} value="" onChange={vi.fn()} context={context} />);
+    expect(screen.getByLabelText(/Die spec/)).toHaveAccessibleName('Die spec Confidential');
+
+    rerender(<FieldRenderer field={{ ...field, confidential: false }} value="" onChange={vi.fn()} context={context} />);
+    expect(screen.queryByText('Confidential')).not.toBeInTheDocument();
+  });
+});

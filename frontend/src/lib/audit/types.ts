@@ -1,14 +1,16 @@
 // Audit log types
 // Part of Issue #16 - Create Audit Log Viewer
 
-export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE';
+// VIEW records a read of ITAR controlled data.
+export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE' | 'VIEW';
 
 export type ResourceType = 
   | 'user' 
   | 'submission' 
   | 'form' 
   | 'profile'
-  | 'permission';
+  | 'permission'
+  | 'setting';
 
 export interface AuditLog {
   id: string;
@@ -18,6 +20,8 @@ export interface AuditLog {
   resource_id: string | null;
   old_data: Record<string, any> | null;
   new_data: Record<string, any> | null;
+  // Entry about an ITAR controlled submission: US persons only.
+  itar_controlled: boolean;
   created_at: string;
 }
 
@@ -34,6 +38,8 @@ export interface AuditFilters {
   date_to?: string;
   page?: number;
   limit?: number;
+  // Set by the API from the caller, never from the query string.
+  include_controlled?: boolean;
 }
 
 export interface AuditListResponse {

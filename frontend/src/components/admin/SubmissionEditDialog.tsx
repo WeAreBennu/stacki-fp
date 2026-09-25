@@ -9,6 +9,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SubmissionVersionHistory } from '@/components/admin/SubmissionVersionHistory';
+import { SubmissionFormData } from '@/components/admin/SubmissionFormData';
+import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
+import { ItarBanner } from '@/components/confidential/ItarBanner';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
 import { authFetch } from '@/lib/db/authFetch';
 
@@ -44,6 +47,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<SubmissionWithUser | null>(null);
+  const { detail, error: detailError } = useSubmissionDetail(submission);
 
   const statusChanged = status !== submission.status;
   const reviewNotesChanged = reviewNotes !== (submission.review_notes || '');
@@ -98,6 +102,8 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
         </DialogHeader>
 
         <div className="min-w-0 space-y-6">
+          {detail?.itar_marking && <ItarBanner marking={detail.itar_marking} />}
+
           {error && (
             <Alert className="bg-red-50 border-red-200 text-red-900">
               <AlertDescription>{error}</AlertDescription>
@@ -173,22 +179,13 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
 
           <div>
             <Label className="mb-2 block">Form Data</Label>
-            <div className="bg-gray-50 rounded-lg p-4 space-y-3">
-              {Object.entries(submission.form_data).map(([key, value]) => (
-                <div key={key} className="border-b border-gray-200 pb-2 last:border-0">
-                  <Label className="text-xs uppercase text-gray-600">{key.replace(/_/g, ' ')}</Label>
-                  <div className="mt-1">
-                    {typeof value === 'object' && value !== null ? (
-                      <pre className="text-sm bg-white p-2 rounded border whitespace-pre-wrap break-all">
-                        {JSON.stringify(value, null, 2)}
-                      </pre>
-                    ) : (
-                      <p className="text-sm">{String(value)}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+            {detail ? (
+              <SubmissionFormData submission={detail} />
+            ) : detailError ? (
+              <p role="alert" className="text-sm text-red-700">{detailError}</p>
+            ) : (
+              <p className="text-sm text-muted-foreground">Loading form data...</p>
+            )}
           </div>
 
           <SubmissionVersionHistory submissionId={submission.id} />

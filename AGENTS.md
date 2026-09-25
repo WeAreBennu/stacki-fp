@@ -109,11 +109,33 @@
 - **XSS prevention** via framework escaping (Astro, React)
 - **CSRF protection** via SameSite cookies and token validation
 
-### ITAR Compliance (TBD)
-- Data residency requirements pending customer decision
-- May require US-only Supabase region
-- May require additional access controls
-- May require audit logging of all data access
+### ITAR Compliance
+- **Confidential fields**: a form builder field can be marked "Confidential
+  (ITAR controlled)" (`FormField.confidential`). Its values, and files uploaded
+  to it, are encrypted on the server (AES-256-GCM, `src/lib/confidential/`)
+  before they reach Supabase, so the database, storage, backups and logs only
+  hold ciphertext. The key is `CONFIDENTIAL_DATA_KEY` (server-only env var,
+  never stored in Supabase). Saving a controlled form fails closed without it.
+- **Controlled submissions** (`build_sheets.itar_controlled`) are visible only
+  to their submitter and to admin-verified US persons
+  (`profiles.us_person_verified`), in RLS and in every API route. Nobody else
+  can tell they exist (404). The flag can never be switched off.
+- **US person verification** is set by an admin through
+  `POST /api/users/:id/us-person` (never their own account, audited). A
+  database trigger refuses the change from any direct Supabase call.
+- **Marking**: controlled forms and submissions show the export-control
+  marking. The wording is admin-editable at `/admin/settings`
+  (`app_settings.itar_marking`); the standard wording is the fallback.
+- **Access logging**: every read or file download of a controlled submission
+  is written to `audit_log` as a `VIEW`. The audit log never shows
+  confidential values, only that they changed.
+- **Never** put confidential values in URLs, logs, error messages, emails,
+  Sentry events or list views. List endpoints redact them; only the detail
+  view decrypts.
+- **Still open**: hosting. Hosted Supabase is not ITAR-attested; the options
+  are self-hosting on AWS GovCloud / Azure Government, or relying on the
+  encryption (22 CFR 120.54(a)(5)) with the key held by US persons in a
+  FIPS-validated KMS. Data residency is pending the customer's decision.
 
 ### Audit Logging
 - Log all authentication events
@@ -141,13 +163,14 @@
 6. Submission history per customer
 7. PDF export of each submission
 8. Email notifications to QP team
-9. SharePoint integration
-10. Structured data storage in Supabase
-11. Audit logging (who, when, what changed)
-12. QP team internal access (review, troubleshoot, edit submissions)
+9. Structured data storage in Supabase
+10. Audit logging (who, when, what changed)
+11. QP team internal access (review, troubleshoot, edit submissions)
+12. Confidential (ITAR controlled) fields: encrypted, US persons only, marked
 
 ### Out of Scope (Phase 2 - December Target)
 - Salesforce OR Interatio integration (decision pending)
+- SharePoint integration (dropped from Phase 1 on Sept 25, 2026)
 - Substrate design and development (no build sheet exists)
 - Advanced routing/workflow automation
 
@@ -156,7 +179,6 @@
 - **ADDED**: Cross-sheet validation engine
 - **ADDED**: Auto-calculation engine
 - **ADDED**: Unit standardization (number + dropdown)
-- **ADDED**: SharePoint integration
 - **ADDED**: QP team editing capability
 - **REMOVED**: $5k charge for additional forms (now 1 form)
 

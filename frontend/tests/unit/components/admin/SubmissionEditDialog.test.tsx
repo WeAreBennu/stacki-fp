@@ -20,6 +20,7 @@ const submission: SubmissionWithUser = {
   review_notes: null,
   reviewed_by: null,
   version: 3,
+  itar_controlled: false,
   created_at: 't',
   updated_at: 't',
   user_email: 'client@example.com',

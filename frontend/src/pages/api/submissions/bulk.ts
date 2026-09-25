@@ -2,7 +2,7 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import type { APIRoute } from 'astro';
-import { bulkUpdateSubmissions } from '@/lib/submissions/submissionService';
+import { bulkUpdateSubmissions, findControlledIds } from '@/lib/submissions/submissionService';
 import { bulkUpdateSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
@@ -19,6 +19,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     
     // Validate bulk update input
     const validatedData = bulkUpdateSchema.parse(body);
+
+    // Unverified staff cannot see ITAR controlled submissions, so they
+    // cannot change them either.
+    if (!authResult.usPerson && (await findControlledIds(validatedData.ids)).length > 0) {
+      return new Response(JSON.stringify({ error: 'Some submissions were not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
 
     await bulkUpdateSubmissions(validatedData);
 

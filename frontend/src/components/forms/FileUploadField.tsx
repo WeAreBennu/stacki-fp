@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/db/supabase';
 import { uploadBuildSheetFile } from '@/lib/storage/buildSheetUploads';
+import { uploadConfidentialFile } from '@/lib/storage/confidentialUploads';
 import type { FormField, UploadedFileRef } from '@/lib/forms/types';
 
 interface FileUploadFieldProps {
@@ -16,6 +17,24 @@ interface FileUploadFieldProps {
   onChange: (value: UploadedFileRef | UploadedFileRef[] | null) => void;
   formId?: string;
   disabled?: boolean;
+}
+
+// Confidential fields upload through the server, which encrypts the file;
+// other fields upload straight to the user's own storage folder.
+async function uploadFiles(field: FormField, formId: string, files: File[]): Promise<UploadedFileRef[]> {
+  if (field.confidential) {
+    return Promise.all(files.map((file) => uploadConfidentialFile(formId, field.id, file)));
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error('You must be signed in to upload files');
+  }
+
+  return Promise.all(files.map((file) => uploadBuildSheetFile(user.id, formId, field.id, file)));
 }
 
 export function FileUploadField({ field, value, onChange, formId, disabled }: FileUploadFieldProps) {
@@ -38,18 +57,7 @@ export function FileUploadField({ field, value, onChange, formId, disabled }: Fi
     setUploadError(null);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        throw new Error('You must be signed in to upload files');
-      }
-
-      const results = await Promise.all(
-        files.map((file) => uploadBuildSheetFile(user.id, formId, field.id, file))
-      );
-
+      const results = await uploadFiles(field, formId, files);
       onChange(field.multiple ? results : results[0] ?? null);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Failed to upload file');

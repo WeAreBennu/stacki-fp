@@ -18,6 +18,7 @@ describe('UserTable', () => {
       role: 'developer',
       company_name: 'QP', first_name: null, last_name: null, job_title: null,
       is_active: true,
+      us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
       created_at: '2026-09-15T10:00:00Z',
       updated_at: '2026-09-15T10:00:00Z',
     },
@@ -27,6 +28,7 @@ describe('UserTable', () => {
       role: 'admin',
       company_name: 'QP', first_name: null, last_name: null, job_title: null,
       is_active: true,
+      us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
       created_at: '2026-09-15T11:00:00Z',
       updated_at: '2026-09-15T11:00:00Z',
     },
@@ -36,6 +38,7 @@ describe('UserTable', () => {
       role: 'client',
       company_name: 'Example Corp', first_name: null, last_name: null, job_title: null,
       is_active: false,
+      us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
       created_at: '2026-09-15T12:00:00Z',
       updated_at: '2026-09-15T12:00:00Z',
     },
@@ -113,6 +116,7 @@ describe('UserTable', () => {
         role: 'client',
         company_name: 'Test', first_name: null, last_name: null, job_title: null,
         is_active: false,
+        us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
         created_at: '2026-09-15T10:00:00Z',
         updated_at: '2026-09-15T10:00:00Z',
       },
@@ -158,6 +162,7 @@ describe('UserTable', () => {
         role: 'client',
         company_name: null, first_name: null, last_name: null, job_title: null,
         is_active: true,
+        us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
         created_at: '2026-09-15T10:00:00Z',
         updated_at: '2026-09-15T10:00:00Z',
       },
@@ -176,5 +181,38 @@ describe('UserTable', () => {
 
     const rows = container.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(3);
+  });
+
+  describe('US person status', () => {
+    const users = [
+      { ...mockUsers[1], us_person_verified: true },
+      { ...mockUsers[2], us_person_verified: false },
+    ] as User[];
+
+    it('shows each user\'s status without controls for non-admins', () => {
+      render(<UserTable users={users} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+      expect(screen.getByRole('columnheader', { name: 'US person' })).toBeInTheDocument();
+      expect(screen.getByText('Verified')).toBeInTheDocument();
+      expect(screen.getByText('Not verified')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /US person status/ })).not.toBeInTheDocument();
+    });
+
+    it('lets an admin verify or revoke others, but not themselves', async () => {
+      const onSetUsPerson = vi.fn();
+      render(
+        <UserTable users={users} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onSetUsPerson={onSetUsPerson} usPersonVerifierId="2" />
+      );
+
+      expect(screen.queryByRole('button', { name: /status for admin@qp.local/ })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Verify US person status for client@example.com' }));
+      expect(onSetUsPerson).toHaveBeenCalledWith('3', true);
+    });
+
+    it('offers revocation for a verified user', async () => {
+      const onSetUsPerson = vi.fn();
+      render(<UserTable users={users} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onSetUsPerson={onSetUsPerson} usPersonVerifierId="9" />);
+      await userEvent.click(screen.getByRole('button', { name: 'Revoke US person status for admin@qp.local' }));
+      expect(onSetUsPerson).toHaveBeenCalledWith('2', false);
+    });
   });
 });

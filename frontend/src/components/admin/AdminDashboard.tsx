@@ -183,6 +183,13 @@ export function AdminDashboard() {
             <div className="font-medium">Audit Log</div>
             <div className="text-sm text-gray-600">View system activity and changes</div>
           </a>
+          <a
+            href="/admin/settings"
+            className="block p-4 border rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            <div className="font-medium">Settings</div>
+            <div className="text-sm text-gray-600">ITAR marking text (admins only)</div>
+          </a>
         </CardContent>
       </Card>
     </div>

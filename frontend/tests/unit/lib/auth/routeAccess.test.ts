@@ -71,6 +71,12 @@ describe('routeAccess', () => {
       expect(routeAccess('/admin/audit', admin)).toBeNull();
       expect(routeAccess('/admin/submissions', dev)).toBeNull();
     });
+
+    it('keeps settings for admins only', () => {
+      expect(routeAccess('/admin/settings', admin)).toBeNull();
+      expect(routeAccess('/admin/settings', dev)).toBe('/admin/users');
+      expect(routeAccess('/admin/settings', null)).toBe('/auth/login');
+    });
   });
 
   describe('/dev (form builder)', () => {

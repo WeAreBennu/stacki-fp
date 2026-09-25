@@ -20,6 +20,7 @@ const mockUsers: User[] = [
     role: 'developer',
     company_name: 'QP', first_name: null, last_name: null, job_title: null,
     is_active: true,
+    us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
     created_at: '2026-09-15T10:00:00Z',
     updated_at: '2026-09-15T10:00:00Z',
   },
@@ -29,6 +30,7 @@ const mockUsers: User[] = [
     role: 'admin',
     company_name: 'QP', first_name: null, last_name: null, job_title: null,
     is_active: true,
+    us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
     created_at: '2026-09-15T11:00:00Z',
     updated_at: '2026-09-15T11:00:00Z',
   },
@@ -353,6 +355,36 @@ describe('UserManagement', () => {
 
     await waitFor(() => {
       expect((global.fetch as any).mock.calls.length).toBeGreaterThan(initialFetchCount);
+    });
+  });
+
+  describe('US person verification', () => {
+    it('is offered to an admin and refreshes the list after a change', async () => {
+      render(<UserManagement usPersonVerifierId="2" />);
+      const button = await screen.findByRole('button', { name: 'Verify US person status for dev@qp.local' });
+
+      (global.fetch as any).mockResolvedValueOnce({ ok: true });
+      await userEvent.click(button);
+
+      await waitFor(() =>
+        expect((global.fetch as any).mock.calls.some(([url]: [string]) => url === '/api/users/1/us-person')).toBe(true)
+      );
+    });
+
+    it('shows the error when the change is refused', async () => {
+      render(<UserManagement usPersonVerifierId="2" />);
+      const button = await screen.findByRole('button', { name: 'Verify US person status for dev@qp.local' });
+
+      (global.fetch as any).mockResolvedValueOnce({ ok: false });
+      await userEvent.click(button);
+
+      expect(await screen.findByText('Failed to update US person status')).toBeInTheDocument();
+    });
+
+    it('is not offered without a verifier', async () => {
+      render(<UserManagement />);
+      await screen.findByText('dev@qp.local');
+      expect(screen.queryByRole('button', { name: /US person status/ })).not.toBeInTheDocument();
     });
   });
 });

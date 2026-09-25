@@ -177,3 +177,18 @@ describe('field ids are unique within a form', () => {
     expect(createFormSchemaInput.safeParse({ name: 'Form', steps: twoSteps('first_name', 'last_name') }).success).toBe(true);
   });
 });
+
+describe('confidential fields', () => {
+  const withFlag = (confidential: unknown) => ({
+    name: 'Test form',
+    steps: [{ ...validStep, fields: [{ ...validStep.fields[0], confidential }] }],
+  });
+
+  it('keeps the confidential flag on a field', () => {
+    expect(createFormSchemaInput.parse(withFlag(true)).steps[0].fields[0].confidential).toBe(true);
+  });
+
+  it('rejects a non-boolean confidential flag', () => {
+    expect(() => createFormSchemaInput.parse(withFlag('yes'))).toThrow();
+  });
+});

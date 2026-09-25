@@ -19,6 +19,7 @@ const {
   listSubmissions,
   getSubmission,
   bulkUpdateSubmissions,
+  findControlledIds,
 } = await import('@/lib/submissions/submissionService');
 
 const mockSubmissions = [
@@ -62,7 +63,7 @@ describe('submissionService', () => {
       mockSupabase.from.mockImplementation((table: string) =>
         table === 'profiles'
           ? profilesChain
-          : { select: mockSelect, order: mockOrder, range: mockRange }
+          : { select: mockSelect, eq: vi.fn().mockReturnThis(), order: mockOrder, range: mockRange }
       );
 
       const result = await listSubmissions({});
@@ -84,7 +85,7 @@ describe('submissionService', () => {
       mockSupabase.from.mockImplementation((table: string) =>
         table === 'profiles'
           ? profilesChain
-          : { select: mockSelect, in: mockIn, order: mockOrder, range: mockRange }
+          : { select: mockSelect, eq: vi.fn().mockReturnThis(), in: mockIn, order: mockOrder, range: mockRange }
       );
 
       const filters: SubmissionFilters = {
@@ -115,6 +116,12 @@ describe('submissionService', () => {
 
       await listSubmissions(filters);
 
+      // ITAR controlled rows are left out unless the caller may see them.
+      expect(mockEq).toHaveBeenCalledWith('itar_controlled', false);
+      mockEq.mockClear();
+      await listSubmissions({ ...filters, include_controlled: true });
+      expect(mockEq).not.toHaveBeenCalledWith('itar_controlled', false);
+
       expect(mockEq).toHaveBeenCalledWith('user_id', '123e4567-e89b-12d3-a456-426614174001');
     });
 
@@ -127,7 +134,7 @@ describe('submissionService', () => {
       mockSupabase.from.mockImplementation((table: string) =>
         table === 'profiles'
           ? profilesChain
-          : { select: mockSelect, order: mockOrder, range: mockRange }
+          : { select: mockSelect, eq: vi.fn().mockReturnThis(), order: mockOrder, range: mockRange }
       );
 
       const filters: SubmissionFilters = {
@@ -147,11 +154,30 @@ describe('submissionService', () => {
       
       mockSupabase.from.mockReturnValue({
         select: mockSelect,
+        eq: vi.fn().mockReturnThis(),
         order: mockOrder,
         range: mockRange,
       });
 
       await expect(listSubmissions({})).rejects.toThrow('Database error');
+    });
+  });
+
+  describe('findControlledIds', () => {
+    it('returns the ids among those given that are ITAR controlled', async () => {
+      const chain = { select: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ id: 'a' }], error: null }) };
+      mockSupabase.from.mockReturnValue(chain);
+      expect(await findControlledIds(['a', 'b'])).toEqual(['a']);
+      expect(chain.in).toHaveBeenCalledWith('id', ['a', 'b']);
+      expect(chain.eq).toHaveBeenCalledWith('itar_controlled', true);
+    });
+
+    it('treats no rows as none controlled, and throws on error', async () => {
+      const chain = { select: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: null, error: null }) };
+      mockSupabase.from.mockReturnValue(chain);
+      expect(await findControlledIds(['a'])).toEqual([]);
+      chain.eq.mockResolvedValue({ data: null, error: { message: 'boom' } });
+      await expect(findControlledIds(['a'])).rejects.toThrow('boom');
     });
   });
 

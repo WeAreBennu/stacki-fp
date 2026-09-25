@@ -1,7 +1,9 @@
 // Version history for a submission - part of #45 (QP team editing capability).
 
 import type { APIRoute } from 'astro';
-import { listSubmissionVersions } from '@/lib/submissions/submissionService';
+import { getSubmission, listSubmissionVersions } from '@/lib/submissions/submissionService';
+import { canViewSubmission } from '@/lib/confidential/access';
+import { presentVersion } from '@/lib/confidential/presentSubmission';
 import { submissionIdSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
@@ -15,7 +17,16 @@ export const GET: APIRoute = async ({ params, locals }) => {
 
   try {
     const { id } = submissionIdSchema.parse({ id: params.id });
-    const versions = await listSubmissionVersions(id);
+    const submission = await getSubmission(id);
+    if (!submission || !canViewSubmission(authResult, submission)) {
+      return new Response(JSON.stringify({ error: 'Submission not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const formId = submission.form_schema_id ?? '';
+    const versions = await Promise.all((await listSubmissionVersions(id)).map((v) => presentVersion(v, formId)));
 
     return new Response(JSON.stringify(versions), {
       status: 200,

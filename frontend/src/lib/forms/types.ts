@@ -69,6 +69,10 @@ export interface FormField {
   placeholder?: string;
   helpText?: string;
   defaultValue?: any;
+
+  // ITAR controlled: the value is encrypted at rest, only visible to the
+  // submitter and verified US persons, and the output carries the marking.
+  confidential?: boolean;
   
   // Validation
   validation?: FieldValidation;
@@ -109,6 +113,9 @@ export interface FormSchema {
   version: number;
   
   steps: FormStep[];
+
+  // Sent by GET /api/forms/[id] when a field is confidential.
+  itar_marking?: string;
   
   // Metadata
   created_at: string;
@@ -163,6 +170,9 @@ export interface UploadedFileRef {
   path: string;
   name: string;
   size: number;
+  // Confidential file fields: stored encrypted by the server.
+  type?: string;
+  encrypted?: boolean;
 }
 
 // Validation result

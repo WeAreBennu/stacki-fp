@@ -35,3 +35,20 @@ describe('GET /api/submissions', () => {
     expect(response.status).toBe(200);
   });
 });
+
+describe('GET /api/submissions and ITAR controlled rows', () => {
+  it('only includes them for verified US persons, with confidential values redacted', async () => {
+    vi.mocked(listSubmissions).mockResolvedValue({
+      submissions: [{ id: 's', form_data: { die: { t: 'enc:v1:aXY=:Y3Q=', n: 'x' } } }],
+      total: 1, page: 1, limit: 50, totalPages: 1,
+    } as any);
+
+    const body = await (await GET(ctx({ id: '1', role: 'admin', usPerson: true }))).json();
+
+    expect(vi.mocked(listSubmissions).mock.calls.at(-1)?.[0]).toMatchObject({ include_controlled: true });
+    expect(body.submissions[0].form_data.die).toEqual({ t: '[Confidential]', n: 'x' });
+
+    await GET(ctx({ id: '1', role: 'admin', usPerson: false }));
+    expect(vi.mocked(listSubmissions).mock.calls.at(-1)?.[0]).toMatchObject({ include_controlled: false });
+  });
+});

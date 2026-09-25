@@ -5,11 +5,8 @@
 import type { APIContext } from 'astro';
 import type { UserRole } from '@/lib/users/types';
 
-export interface AuthorizedUser {
-  id: string;
-  email: string;
-  role: UserRole;
-}
+// The signed-in user resolved by the middleware (src/env.d.ts).
+export type AuthorizedUser = NonNullable<App.Locals['user']>;
 
 function jsonError(status: number, error: string): Response {
   return new Response(JSON.stringify({ error }), {

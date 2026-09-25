@@ -364,3 +364,23 @@ describe('SubmissionList', () => {
     );
   });
 });
+
+describe('SubmissionList ITAR marker', () => {
+  it('flags ITAR controlled rows only', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: [
+          { ...mockSubmissions[0], itar_controlled: true },
+          { ...mockSubmissions[0], id: 'other', user_email: 'plain@example.com', itar_controlled: false },
+        ],
+        total: 2, page: 1, limit: 50, totalPages: 1,
+      }),
+    });
+
+    render(<SubmissionList />);
+
+    await waitFor(() => expect(screen.getByText('plain@example.com')).toBeInTheDocument());
+    expect(screen.getAllByText('ITAR')).toHaveLength(1);
+  });
+});

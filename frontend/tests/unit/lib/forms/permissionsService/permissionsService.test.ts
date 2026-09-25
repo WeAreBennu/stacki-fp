@@ -175,9 +175,9 @@ describe('permissionsService', () => {
   });
 
   describe('ensureFormAccess', () => {
-    const client: AuthorizedUser = { id: 'user-1', email: 'a@b.com', role: 'client' };
-    const admin: AuthorizedUser = { id: 'admin-1', email: 'admin@b.com', role: 'admin' };
-    const developer: AuthorizedUser = { id: 'dev-1', email: 'dev@b.com', role: 'developer' };
+    const client: AuthorizedUser = { id: 'user-1', email: 'a@b.com', role: 'client', profileComplete: true, usPerson: false };
+    const admin: AuthorizedUser = { id: 'admin-1', email: 'admin@b.com', role: 'admin', profileComplete: true, usPerson: false };
+    const developer: AuthorizedUser = { id: 'dev-1', email: 'dev@b.com', role: 'developer', profileComplete: true, usPerson: false };
 
     it('returns null (allowed) for admin without checking form_permissions', async () => {
       const result = await ensureFormAccess('form-1', admin);
