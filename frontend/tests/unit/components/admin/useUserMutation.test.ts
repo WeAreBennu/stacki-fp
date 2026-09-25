@@ -148,4 +148,31 @@ describe('useUserMutation', () => {
       expect(result.current.error).toBe('Failed to deactivate user');
     });
   });
+
+  describe('setUsPerson', () => {
+    it('posts the new status to the US person endpoint', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true });
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await result.current.setUsPerson('3', true);
+      });
+
+      const [url, options] = (global.fetch as any).mock.calls[0];
+      expect(url).toBe('/api/users/3/us-person');
+      expect(options.method).toBe('POST');
+      expect(JSON.parse(options.body)).toEqual({ verified: true });
+    });
+
+    it('sets an error and rethrows on failure', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: false });
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await expect(result.current.setUsPerson('3', false)).rejects.toThrow('Failed to update US person status');
+      });
+
+      expect(result.current.error).toBe('Failed to update US person status');
+    });
+  });
 });

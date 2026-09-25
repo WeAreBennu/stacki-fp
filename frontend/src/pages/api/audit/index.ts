@@ -30,7 +30,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
     const validatedFilters = auditFiltersSchema.parse(params);
 
     // Fetch audit logs
-    const result = await listAuditLogs(validatedFilters);
+    const result = await listAuditLogs({ ...validatedFilters, include_controlled: authResult.usPerson });
 
     return new Response(JSON.stringify(result), {
       status: 200,

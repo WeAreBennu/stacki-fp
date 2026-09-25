@@ -21,6 +21,7 @@ const clientUser: User = {
   role: 'client',
   company_name: 'Acme', first_name: null, last_name: null, job_title: null,
   is_active: true,
+  us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
   created_at: 't',
   updated_at: 't',
 };
@@ -31,6 +32,7 @@ const otherClientUser: User = {
   role: 'client',
   company_name: 'Beta', first_name: null, last_name: null, job_title: null,
   is_active: true,
+  us_person_verified: false, us_person_verified_by: null, us_person_verified_at: null,
   created_at: 't',
   updated_at: 't',
 };

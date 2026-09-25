@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { authFetch } from '@/lib/db/authFetch';
 import { MultiStepForm } from './MultiStepForm';
+import { ItarBanner } from '@/components/confidential/ItarBanner';
 import type { FormSchema, FormDraft } from '@/lib/forms/types';
 
 interface FormFillProps {
@@ -90,6 +91,7 @@ export function FormFill({ formId }: FormFillProps) {
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
       <h1 className="text-2xl font-bold">{schema.name}</h1>
+      {schema.itar_marking && <ItarBanner marking={schema.itar_marking} />}
       <MultiStepForm schema={schema} draft={draft} onSubmit={handleSubmit} />
     </div>
   );

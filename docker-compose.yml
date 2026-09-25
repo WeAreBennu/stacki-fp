@@ -44,6 +44,7 @@ services:
       - ./supabase/migrations/20260923000000_build_sheets_storage_bucket_and_policies.sql:/docker-entrypoint-initdb.d/migrations/20260923000000_build_sheets_storage_bucket_and_policies.sql
       - ./supabase/migrations/20260924120000_profiles_account_details.sql:/docker-entrypoint-initdb.d/migrations/20260924120000_profiles_account_details.sql
       - ./supabase/migrations/20260924150000_form_schemas_slug.sql:/docker-entrypoint-initdb.d/migrations/20260924150000_form_schemas_slug.sql
+      - ./supabase/migrations/20260925120000_itar_controls.sql:/docker-entrypoint-initdb.d/migrations/20260925120000_itar_controls.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

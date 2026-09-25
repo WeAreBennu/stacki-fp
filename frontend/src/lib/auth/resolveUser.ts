@@ -23,7 +23,13 @@ export async function resolveUser(request: Request, cookies: CookieWriter): Prom
     const profile = await getUser(id);
     if (!profile || !profile.is_active) return null;
 
-    return { id: profile.id, email: profile.email, role: profile.role, profileComplete: isProfileComplete(profile) };
+    return {
+      id: profile.id,
+      email: profile.email,
+      role: profile.role,
+      profileComplete: isProfileComplete(profile),
+      usPerson: profile.us_person_verified === true,
+    };
   } catch {
     // Invalid/expired token or auth outage: treat as signed out.
     return null;

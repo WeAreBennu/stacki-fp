@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { FormField, FieldType } from '@/lib/forms/types';
 import { generateFieldId, uniqueFieldId } from '@/lib/forms/fieldUtils';
+import { FieldConfidentialToggle } from './FieldConfidentialToggle';
 
 interface FieldEditorBasicProps {
   field: FormField;
@@ -116,6 +117,12 @@ export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasic
           className="bg-white"
         />
       </div>
+
+      <FieldConfidentialToggle
+        fieldId={field.id}
+        checked={!!field.confidential}
+        onChange={(confidential) => onUpdate({ ...field, confidential })}
+      />
     </div>
   );
 }

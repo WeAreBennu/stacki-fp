@@ -56,5 +56,20 @@ export function useUserMutation() {
     }
   };
 
-  return { loading, error, createUser, deleteUser, deactivateUser };
+  const setUsPerson = async (id: string, verified: boolean): Promise<void> => {
+    setError(null);
+    try {
+      const response = await authFetch(`/api/users/${id}/us-person`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verified }),
+      });
+      if (!response.ok) throw new Error('Failed to update US person status');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to update US person status'));
+      throw err;
+    }
+  };
+
+  return { loading, error, createUser, deleteUser, deactivateUser, setUsPerson };
 }

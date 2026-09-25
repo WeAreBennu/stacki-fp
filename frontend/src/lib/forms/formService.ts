@@ -168,6 +168,8 @@ export async function submitForm(submission: {
   form_id: string;
   user_id: string;
   data: Record<string, Record<string, any>>;
+  // True when the form has a confidential field (data already encrypted).
+  itar_controlled?: boolean;
 }): Promise<string> {
   // Inserting the submission and clearing the draft in one DB transaction
   // (see 20260921190000_atomic_submit_and_clear_draft.sql) avoids a
@@ -179,6 +181,7 @@ export async function submitForm(submission: {
     p_form_schema_id: submission.form_id,
     p_user_id: submission.user_id,
     p_form_data: submission.data,
+    p_itar_controlled: submission.itar_controlled === true,
   });
 
   if (error) {

@@ -6,6 +6,8 @@
 // so a run interrupted mid role-change or deactivation test is repaired.
 // client4 is always reset to no name: it is the account-completion target
 // (first magic-link sign-in lands on /auth/signup).
+// dev1 and admin1 are verified US persons (they can see ITAR controlled
+// submissions); dev2-3 and admin2-3 are not, to test the restriction.
 //
 // Run from anywhere: bun run scripts/seed-qa-users.ts
 // Keys are read from the environment, falling back to the repo-root .env.
@@ -16,13 +18,13 @@ import { existsSync, readFileSync } from 'node:fs';
 type Role = 'developer' | 'admin' | 'client';
 interface QaAccount {
   email: string; password: string; role: Role; company_name: string;
-  first_name: string | null; last_name: string | null;
+  first_name: string | null; last_name: string | null; us_person?: boolean;
 }
 
 const QP = 'QP Technologies';
 export const QA_ACCOUNTS: QaAccount[] = [
-  ...[1, 2, 3].map(n => ({ email: `dev${n}@qp.local`, password: 'DevPassword123!', role: 'developer' as Role, company_name: QP, first_name: 'Dev', last_name: `User ${n}` })),
-  ...[1, 2, 3].map(n => ({ email: `admin${n}@qp.local`, password: 'AdminPassword123!', role: 'admin' as Role, company_name: QP, first_name: 'Admin', last_name: `User ${n}` })),
+  ...[1, 2, 3].map(n => ({ email: `dev${n}@qp.local`, password: 'DevPassword123!', role: 'developer' as Role, company_name: QP, first_name: 'Dev', last_name: `User ${n}`, us_person: n === 1 })),
+  ...[1, 2, 3].map(n => ({ email: `admin${n}@qp.local`, password: 'AdminPassword123!', role: 'admin' as Role, company_name: QP, first_name: 'Admin', last_name: `User ${n}`, us_person: n === 1 })),
   { email: 'client1@acme.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Acme Semiconductor', first_name: 'Casey', last_name: 'Acme' },
   { email: 'client2@globex.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Globex Devices', first_name: 'Jordan', last_name: 'Globex' },
   { email: 'client3@initech.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Initech Microsystems', first_name: 'Riley', last_name: 'Initech' },
@@ -74,6 +76,8 @@ export async function seedQaUsers(): Promise<void> {
       body: JSON.stringify({
         id, email: u.email, role: u.role, company_name: u.company_name,
         first_name: u.first_name, last_name: u.last_name, job_title: null, is_active: true,
+        us_person_verified: u.us_person === true,
+        us_person_verified_at: u.us_person ? new Date().toISOString() : null,
       }),
     });
     console.log(`${ids.has(u.email) ? 'reset' : 'created'}  ${u.email} (${u.role})`);

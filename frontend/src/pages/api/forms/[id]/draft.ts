@@ -7,6 +7,15 @@ import { validateDraftData } from '@/lib/forms/submissionValidation';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
+import { decryptFormData, encryptFormData } from '@/lib/confidential/protectFormData';
+import type { FormDraft } from '@/lib/forms/types';
+
+// A draft belongs to one user (form_id + user_id), so its owner always sees
+// their own confidential values.
+async function readable(draft: FormDraft | null, formId: string) {
+  if (!draft) return draft;
+  return { ...draft, data: (await decryptFormData(draft.data, formId)).data };
+}
 
 export const prerender = false;
 
@@ -28,7 +37,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     const accessCheck = await ensureFormAccess(formId, authResult);
     if (accessCheck) return accessCheck;
 
-    const draft = await getDraft(formId, userId);
+    const draft = await readable(await getDraft(formId, userId), formId);
 
     return new Response(JSON.stringify({ draft }), {
       status: 200,
@@ -81,10 +90,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       user_id: userId,
       current_step,
       completed_steps: completed_steps || [],
-      data,
+      data: await encryptFormData(data || {}, schema),
     });
 
-    return new Response(JSON.stringify({ draft }), {
+    return new Response(JSON.stringify({ draft: await readable(draft, formId) }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

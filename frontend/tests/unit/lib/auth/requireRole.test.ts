@@ -18,14 +18,14 @@ describe('requireRole', () => {
   });
 
   it('returns the user when authenticated and no role restriction given', () => {
-    const user = { id: 'u1', email: 'dev@qp.local', role: 'developer' as const, profileComplete: true };
+    const user = { id: 'u1', email: 'dev@qp.local', role: 'developer' as const, profileComplete: true, usPerson: false };
     const result = requireRole(localsWith(user));
 
     expect(result).toEqual(user);
   });
 
   it('rejects with 403 when role is not in the allowed list', async () => {
-    const user = { id: 'u1', email: 'client@qp.local', role: 'client' as const, profileComplete: true };
+    const user = { id: 'u1', email: 'client@qp.local', role: 'client' as const, profileComplete: true, usPerson: false };
     const result = requireRole(localsWith(user), ['developer']);
 
     expect(result).toBeInstanceOf(Response);
@@ -36,7 +36,7 @@ describe('requireRole', () => {
   });
 
   it('returns the user when role is in the allowed list', () => {
-    const user = { id: 'u1', email: 'dev@qp.local', role: 'developer' as const, profileComplete: true };
+    const user = { id: 'u1', email: 'dev@qp.local', role: 'developer' as const, profileComplete: true, usPerson: false };
     const result = requireRole(localsWith(user), ['developer', 'admin']);
 
     expect(result).toEqual(user);

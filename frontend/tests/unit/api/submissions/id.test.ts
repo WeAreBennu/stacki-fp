@@ -1,4 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry: vi.fn() }));
+vi.mock('@/lib/confidential/marking', () => ({ getItarMarking: vi.fn(async () => 'MARKING') }));
+vi.mock('@/lib/forms/formService', () => ({ getFormSchema: vi.fn() }));
 
 vi.mock('@/lib/submissions/submissionService', async importActual => ({
   ...(await importActual<typeof import('@/lib/submissions/submissionService')>()),
@@ -12,6 +16,9 @@ import {
   updateSubmission,
   SubmissionConflictError,
 } from '@/lib/submissions/submissionService';
+import { createAuditLogEntry } from '@/lib/audit/auditService';
+import { getFormSchema } from '@/lib/forms/formService';
+import { encryptValue, decryptValue, isEncryptedValue } from '@/lib/confidential/cipher';
 
 const SUBMISSION_ID = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -84,7 +91,7 @@ describe('PATCH /api/submissions/[id]', () => {
     const body = await response.json();
 
     expect(response.status).toBe(409);
-    expect(body.current).toEqual(current);
+    expect(body.current).toMatchObject(current);
   });
 
   it('returns 404 when the submission does not exist', async () => {
@@ -95,5 +102,71 @@ describe('PATCH /api/submissions/[id]', () => {
     );
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe('ITAR controlled submissions', () => {
+  const unverified = { id: 'staff-1', email: 'a@b.com', role: 'admin', usPerson: false };
+  const verified = { ...unverified, usPerson: true };
+  let stored: any;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    process.env.CONFIDENTIAL_DATA_KEY = Buffer.alloc(32, 2).toString('base64');
+    stored = {
+      id: SUBMISSION_ID, user_id: 'client-1', form_schema_id: 'f1', version: 1, itar_controlled: true,
+      form_data: { die: { thickness: await encryptValue(150, 'f1:die.thickness'), notes: 'n' } },
+    };
+    vi.mocked(getSubmission).mockResolvedValue(stored);
+  });
+  afterEach(() => {
+    delete process.env.CONFIDENTIAL_DATA_KEY;
+  });
+
+  it('does not exist for staff who are not verified US persons', async () => {
+    expect((await GET(ctx(unverified))).status).toBe(404);
+    expect((await PATCH(ctx(unverified, validPatchBody))).status).toBe(404);
+    expect(updateSubmission).not.toHaveBeenCalled();
+  });
+
+  it('is decrypted, marked and logged for a verified US person', async () => {
+    const response = await GET(ctx(verified));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.form_data.die).toEqual({ thickness: 150, notes: 'n' });
+    expect(body.confidential_fields).toEqual(['die.thickness']);
+    expect(body.itar_marking).toBe('MARKING');
+    expect(createAuditLogEntry).toHaveBeenCalledWith(expect.objectContaining({ action: 'VIEW', resource_id: SUBMISSION_ID }));
+  });
+
+  it('re-encrypts confidential values when staff edit the form data', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue({
+      id: 'f1',
+      steps: [{ id: 'die', title: 'Die', fields: [{ id: 'thickness', type: 'number', label: 'T', confidential: true }] }],
+    } as any);
+    vi.mocked(updateSubmission).mockImplementation(async (_id, input: any) => ({ ...stored, ...input }));
+
+    const response = await PATCH(ctx(verified, { ...validPatchBody, form_data: { die: { thickness: 175 } } }));
+
+    const saved = vi.mocked(updateSubmission).mock.calls[0][1] as any;
+    expect(isEncryptedValue(saved.form_data.die.thickness)).toBe(true);
+    expect(await decryptValue(saved.form_data.die.thickness, 'f1:die.thickness')).toBe(175);
+    expect((await response.json()).form_data.die.thickness).toBe(175);
+  });
+
+  it('keeps form data as sent for a legacy submission without a form schema', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ ...stored, itar_controlled: false, form_schema_id: null });
+    vi.mocked(updateSubmission).mockResolvedValue(stored);
+
+    await PATCH(ctx(unverified, { ...validPatchBody, form_data: { a: { b: 1 } } }));
+
+    expect(vi.mocked(updateSubmission).mock.calls[0][1]).toMatchObject({ form_data: { a: { b: 1 } } });
+  });
+
+  it('returns 404 when the submission is gone', async () => {
+    vi.mocked(getSubmission).mockResolvedValue(null);
+    expect((await GET(ctx(verified))).status).toBe(404);
+    expect((await PATCH(ctx(verified, validPatchBody))).status).toBe(404);
   });
 });
