@@ -63,7 +63,7 @@ export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasic
             value={field.type}
             onValueChange={(value) => onUpdate({ ...field, type: value as FieldType })}
           >
-            <SelectTrigger className="bg-white">
+            <SelectTrigger className="bg-white" aria-label="Type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -102,6 +102,7 @@ export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasic
             value={field.placeholder || ''}
             onChange={(e) => onUpdate({ ...field, placeholder: e.target.value })}
             placeholder="Optional placeholder"
+            aria-label="Placeholder"
             className="bg-white"
           />
         </div>
@@ -114,6 +115,7 @@ export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasic
           value={field.helpText || ''}
           onChange={(e) => onUpdate({ ...field, helpText: e.target.value })}
           placeholder="Optional help text"
+          aria-label="Help Text"
           className="bg-white"
         />
       </div>

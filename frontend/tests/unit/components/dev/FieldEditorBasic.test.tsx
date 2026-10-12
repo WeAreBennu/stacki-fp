@@ -84,3 +84,12 @@ describe('FieldEditorBasic confidential flag', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ confidential: false }));
   });
 });
+
+describe('FieldEditorBasic accessible names', () => {
+  it('names every control by its visible label, not its placeholder', () => {
+    render(<Harness initial={fresh} />);
+    expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Placeholder' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Help Text' })).toBeInTheDocument();
+  });
+});

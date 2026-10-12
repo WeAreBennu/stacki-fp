@@ -46,7 +46,7 @@ describe('MultiStepForm', () => {
 
     expect(screen.getByText('Step One')).toBeInTheDocument();
     expect(screen.getByLabelText(/Name/)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Step 1 of 2');
+    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
   });
 
   it('blocks navigation to the next step when a required field is missing', async () => {

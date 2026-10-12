@@ -207,3 +207,20 @@ describe('ConditionRow', () => {
     expect(onUpdate).toHaveBeenCalledWith({ ...blankCondition, value: 'x' });
   });
 });
+
+describe('ConditionRow accessible names', () => {
+  it('names the field, condition and value controls', () => {
+    render(
+      <ConditionRow
+        index={0}
+        condition={condition}
+        availableFields={availableFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('combobox', { name: 'Field' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Condition' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Value' })).toBeInTheDocument();
+  });
+});
