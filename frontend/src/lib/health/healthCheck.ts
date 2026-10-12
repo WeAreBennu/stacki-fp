@@ -60,7 +60,7 @@ export async function checkDatabase(
         process.env.SUPABASE_ANON_KEY || ''
       );
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('build_sheets')
       .select('id')
       .limit(1);

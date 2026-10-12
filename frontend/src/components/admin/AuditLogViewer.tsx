@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { AuditLogWithUser, AuditFilters, AuditAction, ResourceType } from '@/lib/audit/types';
+import type { AuditLogWithUser, AuditAction, ResourceType } from '@/lib/audit/types';
 import { calculateDiff } from '@/lib/audit/diffCalculator';
 import { authFetch } from '@/lib/db/authFetch';
 

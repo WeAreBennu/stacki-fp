@@ -1,6 +1,6 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { createBrowserClient } from '@supabase/ssr';
-import { validateEnv, getEnvVar } from '@/lib/env/validate';
+import { validateEnv } from '@/lib/env/validate';
 
 // Validate environment variables on module load
 validateEnv();

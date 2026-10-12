@@ -40,7 +40,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
     if (error instanceof ZodError) {
       return new Response(JSON.stringify({
         error: 'Validation failed',
-        details: error.errors,
+        details: error.issues,
       }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },

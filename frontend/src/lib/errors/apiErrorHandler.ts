@@ -2,10 +2,6 @@ import { logger } from '@/lib/logging/logger';
 import {
   formatError,
   isOperationalError,
-  ValidationError,
-  NetworkError,
-  ServerError,
-  AuthenticationError,
   type FormattedError,
 } from './errorHandler';
 

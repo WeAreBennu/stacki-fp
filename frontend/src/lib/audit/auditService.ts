@@ -4,7 +4,6 @@
 import { createServerClient } from '@/lib/db/supabase';
 import { redactEncrypted } from '@/lib/confidential/protectFormData';
 import type {
-  AuditLog,
   AuditLogWithUser,
   AuditAction,
   ResourceType,

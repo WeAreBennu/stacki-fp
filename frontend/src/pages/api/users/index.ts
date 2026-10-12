@@ -44,7 +44,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (error instanceof ZodError) {
       return new Response(JSON.stringify({ 
         error: 'Validation failed',
-        details: error.errors 
+        details: error.issues 
       }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },

@@ -1,6 +1,4 @@
 import { FormField } from './FormField';
-import { RadioGroup } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
 
 interface FormRadioGroupProps {
   label: string;
