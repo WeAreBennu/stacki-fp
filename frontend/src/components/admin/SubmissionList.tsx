@@ -2,8 +2,8 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import { useState, useEffect, useRef } from 'react';
+import { ListFetchError } from './ListFetchError';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SubmissionEditDialog, getStatusColor } from '@/components/admin/SubmissionEditDialog';
@@ -64,6 +64,7 @@ export function SubmissionList() {
 
       const data: SubmissionListResponse = await response.json();
       if (requestId !== latestRequest.current) return;
+      setError(null);
       setSubmissions(data.submissions);
       setTotal(data.total);
       setTotalPages(data.totalPages);
@@ -163,15 +164,6 @@ export function SubmissionList() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="p-8">
-        <Alert className="bg-red-50 border-red-200 text-red-900">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
 
   return (
     <div className="p-8 space-y-6">
@@ -278,6 +270,8 @@ export function SubmissionList() {
           </div>
         </CardContent>
       </Card>
+
+      {error && <ListFetchError message={error} onRetry={fetchSubmissions} />}
 
       <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       {submissions.length === 0 ? (

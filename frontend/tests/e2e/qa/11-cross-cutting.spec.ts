@@ -114,23 +114,23 @@ test.describe('11. Cross-cutting', () => {
     await page.getByRole('button', { name: 'Save Form' }).click({ trial: true, timeout: 5_000 });
   });
 
-  // Known bug (listed in the QA brief, noted in PR #91): one failed fetch on
-  // /admin/submissions or /admin/audit replaces the page with an error that
-  // is never cleared. Remove .fail (plain test()) once a later fetch clears it.
+  // One failed fetch on /admin/submissions or /admin/audit shows an inline
+  // error above the results; the filters stay usable and the next fetch clears it.
   for (const [path, api, filter] of [
     ['/admin/submissions', '**/api/submissions?*', 'approved'],
     ['/admin/audit', '**/api/audit?*', 'UPDATE'],
   ]) {
-    test.fail(`A failed list fetch on \`${path}\` recovers on the next filter change (known bug #104)`, async ({ as }) => {
+    test(`A failed list fetch on \`${path}\` recovers on the next filter change (#104)`, async ({ as }) => {
       const page = await as('admin1');
       await page.goto(path);
       await waitForAccessCheck(page);
       await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
       await page.route(api, route => route.fulfill({ status: 500, body: '{}' }), { times: 1 });
       await page.getByRole('button', { name: filter, exact: true }).click();
-      // Today the whole page is gone at this point, so fail fast here.
-      await page.getByRole('button', { name: filter, exact: true }).click({ timeout: 10_000 });
+      await expect(page.getByRole('alert').filter({ hasText: 'Failed to fetch' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
+      await page.getByRole('button', { name: filter, exact: true }).click({ timeout: 10_000 });
+      await expect(page.getByRole('alert').filter({ hasText: 'Failed to fetch' })).toHaveCount(0);
     });
   }
 });
