@@ -4,6 +4,7 @@
 // two CSS hooks are unavoidable: the left builder panel and the field cards.
 
 import type { Locator, Page } from '@playwright/test';
+import { rest } from './db';
 import { waitForHydration } from './fixtures';
 
 export interface FieldSpec {
@@ -66,8 +67,11 @@ export async function clickSave(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Save Form' }).press('Enter');
 }
 
+// The edit URL carries the slug, never the id (#111); returns the row id.
 export async function saveForm(page: Page): Promise<string> {
   await clickSave(page);
-  await page.waitForURL(/\/dev\/forms\/[0-9a-f-]{36}\/edit$/);
-  return page.url().match(/forms\/([0-9a-f-]{36})\/edit/)![1];
+  await page.waitForURL(/\/dev\/forms\/[a-z0-9-]+\/edit$/);
+  const slug = page.url().match(/forms\/([a-z0-9-]+)\/edit/)![1];
+  const [row] = await rest<{ id: string }[]>(`form_schemas?slug=eq.${slug}&select=id`);
+  return row.id;
 }
