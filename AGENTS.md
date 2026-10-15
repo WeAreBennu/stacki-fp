@@ -1,5 +1,38 @@
 # QP Build Sheet Portal - Project Rules
 
+Canonical rules for every coding agent on this repo. Tool-specific files
+(`CLAUDE.md`, and Cursor / Gemini adapters) only point here. If a rule
+changes, change it here.
+
+## 1. Project brain first (`brain`)
+
+- Before exploring the repo to answer "how does X work / what calls Y / where
+  does Z live", use the **branch brain**, not bulk file reads.
+  1. Read `brain/PACK.md` (always-warm pack; SessionStart injects it). The pack
+     folds `CONTEXT.md` (when present) and `docs/agents/domain.md`.
+  2. Query via the facade: `bash scripts/brain query "<q>"`,
+     `path A B`, `explain X`, `affected X`, `status`.
+     Open only the files the graph points to (`source_location`).
+  3. Graph stale or missing: `bash scripts/brain refresh` (updates graphify,
+     regenerates `brain/PACK.md`, syncs `brain/Project.canvas`).
+  4. After a substantial change, `brain refresh` before handing off.
+- **Miss then learn:** if `brain` returns nothing useful, say so and do **one**
+  targeted Grep/Glob/Read for that question, then
+  `bash scripts/brain record "<q>" "<findings>" --outcome useful|dead_end`
+  and `brain refresh` on this branch so the next ask hits the graph. Do not
+  re-grep something already recorded. Resync only when stale or after
+  substantial edits - not routine re-searching.
+- Implementation under the facade is graphify (`graphify-out/graph.json`,
+  gitignored). Prefer `brain *` over raw `graphify *` for the happy path.
+- Never commit `graphify-out/`. Do commit `brain/PACK.md` and
+  `brain/Project.canvas`. Never feed `.env` or credentials into the graph.
+  Scope: skip `node_modules`, `dist`, `.astro`, build outputs. **Never index
+  the brain into itself:** `.graphifyignore` excludes `brain/`, `*.canvas`,
+  `graphify-out/`, `.obsidian/`, and `docs/brain.md` so pack/canvas/Obsidian
+  notes do not become graph nodes. Vault = repo root; see `docs/brain.md`.
+- App package manager stays **bun**. Graphify is a separate pip/uv CLI
+  (`pip install graphifyy`); do not add npm lockfiles for brain tooling.
+
 ## Stack Requirements
 
 ### Package Manager
@@ -464,4 +497,10 @@ Issues live in GitHub Issues on WeAreBennu/stacki-fp. See `docs/agents/issue-tra
 
 ### Domain docs
 
-Single-context repo. See `docs/agents/domain.md` and `CONTEXT.md`.
+Single-context repo. See `docs/agents/domain.md` and `CONTEXT.md` (when
+present). Both are folded into `brain/PACK.md` on refresh - still read the
+source files for full detail.
+
+### Project brain
+
+See `docs/brain.md`. Prefer `bash scripts/brain *` over raw graphify.

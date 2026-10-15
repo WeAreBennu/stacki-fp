@@ -32,3 +32,12 @@ Thumbs.db
 *.tmp
 *.temp
 wiki/
+
+# graphify / project brain (machine graph only; commit brain/PACK.md + canvas)
+graphify-out/
+graphify/
+__pycache__/
+*.pyc
+
+# local Obsidian vault config (vault = repo root)
+.obsidian/

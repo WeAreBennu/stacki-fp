@@ -1,0 +1,68 @@
+name: brain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: brain-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    if: >
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && github.event.action != 'closed') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install graphify
+        run: pip install --user graphifyy
+
+      - name: Refresh branch brain
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash scripts/brain refresh
+
+      - name: Drift check (integration branches)
+        if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+        run: |
+          if ! git diff --quiet -- brain/PACK.md brain/Project.canvas; then
+            echo "::error::brain/PACK.md or brain/Project.canvas drift after refresh."
+            echo "Run: bash scripts/brain refresh && commit the updated pack + canvas."
+            git diff --stat -- brain/PACK.md brain/Project.canvas
+            exit 1
+          fi
+          echo "brain pack/canvas match refreshed output"
+
+      - name: Size-guarded PR artifacts
+        if: github.event_name == 'pull_request' && github.event.action != 'closed'
+        run: |
+          mkdir -p /tmp/brain-art
+          cp brain/PACK.md brain/Project.canvas /tmp/brain-art/
+          bytes=$(du -sb /tmp/brain-art | awk '{print $1}')
+          max=1572864
+          echo "artifact bytes=$bytes max=$max"
+          if [ "$bytes" -gt "$max" ]; then
+            echo "Skipping upload: pack+canvas over ~1.5 MB"
+            exit 0
+          fi
+          echo "UPLOAD=1" >> "$GITHUB_ENV"
+
+      - name: Upload brain artifacts
+        if: env.UPLOAD == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: brain-${{ github.sha }}
+          path: |
+            brain/PACK.md
+            brain/Project.canvas
+          if-no-files-found: error

@@ -1,0 +1,57 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "permissions": {
+    "allow": [
+      "Bash(scripts/brain *)",
+      "Bash(brain *)",
+      "Bash(bash scripts/brain *)",
+      "Bash(bash scripts/graph-refresh.sh *)",
+      "Bash(graphify query *)",
+      "Bash(graphify path *)",
+      "Bash(graphify explain *)",
+      "Bash(graphify affected *)",
+      "Bash(graphify god-nodes *)",
+      "Bash(graphify update *)",
+      "Bash(graphify save-result *)",
+      "Bash(bun run *)",
+      "Bash(bunx *)",
+      "Bash(bun test *)",
+      "Bash(bun install *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./.env.local)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash scripts/brain session-start",
+            "timeout": 180,
+            "statusMessage": "Refreshing branch brain and injecting pack"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f brain/PACK.md && { echo '----- brain/PACK.md -----'; cat brain/PACK.md; echo '----- end pack -----'; }",
+            "timeout": 30,
+            "statusMessage": "Re-injecting brain pack after compact"
+          }
+        ]
+      }
+    ]
+  }
+}

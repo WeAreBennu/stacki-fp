@@ -1,0 +1,17 @@
+# Brain / Obsidian / graphify outputs must not be indexed into the project
+# graph. Indexing them creates a feedback loop (pack and canvas grow with
+# meta-nodes that are not part of the product). Keep this file in every repo
+# that uses the project-brain layout.
+#
+# Synced Obsidian vault content
+brain/
+*.canvas
+
+# Machine graph + query memory (also gitignored)
+graphify-out/
+
+# Local Obsidian app config (also gitignored)
+.obsidian/
+
+# Brain docs describing the system (not product domain)
+docs/brain.md

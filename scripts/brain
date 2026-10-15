@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Project brain facade: status | query | path | explain | affected |
+# refresh | record | canvas-sync | session-start | pack
+#
+# Wraps graphify + pack/canvas generators. Degrades gracefully when
+# graphify is missing (same spirit as scripts/graph-refresh.sh).
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT" || exit 1
+export PATH="${HOME}/.local/bin:${PATH}"
+
+PY="${PYTHON:-python3}"
+PACK_PY="$ROOT/scripts/lib/brain-pack.py"
+CANVAS_PY="$ROOT/scripts/lib/brain-canvas.py"
+GRAPH="$ROOT/graphify-out/graph.json"
+PACK="$ROOT/brain/PACK.md"
+CANVAS="$ROOT/brain/Project.canvas"
+
+have_graphify() { command -v graphify >/dev/null 2>&1; }
+
+usage() {
+  cat <<'EOF'
+Usage: bash scripts/brain <command> [args]
+
+  status                 branch, graph/pack/canvas ages
+  query "…"              budgeted graphify query
+  path A B               shortest path
+  explain X              node + neighbors
+  affected X             reverse impact
+  refresh                graph update -> PACK.md -> canvas-sync
+  record "q" "a" [--outcome useful|dead_end|corrected]
+  canvas-sync            graph -> brain/Project.canvas (merge)
+  pack                   regenerate brain/PACK.md only
+  session-start          refresh (quiet) then print PACK.md
+EOF
+}
+
+age_of() {
+  local f="$1"
+  if [ ! -e "$f" ]; then echo "missing"; return; fi
+  local sec
+  sec=$(( $(date +%s) - $(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f") ))
+  if [ "$sec" -lt 60 ]; then echo "${sec}s"; elif [ "$sec" -lt 3600 ]; then echo "$((sec/60))m"; else echo "$((sec/3600))h"; fi
+}
+
+cmd_status() {
+  local branch
+  branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+  echo "branch:        $branch"
+  echo "graphify:      $(have_graphify && echo yes || echo no)"
+  echo "graph.json:    $(age_of "$GRAPH") ($([ -f "$GRAPH" ] && echo present || echo absent))"
+  echo "PACK.md:       $(age_of "$PACK")"
+  echo "Project.canvas:$(age_of "$CANVAS")"
+  if [ -f "$GRAPH" ] && command -v git >/dev/null; then
+    local built head
+    built="$($PY -c "import json;print(json.load(open('$GRAPH')).get('built_at_commit') or '')" 2>/dev/null || true)"
+    head="$(git rev-parse --short HEAD 2>/dev/null || true)"
+    if [ -n "$built" ] && [ -n "$head" ]; then
+      if [[ "$built" == "$head"* ]] || [[ "$head" == "$built"* ]]; then
+        echo "freshness:     graph commit matches HEAD ($head)"
+      else
+        echo "freshness:     graph@$built vs HEAD@$head (stale? run brain refresh)"
+      fi
+    fi
+  fi
+}
+
+need_graphify() {
+  if ! have_graphify; then
+    echo "brain: graphify not installed (pip install graphifyy); skipping $*" >&2
+    return 1
+  fi
+  return 0
+}
+
+cmd_query() {
+  need_graphify query || return 0
+  [ -f "$GRAPH" ] || { echo "brain: no graph; run brain refresh"; return 1; }
+  graphify query "$@"
+}
+
+cmd_path() {
+  need_graphify path || return 0
+  [ -f "$GRAPH" ] || { echo "brain: no graph; run brain refresh"; return 1; }
+  graphify path "$@"
+}
+
+cmd_explain() {
+  need_graphify explain || return 0
+  [ -f "$GRAPH" ] || { echo "brain: no graph; run brain refresh"; return 1; }
+  graphify explain "$@"
+}
+
+cmd_affected() {
+  need_graphify affected || return 0
+  [ -f "$GRAPH" ] || { echo "brain: no graph; run brain refresh"; return 1; }
+  graphify affected "$@"
+}
+
+cmd_pack() { "$PY" "$PACK_PY"; }
+cmd_canvas() { "$PY" "$CANVAS_PY"; }
+
+cmd_refresh() {
+  bash "$ROOT/scripts/graph-refresh.sh" "$@"
+  # Prefer a report; cluster if extract left graph without report
+  if have_graphify && [ -f "$GRAPH" ]; then
+    if [ ! -f "$ROOT/graphify-out/GRAPH_REPORT.md" ] \
+      || [ "$GRAPH" -nt "$ROOT/graphify-out/GRAPH_REPORT.md" ]; then
+      graphify cluster-only "$ROOT" --no-label >/dev/null 2>&1 || true
+    fi
+  fi
+  cmd_pack
+  cmd_canvas
+}
+
+cmd_record() {
+  local q="${1:-}" a="${2:-}"
+  shift 2 2>/dev/null || true
+  if [ -z "$q" ] || [ -z "$a" ]; then
+    echo "usage: brain record \"question\" \"answer\" [--outcome useful|dead_end|corrected]" >&2
+    return 1
+  fi
+  local outcome=useful
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --outcome) outcome="${2:-useful}"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  if need_graphify record; then
+    graphify save-result --question "$q" --answer "$a" --outcome "$outcome" || true
+  fi
+  mkdir -p "$ROOT/brain/meetings"
+  local stamp
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  {
+    echo "# lesson $stamp"
+    echo
+    echo "- outcome: $outcome"
+    echo "- q: $q"
+    echo "- a: $a"
+  } >>"$ROOT/brain/meetings/lessons.md"
+  echo "brain: recorded ($outcome)"
+}
+
+cmd_session() {
+  bash "$ROOT/scripts/graph-refresh.sh" --quiet
+  cmd_pack >/dev/null
+  cmd_canvas >/dev/null
+  if [ -f "$PACK" ]; then
+    echo "----- brain/PACK.md -----"
+    cat "$PACK"
+    echo "----- end pack -----"
+  fi
+}
+
+cmd="${1:-}"
+[ -n "$cmd" ] || { usage; exit 1; }
+shift || true
+
+case "$cmd" in
+  status) cmd_status ;;
+  query) cmd_query "$@" ;;
+  path) cmd_path "$@" ;;
+  explain) cmd_explain "$@" ;;
+  affected) cmd_affected "$@" ;;
+  refresh) cmd_refresh "$@" ;;
+  record) cmd_record "$@" ;;
+  canvas-sync) cmd_canvas ;;
+  pack) cmd_pack ;;
+  session-start) cmd_session ;;
+  -h|--help|help) usage ;;
+  *) echo "brain: unknown command: $cmd" >&2; usage; exit 1 ;;
+esac
