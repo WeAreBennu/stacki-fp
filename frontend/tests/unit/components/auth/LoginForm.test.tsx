@@ -36,7 +36,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/password/i, { selector: 'input' })).toBeInTheDocument();
   });
 
   it('should render submit button', () => {
@@ -67,7 +67,7 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     render(<LoginForm />);
 
-    const passwordInput = screen.getByLabelText(/password/i) as HTMLInputElement;
+    const passwordInput = screen.getByLabelText(/password/i, { selector: 'input' }) as HTMLInputElement;
     await user.type(passwordInput, 'password123');
 
     expect(passwordInput.value).toBe('password123');
@@ -83,7 +83,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
-    await user.type(screen.getByLabelText(/password/i), 'DevPassword123!');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
@@ -105,7 +105,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
-    await user.type(screen.getByLabelText(/password/i), 'DevPassword123!');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
@@ -123,7 +123,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     await user.type(screen.getByLabelText(/email/i), 'wrong@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'wrongpassword');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'wrongpassword');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
@@ -141,7 +141,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
-    await user.type(screen.getByLabelText(/password/i), 'DevPassword123!');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
@@ -158,7 +158,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
-    await user.type(screen.getByLabelText(/password/i), 'DevPassword123!');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
     
     const submitButton = screen.getByRole('button', { name: /sign in/i });
     await user.click(submitButton);
@@ -166,7 +166,7 @@ describe('LoginForm', () => {
     // Check that button shows loading state
     expect(screen.getByRole('button', { name: /signing in/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeDisabled();
-    expect(screen.getByLabelText(/password/i)).toBeDisabled();
+    expect(screen.getByLabelText(/password/i, { selector: 'input' })).toBeDisabled();
   });
 
   it('should switch to the magic link tab and hide the password form', async () => {
@@ -176,7 +176,7 @@ describe('LoginForm', () => {
     await user.click(screen.getByRole('tab', { name: /magic link/i }));
 
     expect(screen.getByRole('button', { name: /send magic link/i })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/password/i, { selector: 'input' })).not.toBeInTheDocument();
   });
 
   it('should handle unexpected errors gracefully', async () => {
@@ -186,7 +186,7 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
-    await user.type(screen.getByLabelText(/password/i), 'DevPassword123!');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
@@ -200,7 +200,7 @@ describe('LoginForm', () => {
 
     render(<LoginForm />);
     await user.type(screen.getByLabelText(/email/i), 'client@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'pw');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => expect(window.location.href).toBe('/forms'));
@@ -213,7 +213,7 @@ describe('LoginForm', () => {
 
     render(<LoginForm />);
     await user.type(screen.getByLabelText(/email/i), 'admin3@qp.local');
-    await user.type(screen.getByLabelText(/password/i), 'pw');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     expect(await screen.findByText(/could not verify your account/i)).toBeInTheDocument();

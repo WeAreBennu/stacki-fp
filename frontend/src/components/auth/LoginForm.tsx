@@ -8,7 +8,7 @@ import { MagicLinkLoginForm } from './MagicLinkLoginForm';
 export function LoginForm() {
   return (
     <Tabs defaultValue="password">
-      <TabsList className="grid w-full grid-cols-2 mb-4">
+      <TabsList className="grid w-full grid-cols-2 mb-4" aria-label="Sign in method">
         <TabsTrigger value="password">Password</TabsTrigger>
         <TabsTrigger value="magic-link">Magic Link</TabsTrigger>
       </TabsList>
