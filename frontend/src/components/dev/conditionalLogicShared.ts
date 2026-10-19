@@ -23,12 +23,33 @@ export const OPERATORS: { value: ComparisonOperator; label: string; types: Field
   { value: 'regex', label: 'matches pattern (regex)', types: ['text', 'textarea', 'email', 'tel'] },
 ];
 
-export function firstValidOperator(fieldType: FieldType): ComparisonOperator | undefined {
-  return OPERATORS.find(op => op.types.includes(fieldType))?.value;
+// A checkbox field is either a single boolean checkbox (no options, value is
+// true/false) or a checkbox group (options present, value is a list of the
+// checked option values). The two need different operators.
+const BOOLEAN_CHECKBOX_OPERATORS: ComparisonOperator[] = ['eq', 'neq'];
+const CHECKBOX_GROUP_OPERATORS: ComparisonOperator[] = ['in', 'contains'];
+
+export function operatorsForType(
+  fieldType: FieldType,
+  hasOptions = false
+): { value: ComparisonOperator; label: string; types: FieldType[] }[] {
+  if (fieldType === 'checkbox') {
+    const allowed = hasOptions ? CHECKBOX_GROUP_OPERATORS : BOOLEAN_CHECKBOX_OPERATORS;
+    return OPERATORS.filter(op => allowed.includes(op.value));
+  }
+  return OPERATORS.filter(op => op.types.includes(fieldType));
 }
 
-export function isOperatorValidForType(fieldType: FieldType, operator: ComparisonOperator): boolean {
-  return OPERATORS.some(op => op.value === operator && op.types.includes(fieldType));
+export function firstValidOperator(fieldType: FieldType, hasOptions = false): ComparisonOperator | undefined {
+  return operatorsForType(fieldType, hasOptions)[0]?.value;
+}
+
+export function isOperatorValidForType(
+  fieldType: FieldType,
+  operator: ComparisonOperator,
+  hasOptions = false
+): boolean {
+  return operatorsForType(fieldType, hasOptions).some(op => op.value === operator);
 }
 
 export function fieldPath(field: AvailableField): string {

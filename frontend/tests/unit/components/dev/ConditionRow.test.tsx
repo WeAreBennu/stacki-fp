@@ -209,9 +209,16 @@ describe('ConditionRow', () => {
 });
 
 describe('ConditionRow invalid operator handling', () => {
-  it('flags a loaded checkbox condition saved with an eq operator', () => {
-    const checkboxFields: AvailableField[] = [
-      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'extras', fieldLabel: 'Extras', fieldType: 'checkbox' },
+  it('flags a loaded checkbox group condition saved with an eq operator', () => {
+    const checkboxGroupFields: AvailableField[] = [
+      {
+        stepId: 'step_1',
+        stepTitle: 'Step 1',
+        fieldId: 'extras',
+        fieldLabel: 'Extras',
+        fieldType: 'checkbox',
+        options: [{ value: 'a', label: 'A' }],
+      },
     ];
     const invalidCondition: FieldCondition = { field: 'step_1.extras', operator: 'eq', value: 'x' };
 
@@ -219,7 +226,7 @@ describe('ConditionRow invalid operator handling', () => {
       <ConditionRow
         index={0}
         condition={invalidCondition}
-        availableFields={checkboxFields}
+        availableFields={checkboxGroupFields}
         onUpdate={vi.fn()}
         onDelete={vi.fn()}
       />
@@ -240,6 +247,57 @@ describe('ConditionRow invalid operator handling', () => {
     );
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('ConditionRow boolean checkbox handling', () => {
+  const booleanCheckboxFields: AvailableField[] = [
+    { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'wire_bonding', fieldLabel: 'Wire Bonding', fieldType: 'checkbox' },
+  ];
+
+  it('only offers is-equal-to and is-not-equal-to for a single checkbox field', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    const booleanCondition: FieldCondition = { field: 'step_1.wire_bonding', operator: 'eq', value: true };
+
+    render(
+      <ConditionRow
+        index={0}
+        condition={booleanCondition}
+        availableFields={booleanCheckboxFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getAllByRole('combobox')[1]);
+
+    expect(screen.getByText('is equal to')).toBeInTheDocument();
+    expect(screen.getByText('is not equal to')).toBeInTheDocument();
+    expect(screen.queryByText('is any of')).not.toBeInTheDocument();
+    expect(screen.queryByText('contains')).not.toBeInTheDocument();
+  });
+
+  it('offers a True/False value picker and reports a boolean, not a string', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    const booleanCondition: FieldCondition = { field: 'step_1.wire_bonding', operator: 'eq', value: true };
+
+    render(
+      <ConditionRow
+        index={0}
+        condition={booleanCondition}
+        availableFields={booleanCheckboxFields}
+        onUpdate={onUpdate}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Value' }));
+    await user.click(screen.getByText('False'));
+
+    expect(onUpdate).toHaveBeenCalledWith({ ...booleanCondition, value: false });
   });
 });
 

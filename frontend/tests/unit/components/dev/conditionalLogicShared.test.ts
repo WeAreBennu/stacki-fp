@@ -2,8 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { firstValidOperator, isOperatorValidForType } from '@/components/dev/conditionalLogicShared';
 
 describe('firstValidOperator', () => {
-  it('returns the first operator allowed for a checkbox field', () => {
-    expect(firstValidOperator('checkbox')).toBe('in');
+  it('returns eq for a single (boolean) checkbox field with no options', () => {
+    expect(firstValidOperator('checkbox')).toBe('eq');
+  });
+
+  it('returns in for a checkbox group field with options', () => {
+    expect(firstValidOperator('checkbox', true)).toBe('in');
   });
 
   it('returns undefined when no operator supports the field type', () => {
@@ -12,11 +16,19 @@ describe('firstValidOperator', () => {
 });
 
 describe('isOperatorValidForType', () => {
-  it('rejects eq for a checkbox field', () => {
-    expect(isOperatorValidForType('checkbox', 'eq')).toBe(false);
+  it('accepts eq for a single (boolean) checkbox field', () => {
+    expect(isOperatorValidForType('checkbox', 'eq')).toBe(true);
   });
 
-  it('accepts in for a checkbox field', () => {
-    expect(isOperatorValidForType('checkbox', 'in')).toBe(true);
+  it('rejects in for a single (boolean) checkbox field', () => {
+    expect(isOperatorValidForType('checkbox', 'in')).toBe(false);
+  });
+
+  it('accepts in for a checkbox group field with options', () => {
+    expect(isOperatorValidForType('checkbox', 'in', true)).toBe(true);
+  });
+
+  it('rejects eq for a checkbox group field with options', () => {
+    expect(isOperatorValidForType('checkbox', 'eq', true)).toBe(false);
   });
 });

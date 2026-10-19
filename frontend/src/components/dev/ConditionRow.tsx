@@ -5,7 +5,14 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import type { FieldCondition, ComparisonOperator } from '@/lib/forms/types';
-import { OPERATORS, fieldPath, firstValidOperator, isOperatorValidForType, type AvailableField } from './conditionalLogicShared';
+import {
+  OPERATORS,
+  fieldPath,
+  firstValidOperator,
+  isOperatorValidForType,
+  operatorsForType,
+  type AvailableField,
+} from './conditionalLogicShared';
 
 interface ConditionRowProps {
   index: number;
@@ -17,10 +24,13 @@ interface ConditionRowProps {
 
 export function ConditionRow({ index, condition, availableFields, onUpdate, onDelete }: ConditionRowProps) {
   const fieldInfo = availableFields.find(f => fieldPath(f) === condition.field);
-  const operators = fieldInfo ? OPERATORS.filter(op => op.types.includes(fieldInfo.fieldType)) : OPERATORS;
-  const showValueDropdown = fieldInfo?.options && ['eq', 'neq', 'in'].includes(condition.operator);
+  const hasOptions = (fieldInfo?.options?.length ?? 0) > 0;
+  const operators = fieldInfo ? operatorsForType(fieldInfo.fieldType, hasOptions) : OPERATORS;
+  const isBooleanCheckbox = fieldInfo?.fieldType === 'checkbox' && !hasOptions;
+  const showValueDropdown = hasOptions && ['eq', 'neq', 'in'].includes(condition.operator);
   const isRegex = condition.operator === 'regex';
-  const hasInvalidOperator = fieldInfo != null && !isOperatorValidForType(fieldInfo.fieldType, condition.operator);
+  const hasInvalidOperator =
+    fieldInfo != null && !isOperatorValidForType(fieldInfo.fieldType, condition.operator, hasOptions);
 
   return (
     <div className="bg-white border rounded-lg p-3 space-y-2">
@@ -44,12 +54,15 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
             value={condition.field}
             onValueChange={value => {
               if (!value) return;
-              const newFieldType = availableFields.find(f => fieldPath(f) === value)!.fieldType;
-              const currentOpValid = isOperatorValidForType(newFieldType, condition.operator);
+              const newField = availableFields.find(f => fieldPath(f) === value)!;
+              const newHasOptions = (newField.options?.length ?? 0) > 0;
+              const currentOpValid = isOperatorValidForType(newField.fieldType, condition.operator, newHasOptions);
               onUpdate({
                 ...condition,
                 field: value,
-                operator: currentOpValid ? condition.operator : firstValidOperator(newFieldType) ?? condition.operator,
+                operator: currentOpValid
+                  ? condition.operator
+                  : firstValidOperator(newField.fieldType, newHasOptions) ?? condition.operator,
                 value: '',
               });
             }}
@@ -97,7 +110,20 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
 
         <div>
           <Label className="text-xs text-gray-600">Value</Label>
-          {showValueDropdown ? (
+          {isBooleanCheckbox ? (
+            <Select
+              value={String(condition.value)}
+              onValueChange={value => onUpdate({ ...condition, value: value === 'true' })}
+            >
+              <SelectTrigger className="bg-white text-sm" aria-label="Value">
+                <SelectValue placeholder="Select a value..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="true">True</SelectItem>
+                <SelectItem value="false">False</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : showValueDropdown ? (
             <Select value={String(condition.value)} onValueChange={value => onUpdate({ ...condition, value })}>
               <SelectTrigger className="bg-white text-sm" aria-label="Value">
                 <SelectValue placeholder="Select a value..." />

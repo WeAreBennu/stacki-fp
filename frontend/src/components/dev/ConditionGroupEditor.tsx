@@ -34,7 +34,7 @@ export function ConditionGroupEditor({
   const setLogic = (logic: LogicOperator) => onChange({ ...group, logic });
 
   const addRule = (field: AvailableField, operator?: FieldCondition['operator'], value: any = '') => {
-    const resolvedOperator = operator ?? firstValidOperator(field.fieldType) ?? 'eq';
+    const resolvedOperator = operator ?? firstValidOperator(field.fieldType, (field.options?.length ?? 0) > 0) ?? 'eq';
     onChange({ ...group, rules: [...group.rules, { field: fieldPath(field), operator: resolvedOperator, value }] });
   };
 

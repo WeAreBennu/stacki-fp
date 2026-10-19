@@ -105,15 +105,40 @@ describe('ConditionGroupEditor', () => {
     expect(onChange).toHaveBeenCalledWith({ logic: 'AND', rules: [] });
   });
 
-  it('adds a rule for a checkbox field using the first operator valid for checkboxes', async () => {
+  it('adds a rule for a single (boolean) checkbox field defaulting to eq', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const checkboxFields: AvailableField[] = [
-      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'extras', fieldLabel: 'Extras', fieldType: 'checkbox' },
+      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'wire_bonding', fieldLabel: 'Wire Bonding', fieldType: 'checkbox' },
     ];
     const group: ConditionGroup = { logic: 'AND', rules: [] };
 
     render(<ConditionGroupEditor group={group} availableFields={checkboxFields} onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: '+ Add Rule' }));
+
+    expect(onChange).toHaveBeenCalledWith({
+      logic: 'AND',
+      rules: [{ field: 'step_1.wire_bonding', operator: 'eq', value: '' }],
+    });
+  });
+
+  it('adds a rule for a checkbox group field (with options) defaulting to in', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const checkboxGroupFields: AvailableField[] = [
+      {
+        stepId: 'step_1',
+        stepTitle: 'Step 1',
+        fieldId: 'extras',
+        fieldLabel: 'Extras',
+        fieldType: 'checkbox',
+        options: [{ value: 'a', label: 'A' }],
+      },
+    ];
+    const group: ConditionGroup = { logic: 'AND', rules: [] };
+
+    render(<ConditionGroupEditor group={group} availableFields={checkboxGroupFields} onChange={onChange} />);
 
     await user.click(screen.getByRole('button', { name: '+ Add Rule' }));
 
