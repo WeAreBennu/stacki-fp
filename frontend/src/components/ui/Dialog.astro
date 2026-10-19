@@ -2,13 +2,12 @@
 import { Dialog } from './dialog';
 import type { ComponentProps } from 'react';
 
-type Props = ComponentProps<typeof Dialog> & {
-  class?: string;
-};
+// Dialog.Root renders no element of its own, so there is no class to forward.
+type Props = ComponentProps<typeof Dialog>;
 
-const { class: className, ...props } = Astro.props;
+const props = Astro.props;
 ---
 
-<Dialog client:load className={className} {...props}>
+<Dialog client:load {...props}>
   <slot />
 </Dialog>

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { FormSchema, FormDraft, EvaluationContext } from '@/lib/forms/types';
-import { shouldShowField, shouldShowStep, calculateFieldValue } from '@/lib/forms/conditionalLogic';
+import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
 import { FieldRenderer } from './FieldRenderer';
 
 interface FormRendererProps {
