@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { getEnvVar } from '@/lib/env/validate';
 
 export interface HealthCheckResult {
   status: 'healthy' | 'unhealthy';
@@ -23,8 +24,8 @@ export function checkEnvironment(): HealthCheckResult {
   const start = Date.now();
 
   try {
-    const requiredVars = ['SUPABASE_URL', 'SUPABASE_ANON_KEY'];
-    const missing = requiredVars.filter((key) => !process.env[key]);
+    const requiredVars = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY'];
+    const missing = requiredVars.filter((key) => !getEnvVar(key));
 
     if (missing.length > 0) {
       return {
@@ -56,8 +57,8 @@ export async function checkDatabase(
     const supabase =
       client ||
       createClient(
-        process.env.SUPABASE_URL || '',
-        process.env.SUPABASE_ANON_KEY || ''
+        getEnvVar('PUBLIC_SUPABASE_URL'),
+        getEnvVar('PUBLIC_SUPABASE_ANON_KEY')
       );
 
     const { data, error } = await supabase

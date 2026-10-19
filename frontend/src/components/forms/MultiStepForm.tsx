@@ -7,6 +7,7 @@ import { CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { FormSchema, FormDraft, EvaluationContext } from '@/lib/forms/types';
 import { validateStepFields } from '@/lib/forms/stepValidation';
+import { shouldShowField } from '@/lib/forms/conditionalLogic';
 import { useMultiStep } from './useMultiStep';
 import { useFormDraft } from './useFormDraft';
 import { FormProgress } from './FormProgress';
@@ -44,7 +45,10 @@ export function MultiStepForm({ schema, draft, onSubmit, autoSaveInterval = 3000
   };
 
   const validateCurrentStep = () => {
-    const result = validateStepFields(multiStep.currentStepData.fields, stepData);
+    const result = validateStepFields(
+      multiStep.currentStepData.fields.filter(field => shouldShowField(field, context)),
+      stepData
+    );
     setErrors(result.errors);
     return result.valid;
   };
