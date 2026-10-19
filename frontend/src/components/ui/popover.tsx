@@ -46,7 +46,7 @@ PopoverTrigger.displayName = "PopoverTrigger"
 const PopoverContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & { open?: boolean; setOpen?: (open: boolean) => void; align?: "start" | "center" | "end"; side?: "top" | "right" | "bottom" | "left" }
->(({ className, children, open, setOpen, align = "center", side = "bottom", ...props }, ref) => {
+>(({ className, children, open, setOpen, align = "center", side = "bottom", ...props }, _ref) => {
   const contentRef = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SubmissionEditDialog, getStatusColor } from '@/components/admin/SubmissionEditDialog';
-import type { SubmissionWithUser, SubmissionFilters, SubmissionStatus } from '@/lib/submissions/types';
+import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
 import { authFetch } from '@/lib/db/authFetch';
 
 const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];

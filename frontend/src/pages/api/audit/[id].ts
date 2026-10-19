@@ -35,7 +35,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     if (error instanceof ZodError) {
       return new Response(JSON.stringify({
         error: 'Invalid audit log ID',
-        details: error.errors,
+        details: error.issues,
       }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },

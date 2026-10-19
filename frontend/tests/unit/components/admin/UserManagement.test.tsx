@@ -176,7 +176,7 @@ describe('UserManagement', () => {
   it('should call delete API when delete button clicked and confirmed', async () => {
     const user = userEvent.setup();
     (global.confirm as any).mockReturnValue(true);
-    (global.fetch as any).mockImplementation((url: string, options?: any) => {
+    (global.fetch as any).mockImplementation((_url: string, options?: any) => {
       if (options?.method === 'DELETE') {
         return Promise.resolve({ ok: true });
       }
@@ -224,7 +224,7 @@ describe('UserManagement', () => {
   it('should display error when delete fails', async () => {
     const user = userEvent.setup();
     (global.confirm as any).mockReturnValue(true);
-    (global.fetch as any).mockImplementation((url: string, options?: any) => {
+    (global.fetch as any).mockImplementation((_url: string, options?: any) => {
       if (options?.method === 'DELETE') {
         return Promise.resolve({ ok: false });
       }
@@ -250,7 +250,7 @@ describe('UserManagement', () => {
 
   it('should call deactivate API when deactivate button clicked', async () => {
     const user = userEvent.setup();
-    (global.fetch as any).mockImplementation((url: string, options?: any) => {
+    (global.fetch as any).mockImplementation((url: string, _options?: any) => {
       if (url.includes('/deactivate')) {
         return Promise.resolve({ ok: true });
       }
@@ -279,7 +279,7 @@ describe('UserManagement', () => {
 
   it('should display error when deactivate fails', async () => {
     const user = userEvent.setup();
-    (global.fetch as any).mockImplementation((url: string, options?: any) => {
+    (global.fetch as any).mockImplementation((url: string, _options?: any) => {
       if (url.includes('/deactivate')) {
         return Promise.resolve({ ok: false });
       }
@@ -305,7 +305,7 @@ describe('UserManagement', () => {
 
   it('should refresh users after successful deactivation', async () => {
     const user = userEvent.setup();
-    (global.fetch as any).mockImplementation((url: string, options?: any) => {
+    (global.fetch as any).mockImplementation((url: string, _options?: any) => {
       if (url.includes('/deactivate')) {
         return Promise.resolve({ ok: true });
       }
@@ -333,7 +333,7 @@ describe('UserManagement', () => {
   it('should refresh users after successful deletion', async () => {
     const user = userEvent.setup();
     (global.confirm as any).mockReturnValue(true);
-    (global.fetch as any).mockImplementation((url: string, options?: any) => {
+    (global.fetch as any).mockImplementation((_url: string, options?: any) => {
       if (options?.method === 'DELETE') {
         return Promise.resolve({ ok: true });
       }

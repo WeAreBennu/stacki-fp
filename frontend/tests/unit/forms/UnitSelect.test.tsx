@@ -36,4 +36,10 @@ describe('UnitSelect', () => {
 
     expect(screen.getByRole('combobox')).toBeDisabled();
   });
+
+  it('uses the given label as the accessible name', () => {
+    render(<UnitSelect units={units} value="um" onChange={vi.fn()} label="Width unit" />);
+
+    expect(screen.getByRole('combobox', { name: 'Width unit' })).toBeInTheDocument();
+  });
 });

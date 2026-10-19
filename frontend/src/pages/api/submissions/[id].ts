@@ -42,7 +42,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     return json(await presentSubmission(submission, authResult.id));
   } catch (error) {
     if (error instanceof ZodError) {
-      return json({ error: 'Invalid submission ID', details: error.errors }, 400);
+      return json({ error: 'Invalid submission ID', details: error.issues }, 400);
     }
     return safeApiErrorResponse(error);
   }
@@ -73,7 +73,7 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
     return json(await presentSubmission(submission, authResult.id));
   } catch (error) {
     if (error instanceof ZodError) {
-      return json({ error: 'Validation failed', details: error.errors }, 400);
+      return json({ error: 'Validation failed', details: error.issues }, 400);
     }
     if (error instanceof SubmissionConflictError) {
       const latest = await presentSubmission(error.currentSubmission, authResult.id);

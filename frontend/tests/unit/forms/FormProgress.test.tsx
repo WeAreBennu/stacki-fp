@@ -18,9 +18,16 @@ describe('FormProgress', () => {
     expect(screen.getByText('Step 2 of 4')).toBeInTheDocument();
   });
 
-  it('announces the step count for assistive tech via role=alert', () => {
+  it('names the progressbar and gives it a step-based value text', () => {
     render(<FormProgress currentStep={1} totalSteps={4} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Step 2 of 4');
+    const bar = screen.getByRole('progressbar', { name: 'Form progress' });
+    expect(bar).toHaveAttribute('aria-valuetext', 'Step 2 of 4');
+  });
+
+  it('does not announce the step count as an alert', () => {
+    render(<FormProgress currentStep={1} totalSteps={4} />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

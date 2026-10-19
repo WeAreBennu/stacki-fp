@@ -76,4 +76,11 @@ describe('UnitConverter', () => {
 
     expect(screen.getByPlaceholderText('Value')).toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('gives the number input and the unit dropdown accessible names', () => {
+    render(<UnitConverter field={field} value={{ value: 100, unit: 'um' }} onChange={vi.fn()} />);
+
+    expect(screen.getByRole('spinbutton', { name: 'Wafer Thickness value' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Wafer Thickness unit' })).toBeInTheDocument();
+  });
 });

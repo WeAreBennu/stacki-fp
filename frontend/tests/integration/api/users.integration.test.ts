@@ -13,7 +13,6 @@ const supabaseAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
 describe('User API Integration Tests', () => {
   let testUserId: string;
-  let devServer: any;
 
   beforeAll(async () => {
     // Note: Assumes dev server is already running
