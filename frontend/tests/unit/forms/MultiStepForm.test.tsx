@@ -218,4 +218,50 @@ describe('MultiStepForm', () => {
     expect(await screen.findByText('Failed to submit form')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit' })).not.toBeDisabled();
   });
+
+  it('does not let a required field hidden by showIf block Submit', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const conditional: FormSchema = {
+      ...schema,
+      steps: [
+        schema.steps[0],
+        {
+          id: 'step_2',
+          title: 'Step Two',
+          fields: [
+            {
+              id: 'rush_reason',
+              type: 'text',
+              label: 'Rush reason',
+              validation: { required: true },
+              showIf: [{ field: 'step_1.name', operator: 'equals', value: 'Rush' }],
+            },
+          ],
+        },
+      ],
+    };
+
+    render(
+      <MultiStepForm
+        schema={conditional}
+        draft={{
+          id: 'draft_1',
+          form_id: 'form_1',
+          user_id: 'user_1',
+          current_step: 1,
+          completed_steps: [0],
+          data: { step_1: { name: 'Standard' } },
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          last_saved_at: '2026-01-01T00:00:00Z',
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({ step_1: { name: 'Standard' } });
+  });
 });

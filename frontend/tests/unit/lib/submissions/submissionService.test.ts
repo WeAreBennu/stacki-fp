@@ -75,6 +75,26 @@ describe('submissionService', () => {
       expect(result.limit).toBe(50);
     });
 
+    it('searches search_text with a single escaped ilike, never or()', async () => {
+      const mockIlike = vi.fn().mockReturnThis();
+      const mockOr = vi.fn().mockReturnThis();
+      const mockRange = vi.fn().mockResolvedValue({ data: [], error: null, count: 0 });
+
+      mockSupabase.from.mockImplementation(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        ilike: mockIlike,
+        or: mockOr,
+        order: vi.fn().mockReturnThis(),
+        range: mockRange,
+      }));
+
+      await listSubmissions({ search: 'a,b)%' });
+
+      expect(mockIlike).toHaveBeenCalledWith('search_text', '%a,b)\\%%');
+      expect(mockOr).not.toHaveBeenCalled();
+    });
+
     it('should apply status filter', async () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockIn = vi.fn().mockReturnThis();
