@@ -4,6 +4,8 @@
 import { createServerClient } from '@/lib/db/supabase';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
 
+import { buildSearchPattern } from './searchPattern';
+
 const supabase = createServerClient();
 import type {
   Submission,
@@ -61,7 +63,8 @@ export async function listSubmissions(
   }
 
   if (filters.search) {
-    query = query.or(`form_data::text.ilike.%${filters.search}%,review_notes.ilike.%${filters.search}%`);
+    // search_text is kept in sync by a trigger (form data plus review notes).
+    query = query.ilike('search_text', buildSearchPattern(filters.search));
   }
 
   query = query
@@ -76,7 +79,7 @@ export async function listSubmissions(
 
   // Fetch user details for each submission
   const submissions: SubmissionWithUser[] = await Promise.all(
-    (data || []).map(async (item: any) => {
+    (data || []).map(async ({ search_text: _search, ...item }: any) => {
       const { data: user } = await supabase
         .from('profiles')
         .select('email, role')
@@ -125,8 +128,10 @@ export async function getSubmission(id: string): Promise<SubmissionWithUser | nu
     .eq('id', data.user_id)
     .single();
 
+  const { search_text: _search, ...row } = data as any;
+
   return {
-    ...data,
+    ...row,
     user_email: user?.email || '',
     user_role: user?.role || '',
   };

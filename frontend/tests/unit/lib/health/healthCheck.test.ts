@@ -21,36 +21,36 @@ describe('Health Check', () => {
       expect(result.error).toBeUndefined();
     });
 
-    it('should return unhealthy when SUPABASE_URL is missing', () => {
-      delete process.env.SUPABASE_URL;
+    it('should return unhealthy when PUBLIC_SUPABASE_URL is missing', () => {
+      delete process.env.PUBLIC_SUPABASE_URL;
 
       const result = checkEnvironment();
 
       expect(result.status).toBe('unhealthy');
       expect(result.responseTime).toBeGreaterThanOrEqual(0);
-      expect(result.error).toContain('SUPABASE_URL');
+      expect(result.error).toContain('PUBLIC_SUPABASE_URL');
     });
 
-    it('should return unhealthy when SUPABASE_ANON_KEY is missing', () => {
-      delete process.env.SUPABASE_ANON_KEY;
+    it('should return unhealthy when PUBLIC_SUPABASE_ANON_KEY is missing', () => {
+      delete process.env.PUBLIC_SUPABASE_ANON_KEY;
 
       const result = checkEnvironment();
 
       expect(result.status).toBe('unhealthy');
       expect(result.responseTime).toBeGreaterThanOrEqual(0);
-      expect(result.error).toContain('SUPABASE_ANON_KEY');
+      expect(result.error).toContain('PUBLIC_SUPABASE_ANON_KEY');
     });
 
     it('should return unhealthy when multiple env vars are missing', () => {
-      delete process.env.SUPABASE_URL;
-      delete process.env.SUPABASE_ANON_KEY;
+      delete process.env.PUBLIC_SUPABASE_URL;
+      delete process.env.PUBLIC_SUPABASE_ANON_KEY;
 
       const result = checkEnvironment();
 
       expect(result.status).toBe('unhealthy');
       expect(result.responseTime).toBeGreaterThanOrEqual(0);
-      expect(result.error).toContain('SUPABASE_URL');
-      expect(result.error).toContain('SUPABASE_ANON_KEY');
+      expect(result.error).toContain('PUBLIC_SUPABASE_URL');
+      expect(result.error).toContain('PUBLIC_SUPABASE_ANON_KEY');
     });
   });
 
@@ -152,7 +152,7 @@ describe('Health Check', () => {
     });
 
     it('should return unhealthy when environment check fails', async () => {
-      delete process.env.SUPABASE_URL;
+      delete process.env.PUBLIC_SUPABASE_URL;
 
       const mockClient = {
         from: vi.fn().mockReturnValue({
