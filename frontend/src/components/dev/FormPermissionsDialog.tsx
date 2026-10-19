@@ -83,7 +83,7 @@ export function FormPermissionsDialog({ formId, formName, open, onClose }: FormP
 
         <div className="flex items-center gap-2">
           <Select value={selectedUserId} onValueChange={id => id && setSelectedUserId(id)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Client">
               <SelectValue placeholder="Select a client..." />
             </SelectTrigger>
             <SelectContent>

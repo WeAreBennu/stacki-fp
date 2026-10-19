@@ -10,8 +10,13 @@ interface FormProgressProps {
 export function FormProgress({ currentStep, totalSteps }: FormProgressProps) {
   return (
     <div className="space-y-2">
-      <Progress value={currentStep + 1} max={totalSteps} />
-      <p className="text-center text-sm text-muted-foreground" role="alert">
+      <Progress
+        value={currentStep + 1}
+        max={totalSteps}
+        aria-label="Form progress"
+        aria-valuetext={`Step ${currentStep + 1} of ${totalSteps}`}
+      />
+      <p className="text-center text-sm text-muted-foreground" role="status">
         Step {currentStep + 1} of {totalSteps}
       </p>
     </div>

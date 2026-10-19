@@ -8,12 +8,13 @@ interface UnitSelectProps {
   value: string;
   onChange: (unit: string) => void;
   disabled?: boolean;
+  label?: string;
 }
 
-export function UnitSelect({ units, value, onChange, disabled }: UnitSelectProps) {
+export function UnitSelect({ units, value, onChange, disabled, label = 'Unit' }: UnitSelectProps) {
   return (
     <Select value={value} onValueChange={unit => unit && onChange(unit)} disabled={disabled}>
-      <SelectTrigger className="w-32">
+      <SelectTrigger className="w-32" aria-label={label}>
         <SelectValue placeholder="Unit" />
       </SelectTrigger>
       <SelectContent>

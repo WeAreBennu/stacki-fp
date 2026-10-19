@@ -140,3 +140,28 @@ describe('FieldEditorValidation', () => {
     });
   });
 });
+
+describe('FieldEditorValidation accessible names', () => {
+  it('labels the number limits and the custom messages', () => {
+    render(
+      <FieldEditorValidation
+        field={{ id: 'n', type: 'number', label: 'N', validation: { required: true, min: 1, max: 5 } }}
+        onUpdate={vi.fn()}
+      />
+    );
+    for (const name of ['Custom error message', 'Min', 'Max', 'Min error message', 'Max error message']) {
+      expect(screen.getByRole(name === 'Min' || name === 'Max' ? 'spinbutton' : 'textbox', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('labels the pattern inputs', () => {
+    render(
+      <FieldEditorValidation
+        field={{ id: 't', type: 'text', label: 'T', validation: { pattern: '^a$' } }}
+        onUpdate={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('textbox', { name: 'Pattern (regex)' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Pattern error message' })).toBeInTheDocument();
+  });
+});

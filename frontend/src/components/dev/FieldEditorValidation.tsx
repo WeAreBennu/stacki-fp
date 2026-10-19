@@ -68,6 +68,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
               value={field.validation?.requiredMessage || ''}
               onChange={(e) => updateValidation('requiredMessage', e.target.value)}
               placeholder={getDefaultMessage('required')}
+              aria-label="Custom error message"
               className="text-sm"
             />
             <p className="text-xs text-gray-500">
@@ -92,6 +93,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
                     updateValidation('min', value);
                   }}
                   placeholder="No minimum"
+                  aria-label="Min"
                   className="text-sm"
                 />
               </div>
@@ -105,6 +107,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
                     updateValidation('max', value);
                   }}
                   placeholder="No maximum"
+                  aria-label="Max"
                   className="text-sm"
                 />
               </div>
@@ -117,6 +120,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
                   value={field.validation?.minMessage || ''}
                   onChange={(e) => updateValidation('minMessage', e.target.value)}
                   placeholder={getDefaultMessage('min')}
+                  aria-label="Min error message"
                   className="text-sm"
                 />
               </div>
@@ -129,6 +133,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
                   value={field.validation?.maxMessage || ''}
                   onChange={(e) => updateValidation('maxMessage', e.target.value)}
                   placeholder={getDefaultMessage('max')}
+                  aria-label="Max error message"
                   className="text-sm"
                 />
               </div>
@@ -146,6 +151,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
               value={field.validation?.pattern || ''}
               onChange={(e) => updateValidation('pattern', e.target.value)}
               placeholder="e.g., ^[A-Z0-9]+$"
+              aria-label="Pattern (regex)"
               className="text-sm font-mono"
             />
             <p className="text-xs text-gray-500 mt-1">
@@ -160,6 +166,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
                 value={field.validation?.patternMessage || ''}
                 onChange={(e) => updateValidation('patternMessage', e.target.value)}
                 placeholder={getDefaultMessage('pattern')}
+                aria-label="Pattern error message"
                 className="text-sm"
               />
             </div>

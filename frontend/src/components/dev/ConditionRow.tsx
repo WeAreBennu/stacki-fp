@@ -55,7 +55,7 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
               });
             }}
           >
-            <SelectTrigger className="bg-white text-sm">
+            <SelectTrigger className="bg-white text-sm" aria-label="Field">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -78,7 +78,7 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
               onUpdate({ ...condition, operator: value as ComparisonOperator, value: '' })
             }
           >
-            <SelectTrigger className="bg-white text-sm">
+            <SelectTrigger className="bg-white text-sm" aria-label="Condition">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -95,7 +95,7 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
           <Label className="text-xs text-gray-600">Value</Label>
           {showValueDropdown ? (
             <Select value={String(condition.value)} onValueChange={value => onUpdate({ ...condition, value })}>
-              <SelectTrigger className="bg-white text-sm">
+              <SelectTrigger className="bg-white text-sm" aria-label="Value">
                 <SelectValue placeholder="Select a value..." />
               </SelectTrigger>
               <SelectContent>
@@ -111,6 +111,7 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
               value={String(condition.value)}
               onChange={e => onUpdate({ ...condition, value: e.target.value })}
               placeholder={isRegex ? 'e.g., ^[A-Z0-9]+$' : 'Enter value...'}
+              aria-label="Value"
               className={isRegex ? 'bg-white text-sm font-mono' : 'bg-white text-sm'}
               type={fieldInfo?.fieldType === 'number' ? 'number' : 'text'}
             />

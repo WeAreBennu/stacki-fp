@@ -35,6 +35,7 @@ export function UnitConverter({ field, value, onChange, error, disabled }: UnitC
           value={current.value}
           onChange={e => onChange({ ...current, value: e.target.value ? Number(e.target.value) : '' })}
           placeholder="Value"
+          aria-label={`${field.label} value`}
           disabled={disabled}
           className="flex-1"
           aria-invalid={!!error}
@@ -44,6 +45,7 @@ export function UnitConverter({ field, value, onChange, error, disabled }: UnitC
           value={current.unit}
           onChange={unit => onChange({ ...current, unit })}
           disabled={disabled}
+          label={`${field.label} unit`}
         />
       </div>
       <ConversionDisplay conversions={conversions} currentUnit={current.unit} />
