@@ -2,8 +2,8 @@
 // Part of Issue #16 - Create Audit Log Viewer
 
 import { useState, useEffect, useRef } from 'react';
+import { ListFetchError } from './ListFetchError';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -70,6 +70,7 @@ export function AuditLogViewer() {
 
       const data: AuditListResponse = await response.json();
       if (requestId !== latestRequest.current) return;
+      setError(null);
       setLogs(data.logs);
       setTotal(data.total);
       setTotalPages(data.totalPages);
@@ -152,15 +153,6 @@ export function AuditLogViewer() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="p-8">
-        <Alert className="bg-red-50 border-red-200 text-red-900">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
 
   const diffs = viewingLog ? calculateDiff(viewingLog.old_data, viewingLog.new_data) : [];
 
@@ -252,6 +244,8 @@ export function AuditLogViewer() {
           </div>
         </CardContent>
       </Card>
+
+      {error && <ListFetchError message={error} onRetry={fetchLogs} />}
 
       <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       {logs.length === 0 ? (
