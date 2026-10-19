@@ -208,6 +208,41 @@ describe('ConditionRow', () => {
   });
 });
 
+describe('ConditionRow invalid operator handling', () => {
+  it('flags a loaded checkbox condition saved with an eq operator', () => {
+    const checkboxFields: AvailableField[] = [
+      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'extras', fieldLabel: 'Extras', fieldType: 'checkbox' },
+    ];
+    const invalidCondition: FieldCondition = { field: 'step_1.extras', operator: 'eq', value: 'x' };
+
+    render(
+      <ConditionRow
+        index={0}
+        condition={invalidCondition}
+        availableFields={checkboxFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/not valid for this field type/i);
+  });
+
+  it('does not flag a condition whose operator is valid for its field type', () => {
+    render(
+      <ConditionRow
+        index={0}
+        condition={condition}
+        availableFields={availableFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
 describe('ConditionRow accessible names', () => {
   it('names the field, condition and value controls', () => {
     render(

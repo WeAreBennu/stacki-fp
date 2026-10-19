@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import type { FieldCondition, ComparisonOperator } from '@/lib/forms/types';
-import { OPERATORS, fieldPath, type AvailableField } from './conditionalLogicShared';
+import { OPERATORS, fieldPath, firstValidOperator, isOperatorValidForType, type AvailableField } from './conditionalLogicShared';
 
 interface ConditionRowProps {
   index: number;
@@ -20,6 +20,7 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
   const operators = fieldInfo ? OPERATORS.filter(op => op.types.includes(fieldInfo.fieldType)) : OPERATORS;
   const showValueDropdown = fieldInfo?.options && ['eq', 'neq', 'in'].includes(condition.operator);
   const isRegex = condition.operator === 'regex';
+  const hasInvalidOperator = fieldInfo != null && !isOperatorValidForType(fieldInfo.fieldType, condition.operator);
 
   return (
     <div className="bg-white border rounded-lg p-3 space-y-2">
@@ -43,14 +44,12 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
             value={condition.field}
             onValueChange={value => {
               if (!value) return;
-              const newOperators = OPERATORS.filter(op =>
-                op.types.includes(availableFields.find(f => fieldPath(f) === value)?.fieldType as any)
-              );
-              const currentOpValid = newOperators.some(op => op.value === condition.operator);
+              const newFieldType = availableFields.find(f => fieldPath(f) === value)!.fieldType;
+              const currentOpValid = isOperatorValidForType(newFieldType, condition.operator);
               onUpdate({
                 ...condition,
                 field: value,
-                operator: currentOpValid ? condition.operator : newOperators[0].value,
+                operator: currentOpValid ? condition.operator : firstValidOperator(newFieldType) ?? condition.operator,
                 value: '',
               });
             }}
@@ -89,6 +88,11 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
               ))}
             </SelectContent>
           </Select>
+          {hasInvalidOperator && (
+            <p role="alert" className="text-xs text-red-600 mt-1">
+              Saved operator is not valid for this field type. Choose a condition above.
+            </p>
+          )}
         </div>
 
         <div>

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ConditionGroup, FieldCondition, LogicOperator } from '@/lib/forms/types';
 import { isConditionGroup } from '@/lib/forms/conditionalLogic';
-import { fieldPath, type AvailableField } from './conditionalLogicShared';
+import { fieldPath, firstValidOperator, type AvailableField } from './conditionalLogicShared';
 import { ConditionRow } from './ConditionRow';
 import { ConditionQuickAdd } from './ConditionQuickAdd';
 
@@ -33,8 +33,9 @@ export function ConditionGroupEditor({
 
   const setLogic = (logic: LogicOperator) => onChange({ ...group, logic });
 
-  const addRule = (field: AvailableField, operator: FieldCondition['operator'] = 'eq', value: any = '') => {
-    onChange({ ...group, rules: [...group.rules, { field: fieldPath(field), operator, value }] });
+  const addRule = (field: AvailableField, operator?: FieldCondition['operator'], value: any = '') => {
+    const resolvedOperator = operator ?? firstValidOperator(field.fieldType) ?? 'eq';
+    onChange({ ...group, rules: [...group.rules, { field: fieldPath(field), operator: resolvedOperator, value }] });
   };
 
   return (
@@ -119,7 +120,7 @@ export function ConditionGroupEditor({
 
       <ConditionQuickAdd
         availableFields={availableFields}
-        onAddField={field => addRule(field, 'eq', '')}
+        onAddField={field => addRule(field)}
         onAddRegex={preset => availableFields[0] && addRule(availableFields[0], 'regex', preset.pattern)}
       />
     </div>

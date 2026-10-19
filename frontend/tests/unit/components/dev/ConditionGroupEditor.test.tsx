@@ -105,6 +105,24 @@ describe('ConditionGroupEditor', () => {
     expect(onChange).toHaveBeenCalledWith({ logic: 'AND', rules: [] });
   });
 
+  it('adds a rule for a checkbox field using the first operator valid for checkboxes', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const checkboxFields: AvailableField[] = [
+      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'extras', fieldLabel: 'Extras', fieldType: 'checkbox' },
+    ];
+    const group: ConditionGroup = { logic: 'AND', rules: [] };
+
+    render(<ConditionGroupEditor group={group} availableFields={checkboxFields} onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: '+ Add Rule' }));
+
+    expect(onChange).toHaveBeenCalledWith({
+      logic: 'AND',
+      rules: [{ field: 'step_1.extras', operator: 'in', value: '' }],
+    });
+  });
+
   it('adds a field condition via the quick-add panel', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -23,6 +23,14 @@ export const OPERATORS: { value: ComparisonOperator; label: string; types: Field
   { value: 'regex', label: 'matches pattern (regex)', types: ['text', 'textarea', 'email', 'tel'] },
 ];
 
+export function firstValidOperator(fieldType: FieldType): ComparisonOperator | undefined {
+  return OPERATORS.find(op => op.types.includes(fieldType))?.value;
+}
+
+export function isOperatorValidForType(fieldType: FieldType, operator: ComparisonOperator): boolean {
+  return OPERATORS.some(op => op.value === operator && op.types.includes(fieldType));
+}
+
 export function fieldPath(field: AvailableField): string {
   return `${field.stepId}.${field.fieldId}`;
 }
