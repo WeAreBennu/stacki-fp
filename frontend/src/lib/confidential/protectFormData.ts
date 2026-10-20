@@ -2,20 +2,25 @@
 // stored, and decrypts them for users allowed to see them. form_data is
 // { step_id: { field_id: value } }; each value is bound to
 // "<form id>:<step id>.<field id>" so it only decrypts in its own place.
+// Group fields hold arrays of row objects; their confidential children are
+// encrypted per row (see protectRows.ts).
 
 import type { FormSchema } from '@/lib/forms/types';
-import { decryptValue, encryptValue, isEncryptedValue, ConfidentialKeyMissingError } from './cipher';
+import { encryptValue, isEncryptedValue } from './cipher';
+import { decryptNode, encryptGroupRows } from './protectRows';
 
 type FormData = Record<string, Record<string, any>>;
 
-export const UNREADABLE_VALUE = '[Encrypted value could not be decrypted]';
+export { UNREADABLE_VALUE } from './protectRows';
 export const REDACTED_VALUE = '[Confidential]';
 
 const context = (formId: string, key: string) => `${formId}:${key}`;
 const isEmpty = (value: unknown) => value === undefined || value === null || value === '';
 
 export function isControlledForm(schema: Pick<FormSchema, 'steps'>): boolean {
-  return (schema.steps ?? []).some((step) => step.fields.some((field) => field.confidential));
+  return (schema.steps ?? []).some((step) =>
+    step.fields.some((field) => field.confidential || (field.children ?? []).some((c) => c.confidential))
+  );
 }
 
 export async function encryptFormData(data: FormData, schema: FormSchema): Promise<FormData> {
@@ -25,8 +30,13 @@ export async function encryptFormData(data: FormData, schema: FormSchema): Promi
     if (!out[step.id]) continue;
     const stepData = { ...out[step.id] };
     for (const field of step.fields) {
+      const key = `${step.id}.${field.id}`;
+      if (field.type === 'group') {
+        stepData[field.id] = await encryptGroupRows(field, stepData[field.id], key, schema.id);
+        continue;
+      }
       if (!field.confidential || isEmpty(stepData[field.id])) continue;
-      stepData[field.id] = await encryptValue(stepData[field.id], context(schema.id, `${step.id}.${field.id}`));
+      stepData[field.id] = await encryptValue(stepData[field.id], context(schema.id, key));
     }
     out[step.id] = stepData;
   }
@@ -41,15 +51,9 @@ export async function decryptFormData(
   const confidentialKeys: string[] = [];
   for (const [stepId, stepData] of Object.entries(out)) {
     if (!stepData || typeof stepData !== 'object') continue;
-    const next = { ...stepData };
-    for (const [fieldId, value] of Object.entries(next)) {
-      if (!isEncryptedValue(value)) continue;
-      const key = `${stepId}.${fieldId}`;
-      confidentialKeys.push(key);
-      next[fieldId] = await decryptValue(value, context(formId, key)).catch((error) => {
-        if (error instanceof ConfidentialKeyMissingError) throw error;
-        return UNREADABLE_VALUE;
-      });
+    const next: Record<string, any> = {};
+    for (const [fieldId, value] of Object.entries(stepData)) {
+      next[fieldId] = await decryptNode(value, `${stepId}.${fieldId}`, formId, confidentialKeys);
     }
     out[stepId] = next;
   }

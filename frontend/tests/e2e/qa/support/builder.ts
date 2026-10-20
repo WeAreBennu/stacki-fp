@@ -10,7 +10,15 @@ import { waitForHydration } from './fixtures';
 export interface FieldSpec {
   id: string;
   label: string;
-  type: 'Text' | 'Number' | 'Unit (Number + Unit)' | 'Dropdown' | 'Radio Buttons' | 'Checkboxes' | 'File Upload';
+  type:
+    | 'Text'
+    | 'Number'
+    | 'Unit (Number + Unit)'
+    | 'Dropdown'
+    | 'Radio Buttons'
+    | 'Checkboxes'
+    | 'File Upload'
+    | 'Repeatable Rows (Group)';
   required?: boolean;
   options?: [label: string, value: string][];
   units?: [label: string, value: string, factor: number][];

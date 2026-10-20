@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { FormSchema, FormDraft, EvaluationContext } from '@/lib/forms/types';
 import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
+import { validateGroupFields } from '@/lib/forms/groupRules';
+import { rowErrorsFor } from '@/lib/forms/groupRows';
+import { toggleKeyOf } from '@/lib/forms/groupToggles';
 import { FieldRenderer } from './FieldRenderer';
 
 interface FormRendererProps {
@@ -127,6 +130,7 @@ export function FormRenderer({
       }
     }
 
+    Object.assign(newErrors, validateGroupFields(visibleFields, formData[currentStepData.id] || {}, formData));
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -149,16 +153,12 @@ export function FormRenderer({
 
     await handleSave();
 
-    if (currentStep < visibleSteps.length - 1) {
-      setCurrentStep(currentStep + 1);
-    }
+    // Next is only offered before the last step.
+    setCurrentStep(currentStep + 1);
   };
 
-  const handlePrevious = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
+  // Previous is disabled on the first step.
+  const handlePrevious = () => setCurrentStep(currentStep - 1);
 
   const handleSubmit = async () => {
     if (!validateStep()) {
@@ -209,6 +209,9 @@ export function FormRenderer({
               value={formData[currentStepData.id]?.[field.id]}
               onChange={(value) => handleFieldChange(field.id, value)}
               error={errors[field.id]}
+              rowErrors={rowErrorsFor(errors, field.id)}
+              toggleState={formData[currentStepData.id]?.[toggleKeyOf(field.id)]}
+              onToggleStateChange={(state) => handleFieldChange(toggleKeyOf(field.id), state)}
               context={context}
             />
           ))}
