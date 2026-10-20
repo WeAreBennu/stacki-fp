@@ -20,7 +20,6 @@ import { supabase } from '@/lib/db/supabase';
 import { redirectAfterSignIn } from '@/lib/auth/redirectAfterSignIn';
 
 const mockSignIn = supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>;
-const mockSignOut = supabase.auth.signOut as ReturnType<typeof vi.fn>;
 const mockRedirect = redirectAfterSignIn as ReturnType<typeof vi.fn>;
 
 async function submit(email: string, password: string) {

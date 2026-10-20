@@ -124,7 +124,7 @@ describe('AuditLogViewer (coverage)', () => {
     await screen.findByText('2 total entries');
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
 
-    const blob = createObjectURL.mock.calls[0][0] as Blob;
+    const blob = (createObjectURL.mock.calls[0] as unknown[])[0] as Blob;
     const text = await blob.text();
     const [header, first, second] = text.split('\n');
     expect(header).toBe('ID,User,Action,Resource Type,Resource ID,Created At');

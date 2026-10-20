@@ -257,7 +257,7 @@ describe('SubmissionList (coverage)', () => {
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);
-    const blob = createObjectURL.mock.calls[0][0] as Blob;
+    const blob = (createObjectURL.mock.calls[0] as unknown[])[0] as Blob;
     expect(blob.type).toBe('text/csv');
     const text = await blob.text();
     const [header, first, second] = text.split('\n');
