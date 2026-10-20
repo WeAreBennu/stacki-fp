@@ -6,6 +6,7 @@ import type { EvaluationContext, FormField } from '@/lib/forms/types';
 import { evaluateConditions } from '@/lib/forms/conditionalLogic';
 import { rowContext, type Row } from '@/lib/forms/groupRows';
 import { FieldRenderer } from './FieldRenderer';
+import { rowId } from './useRowFocus';
 
 export const rowFieldId = (groupId: string, index: number, childId: string) => `${groupId}-r${index}-${childId}`;
 
@@ -40,7 +41,7 @@ export function GroupRow({
   );
 
   return (
-    <fieldset className="space-y-3 rounded-md border p-3" id={`${field.id}-row-${index}`}>
+    <fieldset className="space-y-3 rounded-md border p-3" id={rowId(field.id, index)}>
       <legend className="px-1 text-sm font-medium">{`${field.label} ${index + 1} of ${count}`}</legend>
       {visible.map((child) => (
         <FieldRenderer
