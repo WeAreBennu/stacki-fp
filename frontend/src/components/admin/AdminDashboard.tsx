@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { AdminNav } from './AdminNav';
 import { authFetch } from '@/lib/db/authFetch';
 
 interface DashboardStats {
@@ -81,7 +82,7 @@ export function AdminDashboard() {
 
   return (
     <div className="p-8 space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-bold">Admin Dashboard</h1>
         {stats && (
           <div className={`px-4 py-2 rounded-lg border ${getHealthColor(stats.healthStatus)}`}>
@@ -90,32 +91,7 @@ export function AdminDashboard() {
         )}
       </div>
 
-      <nav className="flex gap-4 border-b pb-4">
-        <a
-          href="/admin"
-          className="px-4 py-2 font-medium border-b-2 border-blue-500 text-blue-600"
-        >
-          Dashboard
-        </a>
-        <a
-          href="/admin/users"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
-        >
-          Users
-        </a>
-        <a
-          href="/admin/submissions"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
-        >
-          Submissions
-        </a>
-        <a
-          href="/admin/audit"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
-        >
-          Audit Log
-        </a>
-      </nav>
+      <AdminNav current="dashboard" />
 
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

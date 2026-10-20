@@ -66,14 +66,21 @@ test.describe('11. Cross-cutting', () => {
     test.skip(true, 'manual: visual judgement of dark mode; there is no dark theme toggle to drive yet');
   });
 
-  // NEW bug (no issue yet): at 375px the admin nav tabs and page header do
-  // not wrap, so /admin/submissions scrolls sideways (WCAG 1.4.10 Reflow).
-  // The table itself scrolls inside its own container. Remove .fail (plain test()) once fixed.
-  test.fail('375px viewport: submissions table usable, page does not scroll sideways (known bug #101)', async ({ as }) => {
-    const page = await narrow(as, 'admin1');
-    await openSubmissions(page);
-    expect(await noSideScroll(page), 'submissions page scrolls sideways').toBe(true);
-  });
+  // The admin nav tabs and page header wrap at narrow widths (issue #101),
+  // and the submissions table scrolls inside its own container, so none of
+  // the admin pages scroll the whole page sideways (WCAG 1.4.10 Reflow).
+  const adminPages = ['/admin', '/admin/users', '/admin/submissions', '/admin/audit', '/admin/settings'];
+  for (const width of [320, 375]) {
+    test(`${width}px viewport: no admin page scrolls sideways (#101)`, async ({ as }) => {
+      const page = await as('admin1');
+      await page.setViewportSize({ width, height: 812 });
+      for (const path of adminPages) {
+        await page.goto(path);
+        await waitForAccessCheck(page);
+        expect(await noSideScroll(page), `${path} scrolls sideways at ${width}px`).toBe(true);
+      }
+    });
+  }
 
   test('375px viewport: submissions table, form builder, fill-out form all usable', async ({ as }) => {
     const admin = await narrow(as, 'admin1');
