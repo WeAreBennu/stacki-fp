@@ -6,6 +6,7 @@ import type { z } from 'zod';
 
 type Ctx = z.RefinementCtx;
 interface GroupLike {
+  id: string;
   label: string;
   children?: Array<{ id: string }>;
   rowToggles?: Array<{ label: string; childId: string }>;
@@ -40,7 +41,7 @@ export function checkGroupRefs(field: GroupLike, ctx: Ctx): void {
   }
 }
 
-export function checkSumTargets(step: { fields: GroupLike[] & Array<{ id: string }> }, ctx: Ctx): void {
+export function checkSumTargets(step: { fields: GroupLike[] }, ctx: Ctx): void {
   const ids = new Set(step.fields.map((field) => field.id));
   for (const field of step.fields) {
     const target = field.validation?.sumOf?.equalsField;
