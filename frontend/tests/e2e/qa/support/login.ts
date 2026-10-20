@@ -7,7 +7,7 @@ export async function loginWithPassword(page: Page, account: { email: string; pa
   await page.goto('/auth/login');
   await waitForHydration(page);
   await page.getByRole('textbox', { name: 'Email' }).fill(account.email);
-  await page.getByLabel('Password', { exact: true }).fill(account.password);
+  await page.getByRole('textbox', { name: 'Password' }).fill(account.password);
   await page.getByRole('button', { name: 'Sign In' }).click();
 }
 

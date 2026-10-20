@@ -462,12 +462,11 @@ bun add -D husky lint-staged
 
 Issues live in GitHub Issues on WeAreBennu/stacki-fp. See `docs/agents/issue-tracker.md`.
 
-### Pull request workflow
+### PR workflow
 
-Branch naming, commit format, and PR body template (including the **no AI
-attribution** rule for commits, PRs and issues) are documented in
-`docs/agents/pr-workflow.md`. Read it before creating a branch or opening a
-PR, not just before merging.
+Branch naming, commit format, and required PR body content (including the no
+AI attribution rule) are documented in `docs/agents/pr-workflow.md`. Read it
+before creating a branch, commit, or PR.
 
 ### Domain docs
 
