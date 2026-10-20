@@ -32,6 +32,10 @@ export function ConditionAggregateFields({ condition, group, onUpdate }: Conditi
         ? operatorsForType(child.fieldType, !!child.options?.length)
         : OPERATORS;
 
+  // "eq" is strict: a sum, or a number column, is compared with a number.
+  const numeric = kind === 'sumOf' || child?.fieldType === 'number';
+  const toValue = (value: unknown) => (numeric && typeof value === 'string' && value !== '' ? Number(value) : value);
+
   const setAggregate = (aggregate: GroupCondition['aggregate'], extra: Partial<GroupCondition> = {}) =>
     onUpdate({ ...condition, aggregate, ...extra });
 
@@ -106,11 +110,11 @@ export function ConditionAggregateFields({ condition, group, onUpdate }: Conditi
         operator={condition.operator}
         fieldInfo={
           child
-            ? { stepId: group.stepId, stepTitle: group.stepTitle, fieldId: child.id, fieldLabel: child.label, fieldType: child.fieldType, options: child.options }
+            ? { stepId: group.stepId, stepTitle: group.stepTitle, fieldId: child.id, fieldLabel: child.label, fieldType: numeric ? 'number' : child.fieldType, options: child.options }
             : undefined
         }
         isBooleanCheckbox={false}
-        onChange={(value) => onUpdate({ ...condition, value })}
+        onChange={(value) => onUpdate({ ...condition, value: toValue(value) })}
       />
     </>
   );
