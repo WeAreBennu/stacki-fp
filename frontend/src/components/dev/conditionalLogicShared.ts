@@ -10,6 +10,8 @@ export interface AvailableField {
   fieldLabel: string;
   fieldType: FieldType;
   options?: { value: string; label: string }[];
+  // Group fields only: the child columns a row condition can use.
+  children?: { id: string; label: string; fieldType: FieldType; options?: { value: string; label: string }[] }[];
 }
 
 export const OPERATORS: { value: ComparisonOperator; label: string; types: FieldType[] }[] = [
@@ -95,6 +97,21 @@ export function getAvailableFields(allSteps: FormStep[], currentStepId: string):
     if (step.id === currentStepId) break;
 
     for (const field of step.fields) {
+      if (field.type === 'group') {
+        const children = (field.children ?? [])
+          .filter((child) => child.type !== 'group')
+          .map((child) => ({ id: child.id, label: child.label, fieldType: child.type, options: child.options }));
+        availableFields.push({
+          stepId: step.id,
+          stepTitle: step.title,
+          fieldId: field.id,
+          fieldLabel: field.label,
+          fieldType: 'group',
+          children,
+        });
+        continue;
+      }
+
       const hasOptions = isCheckboxGroup(field);
       if (firstValidOperator(field.type, hasOptions) === undefined) continue;
 
