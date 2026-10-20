@@ -7,11 +7,11 @@ import { validateStepFields } from './stepValidation';
 import { checkOptionMembership } from './optionMembership';
 import { activeChildIds, type ToggleState } from './groupToggles';
 import { evaluateConditions } from './conditionalLogic';
-import { isEmptyValue, isRowEmpty } from './rowEmpty';
+import { collapseRows } from './groupCollapse';
+import { isRowEmpty } from './rowEmpty';
 
 export const DEFAULT_MAX_ROWS = 25;
 
-const isEmpty = isEmptyValue;
 const isPlainObject = (value: unknown): value is Record<string, any> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -27,14 +27,11 @@ export function groupLimits(field: FormField): { min: number; max: number } {
   return { min: field.minRows ?? 0, max: field.maxRows ?? DEFAULT_MAX_ROWS };
 }
 
-const omitKeys = (row: Record<string, any>, keys: Set<string>) =>
-  Object.fromEntries(Object.entries(row).filter(([k]) => !keys.has(k)));
-
 // Validates the rows of one group. A child hidden by its showIf in a row is
 // not checked in that row. Row errors are keyed
 // "<key>[<row index>].<child id>"; count errors are keyed "<key>". A waived
 // child is neither required nor stored. A shared child is checked once, on
-// the shared value, keyed "<key>[shared].<child id>".
+// the shared value, keyed "<key>[shared].<child id>" (see groupCollapse.ts).
 // Returns the non-empty rows, which is what gets stored.
 export function validateGroupRows(
   field: FormField,
@@ -47,7 +44,7 @@ export function validateGroupRows(
   const { waived, shared } = activeChildIds(field, state);
   const children = field.children ?? [];
   const rowChildren = children.filter((child) => !waived.has(child.id) && !shared.has(child.id));
-  const rows = stripEmptyRows(value).map((row) => omitKeys(row, waived));
+  const { rows, sharedValues } = collapseRows(field, value, waived, shared);
   const { min, max } = groupLimits(field);
 
   if (rows.length < min) {
@@ -70,7 +67,7 @@ export function validateGroupRows(
   });
 
   for (const child of children.filter((c) => shared.has(c.id))) {
-    const sharedValue = rows.find((row) => !isEmpty(row[child.id]))?.[child.id];
+    const sharedValue = sharedValues.get(child.id);
     const shapeKey = `${key}[shared].${child.id}`;
     checkOptionMembership(child, sharedValue, errors, shapeKey);
     const result = validateStepFields([child], { [child.id]: sharedValue });

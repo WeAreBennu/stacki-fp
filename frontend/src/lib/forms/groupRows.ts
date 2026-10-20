@@ -3,6 +3,7 @@
 
 import type { EvaluationContext, FormField, RowToggle } from './types';
 import { groupLimits } from './groupValidation';
+import { firstValue } from './rowEmpty';
 
 export type Row = Record<string, any>;
 
@@ -44,7 +45,7 @@ export function withoutChild(rows: Row[], childId: string): Row[] {
 }
 
 export function sharedValue(rows: Row[], childId: string): unknown {
-  return rows[0]?.[childId];
+  return firstValue(rows, childId);
 }
 
 // The row-relative errors of one group, e.g. "rows[0].lot" -> "[0].lot".

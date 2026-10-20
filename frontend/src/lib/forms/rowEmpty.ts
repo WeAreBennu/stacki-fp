@@ -7,3 +7,9 @@ export function isRowEmpty(row: unknown): boolean {
   if (!row || typeof row !== 'object') return true;
   return Object.values(row as Record<string, unknown>).every(isEmptyValue);
 }
+
+// The value of a shared ("same for all") child: the first non-empty value
+// in the rows. The client and the server both read it this way.
+export function firstValue(rows: Array<Record<string, any>>, childId: string): unknown {
+  return rows.find((row) => !isEmptyValue(row?.[childId]))?.[childId];
+}
