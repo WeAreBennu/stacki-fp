@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ConditionGroup, FieldCondition, LogicOperator } from '@/lib/forms/types';
 import { isConditionGroup } from '@/lib/forms/conditionalLogic';
-import { fieldPath, type AvailableField } from './conditionalLogicShared';
+import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
+import { fieldPath, firstValidOperator, defaultValueForField, type AvailableField } from './conditionalLogicShared';
 import { ConditionRow } from './ConditionRow';
 import { ConditionQuickAdd } from './ConditionQuickAdd';
 
@@ -33,8 +34,13 @@ export function ConditionGroupEditor({
 
   const setLogic = (logic: LogicOperator) => onChange({ ...group, logic });
 
-  const addRule = (field: AvailableField, operator: FieldCondition['operator'] = 'eq', value: any = '') => {
-    onChange({ ...group, rules: [...group.rules, { field: fieldPath(field), operator, value }] });
+  const addRule = (field: AvailableField, operator?: FieldCondition['operator'], value?: any) => {
+    const hasOptions = isCheckboxGroup({ type: field.fieldType, options: field.options });
+    // getAvailableFields only lists fields with at least one valid operator,
+    // so this is never undefined for a field that reached this call.
+    const resolvedOperator = operator ?? firstValidOperator(field.fieldType, hasOptions)!;
+    const resolvedValue = value ?? defaultValueForField({ fieldType: field.fieldType, hasOptions });
+    onChange({ ...group, rules: [...group.rules, { field: fieldPath(field), operator: resolvedOperator, value: resolvedValue }] });
   };
 
   return (
@@ -119,7 +125,7 @@ export function ConditionGroupEditor({
 
       <ConditionQuickAdd
         availableFields={availableFields}
-        onAddField={field => addRule(field, 'eq', '')}
+        onAddField={field => addRule(field)}
         onAddRegex={preset => availableFields[0] && addRule(availableFields[0], 'regex', preset.pattern)}
       />
     </div>

@@ -1,7 +1,14 @@
 // Form field utilities
 // Helper functions for field and step ID generation
 
-import type { FormField, FormStep } from './types';
+import type { FieldType, FormField, FormStep } from './types';
+
+// A "checkbox" field is either a single boolean checkbox (no options, value
+// is true/false) or a checkbox group (options present, value is a list of
+// the checked option values). Several places need to tell them apart.
+export function isCheckboxGroup(field: { type: FieldType; options?: unknown[] }): boolean {
+  return field.type === 'checkbox' && (field.options?.length ?? 0) > 0;
+}
 
 export function generateFieldId(label: string): string {
   return label

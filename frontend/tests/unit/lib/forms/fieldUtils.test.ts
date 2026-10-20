@@ -2,7 +2,14 @@
 // Test ID generation functions
 
 import { describe, it, expect } from 'vitest';
-import { generateFieldId, generateUniqueId, uniqueFieldId, collectFieldIds, createNewField } from '@/lib/forms/fieldUtils';
+import {
+  generateFieldId,
+  generateUniqueId,
+  uniqueFieldId,
+  collectFieldIds,
+  createNewField,
+  isCheckboxGroup,
+} from '@/lib/forms/fieldUtils';
 
 describe('generateFieldId', () => {
   it('converts label to snake_case', () => {
@@ -102,6 +109,20 @@ describe('collectFieldIds', () => {
       { id: 's2', title: 'B', fields: [{ id: 'notes', type: 'text' as const, label: 'Notes' }] },
     ];
     expect(collectFieldIds(steps)).toEqual(['first_name', 'notes']);
+  });
+});
+
+describe('isCheckboxGroup', () => {
+  it('is false for a non-checkbox field', () => {
+    expect(isCheckboxGroup({ type: 'text' })).toBe(false);
+  });
+
+  it('is false for a single (boolean) checkbox with no options', () => {
+    expect(isCheckboxGroup({ type: 'checkbox' })).toBe(false);
+  });
+
+  it('is true for a checkbox field with options', () => {
+    expect(isCheckboxGroup({ type: 'checkbox', options: [{ value: 'a', label: 'A' }] })).toBe(true);
   });
 });
 

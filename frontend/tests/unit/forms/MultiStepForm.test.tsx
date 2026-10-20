@@ -235,7 +235,7 @@ describe('MultiStepForm', () => {
               type: 'text',
               label: 'Rush reason',
               validation: { required: true },
-              showIf: [{ field: 'step_1.name', operator: 'equals', value: 'Rush' }],
+              showIf: [{ field: 'step_1.name', operator: 'eq', value: 'Rush' }],
             },
           ],
         },

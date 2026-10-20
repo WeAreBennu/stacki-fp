@@ -116,6 +116,26 @@ describe('ConditionRow', () => {
     expect(onUpdate).toHaveBeenCalledWith({ field: 'step_1.name', operator: 'eq', value: '' });
   });
 
+  it('resets the value to false when switching to a single (boolean) checkbox field', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    const textCondition: FieldCondition = { field: 'step_1.name', operator: 'eq', value: 'Rush' };
+    const fields: AvailableField[] = [
+      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'name', fieldLabel: 'Name', fieldType: 'text' },
+      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'wire_bonding', fieldLabel: 'Wire Bonding', fieldType: 'checkbox' },
+    ];
+
+    render(
+      <ConditionRow index={0} condition={textCondition} availableFields={fields} onUpdate={onUpdate} onDelete={vi.fn()} />
+    );
+
+    await user.click(screen.getAllByRole('combobox')[0]);
+    await user.click(screen.getByText('Wire Bonding'));
+
+    expect(onUpdate).toHaveBeenCalledWith({ field: 'step_1.wire_bonding', operator: 'eq', value: false });
+  });
+
   it('keeps the current operator when the new field still supports it', async () => {
     const { default: userEvent } = await import('@testing-library/user-event');
     const user = userEvent.setup();
@@ -205,6 +225,141 @@ describe('ConditionRow', () => {
     await user.type(screen.getByPlaceholderText('Enter value...'), 'x');
 
     expect(onUpdate).toHaveBeenCalledWith({ ...blankCondition, value: 'x' });
+  });
+});
+
+describe('ConditionRow invalid operator handling', () => {
+  it('flags a loaded checkbox group condition saved with an eq operator', () => {
+    const checkboxGroupFields: AvailableField[] = [
+      {
+        stepId: 'step_1',
+        stepTitle: 'Step 1',
+        fieldId: 'extras',
+        fieldLabel: 'Extras',
+        fieldType: 'checkbox',
+        options: [{ value: 'a', label: 'A' }],
+      },
+    ];
+    const invalidCondition: FieldCondition = { field: 'step_1.extras', operator: 'eq', value: 'x' };
+
+    render(
+      <ConditionRow
+        index={0}
+        condition={invalidCondition}
+        availableFields={checkboxGroupFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const notice = screen.getByText(/not valid for this field type/i);
+    expect(notice).toBeInTheDocument();
+    expect(notice).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('does not flag a condition whose operator is valid for its field type', () => {
+    render(
+      <ConditionRow
+        index={0}
+        condition={condition}
+        availableFields={availableFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText(/not valid for this field type/i)).not.toBeInTheDocument();
+  });
+
+  it('flags a boolean checkbox condition saved with a legacy string value', () => {
+    const booleanCheckboxFields: AvailableField[] = [
+      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'wire_bonding', fieldLabel: 'Wire Bonding', fieldType: 'checkbox' },
+    ];
+    const legacyCondition: FieldCondition = { field: 'step_1.wire_bonding', operator: 'eq', value: 'true' };
+
+    render(
+      <ConditionRow
+        index={0}
+        condition={legacyCondition}
+        availableFields={booleanCheckboxFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const notice = screen.getByText(/saved value needs to be reselected/i);
+    expect(notice).toBeInTheDocument();
+    expect(notice).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('does not flag a boolean checkbox condition saved with a real boolean value', () => {
+    const booleanCheckboxFields: AvailableField[] = [
+      { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'wire_bonding', fieldLabel: 'Wire Bonding', fieldType: 'checkbox' },
+    ];
+    const validCondition: FieldCondition = { field: 'step_1.wire_bonding', operator: 'eq', value: true };
+
+    render(
+      <ConditionRow
+        index={0}
+        condition={validCondition}
+        availableFields={booleanCheckboxFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText(/saved value needs to be reselected/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('ConditionRow boolean checkbox handling', () => {
+  const booleanCheckboxFields: AvailableField[] = [
+    { stepId: 'step_1', stepTitle: 'Step 1', fieldId: 'wire_bonding', fieldLabel: 'Wire Bonding', fieldType: 'checkbox' },
+  ];
+
+  it('only offers is-equal-to and is-not-equal-to for a single checkbox field', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    const booleanCondition: FieldCondition = { field: 'step_1.wire_bonding', operator: 'eq', value: true };
+
+    render(
+      <ConditionRow
+        index={0}
+        condition={booleanCondition}
+        availableFields={booleanCheckboxFields}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getAllByRole('combobox')[1]);
+
+    expect(screen.getByText('is equal to')).toBeInTheDocument();
+    expect(screen.getByText('is not equal to')).toBeInTheDocument();
+    expect(screen.queryByText('is any of')).not.toBeInTheDocument();
+    expect(screen.queryByText('contains')).not.toBeInTheDocument();
+  });
+
+  it('offers a True/False value picker and reports a boolean, not a string', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    const booleanCondition: FieldCondition = { field: 'step_1.wire_bonding', operator: 'eq', value: true };
+
+    render(
+      <ConditionRow
+        index={0}
+        condition={booleanCondition}
+        availableFields={booleanCheckboxFields}
+        onUpdate={onUpdate}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Value' }));
+    await user.click(screen.getByText('False'));
+
+    expect(onUpdate).toHaveBeenCalledWith({ ...booleanCondition, value: false });
   });
 });
 
