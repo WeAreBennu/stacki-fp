@@ -8,6 +8,7 @@ import { FieldEditorBasic } from './FieldEditorBasic';
 import { FieldEditorValidation } from './FieldEditorValidation';
 import { FieldEditorOptions } from './FieldEditorOptions';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
+import { GroupEditor } from './GroupEditor';
 
 interface FieldEditorProps {
   field: FormField;
@@ -21,6 +22,8 @@ interface FieldEditorProps {
   onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  // A child of a group: it cannot itself be a group.
+  nested?: boolean;
 }
 
 export function FieldEditor({
@@ -28,6 +31,7 @@ export function FieldEditor({
   fieldNumber,
   totalFields,
   allSteps,
+  nested = false,
   takenIds,
   currentStepId,
   onUpdate,
@@ -75,7 +79,13 @@ export function FieldEditor({
         </div>
 
         {/* Basic Properties */}
-        <FieldEditorBasic field={field} takenIds={takenIds} onUpdate={onUpdate} />
+        <FieldEditorBasic field={field} takenIds={takenIds} onUpdate={onUpdate} allowGroup={!nested} />
+
+        {field.type === 'group' && !nested && (
+          <div className="mt-4 pt-4 border-t">
+            <GroupEditor field={field} allSteps={allSteps} currentStepId={currentStepId} onUpdate={onUpdate} />
+          </div>
+        )}
 
         {/* Validation */}
         <div className="mt-4 pt-4 border-t">

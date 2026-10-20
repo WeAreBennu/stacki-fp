@@ -6,12 +6,21 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ConfidentialBadge } from '@/components/confidential/ItarBanner';
+import { GroupRowsTable } from './GroupRowsTable';
+import { TOGGLES_SUFFIX } from '@/lib/forms/groupToggles';
 import { downloadSubmissionFile } from '@/lib/confidential/downloadSubmissionFile';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 import type { UploadedFileRef } from '@/lib/forms/types';
 
 const isEncryptedFile = (value: unknown): value is UploadedFileRef =>
   !!value && typeof value === 'object' && (value as UploadedFileRef).encrypted === true;
+
+// A group value is an array of row objects. Uploaded file refs are also
+// arrays of objects, but they always carry a stored path, so they are excluded.
+const isGroupRows = (value: unknown): value is Array<Record<string, unknown>> =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every((item) => item !== null && typeof item === 'object' && !Array.isArray(item) && !('path' in item));
 
 function Value({ submissionId, fieldKey, value }: { submissionId: string; fieldKey: string; value: unknown }) {
   const [error, setError] = useState<string | null>(null);
@@ -48,9 +57,20 @@ function Value({ submissionId, fieldKey, value }: { submissionId: string; fieldK
 
 export function SubmissionFormData({ submission }: { submission: SubmissionWithUser }) {
   const confidential = new Set(submission.confidential_fields ?? []);
+  // Group row toggles are stored as "<group>__toggles" next to the group.
+  const toggleStates = new Map<string, Record<string, unknown>>();
+  for (const [stepId, stepData] of Object.entries(submission.form_data || {})) {
+    for (const [fieldId, state] of Object.entries(stepData ?? {})) {
+      if (fieldId.endsWith(TOGGLES_SUFFIX) && state && typeof state === 'object') {
+        toggleStates.set(`${stepId}.${fieldId.slice(0, -TOGGLES_SUFFIX.length)}`, state as Record<string, unknown>);
+      }
+    }
+  }
   const rows = Object.entries(submission.form_data || {}).flatMap(([stepId, stepData]) =>
     stepData && typeof stepData === 'object' && !Array.isArray(stepData)
-      ? Object.entries(stepData).map(([fieldId, value]) => ({ key: `${stepId}.${fieldId}`, label: fieldId, value }))
+      ? Object.entries(stepData)
+          .filter(([fieldId]) => !fieldId.endsWith(TOGGLES_SUFFIX))
+          .map(([fieldId, value]) => ({ key: `${stepId}.${fieldId}`, label: fieldId, value }))
       : [{ key: stepId, label: stepId, value: stepData }]
   );
 
@@ -63,7 +83,18 @@ export function SubmissionFormData({ submission }: { submission: SubmissionWithU
             {confidential.has(key) && <ConfidentialBadge />}
           </Label>
           <div className="mt-1">
-            <Value submissionId={submission.id} fieldKey={key} value={value} />
+            {isGroupRows(value) ? (
+              <GroupRowsTable
+                label={label}
+                fieldKey={key}
+                rows={value}
+                confidential={confidential}
+                toggles={toggleStates.get(key)}
+                toggleLabels={submission.toggle_labels?.[key]}
+              />
+            ) : (
+              <Value submissionId={submission.id} fieldKey={key} value={value} />
+            )}
           </div>
         </div>
       ))}

@@ -170,3 +170,62 @@ describe('ITAR controlled submissions', () => {
     expect((await PATCH(ctx(verified, validPatchBody))).status).toBe(404);
   });
 });
+
+describe('toggle labels on the submission detail', () => {
+  const admin = { id: 'a1', email: 'a@b.com', role: 'admin' };
+  const schema = {
+    id: 'f1',
+    steps: [
+      {
+        id: 'die',
+        title: 'Die',
+        fields: [
+          { id: 'note', type: 'text', label: 'Note' },
+          {
+            id: 'rows',
+            type: 'group',
+            label: 'Rows',
+            children: [{ id: 'lot', type: 'text', label: 'Lot' }],
+            rowToggles: [{ id: 'same', label: 'Same lot for all', childId: 'lot', mode: 'shared' }],
+          },
+        ],
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: 'f1', form_data: {} } as any);
+  });
+
+  it('supplies the labels of each group toggle from the form schema, keyed by group', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema as any);
+    const body = await (await GET(ctx(admin))).json();
+    expect(getFormSchema).toHaveBeenCalledWith('f1');
+    expect(body.toggle_labels).toEqual({ 'die.rows': { same: 'Same lot for all' } });
+  });
+
+  it('supplies them after an edit and with a conflict', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema as any);
+    vi.mocked(updateSubmission).mockResolvedValueOnce({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any);
+    const edited = await (await PATCH(ctx(admin, validPatchBody))).json();
+    expect(edited.toggle_labels).toEqual({ 'die.rows': { same: 'Same lot for all' } });
+
+    vi.mocked(updateSubmission).mockRejectedValueOnce(new SubmissionConflictError({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any));
+    const conflict = await (await PATCH(ctx(admin, validPatchBody))).json();
+    expect(conflict.current.toggle_labels).toEqual({ 'die.rows': { same: 'Same lot for all' } });
+  });
+
+  it('supplies none when there is no schema or it cannot be loaded', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(null);
+    expect((await (await GET(ctx(admin))).json()).toggle_labels).toEqual({});
+
+    vi.mocked(getFormSchema).mockRejectedValue(new Error('db down'));
+    const response = await GET(ctx(admin));
+    expect(response.status).toBe(200);
+    expect((await response.json()).toggle_labels).toEqual({});
+
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: null, form_data: {} } as any);
+    expect((await (await GET(ctx(admin))).json()).toggle_labels).toEqual({});
+  });
+});

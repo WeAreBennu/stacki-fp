@@ -14,16 +14,32 @@ import { calculateFieldValue } from '@/lib/forms/conditionalLogic';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
 import { FileUploadField } from './FileUploadField';
+import { GroupField } from './GroupField';
+import type { ToggleState } from '@/lib/forms/groupToggles';
 
 interface FieldRendererProps {
   field: FormField;
   value: any;
   onChange: (value: any) => void;
   error?: string;
+  // Errors of group rows, keyed "[<row index>].<child id>" (group fields only).
+  rowErrors?: Record<string, string>;
+  // Group fields only: the recorded row toggle state and how to change it.
+  toggleState?: ToggleState;
+  onToggleStateChange?: (state: ToggleState) => void;
   context: EvaluationContext;
 }
 
-export function FieldRenderer({ field, value, onChange, error, context }: FieldRendererProps) {
+export function FieldRenderer({
+  field,
+  value,
+  onChange,
+  error,
+  rowErrors,
+  toggleState,
+  onToggleStateChange,
+  context,
+}: FieldRendererProps) {
   const [calculatedValue, setCalculatedValue] = useState<number | null>(null);
 
   // Auto-calculation
@@ -41,6 +57,22 @@ export function FieldRenderer({ field, value, onChange, error, context }: FieldR
       }
     }
   }, [field.calculate, context.formData]);
+
+  // A group renders its own fieldset, legend and rows.
+  if (field.type === 'group') {
+    return (
+      <GroupField
+        field={field}
+        value={value}
+        onChange={onChange}
+        toggleState={toggleState}
+        onToggleStateChange={onToggleStateChange}
+        error={error}
+        rowErrors={rowErrors}
+        context={context}
+      />
+    );
+  }
 
   const isCalculated = !!field.calculate;
   const displayValue = isCalculated ? calculatedValue : value;
