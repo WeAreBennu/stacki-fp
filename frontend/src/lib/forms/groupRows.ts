@@ -1,7 +1,7 @@
 // Pure helpers for the repeatable group UI. A group value is an array of
 // row objects keyed by child field id; these functions never mutate input.
 
-import type { EvaluationContext, FormField, RowToggle } from './types';
+import type { EvaluationContext, FormField } from './types';
 import { groupLimits } from './groupValidation';
 import { firstValue } from './rowEmpty';
 
@@ -23,25 +23,8 @@ export function rowContext(context: EvaluationContext, row: Row): EvaluationCont
   return { ...context, formData: { ...context.formData, row } };
 }
 
-export function togglesFor(field: FormField, mode: RowToggle['mode']): RowToggle[] {
-  return (field.rowToggles ?? []).filter((toggle) => toggle.mode === mode);
-}
-
-// A shared toggle reads as checked when there are several rows and they all
-// hold the same non-empty value for the child (this is how a restored draft
-// shows the toggle state).
-export function isSharedFromRows(rows: Row[], childId: string): boolean {
-  if (rows.length < 2) return false;
-  const first = rows[0][childId];
-  return first !== undefined && first !== null && first !== '' && rows.every((row) => row[childId] === first);
-}
-
 export function setChildInAllRows(rows: Row[], childId: string, value: unknown): Row[] {
   return rows.map((row) => ({ ...row, [childId]: value }));
-}
-
-export function withoutChild(rows: Row[], childId: string): Row[] {
-  return rows.map(({ [childId]: _removed, ...rest }) => rest);
 }
 
 export function sharedValue(rows: Row[], childId: string): unknown {

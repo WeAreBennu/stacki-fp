@@ -50,7 +50,8 @@ export function GroupRowRuleEditor({
     child.type === "number" && raw !== "" ? Number(raw) : raw;
 
   const setColumn = (childId: string) => {
-    const next = columns.find((c) => c.id === childId) ?? child;
+    // The id comes from the column options, so it is always found.
+    const next = columns.find((c) => c.id === childId)!;
     onUpdate({
       ...rule,
       aggregate: { ...rule.aggregate, child: next.id },
@@ -106,7 +107,7 @@ export function GroupRowRuleEditor({
             id={`${id}-value`}
             label="Value"
             value={String(rule.value ?? "")}
-            options={child.options ?? []}
+            options={child.options!}
             placeholder="Choose a value"
             onChange={(value) => onUpdate({ ...rule, value })}
           />

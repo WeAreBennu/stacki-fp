@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateGroupFields } from '@/lib/forms/groupRules';
-import { rowErrorsFor, normalizeRows, rowContext, isSharedFromRows, setChildInAllRows, withoutChild, sharedValue } from '@/lib/forms/groupRows';
+import { rowErrorsFor, normalizeRows, rowContext, setChildInAllRows, sharedValue } from '@/lib/forms/groupRows';
 import type { FormField } from '@/lib/forms/types';
 
 const group = {
@@ -51,17 +51,9 @@ describe('groupRows helpers', () => {
     expect(ctx.currentStep).toBe(1);
   });
 
-  it('reads shared state from rows and writes a shared child to all rows', () => {
-    expect(isSharedFromRows([{ lot: 'A' }, { lot: 'A' }], 'lot')).toBe(true);
-    expect(isSharedFromRows([{ lot: 'A' }], 'lot')).toBe(false);
-    expect(isSharedFromRows([{ lot: '' }, { lot: '' }], 'lot')).toBe(false);
-    expect(isSharedFromRows([{ lot: 'A' }, { lot: 'B' }], 'lot')).toBe(false);
+  it('writes a shared child to all rows and reads it back', () => {
     expect(setChildInAllRows([{ lot: 'A' }, {}], 'lot', 'X')).toEqual([{ lot: 'X' }, { lot: 'X' }]);
     expect(sharedValue([{ lot: 'A' }], 'lot')).toBe('A');
     expect(sharedValue([], 'lot')).toBeUndefined();
-  });
-
-  it('removes a waived child from every row', () => {
-    expect(withoutChild([{ lot: 'A', qty: 1 }, { lot: 'B' }], 'lot')).toEqual([{ qty: 1 }, {}]);
   });
 });

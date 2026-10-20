@@ -22,7 +22,7 @@ export function GroupToggleEditor({ field, onUpdate }: { field: FormField; onUpd
   const add = () => {
     let n = toggles.length + 1;
     while (toggles.some((t) => t.id === `toggle_${n}`)) n++;
-    setToggles([...toggles, { id: `toggle_${n}`, label: `Toggle ${n}`, childId: children[0]?.id ?? '', mode: 'shared' }]);
+    setToggles([...toggles, { id: `toggle_${n}`, label: `Toggle ${n}`, childId: children[0].id, mode: 'shared' }]);
   };
 
   return (

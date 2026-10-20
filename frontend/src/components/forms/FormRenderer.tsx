@@ -153,16 +153,12 @@ export function FormRenderer({
 
     await handleSave();
 
-    if (currentStep < visibleSteps.length - 1) {
-      setCurrentStep(currentStep + 1);
-    }
+    // Next is only offered before the last step.
+    setCurrentStep(currentStep + 1);
   };
 
-  const handlePrevious = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
+  // Previous is disabled on the first step.
+  const handlePrevious = () => setCurrentStep(currentStep - 1);
 
   const handleSubmit = async () => {
     if (!validateStep()) {

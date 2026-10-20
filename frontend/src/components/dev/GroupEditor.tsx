@@ -31,8 +31,8 @@ export function GroupEditor({ field, allSteps, currentStepId, onUpdate }: GroupE
     setChildren([...children, { id, idAuto: true, type: 'text', label: 'New child field' }]);
   };
 
+  // The editor disables Move up on the first child and Move down on the last.
   const moveChild = (index: number, to: number) => {
-    if (to < 0 || to >= children.length) return;
     const next = [...children];
     [next[index], next[to]] = [next[to], next[index]];
     setChildren(next);

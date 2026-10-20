@@ -85,4 +85,9 @@ describe('SubmissionFormData group toggles', () => {
     expect(screen.getByText('Waive wafer ID: Yes')).toBeInTheDocument();
     expect(screen.getByText('same: No')).toBeInTheDocument();
   });
+
+  it('skips a step whose stored value is null when collecting toggles', () => {
+    render(<SubmissionFormData submission={{ id: 's4', form_data: { gone: null, die: { rows: [{ lot: 'A' }] } } } as any} />);
+    expect(screen.getByRole('table', { name: 'rows' })).toBeInTheDocument();
+  });
 });

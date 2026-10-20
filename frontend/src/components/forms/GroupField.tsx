@@ -48,7 +48,6 @@ export function GroupField({
   const sharedChildren = (field.children ?? []).filter((child) => sharedIds.has(child.id));
 
   const addRow = () => {
-    if (rows.length >= max) return;
     const fresh: Row = {};
     for (const childId of sharedIds) fresh[childId] = sharedValue(rows, childId);
     const next = [...rows, fresh];
