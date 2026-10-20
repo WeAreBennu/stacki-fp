@@ -1,6 +1,7 @@
 // Zod validation schemas for the form builder API (create/update form schemas)
 
 import { z } from 'zod';
+import { checkGroupRefs, checkSumTargets } from './groupSchemaRefs';
 
 const fieldTypeSchema = z.enum([
   'text',
@@ -146,6 +147,7 @@ const formFieldSchema = z
     if (field.minRows !== undefined && field.maxRows !== undefined && field.minRows > field.maxRows) {
       ctx.addIssue({ code: 'custom', message: 'minRows cannot be greater than maxRows' });
     }
+    checkGroupRefs(field, ctx);
   });
 
 const formStepSchema = z.object({
@@ -154,7 +156,7 @@ const formStepSchema = z.object({
   description: z.string().optional(),
   showIf: showIfSchema.optional(),
   fields: z.array(formFieldSchema),
-});
+}).superRefine(checkSumTargets);
 
 // Field ids are unique within a form (across all steps); other forms may
 // reuse the same ids freely.

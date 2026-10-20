@@ -66,7 +66,7 @@ describe('validation.sumOf schema', () => {
     const base = (validation: unknown) =>
       createFormSchemaInput.safeParse({
         name: 'F',
-        steps: [{ id: 's', title: 'S', fields: [{ ...seal, validation }]}],
+        steps: [{ id: 's', title: 'S', fields: [{ id: 'total_qty', type: 'number', label: 'Total' }, { ...seal, validation }] }],
       });
     expect(base({ sumOf: { child: 'qty', equalsField: 'total_qty' } }).success).toBe(true);
     expect(base({ sumOf: { child: 'qty' } }).success).toBe(false);
