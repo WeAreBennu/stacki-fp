@@ -32,6 +32,13 @@ export type GroupAggregate =
   | { kind: 'allRows'; child: string }
   | { kind: 'sumOf'; child: string };
 
+export interface GroupRowRule {
+  aggregate: { kind: 'anyRow' | 'allRows'; child: string };
+  operator: ComparisonOperator;
+  value: any;
+  message?: string;
+}
+
 export interface GroupCondition {
   field: string; // "step.group"
   aggregate: GroupAggregate;
@@ -53,6 +60,9 @@ export interface FieldValidation {
   // Group only: the sum of a child over the rows must equal another field
   // of the same step (e.g. seal lot quantities equal the total quantity).
   sumOf?: { child: string; equalsField: string };
+  // Group only: each rule must hold over the rows (same shape as a row
+  // condition, limited to anyRow and allRows). Failing it reports `message`.
+  rows?: GroupRowRule[];
   required?: boolean;
   requiredMessage?: string;
   min?: number;

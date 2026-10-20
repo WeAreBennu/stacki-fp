@@ -10,7 +10,7 @@
 import type { FormField, FormSchema, ValidationResult } from './types';
 import { validateStepFields } from './stepValidation';
 import { evaluateConditions, calculateFieldValue } from './conditionalLogic';
-import { validateDraftGroup, validateGroupRows, validateGroupSum } from './groupValidation';
+import { validateDraftGroup, validateGroupRows, validateGroupRules } from './groupValidation';
 import { checkOptionMembership } from './optionMembership';
 import { toggleKeyOf, validateToggleState } from './groupToggles';
 
@@ -82,7 +82,7 @@ export function validateSubmission(
         validateToggleState(field, toggles, `${key}__toggles`, errors);
         const state = toggles && typeof toggles === 'object' ? toggles : undefined;
         const rows = validateGroupRows(field, data[step.id]?.[field.id], key, errors, state);
-        validateGroupSum(field, rows, key, errors, data[step.id] || {});
+        validateGroupRules(field, rows, key, errors, data[step.id] || {});
         correctedData[step.id][field.id] = rows;
         continue;
       }

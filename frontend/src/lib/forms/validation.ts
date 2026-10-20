@@ -64,8 +64,16 @@ const conditionGroupSchema: z.ZodType<{
 
 const showIfSchema = z.union([z.array(z.union([groupConditionSchema, fieldConditionSchema])), conditionGroupSchema]);
 
+const groupRowRuleSchema = z.object({
+  aggregate: z.object({ kind: z.enum(['anyRow', 'allRows']), child: z.string().min(1) }).strict(),
+  operator: comparisonOperatorSchema,
+  value: z.any(),
+  message: z.string().optional(),
+});
+
 const fieldValidationSchema = z.object({
   sumOf: z.object({ child: z.string().min(1), equalsField: z.string().min(1) }).optional(),
+  rows: z.array(groupRowRuleSchema).optional(),
   required: z.boolean().optional(),
   requiredMessage: z.string().optional(),
   min: z.number().optional(),

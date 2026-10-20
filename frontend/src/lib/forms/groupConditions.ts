@@ -6,7 +6,7 @@
 
 import type { EvaluationContext, GroupCondition } from './types';
 import { evaluateOperator } from './operators';
-import { isRowEmpty } from './groupValidation';
+import { isRowEmpty } from './rowEmpty';
 
 const toNumber = (value: unknown) => {
   const n = Number(value);

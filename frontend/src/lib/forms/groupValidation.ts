@@ -6,17 +6,16 @@ import type { FormField } from './types';
 import { validateStepFields } from './stepValidation';
 import { checkOptionMembership } from './optionMembership';
 import { activeChildIds, toggleKeyOf, type ToggleState } from './groupToggles';
+import { evaluateGroupCondition } from './groupConditions';
+import { isEmptyValue, isRowEmpty } from './rowEmpty';
 
 export const DEFAULT_MAX_ROWS = 25;
 
-const isEmpty = (value: unknown) => value === undefined || value === null || value === '';
+const isEmpty = isEmptyValue;
 const isPlainObject = (value: unknown): value is Record<string, any> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-export function isRowEmpty(row: unknown): boolean {
-  if (!row || typeof row !== 'object') return true;
-  return Object.values(row as Record<string, unknown>).every(isEmpty);
-}
+export { isRowEmpty };
 
 // Drops empty rows. A non-array value (missing or malformed) is no rows.
 export function stripEmptyRows(value: unknown): Array<Record<string, any>> {
@@ -86,10 +85,45 @@ export function validateGroupFields(fields: FormField[], stepData: Record<string
   for (const field of fields) {
     if (field.type === 'group') {
       const rows = validateGroupRows(field, stepData[field.id], field.id, errors, stepData[toggleKeyOf(field.id)]);
-      validateGroupSum(field, rows, field.id, errors, stepData);
+      validateGroupRules(field, rows, field.id, errors, stepData);
     }
   }
   return errors;
+}
+
+// All group-level rules on the rows: validation.sumOf and validation.rows.
+// The first failing rule sets the group's error.
+export function validateGroupRules(
+  field: FormField,
+  rows: Array<Record<string, any>>,
+  key: string,
+  errors: Record<string, string>,
+  stepData: Record<string, any>
+): void {
+  validateGroupSum(field, rows, key, errors, stepData);
+  validateGroupRowRules(field, rows, key, errors);
+}
+
+// validation.rows: each rule is a row condition that must hold over the rows.
+// The rows are passed as a one-group context under a private step name.
+const ROWS_STEP = '_rows';
+
+export function validateGroupRowRules(
+  field: FormField,
+  rows: Array<Record<string, any>>,
+  key: string,
+  errors: Record<string, string>
+): void {
+  const context = { formData: { [ROWS_STEP]: { [field.id]: rows } }, currentStep: 0 };
+  for (const rule of field.validation?.rows ?? []) {
+    const holds = evaluateGroupCondition(
+      { field: `${ROWS_STEP}.${field.id}`, aggregate: rule.aggregate, operator: rule.operator, value: rule.value },
+      context
+    );
+    if (!holds && !errors[key]) {
+      errors[key] = rule.message ?? `${field.label} does not meet its row rule`;
+    }
+  }
 }
 
 // validation.sumOf: the sum of a child over the rows must equal the value of
