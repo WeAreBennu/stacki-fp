@@ -4,10 +4,13 @@
 
 import type { FormField } from './types';
 import { validateStepFields } from './stepValidation';
+import { checkOptionMembership } from './optionMembership';
 
 export const DEFAULT_MAX_ROWS = 25;
 
 const isEmpty = (value: unknown) => value === undefined || value === null || value === '';
+const isPlainObject = (value: unknown): value is Record<string, any> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export function isRowEmpty(row: unknown): boolean {
   if (!row || typeof row !== 'object') return true;
@@ -44,6 +47,9 @@ export function validateGroupRows(
   }
 
   rows.forEach((row, index) => {
+    for (const child of children) {
+      checkOptionMembership(child, row[child.id], errors, `${key}[${index}].${child.id}`);
+    }
     const result = validateStepFields(children, row);
     for (const [childId, message] of Object.entries(result.errors)) {
       errors[`${key}[${index}].${childId}`] = message;
@@ -51,4 +57,41 @@ export function validateGroupRows(
   });
 
   return rows;
+}
+
+// Draft shape check: a list of row objects with known child ids and option
+// values, at most maxRows rows. Incomplete and empty rows are allowed.
+export function validateDraftGroup(
+  field: FormField,
+  value: unknown,
+  key: string,
+  errors: Record<string, string>
+): void {
+  if (value === undefined || value === null) return;
+  if (!Array.isArray(value)) {
+    errors[key] = `${field.label} must be a list of rows`;
+    return;
+  }
+
+  const { max } = groupLimits(field);
+  if (value.length > max) {
+    errors[key] = `${field.label} allows at most ${max} rows`;
+  }
+
+  const children = new Map((field.children ?? []).map((child) => [child.id, child]));
+  value.forEach((row, index) => {
+    const rowKey = `${key}[${index}]`;
+    if (!isPlainObject(row)) {
+      errors[rowKey] = `${field.label} row ${index + 1} is invalid`;
+      return;
+    }
+    for (const childId of Object.keys(row)) {
+      const child = children.get(childId);
+      if (!child) {
+        errors[`${rowKey}.${childId}`] = `Unknown field: ${rowKey}.${childId}`;
+        continue;
+      }
+      checkOptionMembership(child, row[childId], errors, `${rowKey}.${childId}`);
+    }
+  });
 }

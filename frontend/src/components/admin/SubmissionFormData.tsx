@@ -6,12 +6,20 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ConfidentialBadge } from '@/components/confidential/ItarBanner';
+import { GroupRowsTable } from './GroupRowsTable';
 import { downloadSubmissionFile } from '@/lib/confidential/downloadSubmissionFile';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 import type { UploadedFileRef } from '@/lib/forms/types';
 
 const isEncryptedFile = (value: unknown): value is UploadedFileRef =>
   !!value && typeof value === 'object' && (value as UploadedFileRef).encrypted === true;
+
+// A group value is an array of row objects. Uploaded file refs are also
+// arrays of objects, but they always carry a stored path, so they are excluded.
+const isGroupRows = (value: unknown): value is Array<Record<string, unknown>> =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every((item) => item !== null && typeof item === 'object' && !Array.isArray(item) && !('path' in item));
 
 function Value({ submissionId, fieldKey, value }: { submissionId: string; fieldKey: string; value: unknown }) {
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +71,11 @@ export function SubmissionFormData({ submission }: { submission: SubmissionWithU
             {confidential.has(key) && <ConfidentialBadge />}
           </Label>
           <div className="mt-1">
-            <Value submissionId={submission.id} fieldKey={key} value={value} />
+            {isGroupRows(value) ? (
+              <GroupRowsTable label={label} fieldKey={key} rows={value} confidential={confidential} />
+            ) : (
+              <Value submissionId={submission.id} fieldKey={key} value={value} />
+            )}
           </div>
         </div>
       ))}

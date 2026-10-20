@@ -10,32 +10,14 @@
 import type { FormField, FormSchema, ValidationResult } from './types';
 import { validateStepFields } from './stepValidation';
 import { evaluateConditions, calculateFieldValue } from './conditionalLogic';
-import { validateGroupRows } from './groupValidation';
+import { validateDraftGroup, validateGroupRows } from './groupValidation';
+import { checkOptionMembership } from './optionMembership';
 
 export interface SubmissionValidationResult extends ValidationResult {
   // The submitted data with any calculated fields overwritten by the
   // server-recomputed value - a submitted calculated field is never
   // trusted, only ever used as a display hint on the client.
   data: Record<string, Record<string, any>>;
-}
-
-function checkOptionMembership(
-  field: FormField,
-  value: unknown,
-  errors: Record<string, string>,
-  key: string
-): void {
-  if (!field.options || field.options.length === 0) return;
-  if (value === undefined || value === null || value === '') return;
-
-  const allowed = new Set(field.options.map(o => o.value));
-  const values = Array.isArray(value) ? value : [value];
-  for (const v of values) {
-    if (!allowed.has(v)) {
-      errors[key] = `${field.label} has an invalid value`;
-      return;
-    }
-  }
 }
 
 function buildFieldIndex(schema: FormSchema): Map<string, FormField> {
@@ -118,6 +100,9 @@ export function validateSubmission(
   return { valid: Object.keys(errors).length === 0, errors, data: correctedData };
 }
 
+// Drafts may be incomplete: minRows and required are not applied, and empty
+// rows are kept so the UI can restore them. Shape, limits and option values
+// are still checked.
 export function validateDraftData(
   schema: FormSchema,
   data: Record<string, Record<string, any>>
@@ -129,7 +114,10 @@ export function validateDraftData(
     for (const [fieldId, value] of Object.entries(stepData || {})) {
       const key = `${stepId}.${fieldId}`;
       const field = fieldIndex.get(key);
-      if (field) {
+      if (!field) continue;
+      if (field.type === 'group') {
+        validateDraftGroup(field, value, key, errors);
+      } else {
         checkOptionMembership(field, value, errors, key);
       }
     }
