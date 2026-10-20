@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro';
 import { ZodError } from 'zod';
 import { updateFormSchemaInput } from '@/lib/forms/validation';
 import { updateFormSchema } from '@/lib/forms/formService';
+import { FormNotFoundError } from '@/lib/forms/formErrors';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
@@ -32,7 +33,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       description: input.description,
       version: input.version || 1,
       steps: input.steps,
-    });
+    }, { editedBy: authResult.id, editReason: input.edit_reason });
 
     return new Response(JSON.stringify(schema), {
       status: 200,
@@ -44,6 +45,13 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
         JSON.stringify({ error: 'Validation failed', details: error.issues }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
+    }
+
+    if (error instanceof FormNotFoundError) {
+      return new Response(JSON.stringify({ error: 'Form not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
     return safeApiErrorResponse(error);

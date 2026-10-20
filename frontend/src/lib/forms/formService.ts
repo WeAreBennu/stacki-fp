@@ -5,6 +5,8 @@ import { createServerClient } from '@/lib/db/supabase';
 import type { FormSchema, FormDraft } from './types';
 import { slugify, uniqueSlug } from './slug';
 import { slugTaken } from './formRoutes';
+import { createAuditLogEntry } from '@/lib/audit/auditService';
+import { FormNotFoundError } from './formErrors';
 
 const supabase = createServerClient();
 
@@ -81,27 +83,78 @@ export async function createFormSchema(
   return toFormSchema(data);
 }
 
+// The update and its new revision are written in one transaction
+// (update_form_schema_with_version), then audited.
 export async function updateFormSchema(
   id: string,
-  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at' | 'created_by'>
+  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at' | 'created_by'>,
+  context: { editedBy: string; editReason?: string }
 ): Promise<FormSchema> {
-  const { data, error } = await supabase
+  const current = await getFormSchema(id);
+  if (!current) {
+    throw new FormNotFoundError();
+  }
+
+  const { data, error } = await supabase.rpc('update_form_schema_with_version', {
+    p_id: id,
+    p_name: schema.name,
+    p_description: schema.description ?? null,
+    p_version: schema.version,
+    p_schema: { steps: schema.steps },
+    p_edited_by: context.editedBy,
+    p_edit_reason: context.editReason ?? 'Updated',
+  });
+
+  if (error) {
+    if (error.code === 'P0002') {
+      throw new FormNotFoundError();
+    }
+    throw new Error(error.message);
+  }
+
+  const updated = toFormSchema(data);
+
+  await createAuditLogEntry({
+    user_id: context.editedBy,
+    action: 'UPDATE',
+    resource_type: 'form',
+    resource_id: id,
+    old_data: current,
+    new_data: updated,
+  });
+
+  return updated;
+}
+
+// Soft delete: the row, its revisions and the slug are kept, so the audit
+// trail stays complete and old /forms/<slug> links never point elsewhere.
+export async function deleteFormSchema(
+  id: string,
+  context: { editedBy: string }
+): Promise<void> {
+  const current = await getFormSchema(id);
+  if (!current) {
+    throw new FormNotFoundError();
+  }
+
+  const { error } = await supabase
     .from('form_schemas')
-    .update({
-      name: schema.name,
-      description: schema.description,
-      version: schema.version,
-      schema: { steps: schema.steps },
-    })
+    .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
-    .select()
-    .single();
+    .is('deleted_at', null);
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return toFormSchema(data);
+  await createAuditLogEntry({
+    user_id: context.editedBy,
+    action: 'DELETE',
+    resource_type: 'form',
+    resource_id: id,
+    old_data: current,
+    new_data: null,
+  });
 }
 
 // Form drafts
