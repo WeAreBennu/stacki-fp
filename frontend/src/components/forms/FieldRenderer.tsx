@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
 import { calculateFieldValue } from '@/lib/forms/conditionalLogic';
+import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
 import { FileUploadField } from './FileUploadField';
 
@@ -48,7 +49,7 @@ export function FieldRenderer({ field, value, onChange, error, context }: FieldR
   // logical question - a top-level <label htmlFor> pointing at field.id
   // doesn't associate with anything (no single element has that id), which
   // is invisible to screen readers. A fieldset/legend groups them properly.
-  const isGroup = field.type === 'radio' || (field.type === 'checkbox' && !!field.options?.length);
+  const isGroup = field.type === 'radio' || isCheckboxGroup(field);
 
   const labelContent = (
     <>

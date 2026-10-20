@@ -3,9 +3,17 @@
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import type { FieldCondition, ComparisonOperator } from '@/lib/forms/types';
-import { OPERATORS, fieldPath, type AvailableField } from './conditionalLogicShared';
+import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
+import {
+  OPERATORS,
+  fieldPath,
+  isOperatorValidForType,
+  operatorsForType,
+  resolveConditionForFieldChange,
+  type AvailableField,
+} from './conditionalLogicShared';
+import { ConditionValueInput } from './ConditionValueInput';
 
 interface ConditionRowProps {
   index: number;
@@ -17,9 +25,11 @@ interface ConditionRowProps {
 
 export function ConditionRow({ index, condition, availableFields, onUpdate, onDelete }: ConditionRowProps) {
   const fieldInfo = availableFields.find(f => fieldPath(f) === condition.field);
-  const operators = fieldInfo ? OPERATORS.filter(op => op.types.includes(fieldInfo.fieldType)) : OPERATORS;
-  const showValueDropdown = fieldInfo?.options && ['eq', 'neq', 'in'].includes(condition.operator);
-  const isRegex = condition.operator === 'regex';
+  const hasOptions = fieldInfo != null && isCheckboxGroup({ type: fieldInfo.fieldType, options: fieldInfo.options });
+  const operators = fieldInfo ? operatorsForType(fieldInfo.fieldType, hasOptions) : OPERATORS;
+  const isBooleanCheckbox = fieldInfo?.fieldType === 'checkbox' && !hasOptions;
+  const hasInvalidOperator =
+    fieldInfo != null && !isOperatorValidForType(fieldInfo.fieldType, condition.operator, hasOptions);
 
   return (
     <div className="bg-white border rounded-lg p-3 space-y-2">
@@ -43,16 +53,7 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
             value={condition.field}
             onValueChange={value => {
               if (!value) return;
-              const newOperators = OPERATORS.filter(op =>
-                op.types.includes(availableFields.find(f => fieldPath(f) === value)?.fieldType as any)
-              );
-              const currentOpValid = newOperators.some(op => op.value === condition.operator);
-              onUpdate({
-                ...condition,
-                field: value,
-                operator: currentOpValid ? condition.operator : newOperators[0].value,
-                value: '',
-              });
+              onUpdate(resolveConditionForFieldChange(condition, value, availableFields));
             }}
           >
             <SelectTrigger className="bg-white text-sm" aria-label="Field">
@@ -89,34 +90,20 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
               ))}
             </SelectContent>
           </Select>
-        </div>
-
-        <div>
-          <Label className="text-xs text-gray-600">Value</Label>
-          {showValueDropdown ? (
-            <Select value={String(condition.value)} onValueChange={value => onUpdate({ ...condition, value })}>
-              <SelectTrigger className="bg-white text-sm" aria-label="Value">
-                <SelectValue placeholder="Select a value..." />
-              </SelectTrigger>
-              <SelectContent>
-                {fieldInfo?.options?.map(option => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <Input
-              value={String(condition.value)}
-              onChange={e => onUpdate({ ...condition, value: e.target.value })}
-              placeholder={isRegex ? 'e.g., ^[A-Z0-9]+$' : 'Enter value...'}
-              aria-label="Value"
-              className={isRegex ? 'bg-white text-sm font-mono' : 'bg-white text-sm'}
-              type={fieldInfo?.fieldType === 'number' ? 'number' : 'text'}
-            />
+          {hasInvalidOperator && (
+            <p aria-live="polite" className="text-xs text-red-600 mt-1">
+              Saved operator is not valid for this field type. Choose a condition above.
+            </p>
           )}
         </div>
+
+        <ConditionValueInput
+          value={condition.value}
+          operator={condition.operator}
+          fieldInfo={fieldInfo}
+          isBooleanCheckbox={!!isBooleanCheckbox}
+          onChange={value => onUpdate({ ...condition, value })}
+        />
       </div>
     </div>
   );
