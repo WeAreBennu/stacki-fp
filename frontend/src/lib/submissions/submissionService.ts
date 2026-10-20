@@ -170,7 +170,11 @@ export async function updateSubmission(
       // The WHERE (id AND version) matched nothing - someone else updated
       // this row between our read above and this write.
       const latest = await getSubmission(id);
-      throw new SubmissionConflictError(latest as Submission);
+      if (!latest) {
+        // Deleted while we were racing for it: nothing to show as a conflict.
+        throw new Error('Submission not found');
+      }
+      throw new SubmissionConflictError(latest);
     }
     throw new Error(error.message);
   }

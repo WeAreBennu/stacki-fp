@@ -215,6 +215,29 @@ describe('updateSubmission', () => {
     ).rejects.toThrow(SubmissionConflictError);
   });
 
+  it('throws not found (not a conflict) when the row is deleted while we race for it', async () => {
+    // Version check passes, the UPDATE matches nothing, and the re-fetch
+    // finds no row: there is no latest version to show a conflict against.
+    const updateChain = mockUpdateChain({ data: null, error: { code: 'PGRST116' } });
+    let buildSheetsCall = 0;
+    mockSupabase.from.mockImplementation((table: string) => {
+      if (table === 'profiles') return mockProfilesChain();
+      buildSheetsCall += 1;
+      if (buildSheetsCall === 1) return mockGetSubmissionChain(currentRow);
+      if (buildSheetsCall === 2) return updateChain;
+      return mockGetSubmissionChain(null);
+    });
+
+    const attempt = updateSubmission(
+      'sub-1',
+      { status: 'approved' },
+      { editedBy: 'admin-1', editReason: 'x', expectedVersion: 3 }
+    );
+    await expect(attempt).rejects.toThrow('Submission not found');
+    await expect(attempt).rejects.not.toBeInstanceOf(SubmissionConflictError);
+    expect(mockCreateAuditLogEntry).not.toHaveBeenCalled();
+  });
+
   it('throws when the submission does not exist', async () => {
     mockSupabase.from.mockImplementation((table: string) =>
       table === 'profiles' ? mockProfilesChain() : mockGetSubmissionChain(null)
