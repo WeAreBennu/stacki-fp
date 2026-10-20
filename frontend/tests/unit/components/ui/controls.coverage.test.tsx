@@ -280,6 +280,23 @@ describe('form controls (coverage)', () => {
     expect(screen.queryByText('Popover body')).toBeNull();
   });
 
+  it('Popover stays open when the user clicks inside its content', async () => {
+    const user = userEvent.setup();
+    const onInner = vi.fn();
+    render(
+      <Popover>
+        <PopoverTrigger>Open inner</PopoverTrigger>
+        <PopoverContent>
+          <button type="button" onClick={onInner}>Inner action</button>
+        </PopoverContent>
+      </Popover>
+    );
+    await user.click(screen.getByRole('button', { name: 'Open inner' }));
+    await user.click(screen.getByRole('button', { name: 'Inner action' }));
+    expect(onInner).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Inner action' })).toBeInTheDocument();
+  });
+
   it('Popover trigger toggles and content defaults to center/bottom alignment', async () => {
     const user = userEvent.setup();
     render(
