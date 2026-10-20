@@ -79,4 +79,17 @@ describe('logger (coverage)', () => {
     expect(logSpy).toHaveBeenCalledTimes(1);
     expect(logSpy.mock.calls[0][0]).toContain('[INFO] i');
   });
+
+  it('silences every level, error included, when set above ERROR', () => {
+    // setLevel takes a number at runtime (e.g. parsed from config); anything
+    // above LogLevel.ERROR turns logging off.
+    logger.setLevel((LogLevel.ERROR + 1) as LogLevel);
+    logger.debug('d');
+    logger.info('i');
+    logger.warn('w');
+    logger.error('e');
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
 });
