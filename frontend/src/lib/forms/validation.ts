@@ -14,6 +14,7 @@ const fieldTypeSchema = z.enum([
   'textarea',
   'file',
   'unit',
+  'group',
 ]);
 
 const comparisonOperatorSchema = z.enum([
@@ -70,7 +71,23 @@ const unitOptionSchema = z.object({
   conversionFactor: z.number().optional(),
 });
 
-const formFieldSchema = z.object({
+const rowToggleSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  childId: z.string().min(1),
+  collapsed: z.boolean(),
+});
+
+// Group children are fields too, but a group cannot be nested in a group.
+// The explicit type breaks the self-reference so zod can infer formFieldSchema.
+const childFieldSchema: z.ZodType<any> = z.lazy(() =>
+  formFieldSchema.refine((field) => field.type !== 'group', {
+    message: 'Groups cannot be nested inside a group',
+  })
+);
+
+const formFieldSchema = z
+  .object({
   id: z.string().min(1),
   type: fieldTypeSchema,
   label: z.string().min(1),
@@ -90,7 +107,20 @@ const formFieldSchema = z.object({
       dependencies: z.array(z.string()),
     })
     .optional(),
-});
+  children: z.array(childFieldSchema).optional(),
+  minRows: z.number().int().min(0).optional(),
+  maxRows: z.number().int().min(1).max(25).optional(),
+  rowToggles: z.array(rowToggleSchema).optional(),
+  })
+  .superRefine((field, ctx) => {
+    if (field.type !== 'group') return;
+    if (!field.children || field.children.length === 0) {
+      ctx.addIssue({ code: 'custom', message: 'A group needs at least one child field' });
+    }
+    if (field.minRows !== undefined && field.maxRows !== undefined && field.minRows > field.maxRows) {
+      ctx.addIssue({ code: 'custom', message: 'minRows cannot be greater than maxRows' });
+    }
+  });
 
 const formStepSchema = z.object({
   id: z.string().min(1),

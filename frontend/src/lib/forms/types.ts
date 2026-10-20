@@ -12,7 +12,8 @@ export type FieldType =
   | 'checkbox'
   | 'textarea'
   | 'file'
-  | 'unit'; // number + unit dropdown (e.g., "10 mm")
+  | 'unit' // number + unit dropdown (e.g., "10 mm")
+  | 'group'; // repeatable rows of child fields (see children/minRows/maxRows)
 
 export type ComparisonOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'contains' | 'regex';
 
@@ -59,6 +60,15 @@ export interface UnitOption {
   conversionFactor?: number; // For unit conversion
 }
 
+export interface RowToggle {
+  id: string;
+  label: string;
+  // The child field this toggle collapses to a single shared value.
+  childId: string;
+  // When true, the shared value is stored once and applied to every row.
+  collapsed: boolean;
+}
+
 export interface FormField {
   id: string;
   // Builder-only: the id still follows the label (new, unsaved field).
@@ -86,6 +96,15 @@ export interface FormField {
   accept?: string; // For file type
   multiple?: boolean; // For file, checkbox
   
+  // Repeatable group (type 'group' only). Each row is an object keyed by
+  // child field id. Row count is minRows..maxRows (maxRows defaults to 25).
+  children?: FormField[];
+  minRows?: number;
+  maxRows?: number;
+  // Group-level toggles: a toggle collapses one child to a single value
+  // shared by all rows (e.g. "Lot number is the same for all wafers").
+  rowToggles?: RowToggle[];
+
   // Auto-calculation
   calculate?: {
     formula: string; // e.g., "step_1.width + step_1.street_width"

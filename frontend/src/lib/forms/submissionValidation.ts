@@ -10,6 +10,7 @@
 import type { FormField, FormSchema, ValidationResult } from './types';
 import { validateStepFields } from './stepValidation';
 import { evaluateConditions, calculateFieldValue } from './conditionalLogic';
+import { validateGroupRows } from './groupValidation';
 
 export interface SubmissionValidationResult extends ValidationResult {
   // The submitted data with any calculated fields overwritten by the
@@ -93,6 +94,12 @@ export function validateSubmission(
       }
 
       if (!evaluateConditions(field.showIf, context)) {
+        continue;
+      }
+
+      if (field.type === 'group') {
+        const key = `${step.id}.${field.id}`;
+        correctedData[step.id][field.id] = validateGroupRows(field, data[step.id]?.[field.id], key, errors);
         continue;
       }
 
