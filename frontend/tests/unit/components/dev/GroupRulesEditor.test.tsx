@@ -90,7 +90,7 @@ describe('group sumOf editor', () => {
 });
 
 describe('group row rule editor', () => {
-  it('adds a rule, edits every part of it and removes it', async () => {
+  it('adds a rule and edits every part of it', async () => {
     const onChange = vi.fn();
     render(<Harness initial={group()} steps={stepWith([total])} onChange={onChange} />);
     await userEvent.click(screen.getByRole('button', { name: 'Add row rule' }));
@@ -105,6 +105,15 @@ describe('group row rule editor', () => {
     expect(last(onChange).validation?.rows).toEqual([
       { aggregate: { kind: 'allRows', child: 'qty' }, operator: 'gt', value: 5, message: 'Too few' },
     ]);
+  });
+
+  it('clears a rule value and message, then removes the rule', async () => {
+    const onChange = vi.fn();
+    const initial = group({
+      validation: { rows: [{ aggregate: { kind: 'allRows', child: 'qty' }, operator: 'gt', value: 5, message: 'Too few' }] },
+    });
+    render(<Harness initial={initial} steps={stepWith([total])} onChange={onChange} />);
+    const rule = screen.getByRole('group', { name: 'Row rule 1' });
 
     await userEvent.clear(within(rule).getByRole('spinbutton', { name: 'Value' }));
     await userEvent.clear(within(rule).getByRole('textbox', { name: 'Error message' }));
