@@ -105,10 +105,7 @@ test.describe('11. Cross-cutting', () => {
     test.skip(true, 'manual: needs a Sentry DSN and a look at the Sentry dashboard');
   });
 
-  // NEW bug (no issue yet): BaseLayout's fixed "Sign out" button
-  // (top-4 right-4, z-50) sits on top of the form builder's "Save Form"
-  // button, so a mouse click on Save Form hits Sign out's wrapper instead.
-  test.fail('Form builder: the Save Form button is not covered by the fixed Sign out button (known bug #100)', async ({ as }) => {
+  test('Form builder: the Save Form button is not covered by the Sign out button', async ({ as }) => {
     const page = await as('dev1');
     await page.goto('/dev/forms/new');
     await page.getByRole('button', { name: 'Save Form' }).click({ trial: true, timeout: 5_000 });

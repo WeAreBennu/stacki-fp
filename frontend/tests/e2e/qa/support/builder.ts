@@ -60,11 +60,8 @@ export async function startForm(page: Page, name: string): Promise<void> {
 }
 
 // Saves and, for a new form, waits for the redirect to its edit URL.
-// Uses the keyboard: at desktop widths the fixed "Sign out" button covers
-// the Save Form button, so a mouse click never reaches it (a new bug, see
-// the layout test in 11-cross-cutting.spec.ts).
 export async function clickSave(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Save Form' }).press('Enter');
+  await page.getByRole('button', { name: 'Save Form' }).click();
 }
 
 // The edit URL carries the slug, never the id (#111); returns the row id.

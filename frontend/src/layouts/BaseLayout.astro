@@ -18,9 +18,9 @@ const { title = 'QP Build Sheet Portal' } = Astro.props;
     <title>{title}</title>
   </head>
   <body class="min-h-screen bg-background font-sans text-foreground">
-    <div class="fixed top-4 right-4 z-50">
+    <header class="flex justify-end px-4 py-2">
       <SignOutButton client:load />
-    </div>
+    </header>
     <slot />
   </body>
 </html>
