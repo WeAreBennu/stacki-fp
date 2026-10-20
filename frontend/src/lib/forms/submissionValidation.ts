@@ -12,22 +12,13 @@ import { validateStepFields } from './stepValidation';
 import { evaluateConditions, calculateFieldValue } from './conditionalLogic';
 import { validateDraftGroup, validateGroupRows } from './groupValidation';
 import { checkOptionMembership } from './optionMembership';
+import { toggleKeyOf, validateToggleState } from './groupToggles';
 
 export interface SubmissionValidationResult extends ValidationResult {
   // The submitted data with any calculated fields overwritten by the
   // server-recomputed value - a submitted calculated field is never
   // trusted, only ever used as a display hint on the client.
   data: Record<string, Record<string, any>>;
-}
-
-function buildFieldIndex(schema: FormSchema): Map<string, FormField> {
-  const index = new Map<string, FormField>();
-  for (const step of schema.steps) {
-    for (const field of step.fields) {
-      index.set(`${step.id}.${field.id}`, field);
-    }
-  }
-  return index;
 }
 
 function findUnknownFieldErrors(
@@ -46,6 +37,14 @@ function findUnknownFieldErrors(
   return errors;
 }
 
+// Keys a step may carry: its fields, plus the toggle state of each group.
+function addKnownKeys(stepId: string, fields: FormField[], knownKeys: Set<string>) {
+  for (const field of fields) {
+    knownKeys.add(`${stepId}.${field.id}`);
+    if (field.type === 'group') knownKeys.add(`${stepId}.${toggleKeyOf(field.id)}`);
+  }
+}
+
 export function validateSubmission(
   schema: FormSchema,
   data: Record<string, Record<string, any>>
@@ -57,9 +56,7 @@ export function validateSubmission(
 
   for (const step of schema.steps) {
     correctedData[step.id] = { ...(data[step.id] || {}) };
-    for (const field of step.fields) {
-      knownKeys.add(`${step.id}.${field.id}`);
-    }
+    addKnownKeys(step.id, step.fields, knownKeys);
 
     if (!evaluateConditions(step.showIf, context)) {
       continue;
@@ -81,7 +78,10 @@ export function validateSubmission(
 
       if (field.type === 'group') {
         const key = `${step.id}.${field.id}`;
-        correctedData[step.id][field.id] = validateGroupRows(field, data[step.id]?.[field.id], key, errors);
+        const toggles = data[step.id]?.[toggleKeyOf(field.id)];
+        validateToggleState(field, toggles, `${key}__toggles`, errors);
+        const state = toggles && typeof toggles === 'object' ? toggles : undefined;
+        correctedData[step.id][field.id] = validateGroupRows(field, data[step.id]?.[field.id], key, errors, state);
         continue;
       }
 
@@ -101,24 +101,25 @@ export function validateSubmission(
 }
 
 // Drafts may be incomplete: minRows and required are not applied, and empty
-// rows are kept so the UI can restore them. Shape, limits and option values
-// are still checked.
+// rows are kept so the UI can restore them. Shape, limits, option values and
+// toggle state are still checked.
 export function validateDraftData(
   schema: FormSchema,
   data: Record<string, Record<string, any>>
 ): ValidationResult {
-  const fieldIndex = buildFieldIndex(schema);
-  const errors = findUnknownFieldErrors(data, new Set(fieldIndex.keys()));
+  const knownKeys = new Set<string>();
+  for (const step of schema.steps) addKnownKeys(step.id, step.fields, knownKeys);
+  const errors = findUnknownFieldErrors(data, knownKeys);
 
-  for (const [stepId, stepData] of Object.entries(data)) {
-    for (const [fieldId, value] of Object.entries(stepData || {})) {
-      const key = `${stepId}.${fieldId}`;
-      const field = fieldIndex.get(key);
-      if (!field) continue;
+  for (const step of schema.steps) {
+    const stepData = data[step.id] || {};
+    for (const field of step.fields) {
+      const key = `${step.id}.${field.id}`;
       if (field.type === 'group') {
-        validateDraftGroup(field, value, key, errors);
+        validateDraftGroup(field, stepData[field.id], key, errors);
+        validateToggleState(field, stepData[toggleKeyOf(field.id)], `${key}__toggles`, errors);
       } else {
-        checkOptionMembership(field, value, errors, key);
+        checkOptionMembership(field, stepData[field.id], errors, key);
       }
     }
   }

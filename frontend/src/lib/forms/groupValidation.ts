@@ -5,6 +5,7 @@
 import type { FormField } from './types';
 import { validateStepFields } from './stepValidation';
 import { checkOptionMembership } from './optionMembership';
+import { activeChildIds, toggleKeyOf, type ToggleState } from './groupToggles';
 
 export const DEFAULT_MAX_ROWS = 25;
 
@@ -27,18 +28,26 @@ export function groupLimits(field: FormField): { min: number; max: number } {
   return { min: field.minRows ?? 0, max: field.maxRows ?? DEFAULT_MAX_ROWS };
 }
 
+const omitKeys = (row: Record<string, any>, keys: Set<string>) =>
+  Object.fromEntries(Object.entries(row).filter(([k]) => !keys.has(k)));
+
 // Validates the rows of one group. Row errors are keyed
-// "<key>[<row index>].<child id>"; count errors are keyed "<key>".
+// "<key>[<row index>].<child id>"; count errors are keyed "<key>". A waived
+// child is neither required nor stored. A shared child is checked once, on
+// the shared value, keyed "<key>[shared].<child id>".
 // Returns the non-empty rows, which is what gets stored.
 export function validateGroupRows(
   field: FormField,
   value: unknown,
   key: string,
-  errors: Record<string, string>
+  errors: Record<string, string>,
+  state?: ToggleState
 ): Array<Record<string, any>> {
-  const rows = stripEmptyRows(value);
-  const { min, max } = groupLimits(field);
+  const { waived, shared } = activeChildIds(field, state);
   const children = field.children ?? [];
+  const rowChildren = children.filter((child) => !waived.has(child.id) && !shared.has(child.id));
+  const rows = stripEmptyRows(value).map((row) => omitKeys(row, waived));
+  const { min, max } = groupLimits(field);
 
   if (rows.length < min) {
     errors[key] = `${field.label} needs at least ${min} row${min === 1 ? '' : 's'}`;
@@ -47,25 +56,37 @@ export function validateGroupRows(
   }
 
   rows.forEach((row, index) => {
-    for (const child of children) {
+    for (const child of rowChildren) {
       checkOptionMembership(child, row[child.id], errors, `${key}[${index}].${child.id}`);
     }
-    const result = validateStepFields(children, row);
+    const result = validateStepFields(rowChildren, row);
     for (const [childId, message] of Object.entries(result.errors)) {
       errors[`${key}[${index}].${childId}`] = message;
     }
   });
+
+  for (const child of children.filter((c) => shared.has(c.id))) {
+    const sharedValue = rows.find((row) => !isEmpty(row[child.id]))?.[child.id];
+    const shapeKey = `${key}[shared].${child.id}`;
+    checkOptionMembership(child, sharedValue, errors, shapeKey);
+    const result = validateStepFields([child], { [child.id]: sharedValue });
+    for (const message of Object.values(result.errors)) {
+      errors[shapeKey] = message;
+    }
+  }
 
   return rows;
 }
 
 // Client-side step check for every group field in a step. Returns errors
 // keyed like the server: "<group id>" for counts, "<group id>[i].<child>"
-// for rows.
+// for rows, and "<group id>[shared].<child>" for shared values.
 export function validateGroupFields(fields: FormField[], stepData: Record<string, any>): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const field of fields) {
-    if (field.type === 'group') validateGroupRows(field, stepData[field.id], field.id, errors);
+    if (field.type === 'group') {
+      validateGroupRows(field, stepData[field.id], field.id, errors, stepData[toggleKeyOf(field.id)]);
+    }
   }
   return errors;
 }

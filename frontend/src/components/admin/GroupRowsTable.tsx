@@ -1,6 +1,7 @@
 // A repeatable group's stored rows as a small table: one column per child
 // field, one row per stored row. Empty rows are never shown. Confidential
 // cells carry the badge; the server has already decrypted or redacted them.
+// Recorded row toggles are listed above the table as "<toggle>: Yes/No".
 
 import { ConfidentialBadge } from '@/components/confidential/ItarBanner';
 import { isRowEmpty } from '@/lib/forms/groupValidation';
@@ -23,11 +24,13 @@ export function GroupRowsTable({
   fieldKey,
   rows,
   confidential,
+  toggles,
 }: {
   label: string;
   fieldKey: string;
   rows: unknown[];
   confidential: Set<string>;
+  toggles?: Record<string, unknown>;
 }) {
   const stored = rows
     .map((row, index) => ({ row: (row ?? {}) as Row, index }))
@@ -35,31 +38,36 @@ export function GroupRowsTable({
   const columns = columnsOf(stored.map(({ row }) => row));
 
   return (
-    <table aria-label={label} className="w-full text-sm border-collapse">
-      <thead>
-        <tr>
-          {columns.map((column) => (
-            <th key={column} scope="col" className="text-left text-xs uppercase text-gray-600 p-1 border-b">
-              {column.replace(/_/g, ' ')}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {stored.map(({ row, index }) => (
-          <tr key={index}>
-            {columns.map((column) => {
-              const cellKey = `${fieldKey}[${index}].${column}`;
-              return (
-                <td key={column} className="p-1 border-b align-top break-all">
-                  {cellText(row[column])}
-                  {confidential.has(cellKey) && <ConfidentialBadge />}
-                </td>
-              );
-            })}
+    <>
+      {Object.entries(toggles ?? {}).map(([id, on]) => (
+        <p key={id} className="text-sm">{`${id}: ${on === true ? 'Yes' : 'No'}`}</p>
+      ))}
+      <table aria-label={label} className="w-full text-sm border-collapse">
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column} scope="col" className="text-left text-xs uppercase text-gray-600 p-1 border-b">
+                {column.replace(/_/g, ' ')}
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {stored.map(({ row, index }) => (
+            <tr key={index}>
+              {columns.map((column) => {
+                const cellKey = `${fieldKey}[${index}].${column}`;
+                return (
+                  <td key={column} className="p-1 border-b align-top break-all">
+                    {cellText(row[column])}
+                    {confidential.has(cellKey) && <ConfidentialBadge />}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }

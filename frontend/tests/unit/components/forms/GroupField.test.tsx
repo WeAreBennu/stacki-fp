@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 
 import { GroupField } from '@/components/forms/GroupField';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
+import type { ToggleState } from '@/lib/forms/groupToggles';
 
 const context: EvaluationContext = { formData: {}, currentStep: 0 };
 
@@ -30,24 +31,38 @@ const baseField = (overrides: Record<string, unknown> = {}) =>
 function Harness({
   field,
   initial,
+  initialToggles,
   rowErrors,
   error,
 }: {
   field: FormField;
   initial?: unknown;
+  initialToggles?: ToggleState;
   rowErrors?: Record<string, string>;
   error?: string;
 }) {
   const [value, setValue] = useState<unknown>(initial);
+  const [toggles, setToggles] = useState<ToggleState>(initialToggles ?? {});
   return (
     <>
-      <GroupField field={field} value={value} onChange={setValue} error={error} rowErrors={rowErrors} context={context} />
+      <GroupField
+        field={field}
+        value={value}
+        onChange={setValue}
+        toggleState={toggles}
+        onToggleStateChange={setToggles}
+        error={error}
+        rowErrors={rowErrors}
+        context={context}
+      />
       <pre data-testid="value">{JSON.stringify(value ?? null)}</pre>
+      <pre data-testid="toggles">{JSON.stringify(toggles)}</pre>
     </>
   );
 }
 
 const storedValue = () => JSON.parse(screen.getByTestId('value').textContent || 'null');
+const storedToggles = () => JSON.parse(screen.getByTestId('toggles').textContent || 'null');
 
 describe('GroupField rows', () => {
   it('starts with max(1, minRows) rows and labels each row with its position', () => {
@@ -110,7 +125,7 @@ describe('GroupField rows', () => {
 });
 
 describe('GroupField child fields', () => {
-  it('evaluates a child showIf against that row only', async () => {
+  it('evaluates a child showIf against that row only', () => {
     render(<Harness field={baseField()} initial={[{ lot: 'SPECIAL' }, { lot: 'x' }]} />);
     const groups = screen.getAllByRole('group', { name: /Wafer rows \d of 2/ });
     expect(within(groups[0]).getByRole('spinbutton', { name: 'Qty' })).toBeInTheDocument();
@@ -134,24 +149,39 @@ describe('GroupField row toggles', () => {
   const shared = baseField({
     rowToggles: [{ id: 'same', label: 'Lot number is the same for all wafers', childId: 'lot', mode: 'shared' }],
   });
+  const waive = baseField({
+    rowToggles: [{ id: 'nolot', label: 'Waive wafer ID', childId: 'lot', mode: 'waive' }],
+  });
 
-  it('shows a shared child once above the rows when the toggle is checked', async () => {
+  it('shows a shared child once above the rows and records the toggle', async () => {
     render(<Harness field={shared} initial={[{ lot: 'A' }, { lot: 'B' }]} />);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Lot number is the same for all wafers' }));
     expect(screen.getAllByRole('textbox', { name: /^Lot/ })).toHaveLength(1);
+    expect(storedToggles()).toEqual({ same: true });
     await userEvent.clear(screen.getByRole('textbox', { name: /^Lot/ }));
     await userEvent.type(screen.getByRole('textbox', { name: /^Lot/ }), 'X');
     expect(storedValue()).toEqual([{ lot: 'X' }, { lot: 'X' }]);
   });
 
-  it('hides a waived child in every row when the toggle is checked', async () => {
-    const waive = baseField({
-      rowToggles: [{ id: 'nolot', label: 'Waive wafer ID', childId: 'lot', mode: 'waive' }],
-    });
+  it('reads a restored toggle back instead of deriving it from the rows', () => {
+    render(<Harness field={shared} initial={[{ lot: 'A' }, { lot: 'B' }]} initialToggles={{ same: true }} />);
+    expect(screen.getByRole('checkbox', { name: 'Lot number is the same for all wafers' })).toBeChecked();
+    expect(screen.getAllByRole('textbox', { name: /^Lot/ })).toHaveLength(1);
+  });
+
+  it('hides a waived child in every row and records that it is waived', async () => {
     render(<Harness field={waive} initial={[{ lot: 'A' }]} />);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Waive wafer ID' }));
     expect(screen.queryByRole('textbox', { name: /^Lot/ })).not.toBeInTheDocument();
-    expect(storedValue()).toEqual([{}]);
+    expect(storedToggles()).toEqual({ nolot: true });
+  });
+
+  it('shows the waived child again when the toggle is unchecked', async () => {
+    render(<Harness field={waive} initial={[{ lot: 'A' }]} />);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Waive wafer ID' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Waive wafer ID' }));
+    expect(screen.getByRole('textbox', { name: /^Lot/ })).toHaveValue('A');
+    expect(storedToggles()).toEqual({ nolot: false });
   });
 });
 
@@ -162,15 +192,5 @@ describe('GroupField editing details', () => {
     await userEvent.clear(within(groups[1]).getByRole('textbox', { name: /^Lot/ }));
     expect(storedValue()).toEqual([{ lot: 'A' }, { lot: '' }]);
     expect(within(groups[0]).getByRole('textbox', { name: /^Lot/ })).not.toHaveAttribute('aria-invalid', 'true');
-  });
-
-  it('shows the waived child again, empty, when the waive toggle is unchecked', async () => {
-    const waive = baseField({ rowToggles: [{ id: 'nolot', label: 'Waive wafer ID', childId: 'lot', mode: 'waive' }] });
-    render(<Harness field={waive} initial={[{ lot: 'A' }]} />);
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Waive wafer ID' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Waive wafer ID' }));
-    // Waiving discards the stored value, so the input comes back empty.
-    expect(screen.getByRole('textbox', { name: /^Lot/ })).toHaveValue('');
-    expect(storedValue()).toEqual([{}]);
   });
 });

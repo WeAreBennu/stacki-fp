@@ -57,3 +57,21 @@ describe('SubmissionFormData group rows', () => {
     expect(screen.getByText(/"x.png"/)).toBeInTheDocument();
   });
 });
+
+describe('SubmissionFormData group toggles', () => {
+  it('shows each recorded toggle as Yes or No above the rows and hides the raw toggle key', () => {
+    const withToggles = {
+      id: 's2',
+      form_data: {
+        die: {
+          rows: [{ lot: 'LOT-A' }],
+          rows__toggles: { nowafer: true, same: false },
+        },
+      },
+    } as any;
+    render(<SubmissionFormData submission={withToggles} />);
+    expect(screen.getByText('nowafer: Yes')).toBeInTheDocument();
+    expect(screen.getByText('same: No')).toBeInTheDocument();
+    expect(screen.queryByText(/rows toggles/)).not.toBeInTheDocument();
+  });
+});

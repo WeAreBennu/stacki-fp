@@ -9,6 +9,7 @@ import type { FormSchema, FormDraft, EvaluationContext } from '@/lib/forms/types
 import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
 import { validateGroupFields } from '@/lib/forms/groupValidation';
 import { rowErrorsFor } from '@/lib/forms/groupRows';
+import { toggleKeyOf } from '@/lib/forms/groupToggles';
 import { FieldRenderer } from './FieldRenderer';
 
 interface FormRendererProps {
@@ -213,6 +214,8 @@ export function FormRenderer({
               onChange={(value) => handleFieldChange(field.id, value)}
               error={errors[field.id]}
               rowErrors={rowErrorsFor(errors, field.id)}
+              toggleState={formData[currentStepData.id]?.[toggleKeyOf(field.id)]}
+              onToggleStateChange={(state) => handleFieldChange(toggleKeyOf(field.id), state)}
               context={context}
             />
           ))}
