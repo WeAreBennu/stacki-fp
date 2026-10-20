@@ -65,6 +65,17 @@ describe('GroupEditor child fields', () => {
     expect(updated.children?.[1].type).toBe('text');
   });
 
+  it('keeps focus in a new child label while its auto id follows each keystroke', async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Add child field' }));
+    const label = screen.getByDisplayValue('New child field');
+    await userEvent.clear(label);
+    await userEvent.type(label, 'Wafer ID');
+    expect(screen.getByDisplayValue('Wafer ID')).toHaveFocus();
+    expect((onChange.mock.lastCall?.[0] as FormField).children?.[1].id).toBe('wafer_id');
+  });
+
   it('removes a child field', async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);

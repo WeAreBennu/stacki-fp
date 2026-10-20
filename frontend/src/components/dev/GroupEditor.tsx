@@ -79,7 +79,7 @@ export function GroupEditor({ field, allSteps, currentStepId, onUpdate }: GroupE
         </div>
         {children.map((child, index) => (
           <FieldEditor
-            key={child.id}
+            key={index}
             nested
             field={child}
             fieldNumber={index + 1}
