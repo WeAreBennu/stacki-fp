@@ -186,6 +186,12 @@ export const updateFormSchemaInput = z.object({
   description: z.string().max(2000).optional(),
   version: z.number().int().positive().optional(),
   steps: stepsSchema,
+  edit_reason: z.string().max(500).optional(),
+});
+
+export const rollbackFormSchemaInput = z.object({
+  revision: z.number().int().positive(),
+  edit_reason: z.string().max(500).optional(),
 });
 
 export const grantFormAccessInput = z.object({

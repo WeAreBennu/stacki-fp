@@ -2,7 +2,8 @@
 // Part of Form Builder MVP
 
 import type { APIRoute } from 'astro';
-import { getFormSchema } from '@/lib/forms/formService';
+import { getFormSchema, deleteFormSchema } from '@/lib/forms/formService';
+import { FormNotFoundError } from '@/lib/forms/formErrors';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
@@ -45,6 +46,34 @@ export const GET: APIRoute = async ({ params, locals }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error) {
+    return safeApiErrorResponse(error);
+  }
+};
+
+// Developer-only soft delete. Revisions and the slug are kept.
+export const DELETE: APIRoute = async ({ params, locals }) => {
+  const authResult = requireRole(locals, ['developer']);
+  if (authResult instanceof Response) return authResult;
+
+  const { id } = params;
+  if (!id) {
+    return new Response(JSON.stringify({ error: 'Form ID required' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  try {
+    await deleteFormSchema(id, { editedBy: authResult.id });
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    if (error instanceof FormNotFoundError) {
+      return new Response(JSON.stringify({ error: 'Form not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     return safeApiErrorResponse(error);
   }
 };
