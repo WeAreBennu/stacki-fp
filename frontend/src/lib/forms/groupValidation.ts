@@ -85,10 +85,33 @@ export function validateGroupFields(fields: FormField[], stepData: Record<string
   const errors: Record<string, string> = {};
   for (const field of fields) {
     if (field.type === 'group') {
-      validateGroupRows(field, stepData[field.id], field.id, errors, stepData[toggleKeyOf(field.id)]);
+      const rows = validateGroupRows(field, stepData[field.id], field.id, errors, stepData[toggleKeyOf(field.id)]);
+      validateGroupSum(field, rows, field.id, errors, stepData);
     }
   }
   return errors;
+}
+
+// validation.sumOf: the sum of a child over the rows must equal the value of
+// another field in the same step. An empty reference never matches.
+export function validateGroupSum(
+  field: FormField,
+  rows: Array<Record<string, any>>,
+  key: string,
+  errors: Record<string, string>,
+  stepData: Record<string, any>
+): void {
+  const rule = field.validation?.sumOf;
+  if (!rule) return;
+  const sum = rows.reduce((total, row) => {
+    const n = Number(row[rule.child]);
+    return total + (row[rule.child] === undefined || row[rule.child] === '' || Number.isNaN(n) ? 0 : n);
+  }, 0);
+  const target = stepData[rule.equalsField];
+  const matches = target !== undefined && target !== null && target !== '' && sum === Number(target);
+  if (!matches) {
+    errors[key] = `${field.label} must add up to ${rule.equalsField}`;
+  }
 }
 
 // Draft shape check: a list of row objects with known child ids and option

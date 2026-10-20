@@ -29,8 +29,25 @@ const comparisonOperatorSchema = z.enum([
   'regex',
 ]);
 
-const fieldConditionSchema = z.object({
+// Strict, so a malformed group rule (which carries "aggregate") cannot be
+// accepted as a plain rule with the aggregate silently dropped.
+const fieldConditionSchema = z
+  .object({
+    field: z.string().min(1),
+    operator: comparisonOperatorSchema,
+    value: z.any(),
+  })
+  .strict();
+
+// Group aggregate rule: checked before the plain rule, because zod objects
+// strip unknown keys and a plain rule would otherwise swallow "aggregate".
+const groupAggregateSchema = z.union([
+  z.object({ kind: z.enum(['anyRow', 'allRows', 'sumOf']), child: z.string().min(1) }),
+]);
+
+const groupConditionSchema = z.object({
   field: z.string().min(1),
+  aggregate: groupAggregateSchema,
   operator: comparisonOperatorSchema,
   value: z.any(),
 });
@@ -41,13 +58,14 @@ const conditionGroupSchema: z.ZodType<{
 }> = z.lazy(() =>
   z.object({
     logic: z.enum(['AND', 'OR']),
-    rules: z.array(z.union([fieldConditionSchema, conditionGroupSchema])),
+    rules: z.array(z.union([groupConditionSchema, fieldConditionSchema, conditionGroupSchema])),
   })
 );
 
-const showIfSchema = z.union([z.array(fieldConditionSchema), conditionGroupSchema]);
+const showIfSchema = z.union([z.array(z.union([groupConditionSchema, fieldConditionSchema])), conditionGroupSchema]);
 
 const fieldValidationSchema = z.object({
+  sumOf: z.object({ child: z.string().min(1), equalsField: z.string().min(1) }).optional(),
   required: z.boolean().optional(),
   requiredMessage: z.string().optional(),
   min: z.number().optional(),

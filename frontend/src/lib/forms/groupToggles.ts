@@ -46,13 +46,3 @@ export function activeChildIds(field: FormField, state: ToggleState | undefined)
   }
   return { waived, shared };
 }
-
-// The stored state, read back as it was recorded (unknown ids dropped).
-export function readToggleState(field: FormField, value: unknown): ToggleState {
-  if (!isPlainObject(value)) return {};
-  const state: ToggleState = {};
-  for (const toggle of field.rowToggles ?? []) {
-    if (typeof value[toggle.id] === 'boolean') state[toggle.id] = value[toggle.id] as boolean;
-  }
-  return state;
-}

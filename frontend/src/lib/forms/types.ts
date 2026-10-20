@@ -26,17 +26,33 @@ export interface FieldCondition {
 
 export type LogicOperator = 'AND' | 'OR';
 
+// A condition over the rows of a repeatable group. See groupConditions.ts.
+export type GroupAggregate =
+  | { kind: 'anyRow'; child: string }
+  | { kind: 'allRows'; child: string }
+  | { kind: 'sumOf'; child: string };
+
+export interface GroupCondition {
+  field: string; // "step.group"
+  aggregate: GroupAggregate;
+  operator: ComparisonOperator;
+  value: any;
+}
+
 // A group of rules (conditions or nested groups) combined with AND/OR logic
 export interface ConditionGroup {
   logic: LogicOperator;
-  rules: Array<FieldCondition | ConditionGroup>;
+  rules: Array<FieldCondition | GroupCondition | ConditionGroup>;
 }
 
 // showIf accepts either a flat list of conditions (legacy shape, implicit AND)
 // or a ConditionGroup for AND/OR/nested logic
-export type ShowIfCondition = FieldCondition[] | ConditionGroup;
+export type ShowIfCondition = Array<FieldCondition | GroupCondition> | ConditionGroup;
 
 export interface FieldValidation {
+  // Group only: the sum of a child over the rows must equal another field
+  // of the same step (e.g. seal lot quantities equal the total quantity).
+  sumOf?: { child: string; equalsField: string };
   required?: boolean;
   requiredMessage?: string;
   min?: number;
