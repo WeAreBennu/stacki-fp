@@ -35,6 +35,8 @@ export interface SubmissionWithUser extends Submission {
   // the marking to show when the submission is ITAR controlled.
   confidential_fields?: string[];
   itar_marking?: string;
+  // Set on the detail view: group toggle labels by "step.group", then toggle id.
+  toggle_labels?: Record<string, Record<string, string>>;
 }
 
 export interface SubmissionFilters {

@@ -74,4 +74,15 @@ describe('SubmissionFormData group toggles', () => {
     expect(screen.getByText('same: No')).toBeInTheDocument();
     expect(screen.queryByText(/rows toggles/)).not.toBeInTheDocument();
   });
+
+  it('shows the toggle labels the API supplies, and the id for a toggle it has no label for', () => {
+    const labelled = {
+      id: 's3',
+      toggle_labels: { 'die.rows': { nowafer: 'Waive wafer ID' } },
+      form_data: { die: { rows: [{ lot: 'LOT-A' }], rows__toggles: { nowafer: true, same: false } } },
+    } as any;
+    render(<SubmissionFormData submission={labelled} />);
+    expect(screen.getByText('Waive wafer ID: Yes')).toBeInTheDocument();
+    expect(screen.getByText('same: No')).toBeInTheDocument();
+  });
 });

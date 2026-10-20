@@ -2,7 +2,7 @@
 // data, "<group id>__toggles": { [toggle id]: boolean }, so QP can see the
 // recorded answer ("Wafer ID waived") on the record.
 
-import type { FormField } from './types';
+import type { FormField, FormSchema } from './types';
 
 export const TOGGLES_SUFFIX = '__toggles';
 
@@ -45,4 +45,17 @@ export function activeChildIds(field: FormField, state: ToggleState | undefined)
     (toggle.mode === 'waive' ? waived : shared).add(toggle.childId);
   }
   return { waived, shared };
+}
+
+// The label of every group toggle in a form, keyed by "<step>.<group>" and
+// then by toggle id, so a stored toggle state can be shown in words.
+export function toggleLabelsOf(schema: Pick<FormSchema, 'steps'>): Record<string, Record<string, string>> {
+  const labels: Record<string, Record<string, string>> = {};
+  for (const step of schema.steps) {
+    for (const field of step.fields) {
+      if (!field.rowToggles?.length) continue;
+      labels[`${step.id}.${field.id}`] = Object.fromEntries(field.rowToggles.map((t) => [t.id, t.label]));
+    }
+  }
+  return labels;
 }

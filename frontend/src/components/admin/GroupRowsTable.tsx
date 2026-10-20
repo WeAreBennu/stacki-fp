@@ -1,7 +1,7 @@
 // A repeatable group's stored rows as a small table: one column per child
 // field, one row per stored row. Empty rows are never shown. Confidential
 // cells carry the badge; the server has already decrypted or redacted them.
-// Recorded row toggles are listed above the table as "<toggle>: Yes/No".
+// Recorded row toggles are listed above the table as "<toggle label>: Yes/No".
 
 import { ConfidentialBadge } from '@/components/confidential/ItarBanner';
 import { isRowEmpty } from '@/lib/forms/groupValidation';
@@ -25,12 +25,15 @@ export function GroupRowsTable({
   rows,
   confidential,
   toggles,
+  toggleLabels,
 }: {
   label: string;
   fieldKey: string;
   rows: unknown[];
   confidential: Set<string>;
   toggles?: Record<string, unknown>;
+  // Toggle labels from the form schema; a toggle without one shows its id.
+  toggleLabels?: Record<string, string>;
 }) {
   const stored = rows
     .map((row, index) => ({ row: (row ?? {}) as Row, index }))
@@ -40,7 +43,7 @@ export function GroupRowsTable({
   return (
     <>
       {Object.entries(toggles ?? {}).map(([id, on]) => (
-        <p key={id} className="text-sm">{`${id}: ${on === true ? 'Yes' : 'No'}`}</p>
+        <p key={id} className="text-sm">{`${toggleLabels?.[id] ?? id}: ${on === true ? 'Yes' : 'No'}`}</p>
       ))}
       <table aria-label={label} className="w-full text-sm border-collapse">
         <thead>

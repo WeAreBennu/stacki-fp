@@ -90,6 +90,7 @@ export function SubmissionFormData({ submission }: { submission: SubmissionWithU
                 rows={value}
                 confidential={confidential}
                 toggles={toggleStates.get(key)}
+                toggleLabels={submission.toggle_labels?.[key]}
               />
             ) : (
               <Value submissionId={submission.id} fieldKey={key} value={value} />
