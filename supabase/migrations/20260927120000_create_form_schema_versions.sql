@@ -29,16 +29,32 @@ CREATE POLICY "form_schema_versions_select_developer"
   TO authenticated
   USING (get_user_role(auth.uid()) = 'developer');
 
--- Immutable history (same guard as submission_versions and audit_log)
+-- Immutable history. Updates are always refused (same guard as
+-- submission_versions and audit_log).
 CREATE TRIGGER prevent_form_schema_versions_update
   BEFORE UPDATE ON form_schema_versions
   FOR EACH ROW
   EXECUTE FUNCTION prevent_audit_log_modification();
 
+-- Deletes are refused, with one exception. A form's history is removed only
+-- when the form itself is hard-deleted (ON DELETE CASCADE, used by QA
+-- cleanup). The cascade runs after the parent row is gone, so the parent
+-- lookup below finds nothing. Deleting a version row directly while its
+-- form still exists is always refused.
+CREATE OR REPLACE FUNCTION prevent_form_schema_version_delete()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM form_schemas WHERE id = OLD.form_schema_id) THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'form_schema_versions is append-only';
+END;
+$$ LANGUAGE plpgsql;
+
 CREATE TRIGGER prevent_form_schema_versions_delete
   BEFORE DELETE ON form_schema_versions
   FOR EACH ROW
-  EXECUTE FUNCTION prevent_audit_log_modification();
+  EXECUTE FUNCTION prevent_form_schema_version_delete();
 
 COMMENT ON TABLE form_schema_versions IS 'Immutable revision history of form schemas; one row per saved state';
 COMMENT ON COLUMN form_schema_versions.revision IS 'Per-form revision number, 1 at creation, +1 on every update or rollback';
