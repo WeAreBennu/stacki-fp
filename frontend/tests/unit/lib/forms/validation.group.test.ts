@@ -24,9 +24,14 @@ describe('createFormSchemaInput group fields', () => {
 
   it('accepts a group with a row toggle that collapses a child', () => {
     const result = build(
-      groupField({ rowToggles: [{ id: 't1', label: 'Lot number is the same for all wafers', childId: 'lot', collapsed: true }] })
+      groupField({ rowToggles: [{ id: 't1', label: 'Lot number is the same for all wafers', childId: 'lot', mode: 'shared' }] })
     );
     expect(result.success).toBe(true);
+  });
+
+  it('accepts a waive toggle and rejects an unknown toggle mode', () => {
+    expect(build(groupField({ rowToggles: [{ id: 't', label: 'Waive', childId: 'lot', mode: 'waive' }] })).success).toBe(true);
+    expect(build(groupField({ rowToggles: [{ id: 't', label: 'X', childId: 'lot', mode: 'hide' }] })).success).toBe(false);
   });
 
   it('rejects maxRows above 25', () => {

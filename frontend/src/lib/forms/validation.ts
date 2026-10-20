@@ -75,7 +75,7 @@ const rowToggleSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   childId: z.string().min(1),
-  collapsed: z.boolean(),
+  mode: z.enum(['shared', 'waive']),
 });
 
 // Group children are fields too, but a group cannot be nested in a group.

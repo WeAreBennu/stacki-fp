@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { FormStep as FormStepType, EvaluationContext } from '@/lib/forms/types';
 import { shouldShowField } from '@/lib/forms/conditionalLogic';
+import { rowErrorsFor } from '@/lib/forms/groupRows';
 import { FieldRenderer } from './FieldRenderer';
 
 interface FormStepProps {
@@ -33,6 +34,7 @@ export function FormStep({ step, stepData, errors, onFieldChange, context }: For
             value={stepData[field.id]}
             onChange={value => onFieldChange(field.id, value)}
             error={errors[field.id]}
+            rowErrors={rowErrorsFor(errors, field.id)}
             context={context}
           />
         ))}

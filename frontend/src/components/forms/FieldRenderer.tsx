@@ -14,16 +14,19 @@ import { calculateFieldValue } from '@/lib/forms/conditionalLogic';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
 import { FileUploadField } from './FileUploadField';
+import { GroupField } from './GroupField';
 
 interface FieldRendererProps {
   field: FormField;
   value: any;
   onChange: (value: any) => void;
   error?: string;
+  // Errors of group rows, keyed "[<row index>].<child id>" (group fields only).
+  rowErrors?: Record<string, string>;
   context: EvaluationContext;
 }
 
-export function FieldRenderer({ field, value, onChange, error, context }: FieldRendererProps) {
+export function FieldRenderer({ field, value, onChange, error, rowErrors, context }: FieldRendererProps) {
   const [calculatedValue, setCalculatedValue] = useState<number | null>(null);
 
   // Auto-calculation
@@ -41,6 +44,13 @@ export function FieldRenderer({ field, value, onChange, error, context }: FieldR
       }
     }
   }, [field.calculate, context.formData]);
+
+  // A group renders its own fieldset, legend and rows.
+  if (field.type === 'group') {
+    return (
+      <GroupField field={field} value={value} onChange={onChange} error={error} rowErrors={rowErrors} context={context} />
+    );
+  }
 
   const isCalculated = !!field.calculate;
   const displayValue = isCalculated ? calculatedValue : value;

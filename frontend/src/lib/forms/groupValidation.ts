@@ -59,6 +59,17 @@ export function validateGroupRows(
   return rows;
 }
 
+// Client-side step check for every group field in a step. Returns errors
+// keyed like the server: "<group id>" for counts, "<group id>[i].<child>"
+// for rows.
+export function validateGroupFields(fields: FormField[], stepData: Record<string, any>): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const field of fields) {
+    if (field.type === 'group') validateGroupRows(field, stepData[field.id], field.id, errors);
+  }
+  return errors;
+}
+
 // Draft shape check: a list of row objects with known child ids and option
 // values, at most maxRows rows. Incomplete and empty rows are allowed.
 export function validateDraftGroup(

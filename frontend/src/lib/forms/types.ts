@@ -63,10 +63,12 @@ export interface UnitOption {
 export interface RowToggle {
   id: string;
   label: string;
-  // The child field this toggle collapses to a single shared value.
+  // The child field the toggle acts on.
   childId: string;
-  // When true, the shared value is stored once and applied to every row.
-  collapsed: boolean;
+  // 'shared': when checked, the child shows once above the rows and its
+  // value is written to every row ("the same for all wafers").
+  // 'waive': when checked, the child is hidden in every row.
+  mode: 'shared' | 'waive';
 }
 
 export interface FormField {

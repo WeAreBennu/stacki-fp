@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { FormSchema, FormDraft, EvaluationContext } from '@/lib/forms/types';
 import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
+import { validateGroupFields } from '@/lib/forms/groupValidation';
+import { rowErrorsFor } from '@/lib/forms/groupRows';
 import { FieldRenderer } from './FieldRenderer';
 
 interface FormRendererProps {
@@ -127,6 +129,7 @@ export function FormRenderer({
       }
     }
 
+    Object.assign(newErrors, validateGroupFields(visibleFields, formData[currentStepData.id] || {}));
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -209,6 +212,7 @@ export function FormRenderer({
               value={formData[currentStepData.id]?.[field.id]}
               onChange={(value) => handleFieldChange(field.id, value)}
               error={errors[field.id]}
+              rowErrors={rowErrorsFor(errors, field.id)}
               context={context}
             />
           ))}
