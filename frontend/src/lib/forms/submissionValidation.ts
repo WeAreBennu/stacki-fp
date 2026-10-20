@@ -10,7 +10,7 @@
 import type { FormField, FormSchema, ValidationResult } from './types';
 import { validateStepFields } from './stepValidation';
 import { evaluateConditions, calculateFieldValue } from './conditionalLogic';
-import { validateDraftGroup, validateGroupRows } from './groupValidation';
+import { stripEmptyRows, validateDraftGroup, validateGroupRows } from './groupValidation';
 import { validateGroupRules } from './groupRules';
 import { checkOptionMembership } from './optionMembership';
 import { toggleKeyOf, validateToggleState } from './groupToggles';
@@ -46,6 +46,15 @@ function addKnownKeys(stepId: string, fields: FormField[], knownKeys: Set<string
   }
 }
 
+// Empty group rows are never stored, also for a hidden group or step.
+function withoutEmptyRows(fields: FormField[], stepData: Record<string, any>): Record<string, any> {
+  const out = { ...stepData };
+  for (const field of fields) {
+    if (field.type === 'group' && Array.isArray(out[field.id])) out[field.id] = stripEmptyRows(out[field.id]);
+  }
+  return out;
+}
+
 export function validateSubmission(
   schema: FormSchema,
   data: Record<string, Record<string, any>>
@@ -56,7 +65,7 @@ export function validateSubmission(
   const context = { formData: data, currentStep: 0 };
 
   for (const step of schema.steps) {
-    correctedData[step.id] = { ...(data[step.id] || {}) };
+    correctedData[step.id] = withoutEmptyRows(step.fields, data[step.id] || {});
     addKnownKeys(step.id, step.fields, knownKeys);
 
     if (!evaluateConditions(step.showIf, context)) {
