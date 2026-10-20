@@ -5,8 +5,8 @@
 import type { FormField } from './types';
 import { validateStepFields } from './stepValidation';
 import { checkOptionMembership } from './optionMembership';
-import { activeChildIds, toggleKeyOf, type ToggleState } from './groupToggles';
-import { evaluateGroupCondition } from './groupConditions';
+import { activeChildIds, type ToggleState } from './groupToggles';
+import { evaluateConditions } from './conditionalLogic';
 import { isEmptyValue, isRowEmpty } from './rowEmpty';
 
 export const DEFAULT_MAX_ROWS = 25;
@@ -30,7 +30,8 @@ export function groupLimits(field: FormField): { min: number; max: number } {
 const omitKeys = (row: Record<string, any>, keys: Set<string>) =>
   Object.fromEntries(Object.entries(row).filter(([k]) => !keys.has(k)));
 
-// Validates the rows of one group. Row errors are keyed
+// Validates the rows of one group. A child hidden by its showIf in a row is
+// not checked in that row. Row errors are keyed
 // "<key>[<row index>].<child id>"; count errors are keyed "<key>". A waived
 // child is neither required nor stored. A shared child is checked once, on
 // the shared value, keyed "<key>[shared].<child id>".
@@ -40,7 +41,8 @@ export function validateGroupRows(
   value: unknown,
   key: string,
   errors: Record<string, string>,
-  state?: ToggleState
+  state?: ToggleState,
+  formData: Record<string, Record<string, any>> = {}
 ): Array<Record<string, any>> {
   const { waived, shared } = activeChildIds(field, state);
   const children = field.children ?? [];
@@ -55,10 +57,13 @@ export function validateGroupRows(
   }
 
   rows.forEach((row, index) => {
-    for (const child of rowChildren) {
+    // A child showIf reads the row as "row.<child id>", like the renderer.
+    const context = { formData: { ...formData, row }, currentStep: 0 };
+    const shown = rowChildren.filter((child) => evaluateConditions(child.showIf, context));
+    for (const child of shown) {
       checkOptionMembership(child, row[child.id], errors, `${key}[${index}].${child.id}`);
     }
-    const result = validateStepFields(rowChildren, row);
+    const result = validateStepFields(shown, row);
     for (const [childId, message] of Object.entries(result.errors)) {
       errors[`${key}[${index}].${childId}`] = message;
     }
@@ -75,77 +80,6 @@ export function validateGroupRows(
   }
 
   return rows;
-}
-
-// Client-side step check for every group field in a step. Returns errors
-// keyed like the server: "<group id>" for counts, "<group id>[i].<child>"
-// for rows, and "<group id>[shared].<child>" for shared values.
-export function validateGroupFields(fields: FormField[], stepData: Record<string, any>): Record<string, string> {
-  const errors: Record<string, string> = {};
-  for (const field of fields) {
-    if (field.type === 'group') {
-      const rows = validateGroupRows(field, stepData[field.id], field.id, errors, stepData[toggleKeyOf(field.id)]);
-      validateGroupRules(field, rows, field.id, errors, stepData);
-    }
-  }
-  return errors;
-}
-
-// All group-level rules on the rows: validation.sumOf and validation.rows.
-// The first failing rule sets the group's error.
-export function validateGroupRules(
-  field: FormField,
-  rows: Array<Record<string, any>>,
-  key: string,
-  errors: Record<string, string>,
-  stepData: Record<string, any>
-): void {
-  validateGroupSum(field, rows, key, errors, stepData);
-  validateGroupRowRules(field, rows, key, errors);
-}
-
-// validation.rows: each rule is a row condition that must hold over the rows.
-// The rows are passed as a one-group context under a private step name.
-const ROWS_STEP = '_rows';
-
-export function validateGroupRowRules(
-  field: FormField,
-  rows: Array<Record<string, any>>,
-  key: string,
-  errors: Record<string, string>
-): void {
-  const context = { formData: { [ROWS_STEP]: { [field.id]: rows } }, currentStep: 0 };
-  for (const rule of field.validation?.rows ?? []) {
-    const holds = evaluateGroupCondition(
-      { field: `${ROWS_STEP}.${field.id}`, aggregate: rule.aggregate, operator: rule.operator, value: rule.value },
-      context
-    );
-    if (!holds && !errors[key]) {
-      errors[key] = rule.message ?? `${field.label} does not meet its row rule`;
-    }
-  }
-}
-
-// validation.sumOf: the sum of a child over the rows must equal the value of
-// another field in the same step. An empty reference never matches.
-export function validateGroupSum(
-  field: FormField,
-  rows: Array<Record<string, any>>,
-  key: string,
-  errors: Record<string, string>,
-  stepData: Record<string, any>
-): void {
-  const rule = field.validation?.sumOf;
-  if (!rule) return;
-  const sum = rows.reduce((total, row) => {
-    const n = Number(row[rule.child]);
-    return total + (row[rule.child] === undefined || row[rule.child] === '' || Number.isNaN(n) ? 0 : n);
-  }, 0);
-  const target = stepData[rule.equalsField];
-  const matches = target !== undefined && target !== null && target !== '' && sum === Number(target);
-  if (!matches) {
-    errors[key] = `${field.label} must add up to ${rule.equalsField}`;
-  }
 }
 
 // Draft shape check: a list of row objects with known child ids and option

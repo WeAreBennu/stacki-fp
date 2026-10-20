@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateGroupFields } from '@/lib/forms/groupValidation';
+import { validateGroupFields } from '@/lib/forms/groupRules';
 import { rowErrorsFor, normalizeRows, rowContext, isSharedFromRows, setChildInAllRows, withoutChild, sharedValue } from '@/lib/forms/groupRows';
 import type { FormField } from '@/lib/forms/types';
 

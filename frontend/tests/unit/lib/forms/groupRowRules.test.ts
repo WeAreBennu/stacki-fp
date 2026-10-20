@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateSubmission } from '@/lib/forms/submissionValidation';
-import { validateGroupFields } from '@/lib/forms/groupValidation';
+import { validateGroupFields } from '@/lib/forms/groupRules';
 import { createFormSchemaInput } from '@/lib/forms/validation';
 import type { FormField, FormSchema } from '@/lib/forms/types';
 
