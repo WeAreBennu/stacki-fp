@@ -32,6 +32,9 @@ const FIELD_TYPES: { value: FieldType; label: string }[] = [
 export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasicProps) {
   const labelId = `field-label-${field.id}`;
   const idInputId = `field-id-${field.id}`;
+  const typeId = `field-type-${field.id}`;
+  const placeholderId = `field-placeholder-${field.id}`;
+  const helpId = `field-help-${field.id}`;
   const duplicate = takenIds.includes(field.id);
 
   // A new field's id follows its label (unique within the form). Saved
@@ -58,12 +61,12 @@ export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasic
           />
         </div>
         <div>
-          <Label className="text-xs">Type</Label>
+          <Label htmlFor={typeId} className="text-xs">Type</Label>
           <Select
             value={field.type}
             onValueChange={(value) => onUpdate({ ...field, type: value as FieldType })}
           >
-            <SelectTrigger className="bg-white" aria-label="Type">
+            <SelectTrigger id={typeId} className="bg-white">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -97,12 +100,12 @@ export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasic
           )}
         </div>
         <div>
-          <Label className="text-xs">Placeholder</Label>
+          <Label htmlFor={placeholderId} className="text-xs">Placeholder</Label>
           <Input
+            id={placeholderId}
             value={field.placeholder || ''}
             onChange={(e) => onUpdate({ ...field, placeholder: e.target.value })}
             placeholder="Optional placeholder"
-            aria-label="Placeholder"
             className="bg-white"
           />
         </div>
@@ -110,12 +113,12 @@ export function FieldEditorBasic({ field, takenIds, onUpdate }: FieldEditorBasic
 
       {/* Row 3: Help Text */}
       <div>
-        <Label className="text-xs">Help Text</Label>
+        <Label htmlFor={helpId} className="text-xs">Help Text</Label>
         <Input
+          id={helpId}
           value={field.helpText || ''}
           onChange={(e) => onUpdate({ ...field, helpText: e.target.value })}
           placeholder="Optional help text"
-          aria-label="Help Text"
           className="bg-white"
         />
       </div>
