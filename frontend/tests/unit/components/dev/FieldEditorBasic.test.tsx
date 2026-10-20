@@ -93,3 +93,13 @@ describe('FieldEditorBasic accessible names', () => {
     expect(screen.getByRole('textbox', { name: 'Help Text' })).toBeInTheDocument();
   });
 });
+
+describe('FieldEditorBasic visible labels (#102)', () => {
+  it.each(['Type', 'Placeholder', 'Help Text'])('ties the visible "%s" label to its control', (text) => {
+    const { container } = render(<Harness initial={fresh} />);
+    const label = Array.from(container.querySelectorAll('label')).find(el => el.textContent === text);
+    expect(label).toBeDefined();
+    expect(label!.htmlFor).not.toBe('');
+    expect(document.getElementById(label!.htmlFor)).not.toBeNull();
+  });
+});

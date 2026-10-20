@@ -121,6 +121,17 @@ test.describe('11. Cross-cutting', () => {
     await page.getByRole('button', { name: 'Save Form' }).click({ trial: true, timeout: 5_000 });
   });
 
+  // #102: the fill-out progress bar is named, and "Step N of M" is a status
+  // message rather than an alert.
+  test('The fill-out progress bar is named and the step count is a status, not an alert (#102)', async ({ as }) => {
+    const page = await as('client1');
+    await page.goto(await formPath(ids.form));
+    await waitForHydration(page);
+    await expect(page.getByRole('progressbar', { name: 'Form progress' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /^Step \d+ of \d+$/ })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: /Step \d+ of \d+/ })).toHaveCount(0);
+  });
+
   // One failed fetch on /admin/submissions or /admin/audit shows an inline
   // error above the results; the filters stay usable and the next fetch clears it.
   for (const [path, api, filter] of [

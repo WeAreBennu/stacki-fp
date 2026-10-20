@@ -167,6 +167,24 @@ describe('submissionService', () => {
       expect(mockRange).toHaveBeenCalledWith(25, 49); // page 2, limit 25
     });
 
+    it('filters by created_at range when date_from and date_to are given', async () => {
+      const mockGte = vi.fn().mockReturnThis();
+      const mockLte = vi.fn().mockReturnThis();
+      const mockRange = vi.fn().mockResolvedValue({ data: [], error: null, count: 0 });
+      const profilesChain = mockProfilesChain();
+
+      mockSupabase.from.mockImplementation((table: string) =>
+        table === 'profiles'
+          ? profilesChain
+          : { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), gte: mockGte, lte: mockLte, order: vi.fn().mockReturnThis(), range: mockRange }
+      );
+
+      await listSubmissions({ date_from: '2026-01-01', date_to: '2026-12-31' });
+
+      expect(mockGte).toHaveBeenCalledWith('created_at', '2026-01-01');
+      expect(mockLte).toHaveBeenCalledWith('created_at', '2026-12-31');
+    });
+
     it('should throw error when fetch fails', async () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockOrder = vi.fn().mockReturnThis();

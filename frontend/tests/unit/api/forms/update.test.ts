@@ -48,7 +48,11 @@ describe('PUT /api/forms/[id]/update', () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(updateFormSchema).toHaveBeenCalledWith('form_1', expect.objectContaining({ name: 'Updated Form' }));
+    expect(updateFormSchema).toHaveBeenCalledWith(
+      'form_1',
+      expect.objectContaining({ name: 'Updated Form' }),
+      expect.objectContaining({ editedBy: 'u1' })
+    );
     expect(body).toEqual(updated);
   });
 });
