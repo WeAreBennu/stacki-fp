@@ -65,6 +65,11 @@ describe('validation.rows next to sumOf', () => {
 });
 
 describe('validation.rows on the client', () => {
+  it('uses the default message for an empty one', () => {
+    const f = group([rule('anyRow', 'eq', '6', '')]);
+    expect(validateGroupFields([f], { rows: [{ size: '4' }] })).toEqual({ rows: 'Wafers does not meet its row rule' });
+  });
+
   it('reports the same key and message', () => {
     const f = group([rule('anyRow', 'eq', '6', 'Need a 6 inch wafer')]);
     expect(validateGroupFields([f], { rows: [{ size: '4' }] })).toEqual({ rows: 'Need a 6 inch wafer' });

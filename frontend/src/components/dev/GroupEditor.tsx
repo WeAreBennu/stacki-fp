@@ -1,5 +1,6 @@
 // Builder for a repeatable group: row limits, the child fields (each edited
-// with the normal field editor, without nesting) and the row toggles.
+// with the normal field editor, without nesting), the row toggles and the
+// row validation rules.
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,7 @@ import { generateFieldId, uniqueFieldId } from '@/lib/forms/fieldUtils';
 import { DEFAULT_MAX_ROWS } from '@/lib/forms/groupValidation';
 import { FieldEditor } from './FieldEditor';
 import { GroupToggleEditor } from './GroupToggleEditor';
+import { GroupRulesEditor } from './GroupRulesEditor';
 
 interface GroupEditorProps {
   field: FormField;
@@ -94,6 +96,12 @@ export function GroupEditor({ field, allSteps, currentStepId, onUpdate }: GroupE
       </div>
 
       <GroupToggleEditor field={field} onUpdate={onUpdate} />
+
+      <GroupRulesEditor
+        field={field}
+        stepFields={allSteps.find((step) => step.id === currentStepId)?.fields ?? []}
+        onUpdate={onUpdate}
+      />
     </div>
   );
 }

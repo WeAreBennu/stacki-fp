@@ -54,7 +54,7 @@ export function validateGroupRowRules(field: FormField, rows: Rows, key: string,
       context
     );
     if (!holds && !errors[key]) {
-      errors[key] = rule.message ?? `${field.label} does not meet its row rule`;
+      errors[key] = rule.message || `${field.label} does not meet its row rule`;
     }
   }
 }
