@@ -12,8 +12,9 @@ import { SubmissionVersionHistory } from '@/components/admin/SubmissionVersionHi
 import { SubmissionFormData } from '@/components/admin/SubmissionFormData';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { ItarBanner } from '@/components/confidential/ItarBanner';
+import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPanel';
+import { requestSubmissionUpdate } from '@/components/admin/requestSubmissionUpdate';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
-import { authFetch } from '@/lib/db/authFetch';
 
 const STATUS_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 
@@ -47,51 +48,66 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<SubmissionWithUser | null>(null);
+  // The version the form was loaded from. Moves forward when the user reloads.
+  const [base, setBase] = useState<SubmissionWithUser>(submission);
   const { detail, error: detailError } = useSubmissionDetail(submission);
 
-  const statusChanged = status !== submission.status;
-  const reviewNotesChanged = reviewNotes !== (submission.review_notes || '');
+  const statusChanged = status !== base.status;
+  const reviewNotesChanged = reviewNotes !== (base.review_notes || '');
 
-  const handleSave = async () => {
+  const submit = async (payload: Record<string, unknown>) => {
+    setSaving(true);
+    setError(null);
+
+    // A conflict stays on screen until the user picks a way out, even if
+    // the retry fails for another reason.
+    const result = await requestSubmissionUpdate(submission.id, payload);
+    setSaving(false);
+
+    if (result.kind === 'saved') {
+      onUpdated(result.submission);
+      return;
+    }
+    setError(result.message);
+    if (result.kind === 'conflict') setConflict(result.current);
+  };
+
+  const handleSave = () => {
     if (!editReason.trim()) {
       setError('Edit reason is required');
       return;
     }
+    return submit({
+      ...(statusChanged ? { status } : {}),
+      ...(reviewNotesChanged ? { review_notes: reviewNotes } : {}),
+      edit_reason: editReason,
+      expected_version: base.version,
+    });
+  };
 
-    setSaving(true);
-    setError(null);
+  // Re-applies everything the user has on screen on top of the latest version.
+  const handleOverwrite = () => {
+    if (!conflict) return;
+    return submit({
+      status,
+      review_notes: reviewNotes,
+      edit_reason: editReason,
+      expected_version: conflict.version,
+    });
+  };
+
+  const handleReload = () => {
+    if (!conflict) return;
+    setBase(conflict);
+    setStatus(conflict.status);
+    setReviewNotes(conflict.review_notes || '');
     setConflict(null);
+    setError(null);
+  };
 
-    try {
-      const response = await authFetch(`/api/submissions/${submission.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(statusChanged ? { status } : {}),
-          ...(reviewNotesChanged ? { review_notes: reviewNotes } : {}),
-          edit_reason: editReason,
-          expected_version: submission.version,
-        }),
-      });
-
-      const body = await response.json();
-
-      if (response.status === 409) {
-        setConflict(body.current);
-        setError(body.error || 'This submission was modified since you loaded it.');
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(body.error || 'Failed to update submission');
-      }
-
-      onUpdated(body);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update submission');
-    } finally {
-      setSaving(false);
-    }
+  const handleKeepEditing = () => {
+    setConflict(null);
+    setError(null);
   };
 
   return (
@@ -111,11 +127,13 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
           )}
 
           {conflict && (
-            <div className="text-sm border border-red-200 rounded p-3 bg-red-50">
-              <p className="font-medium mb-1">Latest version (v{conflict.version})</p>
-              <p>Status: {conflict.status}</p>
-              {conflict.review_notes && <p>Notes: {conflict.review_notes}</p>}
-            </div>
+            <SubmissionConflictPanel
+              latest={conflict}
+              saving={saving}
+              onReload={handleReload}
+              onOverwrite={handleOverwrite}
+              onKeepEditing={handleKeepEditing}
+            />
           )}
 
           <div className="grid grid-cols-2 gap-4">
@@ -134,7 +152,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
             </div>
             <div>
               <Label>Version</Label>
-              <p>{submission.version}</p>
+              <p>{base.version}</p>
             </div>
           </div>
 
