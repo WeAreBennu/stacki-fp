@@ -14,6 +14,9 @@ function getEnvValue(key: string): string | undefined {
   if (typeof import.meta !== 'undefined' && import.meta.env) {
     return import.meta.env[key];
   }
+  // Fallback for plain Node scripts, where import.meta.env does not exist.
+  // Vite, Astro, Bun and vitest always define it, so tests cannot reach this.
+  /* v8 ignore next */
   return process.env[key];
 }
 
