@@ -28,7 +28,6 @@ const sub = (id: string, extra: Record<string, unknown> = {}) => ({
   status: 'submitted',
   form_data: {},
   created_at: '2026-09-15T10:00:00Z',
-  itar_controlled: false,
   ...extra,
 });
 
@@ -65,13 +64,12 @@ describe('SubmissionList (coverage)', () => {
     expect(screen.getByText('0 total submissions')).toBeInTheDocument();
   });
 
-  it('marks ITAR-controlled rows and shows the status text', async () => {
+  it('shows the status text and the short id', async () => {
     authFetchMock.mockResolvedValueOnce(
-      page([sub(ID1, { itar_controlled: true, status: 'under_review' })])
+      page([sub(ID1, { status: 'under_review' })])
     );
     render(<SubmissionList />);
-    expect(await screen.findByText('ITAR')).toBeInTheDocument();
-    expect(screen.getAllByText('under review').length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('under review')).length).toBeGreaterThan(0);
     expect(screen.getByText(`${ID1.slice(0, 8)}...`)).toBeInTheDocument();
   });
 

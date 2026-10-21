@@ -18,7 +18,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     // Validate audit log ID
     const validatedParams = auditIdSchema.parse({ id: params.id });
 
-    const log = await getAuditLog(validatedParams.id, { includeControlled: authResult.usPerson });
+    const log = await getAuditLog(validatedParams.id);
     
     if (!log) {
       return new Response(JSON.stringify({ error: 'Audit log not found' }), {

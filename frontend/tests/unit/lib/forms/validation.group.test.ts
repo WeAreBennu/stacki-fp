@@ -13,7 +13,7 @@ const groupField = (overrides: Record<string, unknown> = {}) => ({
   label: 'Wafer rows',
   minRows: 1,
   maxRows: 25,
-  children: [{ id: 'lot', type: 'text', label: 'Lot', confidential: true }],
+  children: [{ id: 'lot', type: 'text', label: 'Lot' }],
   ...overrides,
 });
 

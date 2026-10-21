@@ -7,8 +7,6 @@ import { FormNotFoundError } from '@/lib/forms/formErrors';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
-import { isControlledForm } from '@/lib/confidential/protectFormData';
-import { getItarMarking } from '@/lib/confidential/marking';
 
 export const prerender = false;
 
@@ -38,10 +36,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     const accessCheck = await ensureFormAccess(id, authResult);
     if (accessCheck) return accessCheck;
 
-    // A form with confidential fields is shown with the ITAR marking.
-    const body = isControlledForm(schema) ? { ...schema, itar_marking: await getItarMarking() } : schema;
-
-    return new Response(JSON.stringify(body), {
+    return new Response(JSON.stringify(schema), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

@@ -22,8 +22,6 @@ export interface Submission {
   review_notes: string | null;
   reviewed_by: string | null;
   version: number;
-  // The form had a confidential field: values encrypted, US persons only.
-  itar_controlled: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -31,10 +29,6 @@ export interface Submission {
 export interface SubmissionWithUser extends Submission {
   user_email: string;
   user_role: string;
-  // Set on the detail view: which "step.field" keys are confidential, and
-  // the marking to show when the submission is ITAR controlled.
-  confidential_fields?: string[];
-  itar_marking?: string;
   // Set on the detail view: group toggle labels by "step.group", then toggle id.
   toggle_labels?: Record<string, Record<string, string>>;
 }
@@ -47,8 +41,6 @@ export interface SubmissionFilters {
   date_to?: string;
   page?: number;
   limit?: number;
-  // Set by the API from the caller, never from the query string.
-  include_controlled?: boolean;
 }
 
 export interface SubmissionListResponse {

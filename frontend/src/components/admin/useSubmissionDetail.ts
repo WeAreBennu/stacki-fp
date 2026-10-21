@@ -1,8 +1,6 @@
-// The list only carries redacted form data. For an ITAR controlled
-// submission the dialog loads the full record, which the server decrypts,
-// marks and logs as a view. An uncontrolled row is shown as it is; when it
-// records group toggles, their labels are loaded from the detail API in the
-// background (until then, or if that fails, the toggle ids show).
+// The dialog shows the list row as it is. When it records group toggles,
+// their labels are loaded from the detail API in the background (until
+// then, or if that fails, the toggle ids show).
 
 import { useEffect, useState } from 'react';
 import { authFetch } from '@/lib/db/authFetch';
@@ -21,32 +19,20 @@ const load = (id: string) =>
   });
 
 export function useSubmissionDetail(submission: SubmissionWithUser) {
-  const [detail, setDetail] = useState<SubmissionWithUser | null>(submission.itar_controlled ? null : submission);
-  const [error, setError] = useState<string | null>(null);
+  const [detail, setDetail] = useState<SubmissionWithUser>(submission);
 
   useEffect(() => {
     let cancelled = false;
-    if (!submission.itar_controlled) {
-      setDetail(submission);
-      if (hasGroupToggles(submission.form_data)) {
-        load(submission.id)
-          .then((body) => !cancelled && setDetail({ ...submission, toggle_labels: body.toggle_labels }))
-          .catch(() => undefined);
-      }
-      return () => {
-        cancelled = true;
-      };
+    setDetail(submission);
+    if (hasGroupToggles(submission.form_data)) {
+      load(submission.id)
+        .then((body) => !cancelled && setDetail({ ...submission, toggle_labels: body.toggle_labels }))
+        .catch(() => undefined);
     }
-
-    setDetail(null);
-    load(submission.id)
-      .then((body) => !cancelled && setDetail(body))
-      .catch((err: Error) => !cancelled && setError(err.message));
-
     return () => {
       cancelled = true;
     };
   }, [submission]);
 
-  return { detail, error };
+  return { detail };
 }

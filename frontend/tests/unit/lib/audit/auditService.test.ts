@@ -17,10 +17,9 @@ function builder(result: unknown) {
   return b;
 }
 
-const TOKEN = 'enc:v1:aXY=:Y3Q=';
 const entry = {
   id: 'a1', user_id: 'u1', action: 'UPDATE', resource_type: 'submission', resource_id: 's1',
-  old_data: { form_data: { die: { thickness: TOKEN } } }, new_data: null, itar_controlled: true,
+  old_data: { form_data: { die: { thickness: 150 } } }, new_data: null,
 };
 
 describe('auditService', () => {
@@ -149,31 +148,19 @@ describe('auditService', () => {
       expect(await listAuditLogs({} as AuditFilters)).toEqual({ logs: [], total: 0, page: 1, limit: 50, totalPages: 0 });
     });
 
-    it('hides entries about ITAR controlled submissions unless the caller may see them', async () => {
-      const hidden = builder({ data: [], error: null, count: 0 });
-      from.mockReturnValue(hidden);
-      await listAuditLogs({});
-      expect(hidden.eq).toHaveBeenCalledWith('itar_controlled', false);
-
-      const shown = builder({ data: [], error: null, count: 0 });
-      from.mockReturnValue(shown);
-      await listAuditLogs({ include_controlled: true });
-      expect(shown.eq).not.toHaveBeenCalledWith('itar_controlled', false);
-    });
-
-    it('applies every filter and joins the acting user, redacting encrypted values', async () => {
+    it('applies every filter and joins the acting user', async () => {
       const list = builder({ data: [entry, { ...entry, id: 'a2', user_id: null }], error: null, count: 2 });
       from.mockReturnValueOnce(list).mockReturnValue(builder({ data: { email: 'x@y.z', role: 'admin' }, error: null }));
 
       const result = await listAuditLogs({
-        include_controlled: true, user_id: 'u1', action: ['UPDATE'], resource_type: ['submission'],
+        user_id: 'u1', action: ['UPDATE'], resource_type: ['submission'],
         date_from: '2026-01-01T00:00:00Z', date_to: '2026-12-31T00:00:00Z', page: 2, limit: 1,
       });
 
       expect(list.in).toHaveBeenCalledWith('action', ['UPDATE']);
       expect(list.range).toHaveBeenCalledWith(1, 1);
       expect(result.logs[0]).toMatchObject({ user_email: 'x@y.z', user_role: 'admin' });
-      expect(result.logs[0].old_data).toEqual({ form_data: { die: { thickness: '[Confidential]' } } });
+      expect(result.logs[0].old_data).toEqual({ form_data: { die: { thickness: 150 } } });
       expect(result.logs[1]).toMatchObject({ user_email: null, user_role: null });
       expect(result.totalPages).toBe(2);
     });
@@ -182,7 +169,7 @@ describe('auditService', () => {
       from.mockReturnValueOnce(builder({ data: null, error: null, count: null }));
       expect((await listAuditLogs({})).total).toBe(0);
       from.mockReturnValueOnce(builder({ data: [entry], error: null, count: 1 })).mockReturnValue(builder({ data: null, error: null }));
-      expect((await listAuditLogs({ include_controlled: true })).logs[0].user_email).toBeNull();
+      expect((await listAuditLogs({})).logs[0].user_email).toBeNull();
     });
 
     it('throws when the query fails', async () => {
@@ -206,22 +193,17 @@ describe('auditService', () => {
       await expect(getAuditLog('a1')).rejects.toThrow('boom');
     });
 
-    it('hides an ITAR controlled entry unless the caller may see it', async () => {
-      from.mockReturnValue(builder({ data: entry, error: null }));
-      expect(await getAuditLog('a1')).toBeNull();
-    });
-
-    it('returns the entry with its user and encrypted values redacted', async () => {
+    it('returns the entry with its acting user', async () => {
       from.mockReturnValueOnce(builder({ data: entry, error: null })).mockReturnValue(builder({ data: { email: 'x@y.z', role: 'admin' }, error: null }));
-      const log = await getAuditLog('a1', { includeControlled: true });
+      const log = await getAuditLog('a1');
       expect(log).toMatchObject({ id: 'a1', user_email: 'x@y.z', user_role: 'admin' });
-      expect(log?.old_data).toEqual({ form_data: { die: { thickness: '[Confidential]' } } });
+      expect(log?.old_data).toEqual({ form_data: { die: { thickness: 150 } } });
     });
 
     it('handles an entry with no acting user, or one whose profile is gone', async () => {
-      from.mockReturnValueOnce(builder({ data: { ...entry, user_id: null, itar_controlled: false }, error: null }));
+      from.mockReturnValueOnce(builder({ data: { ...entry, user_id: null }, error: null }));
       expect(await getAuditLog('a1')).toMatchObject({ user_email: null, user_role: null });
-      from.mockReturnValueOnce(builder({ data: { ...entry, itar_controlled: false }, error: null })).mockReturnValue(builder({ data: null, error: null }));
+      from.mockReturnValueOnce(builder({ data: entry, error: null })).mockReturnValue(builder({ data: null, error: null }));
       expect(await getAuditLog('a1')).toMatchObject({ user_email: null, user_role: null });
     });
   });

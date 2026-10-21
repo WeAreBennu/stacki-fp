@@ -262,7 +262,6 @@ bun run dev
 - Add Cloudflare Pages adapter
 - Configure production Supabase instance
 - Set up environment variables in Cloudflare
-- Enable ITAR compliance features (if required)
 - Set up monitoring and alerts
 
 ---

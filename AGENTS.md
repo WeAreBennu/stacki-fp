@@ -109,33 +109,17 @@
 - **XSS prevention** via framework escaping (Astro, React)
 - **CSRF protection** via SameSite cookies and token validation
 
-### ITAR Compliance
-- **Confidential fields**: a form builder field can be marked "Confidential
-  (ITAR controlled)" (`FormField.confidential`). Its values, and files uploaded
-  to it, are encrypted on the server (AES-256-GCM, `src/lib/confidential/`)
-  before they reach Supabase, so the database, storage, backups and logs only
-  hold ciphertext. The key is `CONFIDENTIAL_DATA_KEY` (server-only env var,
-  never stored in Supabase). Saving a controlled form fails closed without it.
-- **Controlled submissions** (`build_sheets.itar_controlled`) are visible only
-  to their submitter and to admin-verified US persons
-  (`profiles.us_person_verified`), in RLS and in every API route. Nobody else
-  can tell they exist (404). The flag can never be switched off.
-- **US person verification** is set by an admin through
-  `POST /api/users/:id/us-person` (never their own account, audited). A
-  database trigger refuses the change from any direct Supabase call.
-- **Marking**: controlled forms and submissions show the export-control
-  marking. The wording is admin-editable at `/admin/settings`
-  (`app_settings.itar_marking`); the standard wording is the fallback.
-- **Access logging**: every read or file download of a controlled submission
-  is written to `audit_log` as a `VIEW`. The audit log never shows
-  confidential values, only that they changed.
-- **Never** put confidential values in URLs, logs, error messages, emails,
-  Sentry events or list views. List endpoints redact them; only the detail
-  view decrypts.
-- **Still open**: hosting. Hosted Supabase is not ITAR-attested; the options
-  are self-hosting on AWS GovCloud / Azure Government, or relying on the
-  encryption (22 CFR 120.54(a)(5)) with the key held by US persons in a
-  FIPS-validated KMS. Data residency is pending the customer's decision.
+### ITAR-controlled data: out of scope
+- **The portal does not hold ITAR-controlled data.** ITAR was removed from
+  the project scope on Oct 21, 2026. A client with ITAR-controlled
+  information sends it to QP separately, outside this app; the fill-out page
+  says so in a fixed notice.
+- So there are no confidential fields, no field or file encryption, no US
+  person verification and no ITAR marking. They were built in #114 and
+  removed again (`supabase/migrations/20261021120000_remove_itar_controls.sql`).
+  Do not add them back, and do not spend compute encrypting form values.
+- ITAR hosting (GovCloud, ITAR-attested Supabase, FIPS key management) is
+  out of scope too.
 
 ### Audit Logging
 - Log all authentication events
@@ -166,11 +150,13 @@
 9. Structured data storage in Supabase
 10. Audit logging (who, when, what changed)
 11. QP team internal access (review, troubleshoot, edit submissions)
-12. Confidential (ITAR controlled) fields: encrypted, US persons only, marked
 
 ### Out of Scope (Phase 2 - December Target)
 - Salesforce OR Interatio integration (decision pending)
 - SharePoint integration (dropped from Phase 1 on Sept 25, 2026)
+- ITAR-controlled data, in any phase (removed Oct 21, 2026): it is sent to
+  QP separately, outside the portal. No encryption, US person checks or
+  export-control marking in the app.
 - Substrate design and development (no build sheet exists)
 - Advanced routing/workflow automation
 
@@ -181,6 +167,8 @@
 - **ADDED**: Unit standardization (number + dropdown)
 - **ADDED**: QP team editing capability
 - **REMOVED**: $5k charge for additional forms (now 1 form)
+- **REMOVED**: ITAR controls (confidential fields, encryption, US person
+  access, marking). ITAR-controlled data goes to QP outside the portal.
 
 ## Design System - shadcn/ui
 
@@ -222,7 +210,7 @@
 - Incorrect form data = incorrect parts manufactured
 - Downtime = blocked customer orders
 - Data loss = lost business and customer trust
-- Security breach = ITAR violations and legal liability
+- Security breach = leaked customer manufacturing data and legal liability
 - Accessibility violations = legal compliance risk + excluded users
 
 Therefore:
@@ -331,7 +319,7 @@ This is a manufacturing system. Incorrect data leads to incorrect parts, wasted 
 
 ### Deployment
 - Cloudflare Pages for static + edge
-- Supabase hosted (region TBD for ITAR)
+- Supabase hosted (region TBD)
 - Environment variables via Cloudflare (encrypted at rest)
 - Preview deployments per branch
 - **Zero-downtime deployments required**
@@ -352,9 +340,11 @@ This is a manufacturing system. Incorrect data leads to incorrect parts, wasted 
 
 1. Design from scratch or existing mockups?
 2. Magic link only or password option needed?
-3. ITAR data residency requirements?
-4. Routing rules documentation exists?
-5. Cloudflare Pages vs WordPress hosting?
+3. Routing rules documentation exists?
+4. Cloudflare Pages vs WordPress hosting?
+
+Resolved: ITAR data residency. ITAR-controlled data is out of scope and never
+enters the portal (Oct 21, 2026).
 
 ## Current Status
 

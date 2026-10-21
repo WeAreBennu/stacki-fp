@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 
-export const auditActionSchema = z.enum(['INSERT', 'UPDATE', 'DELETE', 'VIEW']);
+export const auditActionSchema = z.enum(['INSERT', 'UPDATE', 'DELETE']);
 
 export const resourceTypeSchema = z.enum([
   'user',
@@ -11,7 +11,6 @@ export const resourceTypeSchema = z.enum([
   'form',
   'profile',
   'permission',
-  'setting',
 ]);
 
 export const auditFiltersSchema = z.object({

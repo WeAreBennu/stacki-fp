@@ -41,11 +41,6 @@ export async function listSubmissions(
     .from('build_sheets')
     .select('*', { count: 'exact' });
 
-  // ITAR controlled submissions: their submitter and verified US persons only.
-  if (!filters.include_controlled) {
-    query = query.eq('itar_controlled', false);
-  }
-
   if (filters.status && filters.status.length > 0) {
     query = query.in('status', filters.status);
   }
@@ -186,7 +181,6 @@ export async function updateSubmission(
     resource_id: id,
     old_data: current,
     new_data: data,
-    itar_controlled: current.itar_controlled,
   });
 
   if (input.form_data) {
@@ -200,21 +194,6 @@ export async function updateSubmission(
   }
 
   return data;
-}
-
-// Which of these submissions are ITAR controlled (for access checks).
-export async function findControlledIds(ids: string[]): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('build_sheets')
-    .select('id')
-    .in('id', ids)
-    .eq('itar_controlled', true);
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return (data || []).map((row: { id: string }) => row.id);
 }
 
 export async function bulkUpdateSubmissions(input: BulkUpdateInput): Promise<void> {

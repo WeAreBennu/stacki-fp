@@ -5,7 +5,6 @@ import { SubmissionFormData } from '@/components/admin/SubmissionFormData';
 
 const submission = {
   id: 's1',
-  confidential_fields: ['die.rows[0].lot'],
   form_data: {
     die: {
       rows: [
@@ -32,23 +31,6 @@ describe('SubmissionFormData group rows', () => {
     expect(body).toHaveLength(2);
     expect(within(body[0]).getByRole('cell', { name: /LOT-A/ })).toBeInTheDocument();
     expect(within(body[1]).getByRole('cell', { name: /LOT-C/ })).toBeInTheDocument();
-  });
-
-  it('badges only the confidential child cells', () => {
-    render(<SubmissionFormData submission={submission} />);
-    const table = screen.getByRole('table', { name: 'rows' });
-    const body = within(table).getAllByRole('row').slice(1);
-    expect(within(body[0]).getByRole('cell', { name: /LOT-A/ })).toHaveTextContent('Confidential');
-    expect(within(body[1]).getByRole('cell', { name: /LOT-C/ })).not.toHaveTextContent('Confidential');
-  });
-
-  it('shows a redacted marker from the server as-is', () => {
-    const redacted = {
-      ...submission,
-      form_data: { die: { rows: [{ lot: '[Confidential]', qty: 1 }] } },
-    };
-    render(<SubmissionFormData submission={redacted} />);
-    expect(screen.getByRole('cell', { name: /\[Confidential\]/ })).toBeInTheDocument();
   });
 
   it('keeps non-group object values rendered as JSON', () => {
@@ -84,6 +66,11 @@ describe('SubmissionFormData group toggles', () => {
     render(<SubmissionFormData submission={labelled} />);
     expect(screen.getByText('Waive wafer ID: Yes')).toBeInTheDocument();
     expect(screen.getByText('same: No')).toBeInTheDocument();
+  });
+
+  it('renders nothing for a submission without form data', () => {
+    const { container } = render(<SubmissionFormData submission={{ id: 's5', form_data: null } as any} />);
+    expect(container.textContent).toBe('');
   });
 
   it('skips a step whose stored value is null when collecting toggles', () => {

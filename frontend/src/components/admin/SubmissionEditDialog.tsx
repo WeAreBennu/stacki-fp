@@ -12,7 +12,6 @@ import { SubmissionEditFields } from '@/components/admin/SubmissionEditFields';
 import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPanel';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
-import { ItarBanner } from '@/components/confidential/ItarBanner';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
 
 export function getStatusColor(status: SubmissionStatus) {
@@ -40,7 +39,7 @@ interface SubmissionEditDialogProps {
 
 export function SubmissionEditDialog({ submission, onClose, onUpdated }: SubmissionEditDialogProps) {
   const edit = useSubmissionEdit(submission, onUpdated);
-  const { detail, error: detailError } = useSubmissionDetail(submission);
+  const { detail } = useSubmissionDetail(submission);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -50,8 +49,6 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
         </DialogHeader>
 
         <div className="min-w-0 space-y-6">
-          {detail?.itar_marking && <ItarBanner marking={detail.itar_marking} />}
-
           {edit.error && (
             <Alert className="bg-red-50 border-red-200 text-red-900">
               <AlertDescription>{edit.error}</AlertDescription>
@@ -99,13 +96,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
 
           <div>
             <Label className="mb-2 block">Form Data</Label>
-            {detail ? (
-              <SubmissionFormData submission={detail} />
-            ) : detailError ? (
-              <p role="alert" className="text-sm text-red-700">{detailError}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">Loading form data...</p>
-            )}
+            <SubmissionFormData submission={detail} />
           </div>
 
           <SubmissionVersionHistory submissionId={submission.id} />

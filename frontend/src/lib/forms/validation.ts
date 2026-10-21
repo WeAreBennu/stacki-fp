@@ -121,7 +121,6 @@ const formFieldSchema = z
   placeholder: z.string().optional(),
   helpText: z.string().optional(),
   defaultValue: z.any().optional(),
-  confidential: z.boolean().optional(),
   validation: fieldValidationSchema.optional(),
   showIf: showIfSchema.optional(),
   options: z.array(selectOptionSchema).optional(),

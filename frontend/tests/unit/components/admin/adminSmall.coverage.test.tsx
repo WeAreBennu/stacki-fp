@@ -144,7 +144,7 @@ describe('UserTable role colours (coverage)', () => {
   it('uses the neutral badge for an unrecognised role', () => {
     render(
       <UserTable
-        users={[{ id: 'x', email: 'odd@example.com', role: 'guest', company_name: null, is_active: true, us_person_verified: false } as never]}
+        users={[{ id: 'x', email: 'odd@example.com', role: 'guest', company_name: null, is_active: true } as never]}
         onDelete={vi.fn()}
         onDeactivate={vi.fn()}
       />

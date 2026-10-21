@@ -20,7 +20,6 @@ const submission: SubmissionWithUser = {
   review_notes: null,
   reviewed_by: null,
   version: 3,
-  itar_controlled: false,
   created_at: 't',
   updated_at: 't',
   user_email: 'client@example.com',
@@ -72,19 +71,3 @@ describe('getStatusColor', () => {
   });
 });
 
-describe('SubmissionEditDialog form data', () => {
-  it('shows an error when a controlled submission cannot be loaded', async () => {
-    const { authFetch } = await import('@/lib/db/authFetch');
-    vi.mocked(authFetch).mockResolvedValue({ ok: false, status: 403, json: async () => ({}) } as any);
-
-    render(
-      <SubmissionEditDialog
-        submission={{ ...submission, itar_controlled: true }}
-        onClose={vi.fn()}
-        onUpdated={vi.fn()}
-      />
-    );
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load submission');
-  });
-});

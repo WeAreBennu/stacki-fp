@@ -59,6 +59,18 @@ describe('FormFill', () => {
     await waitFor(() => expect(screen.getByText('Rendering: Intake Form')).toBeInTheDocument());
   });
 
+  it('tells the client to send ITAR-controlled data outside the portal', async () => {
+    mockAuthFetch.mockImplementation((url: string) =>
+      Promise.resolve({ ok: true, json: async () => (url === '/api/forms/form-1' ? schema : { draft: null }) })
+    );
+
+    render(<FormFill formId="form-1" />);
+
+    const notice = await screen.findByRole('complementary', { name: 'ITAR-controlled data' });
+    expect(notice).toHaveTextContent(/Do not enter ITAR-controlled data/);
+    expect(notice).toHaveTextContent(/send it to QP separately, outside this portal/);
+  });
+
   it('shows an error when the form does not exist', async () => {
     mockAuthFetch.mockResolvedValue({ ok: false, status: 404 });
 
@@ -119,30 +131,5 @@ describe('FormFill', () => {
     await waitFor(() =>
       expect(screen.getByText(/Name is required/)).toBeInTheDocument()
     );
-  });
-
-  it('shows the ITAR marking above a form with confidential fields', async () => {
-    mockAuthFetch.mockImplementation((url: string) =>
-      Promise.resolve(
-        url === '/api/forms/form-1'
-          ? { ok: true, json: async () => ({ ...schema, itar_marking: 'Export restricted' }) }
-          : { ok: true, json: async () => ({ draft: null }) }
-      )
-    );
-
-    render(<FormFill formId="form-1" />);
-
-    expect(await screen.findByRole('note', { name: 'Export control notice' })).toHaveTextContent('Export restricted');
-  });
-
-  it('shows no marking on an ordinary form', async () => {
-    mockAuthFetch.mockImplementation((url: string) =>
-      Promise.resolve(url === '/api/forms/form-1' ? { ok: true, json: async () => schema } : { ok: true, json: async () => ({ draft: null }) })
-    );
-
-    render(<FormFill formId="form-1" />);
-
-    await screen.findByText('Rendering: Intake Form');
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });

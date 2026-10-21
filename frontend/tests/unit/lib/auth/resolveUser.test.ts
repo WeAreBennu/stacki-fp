@@ -31,7 +31,7 @@ describe('resolveUser', () => {
     const user = await resolveUser(bearer('tok'), cookies);
     expect(bearerGetUser).toHaveBeenCalledWith('tok');
     expect(sessionGetUser).not.toHaveBeenCalled();
-    expect(user).toEqual({ id: 'u1', email: 'c@example.com', role: 'client', profileComplete: true, usPerson: false });
+    expect(user).toEqual({ id: 'u1', email: 'c@example.com', role: 'client', profileComplete: true });
   });
 
   it('falls back to the session cookie when there is no Bearer header', async () => {
@@ -46,12 +46,6 @@ describe('resolveUser', () => {
     getProfile.mockResolvedValue({ ...profile, first_name: null });
     const user = await resolveUser(new Request('http://localhost/forms'), cookies);
     expect(user?.profileComplete).toBe(false);
-  });
-
-  it('passes on admin-verified US person status', async () => {
-    sessionGetUser.mockResolvedValue(authUser);
-    getProfile.mockResolvedValue({ ...profile, us_person_verified: true });
-    expect((await resolveUser(new Request('http://localhost/forms'), cookies))?.usPerson).toBe(true);
   });
 
   it('returns null when there is no valid session', async () => {

@@ -8,9 +8,7 @@ describe('GroupRowsTable', () => {
     render(
       <GroupRowsTable
         label="rows"
-        fieldKey="s.rows"
         rows={[null, { lot: 'A', extra: { a: 1 }, note: null }]}
-        confidential={new Set()}
       />
     );
     expect(screen.getByRole('cell', { name: /\{"a":1\}/ })).toBeInTheDocument();
@@ -18,7 +16,7 @@ describe('GroupRowsTable', () => {
   });
 
   it('shows no rows for a group whose rows are all empty', () => {
-    render(<GroupRowsTable label="rows" fieldKey="s.rows" rows={[{ lot: '' }]} confidential={new Set()} />);
+    render(<GroupRowsTable label="rows" rows={[{ lot: '' }]} />);
     expect(screen.getAllByRole('row')).toHaveLength(1);
   });
 });
