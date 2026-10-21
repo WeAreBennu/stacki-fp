@@ -11,7 +11,7 @@ import { getFlowDraft } from '@/lib/flows/flowDrafts';
 import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flows/flowService';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 
-function jsonResponse(body: unknown, status: number): Response {
+export function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },

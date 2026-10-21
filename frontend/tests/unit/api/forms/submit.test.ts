@@ -9,7 +9,12 @@ vi.mock('@/lib/forms/permissionsService', () => ({
   ensureFormAccess: vi.fn(),
 }));
 
+vi.mock('@/lib/flows/flowWriteResponses', () => ({
+  submitFlowResponse: vi.fn(),
+}));
+
 import { POST } from '@/pages/api/forms/[id]/submit';
+import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 
@@ -44,6 +49,7 @@ describe('POST /api/forms/[id]/submit', () => {
   });
 
   it('returns 400 when data is missing', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
     const response = await POST(ctx({ id: 'u1', role: 'developer' }, {}));
     expect(response.status).toBe(400);
   });
@@ -88,5 +94,18 @@ describe('POST /api/forms/[id]/submit', () => {
       user_id: 'u1',
       data: { step_1: { name: 'Ada' } },
     });
+  });
+
+  it('hands a flow form to the build sheet submit', async () => {
+    const flow = { ...schema, kind: 'flow' };
+    vi.mocked(getFormSchema).mockResolvedValue(flow);
+    vi.mocked(submitFlowResponse).mockResolvedValue(new Response('flow'));
+    const body = { data: {}, pins: {} };
+
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, body));
+
+    expect(submitFlowResponse).toHaveBeenCalledWith(flow, { id: 'u1', role: 'client' }, body);
+    expect(await response.text()).toBe('flow');
+    expect(submitForm).not.toHaveBeenCalled();
   });
 });
