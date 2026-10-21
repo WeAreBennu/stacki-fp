@@ -43,6 +43,9 @@ async function narrow(as: (k: AccountKey) => Promise<Page>, key: AccountKey) {
 const noSideScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
+const noWindowVerticalScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+
 test.describe('11. Cross-cutting', () => {
   test('No console errors on any page for dev1, admin1, client1', async ({ as }) => {
     const admin = ['/admin/users', '/admin/submissions', '/admin/audit'];
@@ -108,13 +111,17 @@ test.describe('11. Cross-cutting', () => {
     test.skip(true, 'manual: needs a Sentry DSN and a look at the Sentry dashboard');
   });
 
-  // NEW bug (no issue yet): BaseLayout's fixed "Sign out" button
-  // (top-4 right-4, z-50) sits on top of the form builder's "Save Form"
-  // button, so a mouse click on Save Form hits Sign out's wrapper instead.
-  test.fail('Form builder: the Save Form button is not covered by the fixed Sign out button (known bug #100)', async ({ as }) => {
+  test('Form builder: the Save Form button is not covered by the Sign out button', async ({ as }) => {
     const page = await as('dev1');
     await page.goto('/dev/forms/new');
     await page.getByRole('button', { name: 'Save Form' }).click({ trial: true, timeout: 5_000 });
+  });
+
+  test('Form builder: the Sign out header does not push the page into window-level scroll', async ({ as }) => {
+    const page = await as('dev1');
+    await page.goto('/dev/forms/new');
+    await waitForHydration(page);
+    expect(await noWindowVerticalScroll(page), 'form builder scrolls at the window level').toBe(true);
   });
 
   // #102: the fill-out progress bar is named, and "Step N of M" is a status
