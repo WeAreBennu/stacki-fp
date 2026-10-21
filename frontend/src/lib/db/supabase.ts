@@ -1,15 +1,13 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { createBrowserClient } from '@supabase/ssr';
-import { validateEnv } from '@/lib/env/validate';
+import { getEnvVar, validateEnv } from '@/lib/env/validate';
 
 // Validate environment variables on module load
 validateEnv();
 
 function getEnv(key: string): string {
-  const value = typeof import.meta !== 'undefined' 
-    ? import.meta.env[key] 
-    : process.env[key];
-  
+  const value = getEnvVar(key);
+
   if (!value) {
     throw new Error(`Missing environment variable: ${key}`);
   }

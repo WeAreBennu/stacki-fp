@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/forms/formService', () => ({
   getDraft: vi.fn(),
@@ -10,10 +10,14 @@ vi.mock('@/lib/forms/permissionsService', () => ({
   ensureFormAccess: vi.fn(),
 }));
 
+vi.mock('@/lib/flows/flowWriteResponses', () => ({
+  saveFlowDraftResponse: vi.fn(),
+}));
+
 import { GET, POST } from '@/pages/api/forms/[id]/draft';
+import { saveFlowDraftResponse } from '@/lib/flows/flowWriteResponses';
 import { getDraft, getFormSchema, saveDraft } from '@/lib/forms/formService';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
-import { encryptValue, isEncryptedValue } from '@/lib/confidential/cipher';
 
 const schema = {
   id: 'form_1',
@@ -37,6 +41,7 @@ function ctx(user: any, body?: any) {
 describe('GET /api/forms/[id]/draft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
     vi.mocked(ensureFormAccess).mockResolvedValue(null);
   });
 
@@ -57,6 +62,16 @@ describe('GET /api/forms/[id]/draft', () => {
     const response = await GET(ctx({ id: 'u1', role: 'client' }));
 
     expect(response.status).toBe(403);
+    expect(getDraft).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 for a deleted form before the access check', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(null);
+
+    const response = await GET(ctx({ id: 'u1', role: 'client' }));
+
+    expect(response.status).toBe(404);
+    expect(ensureFormAccess).not.toHaveBeenCalled();
     expect(getDraft).not.toHaveBeenCalled();
   });
 });
@@ -108,41 +123,17 @@ describe('POST /api/forms/[id]/draft', () => {
     expect(body.details['step_1.made_up']).toBeDefined();
     expect(saveDraft).not.toHaveBeenCalled();
   });
-});
 
-describe('drafts of a form with a confidential field', () => {
-  const controlled = {
-    ...schema,
-    steps: [{ ...schema.steps[0], fields: [{ ...schema.steps[0].fields[0], confidential: true }] }],
-  };
+  it('hands a flow form to the build sheet draft save', async () => {
+    const flow = { ...schema, kind: 'flow' };
+    vi.mocked(getFormSchema).mockResolvedValue(flow);
+    vi.mocked(saveFlowDraftResponse).mockResolvedValue(new Response('flow'));
+    const body = { data: {}, position: { section: 'start', step: 0 }, pins: {} };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(ensureFormAccess).mockResolvedValue(null);
-    process.env.CONFIDENTIAL_DATA_KEY = Buffer.alloc(32, 5).toString('base64');
-  });
-  afterEach(() => {
-    delete process.env.CONFIDENTIAL_DATA_KEY;
-  });
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, body));
 
-  it('saves confidential values encrypted', async () => {
-    vi.mocked(getFormSchema).mockResolvedValue(controlled);
-    vi.mocked(saveDraft).mockImplementation(async (draft: any) => draft);
-
-    const response = await POST(ctx({ id: 'u1', role: 'client' }, { current_step: 0, data: { step_1: { name: 'Ada' } } }));
-
-    expect(response.status).toBe(200);
-    const saved = vi.mocked(saveDraft).mock.calls[0][0] as any;
-    expect(isEncryptedValue(saved.data.step_1.name)).toBe(true);
-    expect((await response.json()).draft.data).toEqual({ step_1: { name: 'Ada' } });
-  });
-
-  it('gives the owner their draft back decrypted', async () => {
-    const token = await encryptValue('Ada', 'form_1:step_1.name');
-    vi.mocked(getDraft).mockResolvedValue({ id: 'd', data: { step_1: { name: token } } } as any);
-
-    const body = await (await GET(ctx({ id: 'u1', role: 'client' }))).json();
-
-    expect(body.draft.data).toEqual({ step_1: { name: 'Ada' } });
+    expect(saveFlowDraftResponse).toHaveBeenCalledWith(flow, { id: 'u1', role: 'client' }, body);
+    expect(await response.text()).toBe('flow');
+    expect(saveDraft).not.toHaveBeenCalled();
   });
 });

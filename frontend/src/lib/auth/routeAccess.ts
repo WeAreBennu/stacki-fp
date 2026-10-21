@@ -38,13 +38,13 @@ export function routeAccess(path: string, user: RouteUser | null): string | null
     return user.role === 'client' && !user.profileComplete ? ACCOUNT : null;
   }
 
-  // Settings (the ITAR marking) are admin-only, like their API.
-  if (under(path, '/admin/settings')) return allowRoles(user, ['admin']);
   if (under(path, '/admin')) return allowRoles(user, STAFF);
 
   if (under(path, '/dev')) {
     const isList = path.replace(/\/+$/, '') === '/dev/forms';
-    return allowRoles(user, isList ? STAFF : ['developer']);
+    // The edit page is staff-wide (admins edit modules); creating a form is developer-only.
+    const isEdit = /^\/dev\/forms\/[^/]+\/edit\/?$/.test(path);
+    return allowRoles(user, isList || isEdit ? STAFF : ['developer']);
   }
 
   return null;

@@ -1,6 +1,8 @@
 // Zod validation schemas for the form builder API (create/update form schemas)
 
 import { z } from 'zod';
+import { checkGroupRefs, checkSumTargets } from './groupSchemaRefs';
+import { checkUnitRefs } from './unitSchemaRefs';
 
 const fieldTypeSchema = z.enum([
   'text',
@@ -14,6 +16,7 @@ const fieldTypeSchema = z.enum([
   'textarea',
   'file',
   'unit',
+  'group',
 ]);
 
 const comparisonOperatorSchema = z.enum([
@@ -28,8 +31,25 @@ const comparisonOperatorSchema = z.enum([
   'regex',
 ]);
 
-const fieldConditionSchema = z.object({
+// Strict, so a malformed group rule (which carries "aggregate") cannot be
+// accepted as a plain rule with the aggregate silently dropped.
+const fieldConditionSchema = z
+  .object({
+    field: z.string().min(1),
+    operator: comparisonOperatorSchema,
+    value: z.any(),
+  })
+  .strict();
+
+// Group aggregate rule: checked before the plain rule, because zod objects
+// strip unknown keys and a plain rule would otherwise swallow "aggregate".
+const groupAggregateSchema = z.union([
+  z.object({ kind: z.enum(['anyRow', 'allRows', 'sumOf']), child: z.string().min(1) }),
+]);
+
+const groupConditionSchema = z.object({
   field: z.string().min(1),
+  aggregate: groupAggregateSchema,
   operator: comparisonOperatorSchema,
   value: z.any(),
 });
@@ -40,18 +60,29 @@ const conditionGroupSchema: z.ZodType<{
 }> = z.lazy(() =>
   z.object({
     logic: z.enum(['AND', 'OR']),
-    rules: z.array(z.union([fieldConditionSchema, conditionGroupSchema])),
+    rules: z.array(z.union([groupConditionSchema, fieldConditionSchema, conditionGroupSchema])),
   })
 );
 
-const showIfSchema = z.union([z.array(fieldConditionSchema), conditionGroupSchema]);
+const showIfSchema = z.union([z.array(z.union([groupConditionSchema, fieldConditionSchema])), conditionGroupSchema]);
+
+const groupRowRuleSchema = z.object({
+  aggregate: z.object({ kind: z.enum(['anyRow', 'allRows']), child: z.string().min(1) }).strict(),
+  operator: comparisonOperatorSchema,
+  value: z.any(),
+  message: z.string().optional(),
+});
 
 const fieldValidationSchema = z.object({
+  sumOf: z.object({ child: z.string().min(1), equalsField: z.string().min(1) }).optional(),
+  rows: z.array(groupRowRuleSchema).optional(),
   required: z.boolean().optional(),
   requiredMessage: z.string().optional(),
   min: z.number().optional(),
+  minUnit: z.string().min(1).optional(),
   minMessage: z.string().optional(),
   max: z.number().optional(),
+  maxUnit: z.string().min(1).optional(),
   maxMessage: z.string().optional(),
   pattern: z.string().optional(),
   patternMessage: z.string().optional(),
@@ -70,14 +101,29 @@ const unitOptionSchema = z.object({
   conversionFactor: z.number().optional(),
 });
 
-const formFieldSchema = z.object({
+const rowToggleSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  childId: z.string().min(1),
+  mode: z.enum(['shared', 'waive']),
+});
+
+// Group children are fields too, but a group cannot be nested in a group.
+// The explicit type breaks the self-reference so zod can infer formFieldSchema.
+const childFieldSchema: z.ZodType<any> = z.lazy(() =>
+  formFieldSchema.refine((field) => field.type !== 'group', {
+    message: 'Groups cannot be nested inside a group',
+  })
+);
+
+const formFieldSchema = z
+  .object({
   id: z.string().min(1),
   type: fieldTypeSchema,
   label: z.string().min(1),
   placeholder: z.string().optional(),
   helpText: z.string().optional(),
   defaultValue: z.any().optional(),
-  confidential: z.boolean().optional(),
   validation: fieldValidationSchema.optional(),
   showIf: showIfSchema.optional(),
   options: z.array(selectOptionSchema).optional(),
@@ -88,9 +134,25 @@ const formFieldSchema = z.object({
     .object({
       formula: z.string().min(1),
       dependencies: z.array(z.string()),
+      unit: z.string().min(1).optional(),
     })
     .optional(),
-});
+  children: z.array(childFieldSchema).optional(),
+  minRows: z.number().int().min(0).optional(),
+  maxRows: z.number().int().min(1).max(25).optional(),
+  rowToggles: z.array(rowToggleSchema).optional(),
+  })
+  .superRefine((field, ctx) => {
+    if (field.type === 'unit') checkUnitRefs(field, ctx);
+    if (field.type !== 'group') return;
+    if (!field.children || field.children.length === 0) {
+      ctx.addIssue({ code: 'custom', message: 'A group needs at least one child field' });
+    }
+    if (field.minRows !== undefined && field.maxRows !== undefined && field.minRows > field.maxRows) {
+      ctx.addIssue({ code: 'custom', message: 'minRows cannot be greater than maxRows' });
+    }
+    checkGroupRefs(field, ctx);
+  });
 
 const formStepSchema = z.object({
   id: z.string().min(1),
@@ -98,7 +160,7 @@ const formStepSchema = z.object({
   description: z.string().optional(),
   showIf: showIfSchema.optional(),
   fields: z.array(formFieldSchema),
-});
+}).superRefine(checkSumTargets);
 
 // Field ids are unique within a form (across all steps); other forms may
 // reuse the same ids freely.
@@ -121,6 +183,7 @@ export const createFormSchemaInput = z.object({
   description: z.string().max(2000).optional(),
   version: z.number().int().positive().optional(),
   steps: stepsSchema,
+  kind: z.enum(['form', 'module']).optional(),
 });
 
 export const updateFormSchemaInput = z.object({
@@ -128,6 +191,12 @@ export const updateFormSchemaInput = z.object({
   description: z.string().max(2000).optional(),
   version: z.number().int().positive().optional(),
   steps: stepsSchema,
+  edit_reason: z.string().max(500).optional(),
+});
+
+export const rollbackFormSchemaInput = z.object({
+  revision: z.number().int().positive(),
+  edit_reason: z.string().max(500).optional(),
 });
 
 export const grantFormAccessInput = z.object({

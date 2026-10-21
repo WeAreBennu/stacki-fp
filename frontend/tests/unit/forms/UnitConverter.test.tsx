@@ -21,10 +21,25 @@ describe('UnitConverter', () => {
     expect(screen.getByText('3.937 Mils')).toBeInTheDocument();
   });
 
-  it('defaults to the first configured unit when no value is set', () => {
-    render(<UnitConverter field={field} value={undefined} onChange={vi.fn()} />);
+  it('does not guess a unit when no value is set', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<UnitConverter field={field} value={undefined} onChange={onChange} />);
 
-    expect(screen.getByRole('combobox')).toHaveTextContent('um');
+    expect(screen.getByRole('combobox')).toHaveTextContent('Unit');
+    await user.type(screen.getByPlaceholderText('Value'), '5');
+
+    expect(onChange).toHaveBeenLastCalledWith({ value: 5, unit: '' });
+  });
+
+  it('shows no conversions for a value until a unit is picked', () => {
+    const { rerender } = render(<UnitConverter field={field} value={{ value: 100, unit: '' }} onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    rerender(<UnitConverter field={field} value={{ value: 100, unit: 'um' }} onChange={vi.fn()} />);
+
+    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(['100 Microns', '3.937 Mils']);
   });
 
   it('reports the value change while keeping the current unit', async () => {

@@ -7,7 +7,7 @@ import { validateSubmission } from '@/lib/forms/submissionValidation';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
-import { encryptFormData, isControlledForm } from '@/lib/confidential/protectFormData';
+import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
 
 export const prerender = false;
 
@@ -27,14 +27,6 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     }
 
     const body = await request.json();
-    const { data } = body;
-
-    if (!data) {
-      return new Response(JSON.stringify({ error: 'Form data required' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
 
     const schema = await getFormSchema(formId);
     if (!schema) {
@@ -47,6 +39,16 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     const accessCheck = await ensureFormAccess(formId, authResult);
     if (accessCheck) return accessCheck;
 
+    if (schema.kind === 'flow') return submitFlowResponse(schema, authResult, body);
+
+    const { data } = body;
+    if (!data) {
+      return new Response(JSON.stringify({ error: 'Form data required' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const validation = validateSubmission(schema, data);
     if (!validation.valid) {
       return new Response(
@@ -55,13 +57,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       );
     }
 
-    // Confidential values are encrypted here, after validation, so the
-    // database only ever stores their ciphertext.
     const submissionId = await submitForm({
       form_id: formId,
       user_id: userId,
-      data: await encryptFormData(validation.data, schema),
-      itar_controlled: isControlledForm(schema),
+      data: validation.data,
     });
 
     return new Response(JSON.stringify({ id: submissionId }), {

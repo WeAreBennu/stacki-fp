@@ -1,11 +1,20 @@
 // Conditional logic engine
 // Evaluates field and step visibility based on previous step data
 
-import type { FieldCondition, EvaluationContext, ComparisonOperator, ConditionGroup, ShowIfCondition } from './types';
-import { evaluateMultiSelectOperator, toList } from './multiSelectOperator';
+import type { FieldCondition, EvaluationContext, ConditionGroup, ShowIfCondition, GroupCondition } from './types';
+import { evaluateOperator } from './operators';
+import { evaluateGroupCondition } from './groupConditions';
+import { isUnitValue, numberOf, toBase } from './unitValues';
+import { resolveReference } from '@/lib/flows/scopedRefs';
 
-export function isConditionGroup(rule: FieldCondition | ConditionGroup): rule is ConditionGroup {
+export { evaluateOperator };
+
+export function isConditionGroup(rule: FieldCondition | GroupCondition | ConditionGroup): rule is ConditionGroup {
   return 'logic' in rule && 'rules' in rule;
+}
+
+export function isGroupCondition(rule: FieldCondition | GroupCondition): rule is GroupCondition {
+  return 'aggregate' in rule;
 }
 
 export function evaluateConditionGroup(group: ConditionGroup, context: EvaluationContext): boolean {
@@ -17,80 +26,22 @@ export function evaluateConditionGroup(group: ConditionGroup, context: Evaluatio
 }
 
 export function evaluateCondition(
-  condition: FieldCondition,
+  condition: FieldCondition | GroupCondition,
   context: EvaluationContext
 ): boolean {
-  const { field, operator, value } = condition;
-  
-  // Parse field reference (e.g., "step_1.service_type")
-  const [stepId, fieldId] = field.split('.');
-  
-  if (!stepId || !fieldId) {
-    console.warn(`Invalid field reference: ${field}`);
-    return false;
+  if (isGroupCondition(condition)) {
+    return evaluateGroupCondition(condition, context);
   }
-  
-  // Get the field value from context
-  const fieldValue = context.formData[stepId]?.[fieldId];
-  
+
+  const { field, operator, value } = condition;
+
+  const fieldValue = resolveReference(field, context);
+
   if (fieldValue === undefined) {
     return false;
   }
-  
-  // Evaluate based on operator
+
   return evaluateOperator(fieldValue, operator, value);
-}
-
-export function evaluateOperator(
-  fieldValue: any,
-  operator: ComparisonOperator,
-  compareValue: any
-): boolean {
-  if (Array.isArray(fieldValue)) {
-    const result = evaluateMultiSelectOperator(fieldValue, operator, compareValue);
-    if (result !== undefined) return result;
-  }
-
-  switch (operator) {
-    case 'eq':
-      return fieldValue === compareValue;
-    
-    case 'neq':
-      return fieldValue !== compareValue;
-    
-    case 'gt':
-      return Number(fieldValue) > Number(compareValue);
-    
-    case 'gte':
-      return Number(fieldValue) >= Number(compareValue);
-    
-    case 'lt':
-      return Number(fieldValue) < Number(compareValue);
-    
-    case 'lte':
-      return Number(fieldValue) <= Number(compareValue);
-    
-    case 'in':
-      // The rule editor saves a single option value, not a list
-      return toList(compareValue).includes(fieldValue);
-    
-    case 'contains':
-      if (typeof fieldValue !== 'string') {
-        return false;
-      }
-      return fieldValue.includes(String(compareValue));
-
-    case 'regex':
-      try {
-        return new RegExp(String(compareValue)).test(String(fieldValue));
-      } catch {
-        return false;
-      }
-
-    default:
-      console.warn(`Unknown operator: ${operator}`);
-      return false;
-  }
 }
 
 export function evaluateConditions(
@@ -133,31 +84,38 @@ export function calculateFieldValue(
   try {
     // Build a safe evaluation context
     const values: Record<string, any> = {};
-    
+
     for (const dep of dependencies) {
       const [stepId, fieldId] = dep.split('.');
       const value = context.formData[stepId]?.[fieldId];
-      
+
       if (value === undefined || value === null) {
         return null; // Missing dependency
       }
-      
+
+      // Unit fields ({ value, unit }) enter the formula in their family base
+      // unit; a value that is not a number yet makes the result missing.
+      const n = isUnitValue(value) ? toBase(value) : numberOf(value);
+      if (n === null) {
+        return null;
+      }
+
       // Store as safe variable name
       const varName = dep.replace('.', '_');
-      values[varName] = Number(value);
+      values[varName] = n;
     }
-    
+
     // Replace field references in formula with variable names
     let safeFormula = formula;
     for (const dep of dependencies) {
       const varName = dep.replace('.', '_');
       safeFormula = safeFormula.replace(new RegExp(dep.replace('.', '\\.'), 'g'), varName);
     }
-    
+
     // Evaluate formula (basic math operations only)
     // This is a simplified version - in production, use a proper expression parser
     const result = evaluateFormula(safeFormula, values);
-    
+
     return result;
   } catch (error) {
     console.error('Formula evaluation error:', error);
@@ -171,12 +129,12 @@ function evaluateFormula(formula: string, values: Record<string, number>): numbe
   for (const [key, value] of Object.entries(values)) {
     expression = expression.replace(new RegExp(`\\b${key}\\b`, 'g'), String(value));
   }
-  
+
   // Basic safety check - only allow numbers and operators
   if (!/^[\d\s+\-*/.()]+$/.test(expression)) {
     throw new Error('Invalid formula: contains unsafe characters');
   }
-  
+
   // Evaluate using Function constructor (safer than eval)
   // In production, use a proper math expression parser library
   const func = new Function(`return ${expression}`);

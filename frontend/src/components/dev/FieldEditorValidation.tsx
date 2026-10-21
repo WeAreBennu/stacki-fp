@@ -4,8 +4,9 @@
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { FormField } from '@/lib/forms/types';
+import type { FieldValidation, FormField } from '@/lib/forms/types';
 import { QUICK_TEXT_PATTERNS } from '@/lib/forms/quickPatterns';
+import { FieldEditorLimits, defaultLimitMessage, limitUnitOf } from './FieldEditorLimits';
 
 interface FieldEditorValidationProps {
   field: FormField;
@@ -13,32 +14,35 @@ interface FieldEditorValidationProps {
 }
 
 export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidationProps) {
-  const isNumberField = field.type === 'number';
+  const isNumberField = field.type === 'number' || field.type === 'unit';
   const isTextField = ['text', 'email', 'tel', 'textarea'].includes(field.type);
 
-  const updateValidation = (key: string, value: any) => {
+  const patchValidation = (patch: Partial<FieldValidation>) => {
     onUpdate({
       ...field,
       validation: {
         ...field.validation,
-        [key]: value,
+        ...patch,
       },
     });
   };
+  const updateValidation = (key: string, value: any) => patchValidation({ [key]: value });
 
-  const getDefaultMessage = (rule: string): string => {
+  const getDefaultMessage = (rule: 'required' | 'min' | 'max' | 'pattern'): string => {
     switch (rule) {
       case 'required':
         return 'This field is required';
       case 'min':
-        return `Value must be at least ${field.validation?.min}`;
       case 'max':
-        return `Value must be at most ${field.validation?.max}`;
+        return defaultLimitMessage(field, rule);
       case 'pattern':
         return 'Invalid format';
-      default:
-        return '';
     }
+  };
+
+  const limitSuffix = (limit: 'min' | 'max') => {
+    const unit = limitUnitOf(field, limit);
+    return unit ? ` ${unit}` : '';
   };
 
   return (
@@ -78,69 +82,8 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
         )}
       </div>
 
-      {/* Min/Max for numbers */}
-      {isNumberField && (
-        <>
-          <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-xs">Min</Label>
-                <Input
-                  type="number"
-                  value={field.validation?.min ?? ''}
-                  onChange={(e) => {
-                    const value = e.target.value === '' ? undefined : Number(e.target.value);
-                    updateValidation('min', value);
-                  }}
-                  placeholder="No minimum"
-                  aria-label="Min"
-                  className="text-sm"
-                />
-              </div>
-              <div>
-                <Label className="text-xs">Max</Label>
-                <Input
-                  type="number"
-                  value={field.validation?.max ?? ''}
-                  onChange={(e) => {
-                    const value = e.target.value === '' ? undefined : Number(e.target.value);
-                    updateValidation('max', value);
-                  }}
-                  placeholder="No maximum"
-                  aria-label="Max"
-                  className="text-sm"
-                />
-              </div>
-            </div>
-            
-            {field.validation?.min !== undefined && (
-              <div className="space-y-1">
-                <Label className="text-xs text-gray-600">Min error message</Label>
-                <Input
-                  value={field.validation?.minMessage || ''}
-                  onChange={(e) => updateValidation('minMessage', e.target.value)}
-                  placeholder={getDefaultMessage('min')}
-                  aria-label="Min error message"
-                  className="text-sm"
-                />
-              </div>
-            )}
-            
-            {field.validation?.max !== undefined && (
-              <div className="space-y-1">
-                <Label className="text-xs text-gray-600">Max error message</Label>
-                <Input
-                  value={field.validation?.maxMessage || ''}
-                  onChange={(e) => updateValidation('maxMessage', e.target.value)}
-                  placeholder={getDefaultMessage('max')}
-                  aria-label="Max error message"
-                  className="text-sm"
-                />
-              </div>
-            )}
-          </div>
-        </>
-      )}
+      {/* Min/Max for number and unit fields */}
+      {isNumberField && <FieldEditorLimits field={field} updateValidation={patchValidation} />}
 
       {/* Pattern validation for text fields */}
       {isTextField && (
@@ -208,10 +151,10 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
               <li>• Required: {field.validation?.requiredMessage || getDefaultMessage('required')}</li>
             )}
             {field.validation?.min !== undefined && (
-              <li>• Min {field.validation.min}: {field.validation?.minMessage || getDefaultMessage('min')}</li>
+              <li>• Min {field.validation.min}{limitSuffix('min')}: {field.validation?.minMessage || getDefaultMessage('min')}</li>
             )}
             {field.validation?.max !== undefined && (
-              <li>• Max {field.validation.max}: {field.validation?.maxMessage || getDefaultMessage('max')}</li>
+              <li>• Max {field.validation.max}{limitSuffix('max')}: {field.validation?.maxMessage || getDefaultMessage('max')}</li>
             )}
             {field.validation?.pattern && (
               <li>• Pattern: {field.validation?.patternMessage || getDefaultMessage('pattern')}</li>

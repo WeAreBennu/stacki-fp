@@ -14,9 +14,10 @@ import { generateUniqueId } from '@/lib/forms/fieldUtils';
 
 interface FormBuilderProps {
   formId?: string;
+  initialKind?: 'form' | 'module';
 }
 
-export function FormBuilder({ formId }: FormBuilderProps) {
+export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) {
   const {
     name,
     description,
@@ -29,7 +30,7 @@ export function FormBuilder({ formId }: FormBuilderProps) {
     setSteps,
     setError,
     saveForm,
-  } = useFormBuilder(formId);
+  } = useFormBuilder(formId, initialKind);
 
   const addStep = () => {
     const newStep: FormStep = {

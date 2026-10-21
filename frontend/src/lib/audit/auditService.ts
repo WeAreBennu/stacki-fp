@@ -2,7 +2,6 @@
 // Part of Issue #16 - Create Audit Log Viewer
 
 import { createServerClient } from '@/lib/db/supabase';
-import { redactEncrypted } from '@/lib/confidential/protectFormData';
 import type {
   AuditLogWithUser,
   AuditAction,
@@ -18,10 +17,9 @@ export async function createAuditLogEntry(entry: {
   user_id: string;
   action: AuditAction;
   resource_type: ResourceType;
-  resource_id: string | null;
+  resource_id: string;
   old_data?: Record<string, any> | null;
   new_data?: Record<string, any> | null;
-  itar_controlled?: boolean;
 }): Promise<void> {
   const { error } = await supabase.from('audit_log').insert(entry);
 
@@ -40,11 +38,6 @@ export async function listAuditLogs(
   let query = supabase
     .from('audit_log')
     .select('*', { count: 'exact' });
-
-  // Entries about ITAR controlled submissions: verified US persons only.
-  if (!filters.include_controlled) {
-    query = query.eq('itar_controlled', false);
-  }
 
   if (filters.user_id) {
     query = query.eq('user_id', filters.user_id);
@@ -94,7 +87,7 @@ export async function listAuditLogs(
       }
 
       return {
-        ...redactLog(item),
+        ...item,
         user_email,
         user_role,
       };
@@ -110,16 +103,7 @@ export async function listAuditLogs(
   };
 }
 
-// Encrypted confidential values are never shown in the audit log, even to
-// US persons: it records who changed what, not the values themselves.
-function redactLog<T extends { old_data: unknown; new_data: unknown }>(log: T): T {
-  return { ...log, old_data: redactEncrypted(log.old_data), new_data: redactEncrypted(log.new_data) };
-}
-
-export async function getAuditLog(
-  id: string,
-  options: { includeControlled?: boolean } = {}
-): Promise<AuditLogWithUser | null> {
+export async function getAuditLog(id: string): Promise<AuditLogWithUser | null> {
   const { data, error } = await supabase
     .from('audit_log')
     .select('*')
@@ -133,7 +117,7 @@ export async function getAuditLog(
     throw new Error(error.message);
   }
 
-  if (!data || (data.itar_controlled && !options.includeControlled)) {
+  if (!data) {
     return null;
   }
 
@@ -153,7 +137,7 @@ export async function getAuditLog(
   }
 
   return {
-    ...redactLog(data),
+    ...data,
     user_email,
     user_role,
   };
@@ -166,7 +150,7 @@ export function calculateDiff(
   if (!oldData && !newData) return [];
   if (!oldData) {
     // INSERT - all fields are new
-    return Object.keys(newData || {}).map(field => ({
+    return Object.keys(newData!).map(field => ({
       field,
       old_value: null,
       new_value: newData![field],

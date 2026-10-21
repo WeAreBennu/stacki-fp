@@ -67,29 +67,21 @@ describe('FieldEditorBasic field ids', () => {
   });
 });
 
-describe('FieldEditorBasic confidential flag', () => {
-  it('marks a field confidential and back again, with an explanation', async () => {
-    const onChange = vi.fn();
-    render(<Harness initial={fresh} onChange={onChange} />);
-    const box = screen.getByRole('checkbox', { name: 'Confidential (ITAR controlled)' });
-
-    expect(box).not.toBeChecked();
-    expect(box).toHaveAccessibleDescription(/verified US persons/);
-
-    await userEvent.click(box);
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ confidential: true }));
-    expect(box).toBeChecked();
-
-    await userEvent.click(box);
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ confidential: false }));
-  });
-});
-
 describe('FieldEditorBasic accessible names', () => {
   it('names every control by its visible label, not its placeholder', () => {
     render(<Harness initial={fresh} />);
     expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Placeholder' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Help Text' })).toBeInTheDocument();
+  });
+});
+
+describe('FieldEditorBasic visible labels (#102)', () => {
+  it.each(['Type', 'Placeholder', 'Help Text'])('ties the visible "%s" label to its control', (text) => {
+    const { container } = render(<Harness initial={fresh} />);
+    const label = Array.from(container.querySelectorAll('label')).find(el => el.textContent === text);
+    expect(label).toBeDefined();
+    expect(label!.htmlFor).not.toBe('');
+    expect(document.getElementById(label!.htmlFor)).not.toBeNull();
   });
 });

@@ -52,7 +52,8 @@ test.describe('2. Role boundaries', () => {
     const page = await as('admin1');
     await page.goto('/dev/forms');
     await expect(page.getByRole('heading', { name: 'Form Builder' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create New Form' }).first()).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Modules' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create New Form' })).toHaveCount(0);
   });
 
   test('dev1: can reach `/dev/forms` and all admin pages', async ({ as }) => {

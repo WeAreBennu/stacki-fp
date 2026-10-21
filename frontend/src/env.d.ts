@@ -12,8 +12,6 @@ declare global {
         role: UserRole;
         // False for a client who has not filled in the account page yet.
         profileComplete: boolean;
-        // Admin-verified US person: may view ITAR controlled submissions.
-        usPerson: boolean;
       } | null;
     }
   }

@@ -1,6 +1,12 @@
 // Form builder types
 // Multi-step form system with cross-step conditional logic
 
+import type { FlowScope } from '@/lib/flows/types';
+
+// form: a standalone form. module: a reusable step set used by flows.
+// flow: a multi-section flow (build sheet).
+export type FormKind = 'form' | 'module' | 'flow';
+
 export type FieldType =
   | 'text'
   | 'number'
@@ -12,7 +18,8 @@ export type FieldType =
   | 'checkbox'
   | 'textarea'
   | 'file'
-  | 'unit'; // number + unit dropdown (e.g., "10 mm")
+  | 'unit' // number + unit dropdown (e.g., "10 mm")
+  | 'group'; // repeatable rows of child fields (see children/minRows/maxRows)
 
 export type ComparisonOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'contains' | 'regex';
 
@@ -25,22 +32,52 @@ export interface FieldCondition {
 
 export type LogicOperator = 'AND' | 'OR';
 
+// A condition over the rows of a repeatable group. See groupConditions.ts.
+export type GroupAggregate =
+  | { kind: 'anyRow'; child: string }
+  | { kind: 'allRows'; child: string }
+  | { kind: 'sumOf'; child: string };
+
+export interface GroupRowRule {
+  aggregate: { kind: 'anyRow' | 'allRows'; child: string };
+  operator: ComparisonOperator;
+  value: any;
+  message?: string;
+}
+
+export interface GroupCondition {
+  field: string; // "step.group"
+  aggregate: GroupAggregate;
+  operator: ComparisonOperator;
+  value: any;
+}
+
 // A group of rules (conditions or nested groups) combined with AND/OR logic
 export interface ConditionGroup {
   logic: LogicOperator;
-  rules: Array<FieldCondition | ConditionGroup>;
+  rules: Array<FieldCondition | GroupCondition | ConditionGroup>;
 }
 
 // showIf accepts either a flat list of conditions (legacy shape, implicit AND)
 // or a ConditionGroup for AND/OR/nested logic
-export type ShowIfCondition = FieldCondition[] | ConditionGroup;
+export type ShowIfCondition = Array<FieldCondition | GroupCondition> | ConditionGroup;
 
 export interface FieldValidation {
+  // Group only: the sum of a child over the rows must equal another field
+  // of the same step (e.g. seal lot quantities equal the total quantity).
+  sumOf?: { child: string; equalsField: string };
+  // Group only: each rule must hold over the rows (same shape as a row
+  // condition, limited to anyRow and allRows). Failing it reports `message`.
+  rows?: GroupRowRule[];
   required?: boolean;
   requiredMessage?: string;
   min?: number;
+  // Unit fields only: the unit min/max are written in (one of the field's
+  // units). Unset means the first listed unit.
+  minUnit?: string;
   minMessage?: string;
   max?: number;
+  maxUnit?: string;
   maxMessage?: string;
   pattern?: string;
   patternMessage?: string;
@@ -59,6 +96,17 @@ export interface UnitOption {
   conversionFactor?: number; // For unit conversion
 }
 
+export interface RowToggle {
+  id: string;
+  label: string;
+  // The child field the toggle acts on.
+  childId: string;
+  // 'shared': when checked, the child shows once above the rows and its
+  // value is written to every row ("the same for all wafers").
+  // 'waive': when checked, the child is hidden in every row.
+  mode: 'shared' | 'waive';
+}
+
 export interface FormField {
   id: string;
   // Builder-only: the id still follows the label (new, unsaved field).
@@ -69,10 +117,6 @@ export interface FormField {
   placeholder?: string;
   helpText?: string;
   defaultValue?: any;
-
-  // ITAR controlled: the value is encrypted at rest, only visible to the
-  // submitter and verified US persons, and the output carries the marking.
-  confidential?: boolean;
   
   // Validation
   validation?: FieldValidation;
@@ -86,10 +130,22 @@ export interface FormField {
   accept?: string; // For file type
   multiple?: boolean; // For file, checkbox
   
+  // Repeatable group (type 'group' only). Each row is an object keyed by
+  // child field id. Row count is minRows..maxRows (maxRows defaults to 25).
+  children?: FormField[];
+  minRows?: number;
+  maxRows?: number;
+  // Group-level toggles: a toggle collapses one child to a single value
+  // shared by all rows (e.g. "Lot number is the same for all wafers").
+  rowToggles?: RowToggle[];
+
   // Auto-calculation
   calculate?: {
     formula: string; // e.g., "step_1.width + step_1.street_width"
     dependencies: string[]; // Fields this depends on
+    // The unit the result is shown in. Unit fields in the formula are
+    // converted to their family base unit (microns for length) first.
+    unit?: string;
   };
 }
 
@@ -111,11 +167,9 @@ export interface FormSchema {
   slug: string;
   description?: string;
   version: number;
+  kind?: FormKind; // always set by toFormSchema (defaults to 'form')
   
   steps: FormStep[];
-
-  // Sent by GET /api/forms/[id] when a field is confidential.
-  itar_marking?: string;
   
   // Metadata
   created_at: string;
@@ -162,6 +216,8 @@ export interface EvaluationContext {
   currentStep: number;
   // The form schema id - needed by file fields to namespace uploads per form.
   formId?: string;
+  // Flow sections: the answers the section's conditions read from.
+  scope?: FlowScope;
 }
 
 // What a 'file' field stores in form_data once the upload completes -
@@ -170,9 +226,6 @@ export interface UploadedFileRef {
   path: string;
   name: string;
   size: number;
-  // Confidential file fields: stored encrypted by the server.
-  type?: string;
-  encrypted?: boolean;
 }
 
 // Validation result

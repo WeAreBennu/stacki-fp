@@ -1,0 +1,79 @@
+// Wafer prep steps after backgrind: dicing, pick and place, and return
+// (board: Wafer Prep, from "Dicing needed?" to the acknowledgement).
+import type { FormField, FormStep } from '../../forms/types';
+import { checks, count, length, longText, opt, radio, text, when, yesNo } from './fields';
+
+const diced = when('dicing.dicing', 'yes');
+
+const dieSize = (id: string, label: string, index: string): FormField => ({
+  id,
+  type: 'number',
+  label,
+  helpText: 'Index minus street width, in µm.',
+  calculate: {
+    formula: `dicing.${index} - dicing.street_width`,
+    dependencies: [`dicing.${index}`, 'dicing.street_width'],
+    unit: 'um',
+  },
+  showIf: diced,
+});
+
+export const waferPrepDicingSteps: FormStep[] = [
+  {
+    id: 'dicing',
+    title: 'Dicing',
+    fields: [
+      yesNo('dicing', 'Dicing needed?'),
+      radio('dicing_material', 'What is being diced?', [
+        opt('wafer', 'Wafer'), opt('glass', 'Glass'), opt('ceramic', 'Ceramic'), opt('die', 'Die'),
+      ], { showIf: diced }),
+      length('x_index', 'X index', { showIf: diced }),
+      length('y_index', 'Y index', { showIf: diced }),
+      length('street_width', 'Street width', {
+        showIf: diced,
+        validation: { required: true, min: 45, minUnit: 'um', minMessage: 'Street width must be at least 45 µm' },
+      }),
+      dieSize('die_size_x', 'Final die size X', 'x_index'),
+      dieSize('die_size_y', 'Final die size Y', 'y_index'),
+      yesNo('sacrifice_die', 'Can other die be sacrificed?', { showIf: diced }),
+      text('return_method', 'Return method for wafers', { showIf: when('dicing.dicing', 'no') }),
+    ],
+  },
+  {
+    id: 'picking',
+    title: 'Pick and place',
+    showIf: diced,
+    fields: [
+      yesNo('pick_place', 'Pick and place needed?'),
+      count('pick_count', 'Number of die to pick', { showIf: when('picking.pick_place', 'yes') }),
+      checks('die_carrier', 'Die carrier', [
+        opt('waffle_pack', 'Waffle pack'), opt('gel_pak', 'Gel-Pak'), opt('tape', 'Left on tape'), opt('other', 'Other'),
+      ]),
+      text('carrier_other', 'Describe the other carrier', { showIf: when('picking.die_carrier', 'other', 'contains') }),
+      count('quantity_per_carrier', 'Quantity per carrier'),
+      radio('carrier_supplier', 'Carrier supplied by', [opt('qp', 'QP'), opt('customer', 'Customer')]),
+      radio('die_inspection', 'Die inspection', [
+        opt('none', 'None'), opt('commercial', 'Commercial'), opt('mil_883', 'MIL-STD-883'),
+      ]),
+      yesNo('traceability', 'Maintain die traceability?'),
+      radio('traceability_type', 'Traceability type', [
+        opt('xy', 'X,Y'), opt('die_type', 'Die type'), opt('quadrant', 'Quadrant'), opt('other', 'Other'),
+      ], { showIf: when('picking.traceability', 'yes') }),
+      text('traceability_other', 'Describe the traceability', { showIf: when('picking.traceability_type', 'other') }),
+      yesNo('frame_and_ring', 'Return diced wafers on frame and ring?'),
+      radio('remnant_packaging', 'Wafer remnant ships in', [opt('jelly_jar', 'Jelly jar'), opt('esd_bag', 'ESD bag')], {
+        showIf: when('picking.frame_and_ring', 'no'),
+      }),
+    ],
+  },
+  {
+    id: 'acknowledge',
+    title: 'Standard processes',
+    fields: [
+      checks('standard_processes', 'Standard processes', [
+        opt('accepted', 'I acknowledge QP standard processes: UV tape, DI water and surfactant'),
+      ]),
+      longText('wafer_notes', 'Anything else about the wafers', { validation: { required: false } }),
+    ],
+  },
+];

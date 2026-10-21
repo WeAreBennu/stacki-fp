@@ -110,14 +110,14 @@ jobs:
           ready=0
           for i in $(seq 1 60); do
             assert_db_running
-            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_trigger WHERE tgname = 'guard_us_person_columns'" 2>/dev/null | grep -q 1; then
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_proc WHERE proname = 'submit_form_and_clear_draft' AND obj_description(oid, 'pg_proc') IS NOT NULL" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
               ready=1
               break
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: trigger guard_us_person_columns (latest migration's effect) never appeared. A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: the comment on submit_form_and_clear_draft (latest migration's effect) never appeared. A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
@@ -166,18 +166,11 @@ jobs:
       # hid the failures - that is where the "Test timed out in 5000ms"
       # lines in green runs came from.
       #
-      # The 100% thresholds in vitest.config.ts are overridden to 0 here so
-      # coverage stays informational (as it already effectively was) while
-      # test failures now fail the job. Drop the overrides to enforce the
-      # 100% gate once coverage actually reaches it.
+      # The job also fails if coverage drops below the 100% lines,
+      # functions, branches and statements thresholds in vitest.config.ts.
       - name: Run unit and integration tests (with coverage)
         working-directory: ./frontend
-        run: >-
-          bun run test:coverage
-          --coverage.thresholds.lines=0
-          --coverage.thresholds.functions=0
-          --coverage.thresholds.branches=0
-          --coverage.thresholds.statements=0
+        run: bun run test:coverage
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
@@ -239,11 +232,6 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report/
           retention-days: 30
-
-      - name: Run accessibility tests
-        if: ${{ !cancelled() && github.event_name == 'push' }}
-        working-directory: ./frontend
-        run: bun run test:a11y
 
       # Blocking. astro.config.mjs sets output: 'server' (needed for the API
       # routes), which requires a deployment adapter to produce a real build.

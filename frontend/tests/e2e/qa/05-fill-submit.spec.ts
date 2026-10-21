@@ -73,11 +73,7 @@ test.describe('5. Fill-out and submit (#77, #81, #85)', () => {
     await expect(page.getByLabel('Dicing notes')).toHaveCount(0);
   });
 
-  // Show/hide is fixed by #90 (test above). Still blocked by a NEW bug: step
-  // validation checks hidden fields too (stepValidation ignores showIf), so a
-  // hidden required field makes Submit a silent no-op. Remove .fail (plain test()) once
-  // that is fixed.
-  test.fail("`showIf` field appears/disappears as the checkbox group changes; hidden required field doesn't block submit (known bug #95)", async ({ as }) => {
+  test("`showIf` field appears/disappears as the checkbox group changes; hidden required field doesn't block submit (#95)", async ({ as }) => {
     const page = await as('client1');
     await openForm(page, ids.strict, STRICT);
     await fillFormADetails(page, { customer: `${RUN_ID} showif`, services: ['Dicing'] });
@@ -104,11 +100,7 @@ test.describe('5. Fill-out and submit (#77, #81, #85)', () => {
     await expect(page.getByLabel('Rush reason')).toHaveCount(0);
   });
 
-  // NEW bug (no issue yet): with Rush reason and Dicing notes both hidden,
-  // Submit does nothing and shows no message - the hidden required fields
-  // fail client-side validation (stepValidation.ts ignores showIf) and their
-  // errors have nowhere to render. Remove .fail (plain test()) once fixed.
-  test.fail('Hidden required field (radio `showIf`) does not block submit (known bug #95)', async ({ as }) => {
+  test('Hidden required field (radio `showIf`) does not block submit (#95)', async ({ as }) => {
     const page = await as('client1');
     await openForm(page, ids.strict, STRICT);
     await fillFormADetails(page, { customer: `${RUN_ID} hidden required`, priority: 'Standard' });
@@ -122,12 +114,14 @@ test.describe('5. Fill-out and submit (#77, #81, #85)', () => {
     const page = await as('client1');
     await openForm(page, ids.A, NAME);
     const conversions = page.getByRole('status');
-    await page.getByPlaceholder('Value').fill('2');
+    const unit = page.getByRole('combobox', { name: 'Die thickness unit' });
+    await page.getByRole('spinbutton', { name: 'Die thickness value' }).fill('2');
+    // No unit is preselected (#119), so nothing converts until one is picked
+    await expect(unit).toContainText('Unit');
+    await expect(conversions.getByRole('listitem')).toHaveCount(0);
+    await unit.click();
+    await page.getByRole('option', { name: 'Millimeters' }).click();
     await expect(conversions.getByRole('listitem')).toHaveText(['2 Millimeters', '2000 Microns', '78.74 Mils']);
-    // The unit input and dropdown have no accessible name (Label htmlFor
-    // points at an id neither element has), so select by placeholder/order.
-    const unit = page.getByRole('combobox').first();
-    await expect(unit).toContainText('mm');
     await unit.click();
     await page.getByRole('option', { name: 'Microns' }).click();
     await expect(conversions.getByRole('listitem')).toHaveText(['0.002 Millimeters', '2 Microns', '0.07874 Mils']);

@@ -1,0 +1,189 @@
+// Save flow for the submission edit dialog (#10), tested at the hook level.
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+
+vi.mock('@/components/admin/requestSubmissionUpdate', () => ({
+  requestSubmissionUpdate: vi.fn(),
+}));
+
+import { requestSubmissionUpdate } from '@/components/admin/requestSubmissionUpdate';
+import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
+import type { SubmissionWithUser } from '@/lib/submissions/types';
+
+const submission = {
+  id: 'sub-1',
+  status: 'submitted',
+  review_notes: null,
+  version: 3,
+} as SubmissionWithUser;
+
+const latest = { ...submission, status: 'rejected', review_notes: 'Missing drawings', version: 5 } as SubmissionWithUser;
+
+describe('useSubmissionEdit', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('refuses to save without an edit reason', async () => {
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(result.current.error).toBe('Edit reason is required');
+    expect(requestSubmissionUpdate).not.toHaveBeenCalled();
+  });
+
+  it('sends only the fields that changed when saving', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'saved', submission: latest });
+    const onUpdated = vi.fn();
+    const { result } = renderHook(() => useSubmissionEdit(submission, onUpdated));
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(requestSubmissionUpdate).toHaveBeenCalledWith('sub-1', { edit_reason: 'Why', expected_version: 3 });
+    expect(onUpdated).toHaveBeenCalledWith(latest);
+    expect(result.current.saving).toBe(false);
+  });
+
+  it('keeps a conflict and records the error when the save fails', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'conflict', current: latest, message: 'Changed' });
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(result.current.conflict).toEqual(latest);
+    expect(result.current.error).toBe('Changed');
+  });
+
+  it('records a plain error without raising a conflict', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'error', message: 'Server down' });
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(result.current.conflict).toBeNull();
+    expect(result.current.error).toBe('Server down');
+  });
+
+  it('does nothing on overwrite or reload when there is no conflict', async () => {
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    await act(async () => {
+      await result.current.handleOverwrite();
+    });
+    act(() => result.current.handleReload());
+
+    expect(requestSubmissionUpdate).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('submitted');
+  });
+
+  it('reload moves the base version forward and uses it for the next save', async () => {
+    vi.mocked(requestSubmissionUpdate)
+      .mockResolvedValueOnce({ kind: 'conflict', current: latest, message: 'Changed' })
+      .mockResolvedValueOnce({ kind: 'saved', submission: { ...latest, version: 6 } });
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    act(() => result.current.handleReload());
+
+    expect(result.current.base).toEqual(latest);
+    expect(result.current.status).toBe('rejected');
+    expect(result.current.reviewNotes).toBe('Missing drawings');
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    expect(requestSubmissionUpdate).toHaveBeenLastCalledWith('sub-1', { edit_reason: 'Why', expected_version: 5 });
+  });
+
+  it('keep editing clears the conflict and error', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'conflict', current: latest, message: 'Changed' });
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    act(() => result.current.handleKeepEditing());
+
+    expect(result.current.conflict).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
+  it('overwrite sends every on-screen field against the conflicting version', async () => {
+    vi.mocked(requestSubmissionUpdate)
+      .mockResolvedValueOnce({ kind: 'conflict', current: latest, message: 'Changed' })
+      .mockResolvedValueOnce({ kind: 'saved', submission: latest });
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    await act(async () => {
+      await result.current.handleOverwrite();
+    });
+
+    expect(requestSubmissionUpdate).toHaveBeenLastCalledWith('sub-1', {
+      status: 'submitted',
+      review_notes: '',
+      edit_reason: 'Why',
+      expected_version: 5,
+    });
+  });
+});
+
+describe('useSubmissionEdit with no review notes', () => {
+  it('treats missing review notes as empty on load and after reload', async () => {
+    const { result } = renderHook(() => useSubmissionEdit({ ...submission, review_notes: 'Kept' } as any, vi.fn()));
+    expect(result.current.reviewNotes).toBe('Kept');
+
+    vi.mocked(requestSubmissionUpdate).mockResolvedValueOnce({
+      kind: 'conflict',
+      current: { ...submission, review_notes: null, version: 9 } as any,
+      message: 'Changed',
+    });
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    act(() => result.current.handleReload());
+
+    expect(result.current.reviewNotes).toBe('');
+    expect(result.current.base.version).toBe(9);
+  });
+});
+
+describe('useSubmissionEdit changed review notes', () => {
+  it('sends review notes only when they were edited', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValueOnce({ kind: 'saved', submission: latest });
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    act(() => result.current.setReviewNotes('Looks fine'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(requestSubmissionUpdate).toHaveBeenCalledWith('sub-1', {
+      review_notes: 'Looks fine',
+      edit_reason: 'Why',
+      expected_version: 3,
+    });
+  });
+});

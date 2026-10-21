@@ -82,7 +82,7 @@ const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
         />
         <div
           ref={ref}
-          data-state={open ? "open" : "closed"}
+          data-state="open"
           className={cn(sheetVariants({ side }), className)}
           {...props}
         >

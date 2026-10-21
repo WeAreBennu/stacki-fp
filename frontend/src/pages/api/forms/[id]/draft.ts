@@ -7,15 +7,7 @@ import { validateDraftData } from '@/lib/forms/submissionValidation';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
-import { decryptFormData, encryptFormData } from '@/lib/confidential/protectFormData';
-import type { FormDraft } from '@/lib/forms/types';
-
-// A draft belongs to one user (form_id + user_id), so its owner always sees
-// their own confidential values.
-async function readable(draft: FormDraft | null, formId: string) {
-  if (!draft) return draft;
-  return { ...draft, data: (await decryptFormData(draft.data, formId)).data };
-}
+import { saveFlowDraftResponse } from '@/lib/flows/flowWriteResponses';
 
 export const prerender = false;
 
@@ -34,10 +26,18 @@ export const GET: APIRoute = async ({ params, locals }) => {
       });
     }
 
+    const schema = await getFormSchema(formId);
+    if (!schema) {
+      return new Response(JSON.stringify({ error: 'Form not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const accessCheck = await ensureFormAccess(formId, authResult);
     if (accessCheck) return accessCheck;
 
-    const draft = await readable(await getDraft(formId, userId), formId);
+    const draft = await getDraft(formId, userId);
 
     return new Response(JSON.stringify({ draft }), {
       status: 200,
@@ -64,7 +64,6 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     }
 
     const body = await request.json();
-    const { current_step, completed_steps, data } = body;
 
     const schema = await getFormSchema(formId);
     if (!schema) {
@@ -76,6 +75,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
 
     const accessCheck = await ensureFormAccess(formId, authResult);
     if (accessCheck) return accessCheck;
+
+    if (schema.kind === 'flow') return saveFlowDraftResponse(schema, authResult, body);
+
+    const { current_step, completed_steps, data } = body;
 
     const validation = validateDraftData(schema, data || {});
     if (!validation.valid) {
@@ -90,10 +93,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       user_id: userId,
       current_step,
       completed_steps: completed_steps || [],
-      data: await encryptFormData(data || {}, schema),
+      data,
     });
 
-    return new Response(JSON.stringify({ draft: await readable(draft, formId) }), {
+    return new Response(JSON.stringify({ draft }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

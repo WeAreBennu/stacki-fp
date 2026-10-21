@@ -3,6 +3,7 @@
 
 import type { FormField, SelectOption, UnitOption } from '@/lib/forms/types';
 import { OptionListEditor } from './OptionListEditor';
+import { mixedUnitFamilies } from '@/lib/forms/unitCatalog';
 
 interface FieldEditorOptionsProps {
   field: FormField;
@@ -25,6 +26,8 @@ export function FieldEditorOptions({ field, onUpdate }: FieldEditorOptionsProps)
   const needsUnits = field.type === 'unit';
 
   if (!needsOptions && !needsUnits) return null;
+  // Saving is refused too (validation.ts); this says why while editing.
+  const mixed = needsUnits ? mixedUnitFamilies(field.units || []) : [];
 
   return (
     <div className="space-y-4">
@@ -44,6 +47,12 @@ export function FieldEditorOptions({ field, onUpdate }: FieldEditorOptionsProps)
           columns={UNIT_COLUMNS}
           onChange={units => onUpdate({ ...field, units: units as UnitOption[] })}
         />
+      )}
+
+      {mixed.length > 0 && (
+        <p role="alert" className="text-xs text-red-600">
+          These units mix {mixed.join(' and ')}. All units of a field must measure the same thing.
+        </p>
       )}
     </div>
   );

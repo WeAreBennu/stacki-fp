@@ -4,9 +4,12 @@
 
 import { createServerClient } from '@/lib/db/supabase';
 
+import type { FormKind } from './types';
+
 export interface FormRoute {
   id: string;
   slug: string;
+  kind: FormKind;
 }
 
 async function one<T>(query: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T | null> {
@@ -17,13 +20,13 @@ async function one<T>(query: PromiseLike<{ data: T | null; error: { message: str
 
 export async function findFormBySlug(slug: string): Promise<FormRoute | null> {
   return one<FormRoute>(
-    createServerClient().from('form_schemas').select('id, slug').eq('slug', slug).is('deleted_at', null).maybeSingle()
+    createServerClient().from('form_schemas').select('id, slug, kind').eq('slug', slug).is('deleted_at', null).maybeSingle()
   );
 }
 
 // Old id links (/forms/<uuid>) redirect to the slug URL.
 export async function findSlugById(id: string): Promise<string | null> {
-  const row = await one<FormRoute>(
+  const row = await one<Pick<FormRoute, 'id' | 'slug'>>(
     createServerClient().from('form_schemas').select('id, slug').eq('id', id).is('deleted_at', null).maybeSingle()
   );
   return row?.slug ?? null;

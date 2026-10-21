@@ -1,0 +1,96 @@
+// Form state and save flow for the submission edit dialog (#10): sends the
+// edit against the version the form was loaded from, and on a 409 lets the
+// user reload the latest version, overwrite it, or keep editing.
+
+import { useState } from 'react';
+import { requestSubmissionUpdate } from '@/components/admin/requestSubmissionUpdate';
+import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
+
+export function useSubmissionEdit(
+  submission: SubmissionWithUser,
+  onUpdated: (updated: SubmissionWithUser) => void
+) {
+  const [status, setStatus] = useState<SubmissionStatus>(submission.status);
+  const [reviewNotes, setReviewNotes] = useState(submission.review_notes || '');
+  const [editReason, setEditReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<SubmissionWithUser | null>(null);
+  // The version the form was loaded from. Moves forward when the user reloads.
+  const [base, setBase] = useState<SubmissionWithUser>(submission);
+
+  const statusChanged = status !== base.status;
+  const reviewNotesChanged = reviewNotes !== (base.review_notes || '');
+
+  // A conflict stays on screen until the user picks a way out, even if a
+  // retry fails for another reason.
+  const submit = async (payload: Record<string, unknown>) => {
+    setSaving(true);
+    setError(null);
+
+    const result = await requestSubmissionUpdate(submission.id, payload);
+    setSaving(false);
+
+    if (result.kind === 'saved') {
+      onUpdated(result.submission);
+      return;
+    }
+    setError(result.message);
+    if (result.kind === 'conflict') setConflict(result.current);
+  };
+
+  const handleSave = () => {
+    if (!editReason.trim()) {
+      setError('Edit reason is required');
+      return;
+    }
+    return submit({
+      ...(statusChanged ? { status } : {}),
+      ...(reviewNotesChanged ? { review_notes: reviewNotes } : {}),
+      edit_reason: editReason,
+      expected_version: base.version,
+    });
+  };
+
+  // Re-applies everything the user has on screen on top of the latest version.
+  const handleOverwrite = () => {
+    if (!conflict) return;
+    return submit({
+      status,
+      review_notes: reviewNotes,
+      edit_reason: editReason,
+      expected_version: conflict.version,
+    });
+  };
+
+  const handleReload = () => {
+    if (!conflict) return;
+    setBase(conflict);
+    setStatus(conflict.status);
+    setReviewNotes(conflict.review_notes || '');
+    setConflict(null);
+    setError(null);
+  };
+
+  const handleKeepEditing = () => {
+    setConflict(null);
+    setError(null);
+  };
+
+  return {
+    status,
+    setStatus,
+    reviewNotes,
+    setReviewNotes,
+    editReason,
+    setEditReason,
+    saving,
+    error,
+    conflict,
+    base,
+    handleSave,
+    handleOverwrite,
+    handleReload,
+    handleKeepEditing,
+  };
+}

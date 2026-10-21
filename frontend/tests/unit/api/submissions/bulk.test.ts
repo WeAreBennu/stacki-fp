@@ -2,11 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/submissions/submissionService', () => ({
   bulkUpdateSubmissions: vi.fn(),
-  findControlledIds: vi.fn(async () => []),
 }));
 
 import { POST } from '@/pages/api/submissions/bulk';
-import { bulkUpdateSubmissions, findControlledIds } from '@/lib/submissions/submissionService';
+import { bulkUpdateSubmissions } from '@/lib/submissions/submissionService';
 
 function ctx(user: any, body: any) {
   return {
@@ -30,22 +29,5 @@ describe('POST /api/submissions/bulk', () => {
     vi.mocked(bulkUpdateSubmissions).mockResolvedValue(undefined);
     const response = await POST(ctx({ id: '1', email: 'a@b.com', role: 'admin' }, body));
     expect(response.status).toBe(200);
-  });
-});
-
-describe('bulk updates touching ITAR controlled submissions', () => {
-  it('are refused for staff who are not verified US persons', async () => {
-    vi.mocked(bulkUpdateSubmissions).mockClear();
-    vi.mocked(findControlledIds).mockResolvedValue([body.ids[0]]);
-    const response = await POST(ctx({ id: '1', role: 'admin', usPerson: false }, body));
-    expect(response.status).toBe(404);
-    expect(bulkUpdateSubmissions).not.toHaveBeenCalled();
-  });
-
-  it('are allowed for a verified US person without checking', async () => {
-    vi.mocked(findControlledIds).mockClear();
-    const response = await POST(ctx({ id: '1', role: 'admin', usPerson: true }, body));
-    expect(response.status).toBe(200);
-    expect(findControlledIds).not.toHaveBeenCalled();
   });
 });

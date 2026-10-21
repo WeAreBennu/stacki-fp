@@ -2,20 +2,17 @@
 // optimistic-concurrency-control fields (#10) and the required edit reason
 // and version history that #45 (QP team editing) calls for.
 
-import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SubmissionVersionHistory } from '@/components/admin/SubmissionVersionHistory';
 import { SubmissionFormData } from '@/components/admin/SubmissionFormData';
+import { SubmissionEditFields } from '@/components/admin/SubmissionEditFields';
+import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPanel';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
-import { ItarBanner } from '@/components/confidential/ItarBanner';
+import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
-import { authFetch } from '@/lib/db/authFetch';
-
-const STATUS_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 
 export function getStatusColor(status: SubmissionStatus) {
   switch (status) {
@@ -41,58 +38,8 @@ interface SubmissionEditDialogProps {
 }
 
 export function SubmissionEditDialog({ submission, onClose, onUpdated }: SubmissionEditDialogProps) {
-  const [status, setStatus] = useState<SubmissionStatus>(submission.status);
-  const [reviewNotes, setReviewNotes] = useState(submission.review_notes || '');
-  const [editReason, setEditReason] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<SubmissionWithUser | null>(null);
-  const { detail, error: detailError } = useSubmissionDetail(submission);
-
-  const statusChanged = status !== submission.status;
-  const reviewNotesChanged = reviewNotes !== (submission.review_notes || '');
-
-  const handleSave = async () => {
-    if (!editReason.trim()) {
-      setError('Edit reason is required');
-      return;
-    }
-
-    setSaving(true);
-    setError(null);
-    setConflict(null);
-
-    try {
-      const response = await authFetch(`/api/submissions/${submission.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(statusChanged ? { status } : {}),
-          ...(reviewNotesChanged ? { review_notes: reviewNotes } : {}),
-          edit_reason: editReason,
-          expected_version: submission.version,
-        }),
-      });
-
-      const body = await response.json();
-
-      if (response.status === 409) {
-        setConflict(body.current);
-        setError(body.error || 'This submission was modified since you loaded it.');
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(body.error || 'Failed to update submission');
-      }
-
-      onUpdated(body);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update submission');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const edit = useSubmissionEdit(submission, onUpdated);
+  const { detail } = useSubmissionDetail(submission);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -102,20 +49,20 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
         </DialogHeader>
 
         <div className="min-w-0 space-y-6">
-          {detail?.itar_marking && <ItarBanner marking={detail.itar_marking} />}
-
-          {error && (
+          {edit.error && (
             <Alert className="bg-red-50 border-red-200 text-red-900">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>{edit.error}</AlertDescription>
             </Alert>
           )}
 
-          {conflict && (
-            <div className="text-sm border border-red-200 rounded p-3 bg-red-50">
-              <p className="font-medium mb-1">Latest version (v{conflict.version})</p>
-              <p>Status: {conflict.status}</p>
-              {conflict.review_notes && <p>Notes: {conflict.review_notes}</p>}
-            </div>
+          {edit.conflict && (
+            <SubmissionConflictPanel
+              latest={edit.conflict}
+              saving={edit.saving}
+              onReload={edit.handleReload}
+              onOverwrite={edit.handleOverwrite}
+              onKeepEditing={edit.handleKeepEditing}
+            />
           )}
 
           <div className="grid grid-cols-2 gap-4">
@@ -134,58 +81,22 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
             </div>
             <div>
               <Label>Version</Label>
-              <p>{submission.version}</p>
+              <p>{edit.base.version}</p>
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="submission-status">Status</Label>
-            <select
-              id="submission-status"
-              value={status}
-              onChange={(e) => setStatus(e.target.value as SubmissionStatus)}
-              className="mt-1 border rounded px-3 py-2 text-sm w-full"
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option.replace(/_/g, ' ')}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <Label htmlFor="submission-review-notes">Review notes</Label>
-            <Textarea
-              id="submission-review-notes"
-              value={reviewNotes}
-              onChange={(e) => setReviewNotes(e.target.value)}
-              className="mt-1"
-              rows={3}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="submission-edit-reason">Reason for this edit</Label>
-            <Textarea
-              id="submission-edit-reason"
-              value={editReason}
-              onChange={(e) => setEditReason(e.target.value)}
-              className="mt-1"
-              rows={2}
-              placeholder="Required - explain why you're making this change"
-            />
-          </div>
+          <SubmissionEditFields
+            status={edit.status}
+            onStatusChange={edit.setStatus}
+            reviewNotes={edit.reviewNotes}
+            onReviewNotesChange={edit.setReviewNotes}
+            editReason={edit.editReason}
+            onEditReasonChange={edit.setEditReason}
+          />
 
           <div>
             <Label className="mb-2 block">Form Data</Label>
-            {detail ? (
-              <SubmissionFormData submission={detail} />
-            ) : detailError ? (
-              <p role="alert" className="text-sm text-red-700">{detailError}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">Loading form data...</p>
-            )}
+            <SubmissionFormData submission={detail} />
           </div>
 
           <SubmissionVersionHistory submissionId={submission.id} />
@@ -195,8 +106,8 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated }: Submiss
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving...' : 'Save'}
+          <Button onClick={edit.handleSave} disabled={edit.saving}>
+            {edit.saving ? 'Saving...' : 'Save'}
           </Button>
         </DialogFooter>
       </DialogContent>

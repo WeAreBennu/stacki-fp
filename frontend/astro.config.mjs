@@ -6,6 +6,9 @@ import sentry from '@sentry/astro';
 // https://astro.build/config
 export default defineConfig({
   output: 'server', // Server-side rendering for API routes
+  // The dev toolbar injects its own headings and landmarks into every page,
+  // which Playwright locators and axe scans pick up. Off for E2E runs.
+  devToolbar: { enabled: process.env.PW_E2E !== '1' },
   integrations: [
     react(),
     // authToken is only needed to upload source maps at build time - if

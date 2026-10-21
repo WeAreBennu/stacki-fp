@@ -38,9 +38,6 @@ bun run test:coverage
 # Run E2E tests
 bun run test:e2e
 
-# Run accessibility tests
-bun run test:a11y
-
 # Security scan
 bun run security:scan
 

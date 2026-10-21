@@ -10,12 +10,7 @@ import { CreateUserDialog } from './CreateUserDialog';
 import { useUsers } from './useUsers';
 import { useUserMutation } from './useUserMutation';
 
-interface UserManagementProps {
-  // The signed-in admin's id, when they may verify US persons.
-  usPersonVerifierId?: string;
-}
-
-export function UserManagement({ usPersonVerifierId }: UserManagementProps = {}) {
+export function UserManagement() {
   const { users, loading, error: fetchError, refetch } = useUsers();
   const mutation = useUserMutation();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -48,15 +43,6 @@ export function UserManagement({ usPersonVerifierId }: UserManagementProps = {})
     }
   };
 
-  const handleUsPersonChanged = async (userId: string, verified: boolean) => {
-    try {
-      await mutation.setUsPerson(userId, verified);
-      refetch();
-    } catch {
-      // error already captured in mutation.error
-    }
-  };
-
   return (
     <div className="space-y-4">
       {error && (
@@ -82,8 +68,6 @@ export function UserManagement({ usPersonVerifierId }: UserManagementProps = {})
               users={users}
               onDelete={handleUserDeleted}
               onDeactivate={handleUserDeactivated}
-              usPersonVerifierId={usPersonVerifierId}
-              onSetUsPerson={usPersonVerifierId ? handleUsPersonChanged : undefined}
             />
           )}
         </CardContent>

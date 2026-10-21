@@ -2,7 +2,8 @@
 // Validates the values entered for one form step against each field's rules
 
 import type { FormField, ValidationResult } from './types';
-import { convertBetweenUnits } from './unitConversions';
+import { checkUnitField } from './unitLimits';
+import { isUnitValue, numberOf } from './unitValues';
 
 export function validateStepFields(
   fields: FormField[],
@@ -13,7 +14,10 @@ export function validateStepFields(
   for (const field of fields) {
     const value = stepData?.[field.id];
 
-    const isEmpty = Array.isArray(value) ? value.length === 0 : !value;
+    // A unit value without a number ({ value: '', unit: 'um' }) is empty too
+    const isEmpty = Array.isArray(value)
+      ? value.length === 0
+      : isUnitValue(value) ? numberOf(value.value) === null : !value;
     if (field.validation?.required && isEmpty) {
       errors[field.id] = field.validation.requiredMessage || `${field.label} is required`;
       continue;
@@ -31,26 +35,9 @@ export function validateStepFields(
       }
     }
 
-    if (field.type === 'unit' && value?.value !== undefined && value?.value !== null && value.value !== '') {
-      // min/max are expressed in the field's first-listed unit; convert
-      // whatever unit the user currently has selected into that before comparing
-      const canonicalUnit = field.units?.[0];
-      const currentUnit = field.units?.find(u => u.value === value.unit);
-      if (canonicalUnit && currentUnit) {
-        const converted = convertBetweenUnits(
-          Number(value.value),
-          currentUnit.conversionFactor ?? 1,
-          canonicalUnit.conversionFactor ?? 1
-        );
-        if (field.validation?.min !== undefined && converted < field.validation.min) {
-          errors[field.id] =
-            field.validation.minMessage || `${field.label} must be at least ${field.validation.min}`;
-        }
-        if (field.validation?.max !== undefined && converted > field.validation.max) {
-          errors[field.id] =
-            field.validation.maxMessage || `${field.label} must be at most ${field.validation.max}`;
-        }
-      }
+    if (field.type === 'unit') {
+      const unitError = checkUnitField(field, value);
+      if (unitError) errors[field.id] = unitError;
     }
 
     if (field.validation?.pattern && value) {

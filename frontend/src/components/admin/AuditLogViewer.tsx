@@ -2,6 +2,7 @@
 // Part of Issue #16 - Create Audit Log Viewer
 
 import { useState, useEffect, useRef } from 'react';
+import { AdminNav } from './AdminNav';
 import { ListFetchError } from './ListFetchError';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -158,21 +159,14 @@ export function AuditLogViewer() {
 
   return (
     <div className="p-8 space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-bold">Audit Log</h1>
         <div className="text-sm text-gray-600">
           {total} total entr{total !== 1 ? 'ies' : 'y'}
         </div>
       </div>
 
-      <div className="flex gap-4 border-b pb-4">
-        <div className="px-4 py-2 font-medium text-gray-600">Dashboard</div>
-        <div className="px-4 py-2 font-medium text-gray-600">Users</div>
-        <div className="px-4 py-2 font-medium text-gray-600">Submissions</div>
-        <div className="px-4 py-2 font-medium border-b-2 border-blue-500 text-blue-600">
-          Audit Log
-        </div>
-      </div>
+      <AdminNav current="audit" />
 
       <Card>
         <CardHeader>

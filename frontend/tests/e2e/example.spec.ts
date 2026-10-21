@@ -16,13 +16,15 @@ test.describe('Homepage', () => {
     expect(accessibilityScanResults.violations).toEqual([]);
   });
 
-  test('should navigate to build sheet form', async ({ page }) => {
+  // /forms/* is signed-in only (routeAccess), so a signed-out visitor who
+  // follows the build sheet link lands on the login page.
+  test('should send signed-out visitors from the build sheet link to login', async ({ page }) => {
     await page.goto('/');
-    
+
     const buildSheetLink = page.getByRole('link', { name: /build sheet/i });
     await expect(buildSheetLink).toBeVisible();
-    
+
     await buildSheetLink.click();
-    await expect(page).toHaveURL(/\/forms\/demo/);
+    await expect(page).toHaveURL(/\/auth\/login$/);
   });
 });

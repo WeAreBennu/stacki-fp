@@ -69,6 +69,7 @@ export default defineConfig({
   webServer: {
     command: 'bun run dev',
     url: 'http://localhost:4321',
+    env: { PW_E2E: '1' },
     reuseExistingServer: !process.env.CI,
   },
 });

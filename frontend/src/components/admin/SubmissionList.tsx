@@ -2,6 +2,7 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import { useState, useEffect, useRef } from 'react';
+import { AdminNav } from './AdminNav';
 import { ListFetchError } from './ListFetchError';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -110,8 +111,6 @@ export function SubmissionList() {
   };
 
   const handleBulkUpdate = async () => {
-    if (selectedIds.length === 0) return;
-
     try {
       const response = await authFetch('/api/submissions/bulk', {
         method: 'POST',
@@ -167,39 +166,14 @@ export function SubmissionList() {
 
   return (
     <div className="p-8 space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-bold">Submissions</h1>
         <div className="text-sm text-gray-600">
           {total} total submission{total !== 1 ? 's' : ''}
         </div>
       </div>
 
-      <nav className="flex gap-4 border-b pb-4">
-        <a
-          href="/admin"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
-        >
-          Dashboard
-        </a>
-        <a
-          href="/admin/users"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
-        >
-          Users
-        </a>
-        <a
-          href="/admin/submissions"
-          className="px-4 py-2 font-medium border-b-2 border-blue-500 text-blue-600"
-        >
-          Submissions
-        </a>
-        <a
-          href="/admin/audit"
-          className="px-4 py-2 font-medium text-gray-600 hover:text-gray-900"
-        >
-          Audit Log
-        </a>
-      </nav>
+      <AdminNav current="submissions" />
 
       {selectedIds.length > 0 && (
         <Card className="bg-blue-50 border-blue-200">
@@ -324,11 +298,6 @@ export function SubmissionList() {
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
                           {submission.status.replace(/_/g, ' ')}
                         </span>
-                        {submission.itar_controlled && (
-                          <span className="ml-2 rounded border border-red-700 bg-red-50 px-1.5 py-0.5 text-xs font-semibold text-red-800">
-                            ITAR
-                          </span>
-                        )}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-500">
                         {new Date(submission.created_at).toLocaleDateString()}

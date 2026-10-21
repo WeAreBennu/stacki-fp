@@ -2,19 +2,23 @@
 // Handles form schemas and drafts
 
 import { createServerClient } from '@/lib/db/supabase';
-import type { FormSchema, FormDraft } from './types';
+import type { FormSchema, FormDraft, FormKind } from './types';
+import type { ModulePins } from '@/lib/flows/types';
 import { slugify, uniqueSlug } from './slug';
 import { slugTaken } from './formRoutes';
+import { createAuditLogEntry } from '@/lib/audit/auditService';
+import { FormNotFoundError } from './formErrors';
 
 const supabase = createServerClient();
 
-function toFormSchema(row: any): FormSchema {
+export function toFormSchema(row: any): FormSchema {
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     description: row.description,
     version: row.version,
+    kind: (row.kind ?? 'form') as FormKind,
     steps: row.schema.steps,
     created_at: row.created_at,
     updated_at: row.updated_at,
@@ -58,7 +62,7 @@ export async function listFormSchemas(): Promise<FormSchema[]> {
 // The slug is generated once from the name and never changed by renames,
 // so /forms/<slug> links stay valid.
 export async function createFormSchema(
-  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at'>
+  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at' | 'kind'> & { kind?: 'form' | 'module' }
 ): Promise<FormSchema> {
   const slug = await uniqueSlug(slugify(schema.name), slugTaken);
   const { data, error } = await supabase
@@ -68,6 +72,7 @@ export async function createFormSchema(
       slug,
       description: schema.description,
       version: schema.version,
+      kind: schema.kind ?? 'form',
       schema: { steps: schema.steps },
       created_by: schema.created_by,
     })
@@ -81,27 +86,78 @@ export async function createFormSchema(
   return toFormSchema(data);
 }
 
+// The update and its new revision are written in one transaction
+// (update_form_schema_with_version), then audited.
 export async function updateFormSchema(
   id: string,
-  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at' | 'created_by'>
+  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at' | 'created_by'>,
+  context: { editedBy: string; editReason?: string }
 ): Promise<FormSchema> {
-  const { data, error } = await supabase
+  const current = await getFormSchema(id);
+  if (!current) {
+    throw new FormNotFoundError();
+  }
+
+  const { data, error } = await supabase.rpc('update_form_schema_with_version', {
+    p_id: id,
+    p_name: schema.name,
+    p_description: schema.description ?? null,
+    p_version: schema.version,
+    p_schema: { steps: schema.steps },
+    p_edited_by: context.editedBy,
+    p_edit_reason: context.editReason ?? 'Updated',
+  });
+
+  if (error) {
+    if (error.code === 'P0002') {
+      throw new FormNotFoundError();
+    }
+    throw new Error(error.message);
+  }
+
+  const updated = toFormSchema(data);
+
+  await createAuditLogEntry({
+    user_id: context.editedBy,
+    action: 'UPDATE',
+    resource_type: 'form',
+    resource_id: id,
+    old_data: current,
+    new_data: updated,
+  });
+
+  return updated;
+}
+
+// Soft delete: the row, its revisions and the slug are kept, so the audit
+// trail stays complete and old /forms/<slug> links never point elsewhere.
+export async function deleteFormSchema(
+  id: string,
+  context: { editedBy: string }
+): Promise<void> {
+  const current = await getFormSchema(id);
+  if (!current) {
+    throw new FormNotFoundError();
+  }
+
+  const { error } = await supabase
     .from('form_schemas')
-    .update({
-      name: schema.name,
-      description: schema.description,
-      version: schema.version,
-      schema: { steps: schema.steps },
-    })
+    .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
-    .select()
-    .single();
+    .is('deleted_at', null);
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return toFormSchema(data);
+  await createAuditLogEntry({
+    user_id: context.editedBy,
+    action: 'DELETE',
+    resource_type: 'form',
+    resource_id: id,
+    old_data: current,
+    new_data: null,
+  });
 }
 
 // Form drafts
@@ -168,8 +224,8 @@ export async function submitForm(submission: {
   form_id: string;
   user_id: string;
   data: Record<string, Record<string, any>>;
-  // True when the form has a confidential field (data already encrypted).
-  itar_controlled?: boolean;
+  module_revisions?: ModulePins;
+  flow_version?: number;
 }): Promise<string> {
   // Inserting the submission and clearing the draft in one DB transaction
   // (see 20260921190000_atomic_submit_and_clear_draft.sql) avoids a
@@ -177,11 +233,16 @@ export async function submitForm(submission: {
   // draft delete after a successful insert would throw here, and a client
   // retry could create a second submission even though the first had
   // already gone through.
+  // Flow submissions also pin the module revisions and flow version they
+  // were filled against; plain forms send the three original params only.
+  const pins = submission.module_revisions
+    ? { p_module_revisions: submission.module_revisions, p_flow_version: submission.flow_version }
+    : {};
   const { data, error } = await supabase.rpc('submit_form_and_clear_draft', {
     p_form_schema_id: submission.form_id,
     p_user_id: submission.user_id,
     p_form_data: submission.data,
-    p_itar_controlled: submission.itar_controlled === true,
+    ...pins,
   });
 
   if (error) {

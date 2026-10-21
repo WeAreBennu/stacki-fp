@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/forms/formService', () => ({
   getFormSchema: vi.fn(),
@@ -9,10 +9,14 @@ vi.mock('@/lib/forms/permissionsService', () => ({
   ensureFormAccess: vi.fn(),
 }));
 
+vi.mock('@/lib/flows/flowWriteResponses', () => ({
+  submitFlowResponse: vi.fn(),
+}));
+
 import { POST } from '@/pages/api/forms/[id]/submit';
+import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
-import { decryptValue, isEncryptedValue } from '@/lib/confidential/cipher';
 
 const schema = {
   id: 'form_1',
@@ -45,6 +49,7 @@ describe('POST /api/forms/[id]/submit', () => {
   });
 
   it('returns 400 when data is missing', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
     const response = await POST(ctx({ id: 'u1', role: 'developer' }, {}));
     expect(response.status).toBe(400);
   });
@@ -88,41 +93,19 @@ describe('POST /api/forms/[id]/submit', () => {
       form_id: 'form_1',
       user_id: 'u1',
       data: { step_1: { name: 'Ada' } },
-      itar_controlled: false,
     });
   });
 
-  describe('with a confidential field', () => {
-    const controlled = {
-      ...schema,
-      steps: [{ ...schema.steps[0], fields: [{ ...schema.steps[0].fields[0], confidential: true }] }],
-    };
+  it('hands a flow form to the build sheet submit', async () => {
+    const flow = { ...schema, kind: 'flow' };
+    vi.mocked(getFormSchema).mockResolvedValue(flow);
+    vi.mocked(submitFlowResponse).mockResolvedValue(new Response('flow'));
+    const body = { data: {}, pins: {} };
 
-    afterEach(() => {
-      delete process.env.CONFIDENTIAL_DATA_KEY;
-    });
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, body));
 
-    it('stores the value encrypted and marks the submission ITAR controlled', async () => {
-      process.env.CONFIDENTIAL_DATA_KEY = Buffer.alloc(32, 9).toString('base64');
-      vi.mocked(getFormSchema).mockResolvedValue(controlled);
-      vi.mocked(submitForm).mockResolvedValue('new-id');
-
-      const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: { step_1: { name: 'Ada' } } }));
-
-      expect(response.status).toBe(200);
-      const saved = vi.mocked(submitForm).mock.calls[0][0];
-      expect(saved.itar_controlled).toBe(true);
-      expect(isEncryptedValue(saved.data.step_1.name)).toBe(true);
-      expect(await decryptValue(saved.data.step_1.name, 'form_1:step_1.name')).toBe('Ada');
-    });
-
-    it('refuses to store anything when encryption is not configured', async () => {
-      vi.mocked(getFormSchema).mockResolvedValue(controlled);
-
-      const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: { step_1: { name: 'Ada' } } }));
-
-      expect(response.status).toBe(500);
-      expect(submitForm).not.toHaveBeenCalled();
-    });
+    expect(submitFlowResponse).toHaveBeenCalledWith(flow, { id: 'u1', role: 'client' }, body);
+    expect(await response.text()).toBe('flow');
+    expect(submitForm).not.toHaveBeenCalled();
   });
 });

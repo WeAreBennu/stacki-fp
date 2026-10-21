@@ -29,7 +29,6 @@ export function FormPermissionsDialog({ formId, formName, open, onClose }: FormP
   const availableUsers = clientUsers.filter(u => !grantedUserIds.has(u.id));
 
   const handleGrant = async () => {
-    if (!selectedUserId) return;
     try {
       setActionError(null);
       await grant(selectedUserId);

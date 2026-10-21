@@ -71,12 +71,6 @@ describe('routeAccess', () => {
       expect(routeAccess('/admin/audit', admin)).toBeNull();
       expect(routeAccess('/admin/submissions', dev)).toBeNull();
     });
-
-    it('keeps settings for admins only', () => {
-      expect(routeAccess('/admin/settings', admin)).toBeNull();
-      expect(routeAccess('/admin/settings', dev)).toBe('/admin/users');
-      expect(routeAccess('/admin/settings', null)).toBe('/auth/login');
-    });
   });
 
   describe('/dev (form builder)', () => {
@@ -89,11 +83,13 @@ describe('routeAccess', () => {
       expect(routeAccess('/dev/forms/', dev)).toBeNull();
     });
 
-    it('allows only developers to create or edit forms, matching the APIs', () => {
+    it('lets staff open the edit page, but only developers create forms', () => {
       expect(routeAccess('/dev/forms/new', dev)).toBeNull();
       expect(routeAccess('/dev/forms/abc/edit', dev)).toBeNull();
       expect(routeAccess('/dev/forms/new', admin)).toBe('/admin/users');
-      expect(routeAccess('/dev/forms/abc/edit', admin)).toBe('/admin/users');
+      expect(routeAccess('/dev/forms/abc/edit', admin)).toBeNull();
+      expect(routeAccess('/dev/forms/abc/edit/', admin)).toBeNull();
+      expect(routeAccess('/dev/forms/abc/edit', client)).toBe('/forms');
     });
 
     it('sends clients to their own home page', () => {

@@ -4,42 +4,70 @@
 import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ConfidentialBadge } from '@/components/confidential/ItarBanner';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
-import { calculateFieldValue } from '@/lib/forms/conditionalLogic';
+import { computeCalculatedField, type CalculatedValue } from '@/lib/forms/calculatedField';
+import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
 import { FileUploadField } from './FileUploadField';
+import { GroupField } from './GroupField';
+import type { ToggleState } from '@/lib/forms/groupToggles';
 
 interface FieldRendererProps {
   field: FormField;
   value: any;
   onChange: (value: any) => void;
   error?: string;
+  // Errors of group rows, keyed "[<row index>].<child id>" (group fields only).
+  rowErrors?: Record<string, string>;
+  // Group fields only: the recorded row toggle state and how to change it.
+  toggleState?: ToggleState;
+  onToggleStateChange?: (state: ToggleState) => void;
   context: EvaluationContext;
 }
 
-export function FieldRenderer({ field, value, onChange, error, context }: FieldRendererProps) {
-  const [calculatedValue, setCalculatedValue] = useState<number | null>(null);
+export function FieldRenderer({
+  field,
+  value,
+  onChange,
+  error,
+  rowErrors,
+  toggleState,
+  onToggleStateChange,
+  context,
+}: FieldRendererProps) {
+  const [calculatedValue, setCalculatedValue] = useState<CalculatedValue | null>(null);
 
   // Auto-calculation
   useEffect(() => {
     if (field.calculate) {
-      const result = calculateFieldValue(
-        field.calculate.formula,
-        field.calculate.dependencies,
-        context
-      );
-      
+      const result = computeCalculatedField(field, context);
+
       if (result !== null) {
         setCalculatedValue(result);
         onChange(result);
       }
     }
   }, [field.calculate, context.formData]);
+
+  // A group renders its own fieldset, legend and rows.
+  if (field.type === 'group') {
+    return (
+      <GroupField
+        field={field}
+        value={value}
+        onChange={onChange}
+        toggleState={toggleState}
+        onToggleStateChange={onToggleStateChange}
+        error={error}
+        rowErrors={rowErrors}
+        context={context}
+      />
+    );
+  }
 
   const isCalculated = !!field.calculate;
   const displayValue = isCalculated ? calculatedValue : value;
@@ -48,13 +76,12 @@ export function FieldRenderer({ field, value, onChange, error, context }: FieldR
   // logical question - a top-level <label htmlFor> pointing at field.id
   // doesn't associate with anything (no single element has that id), which
   // is invisible to screen readers. A fieldset/legend groups them properly.
-  const isGroup = field.type === 'radio' || (field.type === 'checkbox' && !!field.options?.length);
+  const isGroup = field.type === 'radio' || isCheckboxGroup(field);
 
   const labelContent = (
     <>
       {field.label}
       {field.validation?.required && <span className="text-red-500 ml-1">*</span>}
-      {field.confidential && <ConfidentialBadge />}
     </>
   );
 

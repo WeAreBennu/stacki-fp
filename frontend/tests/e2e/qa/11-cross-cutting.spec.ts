@@ -57,11 +57,7 @@ test.describe('11. Cross-cutting', () => {
     expect(errors).toEqual([]);
   });
 
-  // NEW bug (no issue yet): the dashboard calls /api/health, which checks
-  // SUPABASE_URL / SUPABASE_ANON_KEY, variables the app never defines (it
-  // uses PUBLIC_SUPABASE_*, see .env.example). Health is always 503, so
-  // /admin logs a console error and shows the system as unhealthy.
-  test.fail('No console errors on the `/admin` dashboard for dev1, admin1 (health check) (known bug #99)', async ({ as }) => {
+  test('No console errors on the `/admin` dashboard for dev1, admin1 (health check) (#99)', async ({ as }) => {
     expect([...(await consoleErrors(as, 'dev1', ['/admin'])), ...(await consoleErrors(as, 'admin1', ['/admin']))]).toEqual([]);
   });
 
@@ -69,14 +65,21 @@ test.describe('11. Cross-cutting', () => {
     test.skip(true, 'manual: visual judgement of dark mode; there is no dark theme toggle to drive yet');
   });
 
-  // NEW bug (no issue yet): at 375px the admin nav tabs and page header do
-  // not wrap, so /admin/submissions scrolls sideways (WCAG 1.4.10 Reflow).
-  // The table itself scrolls inside its own container. Remove .fail (plain test()) once fixed.
-  test.fail('375px viewport: submissions table usable, page does not scroll sideways (known bug #101)', async ({ as }) => {
-    const page = await narrow(as, 'admin1');
-    await openSubmissions(page);
-    expect(await noSideScroll(page), 'submissions page scrolls sideways').toBe(true);
-  });
+  // The admin nav tabs and page header wrap at narrow widths (issue #101),
+  // and the submissions table scrolls inside its own container, so none of
+  // the admin pages scroll the whole page sideways (WCAG 1.4.10 Reflow).
+  const adminPages = ['/admin', '/admin/users', '/admin/submissions', '/admin/audit', '/admin/settings'];
+  for (const width of [320, 375]) {
+    test(`${width}px viewport: no admin page scrolls sideways (#101)`, async ({ as }) => {
+      const page = await as('admin1');
+      await page.setViewportSize({ width, height: 812 });
+      for (const path of adminPages) {
+        await page.goto(path);
+        await waitForAccessCheck(page);
+        expect(await noSideScroll(page), `${path} scrolls sideways at ${width}px`).toBe(true);
+      }
+    });
+  }
 
   test('375px viewport: submissions table, form builder, fill-out form all usable', async ({ as }) => {
     const admin = await narrow(as, 'admin1');
@@ -119,6 +122,17 @@ test.describe('11. Cross-cutting', () => {
     await page.goto('/dev/forms/new');
     await waitForHydration(page);
     expect(await noWindowVerticalScroll(page), 'form builder scrolls at the window level').toBe(true);
+  });
+
+  // #102: the fill-out progress bar is named, and "Step N of M" is a status
+  // message rather than an alert.
+  test('The fill-out progress bar is named and the step count is a status, not an alert (#102)', async ({ as }) => {
+    const page = await as('client1');
+    await page.goto(await formPath(ids.form));
+    await waitForHydration(page);
+    await expect(page.getByRole('progressbar', { name: 'Form progress' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /^Step \d+ of \d+$/ })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: /Step \d+ of \d+/ })).toHaveCount(0);
   });
 
   // One failed fetch on /admin/submissions or /admin/audit shows an inline

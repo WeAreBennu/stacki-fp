@@ -1,35 +1,46 @@
-// The list only carries redacted form data. For an ITAR controlled
-// submission the dialog loads the full record, which the server decrypts,
-// marks and logs as a view.
+// The dialog shows the list row as it is. When it records group toggles,
+// their labels are loaded from the detail API in the background (until
+// then, or if that fails, the toggle ids show).
 
 import { useEffect, useState } from 'react';
 import { authFetch } from '@/lib/db/authFetch';
+import { TOGGLES_SUFFIX } from '@/lib/forms/groupToggles';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 
+const hasGroupToggles = (formData: SubmissionWithUser['form_data'] | null) =>
+  Object.values(formData ?? {}).some(
+    (step) => !!step && typeof step === 'object' && Object.keys(step).some((key) => key.endsWith(TOGGLES_SUFFIX))
+  );
+
+// Flow submissions (pinned to module revisions) get their sections from the detail API too.
+const needsDetail = (submission: SubmissionWithUser) =>
+  hasGroupToggles(submission.form_data) || !!submission.module_revisions;
+
+const load = (id: string) =>
+  authFetch(`/api/submissions/${id}`).then(async (response) => {
+    if (!response.ok) throw new Error('Failed to load submission');
+    return (await response.json()) as SubmissionWithUser;
+  });
+
 export function useSubmissionDetail(submission: SubmissionWithUser) {
-  const [detail, setDetail] = useState<SubmissionWithUser | null>(submission.itar_controlled ? null : submission);
-  const [error, setError] = useState<string | null>(null);
+  const [detail, setDetail] = useState<SubmissionWithUser>(submission);
 
   useEffect(() => {
-    if (!submission.itar_controlled) {
-      setDetail(submission);
-      return;
-    }
-
     let cancelled = false;
-    setDetail(null);
-    authFetch(`/api/submissions/${submission.id}`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error('Failed to load submission');
-        return response.json();
-      })
-      .then((body: SubmissionWithUser) => !cancelled && setDetail(body))
-      .catch((err: Error) => !cancelled && setError(err.message));
-
+    setDetail(submission);
+    if (needsDetail(submission)) {
+      load(submission.id)
+        .then(
+          (body) =>
+            !cancelled &&
+            setDetail({ ...submission, toggle_labels: body.toggle_labels, flow_sections: body.flow_sections })
+        )
+        .catch(() => undefined);
+    }
     return () => {
       cancelled = true;
     };
   }, [submission]);
 
-  return { detail, error };
+  return { detail };
 }
