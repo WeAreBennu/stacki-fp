@@ -95,6 +95,40 @@ describe('useFormBuilder', () => {
     expect(result.current.steps[0].fields[0].idAuto).toBeUndefined();
   });
 
+  it('includes documentNumber and revision in the save payload when set', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ id: 'new-id', slug: 'my-form' }) });
+
+    const { result } = renderHook(() => useFormBuilder());
+    act(() => {
+      result.current.setName('My Form');
+      result.current.setDocumentNumber('FM-1234');
+      result.current.setRevision('A');
+    });
+
+    await act(async () => {
+      await result.current.saveForm();
+    });
+
+    const body = JSON.parse((global.fetch as any).mock.calls[0][1].body);
+    expect(body.documentNumber).toBe('FM-1234');
+    expect(body.revision).toBe('A');
+  });
+
+  it('omits documentNumber and revision from the save payload when blank', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ id: 'new-id', slug: 'my-form' }) });
+
+    const { result } = renderHook(() => useFormBuilder());
+    act(() => result.current.setName('My Form'));
+
+    await act(async () => {
+      await result.current.saveForm();
+    });
+
+    const body = JSON.parse((global.fetch as any).mock.calls[0][1].body);
+    expect(body.documentNumber).toBeUndefined();
+    expect(body.revision).toBeUndefined();
+  });
+
   it('refuses to save when two fields in the form share an id', async () => {
     const { result } = renderHook(() => useFormBuilder());
     act(() => result.current.setName('My Form'));

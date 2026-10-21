@@ -181,6 +181,8 @@ const stepsSchema = z
 export const createFormSchemaInput = z.object({
   name: z.string().min(1, 'Name is required').max(255),
   description: z.string().max(2000).optional(),
+  documentNumber: z.string().min(1, 'Document number cannot be empty').optional(),
+  revision: z.string().min(1, 'Revision cannot be empty').optional(),
   version: z.number().int().positive().optional(),
   steps: stepsSchema,
   kind: z.enum(['form', 'module']).optional(),
@@ -189,6 +191,8 @@ export const createFormSchemaInput = z.object({
 export const updateFormSchemaInput = z.object({
   name: z.string().min(1, 'Name is required').max(255),
   description: z.string().max(2000).optional(),
+  documentNumber: z.string().min(1, 'Document number cannot be empty').optional(),
+  revision: z.string().min(1, 'Revision cannot be empty').optional(),
   version: z.number().int().positive().optional(),
   steps: stepsSchema,
   edit_reason: z.string().max(500).optional(),

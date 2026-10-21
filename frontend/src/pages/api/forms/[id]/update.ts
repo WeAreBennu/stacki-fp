@@ -41,6 +41,8 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     const schema = await updateFormSchema(id, {
       name: input.name,
       description: input.description,
+      documentNumber: input.documentNumber,
+      revision: input.revision,
       version: input.version || 1,
       steps: input.steps,
     }, { editedBy: editor.user.id, editReason: input.edit_reason });

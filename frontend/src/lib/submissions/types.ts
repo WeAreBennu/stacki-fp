@@ -24,6 +24,10 @@ export interface Submission {
   form_data: Record<string, any>;
   review_notes: string | null;
   reviewed_by: string | null;
+  // Snapshot of the form schema's document number/revision at submission
+  // time (see submit_form_and_clear_draft). Null for legacy submissions.
+  document_number?: string | null;
+  form_revision?: string | null;
   version: number;
   // Flow submissions: the module revisions the order was pinned to.
   module_revisions?: ModulePins | null;

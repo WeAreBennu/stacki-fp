@@ -9,15 +9,23 @@ import { Textarea } from '@/components/ui/textarea';
 interface FormMetadataProps {
   name: string;
   description: string;
+  documentNumber?: string;
+  revision?: string;
   onNameChange: (name: string) => void;
   onDescriptionChange: (description: string) => void;
+  onDocumentNumberChange?: (documentNumber: string) => void;
+  onRevisionChange?: (revision: string) => void;
 }
 
 export function FormMetadata({
   name,
   description,
+  documentNumber = '',
+  revision = '',
   onNameChange,
   onDescriptionChange,
+  onDocumentNumberChange,
+  onRevisionChange,
 }: FormMetadataProps) {
   return (
     <Card>
@@ -42,6 +50,24 @@ export function FormMetadata({
             onChange={(e) => onDescriptionChange(e.target.value)}
             placeholder="Brief description of this form"
             rows={3}
+          />
+        </div>
+        <div>
+          <Label htmlFor="documentNumber">Document Number</Label>
+          <Input
+            id="documentNumber"
+            value={documentNumber}
+            onChange={(e) => onDocumentNumberChange?.(e.target.value)}
+            placeholder="e.g., FM-1234"
+          />
+        </div>
+        <div>
+          <Label htmlFor="revision">Revision</Label>
+          <Input
+            id="revision"
+            value={revision}
+            onChange={(e) => onRevisionChange?.(e.target.value)}
+            placeholder="e.g., A"
           />
         </div>
       </CardContent>

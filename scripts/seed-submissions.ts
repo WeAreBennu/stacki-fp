@@ -55,6 +55,10 @@ async function seedSubmissions() {
       user_id: clientUser.id,
       form_id: 'unified_build_sheet',
       status: 'draft',
+      // Placeholder document number/revision - the real FM number is still
+      // pending from QP; this is seed data only, not a real document.
+      document_number: 'FM-PLACEHOLDER',
+      form_revision: 'A',
       form_data: {
         // Text inputs
         company_name: 'Acme Corporation',
@@ -110,12 +114,14 @@ async function seedSubmissions() {
           { part_number: 'PART-002', quantity: 500, unit_price: 2.00 },
         ],
       },
-      notes: null,
+      review_notes: null,
     },
     {
       user_id: clientUser.id,
       form_id: 'unified_build_sheet',
       status: 'submitted',
+      document_number: 'FM-PLACEHOLDER',
+      form_revision: 'A',
       form_data: {
         company_name: 'TechStart Inc',
         contact_person: 'Sarah Johnson',
@@ -131,12 +137,14 @@ async function seedSubmissions() {
         required_date: '2026-09-30',
         special_instructions: 'High precision required. Critical for customer demo.',
       },
-      notes: null,
+      review_notes: null,
     },
     {
       user_id: clientUser.id,
       form_id: 'unified_build_sheet',
-      status: 'processing',
+      status: 'under_review',
+      document_number: 'FM-PLACEHOLDER',
+      form_revision: 'A',
       form_data: {
         company_name: 'MicroDevices Ltd',
         contact_person: 'Robert Chen',
@@ -159,12 +167,14 @@ async function seedSubmissions() {
           country: 'USA',
         },
       },
-      notes: 'Started processing. ETA: 3 days',
+      review_notes: 'Started processing. ETA: 3 days',
     },
     {
       user_id: clientUser.id,
       form_id: 'unified_build_sheet',
-      status: 'completed',
+      status: 'approved',
+      document_number: 'FM-PLACEHOLDER',
+      form_revision: 'A',
       form_data: {
         company_name: 'NanoTech Solutions',
         contact_person: 'Lisa Wang',
@@ -180,12 +190,14 @@ async function seedSubmissions() {
         required_date: '2026-09-10',
         special_instructions: 'Standard processing',
       },
-      notes: 'Completed successfully. Shipped on 2026-09-08',
+      review_notes: 'Completed successfully. Shipped on 2026-09-08',
     },
     {
       user_id: adminUser?.id || clientUser.id,
       form_id: 'unified_build_sheet',
       status: 'submitted',
+      document_number: 'FM-PLACEHOLDER',
+      form_revision: 'A',
       form_data: {
         company_name: 'Global Semiconductors',
         contact_person: 'Michael Brown',
@@ -206,12 +218,14 @@ async function seedSubmissions() {
           { name: 'test_plan.xlsx', size: 123456, type: 'application/vnd.ms-excel' },
         ],
       },
-      notes: null,
+      review_notes: null,
     },
     {
       user_id: clientUser.id,
       form_id: 'unified_build_sheet',
       status: 'submitted',
+      document_number: 'FM-PLACEHOLDER',
+      form_revision: 'A',
       form_data: {
         company_name: 'Innovation Labs',
         contact_person: 'Emily Davis',
@@ -227,7 +241,7 @@ async function seedSubmissions() {
         required_date: '2026-10-01',
         special_instructions: 'Standard dicing process',
       },
-      notes: null,
+      review_notes: null,
     },
   ];
 

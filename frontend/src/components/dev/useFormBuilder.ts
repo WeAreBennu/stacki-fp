@@ -13,6 +13,8 @@ import { checkFlowGuard, formatGuardViolations } from '@/lib/flows/flowGuard';
 export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' = 'form') {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [documentNumber, setDocumentNumber] = useState('');
+  const [revision, setRevision] = useState('');
   const [steps, setSteps] = useState<FormStep[]>([]);
   const [kind, setKind] = useState<FormKind>(initialKind);
   const [slug, setSlug] = useState<string | undefined>(undefined);
@@ -45,6 +47,8 @@ export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' =
       const schema: FormSchema = await response.json();
       setName(schema.name);
       setDescription(schema.description || '');
+      setDocumentNumber(schema.documentNumber || '');
+      setRevision(schema.revision || '');
       setSteps(schema.steps);
       setKind(schema.kind ?? 'form');
       setSlug(schema.slug);
@@ -91,6 +95,8 @@ export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' =
       const schema = {
         name,
         description,
+        documentNumber: documentNumber || undefined,
+        revision: revision || undefined,
         version: 1,
         steps: savedSteps,
         ...(formId ? {} : { kind }),
@@ -145,12 +151,16 @@ export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' =
   return {
     name,
     description,
+    documentNumber,
+    revision,
     steps,
     saving,
     error,
     success,
     setName,
     setDescription,
+    setDocumentNumber,
+    setRevision,
     setSteps,
     setError,
     saveForm,

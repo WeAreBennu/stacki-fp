@@ -13,6 +13,7 @@ import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPa
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
+import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 
 export function getStatusColor(status: SubmissionStatus) {
   switch (status) {
@@ -83,6 +84,10 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             <div>
               <Label>Version</Label>
               <p>{edit.base.version}</p>
+            </div>
+            <div>
+              <Label>Document</Label>
+              <p>{formatDocumentReference(submission)}</p>
             </div>
           </div>
 
