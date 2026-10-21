@@ -32,7 +32,7 @@ export function ConfirmDialog({ open, message, confirmLabel, onConfirm, onCancel
           <Button variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm}>
+          <Button onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </DialogFooter>
