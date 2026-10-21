@@ -11,7 +11,7 @@ import { FormNotFoundError } from './formErrors';
 
 const supabase = createServerClient();
 
-function toFormSchema(row: any): FormSchema {
+export function toFormSchema(row: any): FormSchema {
   return {
     id: row.id,
     name: row.name,
