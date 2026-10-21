@@ -43,6 +43,9 @@ async function narrow(as: (k: AccountKey) => Promise<Page>, key: AccountKey) {
 const noSideScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
+const noWindowVerticalScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+
 test.describe('11. Cross-cutting', () => {
   test('No console errors on any page for dev1, admin1, client1', async ({ as }) => {
     const admin = ['/admin/users', '/admin/submissions', '/admin/audit'];
@@ -109,6 +112,13 @@ test.describe('11. Cross-cutting', () => {
     const page = await as('dev1');
     await page.goto('/dev/forms/new');
     await page.getByRole('button', { name: 'Save Form' }).click({ trial: true, timeout: 5_000 });
+  });
+
+  test('Form builder: the Sign out header does not push the page into window-level scroll', async ({ as }) => {
+    const page = await as('dev1');
+    await page.goto('/dev/forms/new');
+    await waitForHydration(page);
+    expect(await noWindowVerticalScroll(page), 'form builder scrolls at the window level').toBe(true);
   });
 
   // One failed fetch on /admin/submissions or /admin/audit shows an inline
