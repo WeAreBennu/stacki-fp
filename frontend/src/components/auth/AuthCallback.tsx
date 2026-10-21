@@ -24,13 +24,13 @@ export function AuthCallback() {
         return;
       }
 
-      const destination = await redirectAfterSignIn();
-      if (!destination) {
+      const result = await redirectAfterSignIn();
+      if (!result.ok) {
         setError('Could not verify your account.');
         return;
       }
 
-      window.location.href = destination;
+      window.location.href = result.destination;
     })();
   }, []);
 

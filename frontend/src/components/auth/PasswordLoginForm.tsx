@@ -8,6 +8,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/lib/db/supabase';
 import { redirectAfterSignIn } from '@/lib/auth/redirectAfterSignIn';
 
+const ERROR_ID = 'password-login-error';
+
 export function PasswordLoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,14 +36,18 @@ export function PasswordLoginForm() {
       if (data.user) {
         // Route by the verified profile (role, account completion); a
         // deactivated account signs straight back out instead.
-        const destination = await redirectAfterSignIn();
-        if (!destination) {
+        const result = await redirectAfterSignIn();
+        if (!result.ok) {
           await supabase.auth.signOut();
-          setError('This account is deactivated');
+          setError(
+            result.reason === 'deactivated'
+              ? 'This account is deactivated'
+              : 'Could not verify your account. Contact QP if this continues.'
+          );
           return;
         }
         setSuccess(true);
-        window.location.href = destination;
+        window.location.href = result.destination;
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
@@ -51,9 +57,9 @@ export function PasswordLoginForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" aria-describedby={error ? ERROR_ID : undefined}>
       {error && (
-        <Alert className="bg-red-50 border-red-200 text-red-900">
+        <Alert id={ERROR_ID} className="bg-red-50 border-red-200 text-red-900">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}

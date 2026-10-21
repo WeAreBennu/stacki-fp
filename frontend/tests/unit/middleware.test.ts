@@ -15,7 +15,7 @@ function context(path: string) {
     request: new Request(`http://localhost${path}`),
     url: new URL(`http://localhost${path}`),
     cookies: { set: vi.fn() },
-    locals: {} as { user?: unknown },
+    locals: {} as { user?: unknown; accountInactive?: unknown },
     redirect: vi.fn((to: string) => new Response(null, { status: 302, headers: { location: to } })),
   };
 }
@@ -28,7 +28,7 @@ describe('middleware', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('sets locals.user from the resolved session', async () => {
-    resolveUser.mockResolvedValue(user);
+    resolveUser.mockResolvedValue({ user, accountInactive: false });
     routeAccess.mockReturnValue(null);
     const ctx = context('/forms');
     await run(ctx, next);
@@ -36,8 +36,16 @@ describe('middleware', () => {
     expect(ctx.locals.user).toBe(user);
   });
 
+  it('sets locals.accountInactive from the resolved session', async () => {
+    resolveUser.mockResolvedValue({ user: null, accountInactive: true });
+    routeAccess.mockReturnValue('/auth/login');
+    const ctx = context('/forms');
+    await run(ctx, next);
+    expect(ctx.locals.accountInactive).toBe(true);
+  });
+
   it('renders the page when the route is allowed', async () => {
-    resolveUser.mockResolvedValue(user);
+    resolveUser.mockResolvedValue({ user, accountInactive: false });
     routeAccess.mockReturnValue(null);
     const response = await run(context('/auth/signup'), next);
     expect(routeAccess).toHaveBeenCalledWith('/auth/signup', user);
@@ -45,7 +53,7 @@ describe('middleware', () => {
   });
 
   it('redirects before rendering when the route is not allowed', async () => {
-    resolveUser.mockResolvedValue(null);
+    resolveUser.mockResolvedValue({ user: null, accountInactive: false });
     routeAccess.mockReturnValue('/auth/login');
     const ctx = context('/auth/signup');
     const response = await run(ctx, next);

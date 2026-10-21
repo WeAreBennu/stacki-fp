@@ -13,6 +13,9 @@ declare global {
         // False for a client who has not filled in the account page yet.
         profileComplete: boolean;
       } | null;
+      // True only when `user` is null because the profile exists but is
+      // deactivated, not for a missing profile or an auth outage.
+      accountInactive: boolean;
     }
   }
 }

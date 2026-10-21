@@ -7,19 +7,18 @@ import { useState, useEffect } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { authFetch } from '@/lib/db/authFetch';
 import { MultiStepForm } from './MultiStepForm';
+import { FormLoadError, type FormLoadErrorKind } from './FormLoadError';
 import type { FormSchema, FormDraft } from '@/lib/forms/types';
 
 interface FormFillProps {
   formId: string;
 }
 
-const ACCESS_DENIED = 'You do not have access to this form';
-
 export function FormFill({ formId }: FormFillProps) {
   const [schema, setSchema] = useState<FormSchema | null>(null);
   const [draft, setDraft] = useState<FormDraft | undefined>(undefined);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<FormLoadErrorKind | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
@@ -27,9 +26,10 @@ export function FormFill({ formId }: FormFillProps) {
       try {
         const schemaResponse = await authFetch(`/api/forms/${formId}`);
         if (!schemaResponse.ok) {
-          if (schemaResponse.status === 404) throw new Error('Form not found');
-          if (schemaResponse.status === 403) throw new Error(ACCESS_DENIED);
-          throw new Error('Failed to load form');
+          if (schemaResponse.status === 404) setErrorKind('not-found');
+          else if (schemaResponse.status === 403) setErrorKind('forbidden');
+          else setErrorKind('failed');
+          return;
         }
         setSchema(await schemaResponse.json());
 
@@ -38,8 +38,8 @@ export function FormFill({ formId }: FormFillProps) {
           const { draft: existingDraft } = await draftResponse.json();
           if (existingDraft) setDraft(existingDraft);
         }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load form');
+      } catch {
+        setErrorKind('failed');
       } finally {
         setLoading(false);
       }
@@ -69,24 +69,8 @@ export function FormFill({ formId }: FormFillProps) {
     return <div className="p-8 text-center text-muted-foreground">Loading form...</div>;
   }
 
-  if (error) {
-    return (
-      <div className="max-w-2xl mx-auto p-8">
-        <Alert className="bg-red-50 border-red-200">
-          <AlertDescription className="text-red-900">
-            {error}
-            {error === ACCESS_DENIED && (
-              <>
-                {' '}
-                <a href="/forms" className="underline">
-                  Back to your forms
-                </a>
-              </>
-            )}
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
+  if (errorKind) {
+    return <FormLoadError kind={errorKind} />;
   }
 
   if (submitted) {

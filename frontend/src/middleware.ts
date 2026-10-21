@@ -8,7 +8,9 @@ import { resolveUser } from '@/lib/auth/resolveUser';
 import { routeAccess } from '@/lib/auth/routeAccess';
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  context.locals.user = await resolveUser(context.request, context.cookies);
+  const { user, accountInactive } = await resolveUser(context.request, context.cookies);
+  context.locals.user = user;
+  context.locals.accountInactive = accountInactive;
 
   const redirectTo = routeAccess(context.url.pathname, context.locals.user);
   if (redirectTo) return context.redirect(redirectTo);
