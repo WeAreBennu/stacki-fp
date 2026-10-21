@@ -383,9 +383,6 @@ bun run test:coverage
 # Run E2E tests
 bun run test:e2e
 
-# Run accessibility tests
-bun run test:a11y
-
 # Build
 bun run build
 
@@ -429,9 +426,8 @@ bun add -D husky lint-staged
 - **Database Testing**: Supabase local dev + test fixtures
 
 ### Accessibility Testing Tools
-- **axe-core**: Automated WCAG testing (via @axe-core/playwright or vitest-axe)
+- **axe-core**: Automated WCAG testing (via @axe-core/playwright or vitest-axe); the Playwright E2E suite runs WCAG 2.1 AA scans in CI
 - **Playwright Accessibility**: Built-in accessibility tree snapshots
-- **pa11y**: Automated accessibility testing in CI
 - **eslint-plugin-jsx-a11y**: Linting for accessibility issues
 - **Testing Library**: Queries that encourage accessible selectors
 - **Manual Testing**: Screen readers (NVDA on Windows, VoiceOver on Mac)

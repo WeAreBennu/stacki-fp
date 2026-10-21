@@ -8,7 +8,7 @@ This project enforces 100% code coverage with comprehensive testing at all level
 
 - **Unit/Integration**: Vitest with React Testing Library
 - **E2E**: Playwright (cross-browser)
-- **Accessibility**: axe-core, pa11y, eslint-plugin-jsx-a11y
+- **Accessibility**: axe-core (in the Playwright suite), eslint-plugin-jsx-a11y
 - **Coverage**: Vitest coverage (v8)
 - **Security**: Gitleaks, bun audit
 
@@ -49,11 +49,8 @@ bun run test:e2e --debug
 
 ### Accessibility Tests
 ```bash
-# Run pa11y accessibility tests
-bun run test:a11y
-
-# Run all accessibility checks
-bun run a11y
+# axe WCAG 2.1 AA scans run as part of the Playwright suite
+bun run test:e2e
 ```
 
 ### Security Tests
@@ -184,7 +181,6 @@ GitHub Actions runs on every push/PR:
 
 ### Automated
 - **axe-core**: WCAG 2.1 AA compliance
-- **pa11y**: Additional accessibility checks
 - **eslint-plugin-jsx-a11y**: Linting
 
 ### Manual Checklist
@@ -236,8 +232,8 @@ bun run test:coverage
 
 ### Accessibility violations
 ```bash
-# Run pa11y with verbose output
-bunx pa11y-ci --reporter cli
+# Open the Playwright HTML report: failing axe scans list each violation
+bunx playwright show-report
 ```
 
 ## Best Practices
