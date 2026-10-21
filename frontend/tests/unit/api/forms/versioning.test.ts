@@ -6,10 +6,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('@/lib/forms/formService', () => ({
   updateFormSchema: vi.fn(),
   deleteFormSchema: vi.fn(),
+  getFormSchema: vi.fn(),
 }));
 
 vi.mock('@/lib/forms/formSchemaVersions', () => ({
   listFormSchemaVersions: vi.fn(),
+  getFormSchemaVersion: vi.fn(),
 }));
 
 vi.mock('@/lib/forms/rollbackFormSchema', () => ({
@@ -20,13 +22,16 @@ import { PUT } from '@/pages/api/forms/[id]/update';
 import { DELETE } from '@/pages/api/forms/[id]';
 import { GET as GET_VERSIONS } from '@/pages/api/forms/[id]/versions';
 import { POST as POST_ROLLBACK } from '@/pages/api/forms/[id]/rollback';
-import { updateFormSchema, deleteFormSchema } from '@/lib/forms/formService';
-import { listFormSchemaVersions } from '@/lib/forms/formSchemaVersions';
+import { updateFormSchema, deleteFormSchema, getFormSchema } from '@/lib/forms/formService';
+import { listFormSchemaVersions, getFormSchemaVersion } from '@/lib/forms/formSchemaVersions';
 import { rollbackFormSchema } from '@/lib/forms/rollbackFormSchema';
 import { FormNotFoundError, FormVersionNotFoundError } from '@/lib/forms/formErrors';
 
 const developer = { id: 'dev-1', email: 'dev@example.com', role: 'developer' };
 const admin = { id: 'adm-1', email: 'adm@example.com', role: 'admin' };
+
+// Default row: a plain form. Module and flow cases override it per test.
+vi.mocked(getFormSchema).mockResolvedValue({ id: 'form-1', slug: 'my-form', kind: 'form' } as any);
 
 function ctx(user: any, body?: any, params: Record<string, string> = { id: 'form-1' }) {
   return {
@@ -210,5 +215,103 @@ describe('POST /api/forms/[id]/rollback', () => {
     vi.mocked(rollbackFormSchema).mockRejectedValue(new Error('db down'));
 
     expect((await POST_ROLLBACK(ctx(developer, { revision: 1 }))).status).toBe(500);
+  });
+
+  it('lets an admin roll back a module, but not a form row', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'custom-module', kind: 'module' } as any);
+    vi.mocked(rollbackFormSchema).mockResolvedValue({ id: 'form-1' } as any);
+    expect((await POST_ROLLBACK(ctx(admin, { revision: 1 }))).status).toBe(200);
+
+    expect((await POST_ROLLBACK(ctx(admin, { revision: 1 }))).status).toBe(403);
+  });
+
+  it('blocks a module rollback whose target breaks a field the flow uses', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'bga-package', kind: 'module' } as any);
+    vi.mocked(getFormSchemaVersion).mockResolvedValueOnce({
+      revision: 1,
+      steps: [{ id: 'package', title: 'Package', fields: [] }],
+    } as any);
+
+    const response = await POST_ROLLBACK(ctx(admin, { revision: 1 }));
+    const body = await response.json();
+
+    expect(getFormSchemaVersion).toHaveBeenCalledWith('form-1', 1);
+    expect(response.status).toBe(400);
+    expect(body.violations).toHaveLength(3);
+    expect(rollbackFormSchema).not.toHaveBeenCalled();
+  });
+
+  it('leaves a missing revision to rollbackFormSchema, which reports it as 404', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'bga-package', kind: 'module' } as any);
+    vi.mocked(getFormSchemaVersion).mockResolvedValueOnce(null);
+    vi.mocked(rollbackFormSchema).mockRejectedValueOnce(new FormVersionNotFoundError());
+
+    // A missing target is left to rollbackFormSchema, which reports it as 404.
+    expect((await POST_ROLLBACK(ctx(admin, { revision: 9 }))).status).toBe(404);
+    expect(rollbackFormSchema).toHaveBeenCalledWith('form-1', 9, expect.anything());
+  });
+
+  it('returns 404 when the form does not exist', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce(null);
+    expect((await POST_ROLLBACK(ctx(developer, { revision: 1 }))).status).toBe(404);
+    expect(rollbackFormSchema).not.toHaveBeenCalled();
+  });
+});
+
+describe('DELETE /api/forms/[id] protects the build sheet flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getFormSchema).mockResolvedValue({ id: 'form-1', slug: 'my-form', kind: 'form' } as any);
+  });
+
+  it('refuses to delete the flow row', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'build-sheet', kind: 'flow' } as any);
+
+    const response = await DELETE(ctx(developer));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'The build sheet flow cannot be deleted' });
+    expect(deleteFormSchema).not.toHaveBeenCalled();
+  });
+
+  it('refuses to delete a module the flow uses', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'bga-package', kind: 'module' } as any);
+
+    const response = await DELETE(ctx(developer));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'This module is used by the build sheet flow' });
+    expect(deleteFormSchema).not.toHaveBeenCalled();
+  });
+
+  it('deletes a module the flow does not use', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'custom-module', kind: 'module' } as any);
+    vi.mocked(deleteFormSchema).mockResolvedValue(undefined);
+
+    expect((await DELETE(ctx(developer))).status).toBe(204);
+  });
+
+  it('keeps the 404 path when the form does not exist', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce(null);
+    vi.mocked(deleteFormSchema).mockRejectedValueOnce(new FormNotFoundError());
+
+    expect((await DELETE(ctx(developer))).status).toBe(404);
+  });
+});
+
+describe('GET /api/forms/[id]/versions for modules', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getFormSchema).mockResolvedValue({ id: 'form-1', slug: 'my-form', kind: 'form' } as any);
+  });
+
+  it('lets an admin read the history of a module', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'custom-module', kind: 'module' } as any);
+    vi.mocked(listFormSchemaVersions).mockResolvedValue([{ revision: 1 }] as any);
+
+    expect((await GET_VERSIONS(ctx(admin))).status).toBe(200);
+  });
+
+  it('denies an admin the history of a form row', async () => {
+    expect((await GET_VERSIONS(ctx(admin))).status).toBe(403);
+    expect(listFormSchemaVersions).not.toHaveBeenCalled();
   });
 });

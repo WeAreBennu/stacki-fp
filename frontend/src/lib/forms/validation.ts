@@ -183,6 +183,7 @@ export const createFormSchemaInput = z.object({
   description: z.string().max(2000).optional(),
   version: z.number().int().positive().optional(),
   steps: stepsSchema,
+  kind: z.enum(['form', 'module']).optional(),
 });
 
 export const updateFormSchemaInput = z.object({

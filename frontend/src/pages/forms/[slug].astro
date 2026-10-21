@@ -2,17 +2,18 @@
 // Fill out a form, routed by its slug (/forms/<slug>). Page URLs never carry
 // database ids: an old /forms/<uuid> link redirects here. Access is still
 // checked by the API (ensureFormAccess) when FormFill loads the schema.
+// Modules are internal building blocks, so a module slug is not found.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { FormFillPage } from '../../components/forms/FormFillPage';
 import { resolveFormRoute } from '../../lib/forms/resolveFormRoute';
 
 const route = await resolveFormRoute(Astro.params.slug ?? '');
 if (route.kind === 'redirect') return Astro.redirect(`/forms/${route.slug}`, 301);
-if (route.kind === 'not-found') Astro.response.status = 404;
+if (route.kind === 'not-found' || route.formKind === 'module') Astro.response.status = 404;
 ---
 
 <BaseLayout title="Fill Out Form">
-  {route.kind === 'found' ? (
+  {route.kind === 'found' && route.formKind !== 'module' ? (
     <FormFillPage formId={route.id} client:load />
   ) : (
     <main class="p-8 text-center">

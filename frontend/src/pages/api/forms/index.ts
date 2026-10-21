@@ -18,9 +18,10 @@ export const GET: APIRoute = async ({ locals }) => {
 
     // admin/developer manage forms and need to see all of them; a client
     // only sees forms they've been explicitly granted access to.
+    // Modules are internal building blocks: a client never sees them.
     if (authResult.role === 'client') {
       const accessibleIds = new Set(await listAccessibleFormIds(authResult.id));
-      schemas = schemas.filter(schema => accessibleIds.has(schema.id));
+      schemas = schemas.filter(schema => accessibleIds.has(schema.id) && schema.kind !== 'module');
     }
 
     return new Response(JSON.stringify({ schemas }), {

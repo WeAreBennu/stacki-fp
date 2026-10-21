@@ -5,16 +5,14 @@ import type { APIRoute } from 'astro';
 import { ZodError } from 'zod';
 import { rollbackFormSchemaInput } from '@/lib/forms/validation';
 import { rollbackFormSchema } from '@/lib/forms/rollbackFormSchema';
+import { getFormSchemaVersion } from '@/lib/forms/formSchemaVersions';
 import { FormNotFoundError, FormVersionNotFoundError } from '@/lib/forms/formErrors';
-import { requireRole } from '@/lib/auth/requireRole';
+import { requireFormEditor, flowGuardError } from '@/lib/flows/requireFormEditor';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ params, request, locals }) => {
-  const authResult = requireRole(locals, ['developer']);
-  if (authResult instanceof Response) return authResult;
-
   const { id } = params;
   if (!id) {
     return new Response(JSON.stringify({ error: 'Form ID required' }), {
@@ -24,11 +22,21 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   }
 
   try {
+    const editor = await requireFormEditor(locals, id);
+    if (editor instanceof Response) return editor;
+
     const body = await request.json();
     const input = rollbackFormSchemaInput.parse(body);
 
+    // A module may not roll back to a revision that breaks a field the flow uses.
+    if (editor.schema.kind === 'module') {
+      const target = await getFormSchemaVersion(id, input.revision);
+      const guardFailure = target ? flowGuardError(editor.schema, target.steps) : null;
+      if (guardFailure) return guardFailure;
+    }
+
     const schema = await rollbackFormSchema(id, input.revision, {
-      editedBy: authResult.id,
+      editedBy: editor.user.id,
       editReason: input.edit_reason,
     });
 

@@ -45,4 +45,17 @@ describe('GET /api/forms', () => {
     expect(response.status).toBe(200);
     expect(body.schemas).toEqual([{ id: '2' }]);
   });
+
+  it('never sends a client a module row, even one it was granted', async () => {
+    vi.mocked(listFormSchemas).mockResolvedValue([
+      { id: '1', kind: 'module' },
+      { id: '2', kind: 'form' },
+    ] as any);
+    vi.mocked(listAccessibleFormIds).mockResolvedValue(['1', '2']);
+
+    const response = await GET(ctx({ id: 'client-1', email: 'a@b.com', role: 'client' }));
+    const body = await response.json();
+
+    expect(body.schemas).toEqual([{ id: '2', kind: 'form' }]);
+  });
 });

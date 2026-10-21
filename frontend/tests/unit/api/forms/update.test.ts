@@ -2,10 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/forms/formService', () => ({
   updateFormSchema: vi.fn(),
+  getFormSchema: vi.fn(),
 }));
 
 import { PUT } from '@/pages/api/forms/[id]/update';
-import { updateFormSchema } from '@/lib/forms/formService';
+import { updateFormSchema, getFormSchema } from '@/lib/forms/formService';
+
+// Default row: a plain form. Module and flow cases override it per test.
+vi.mocked(getFormSchema).mockResolvedValue({ id: 'form_1', slug: 'my-form', kind: 'form' } as any);
 
 function ctx(user: any, body: any) {
   return {
@@ -54,5 +58,59 @@ describe('PUT /api/forms/[id]/update', () => {
       expect.objectContaining({ editedBy: 'u1' })
     );
     expect(body).toEqual(updated);
+  });
+
+  it('returns 403 when an admin edits a form row', async () => {
+    const response = await PUT(ctx({ id: 'a1', role: 'admin' }, validInput));
+    expect(response.status).toBe(403);
+    expect(updateFormSchema).not.toHaveBeenCalled();
+  });
+
+  it('lets an admin edit a module', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form_1', slug: 'custom-module', kind: 'module' } as any);
+    vi.mocked(updateFormSchema).mockResolvedValue({ id: 'form_1' } as any);
+
+    const response = await PUT(ctx({ id: 'a1', role: 'admin' }, validInput));
+    expect(response.status).toBe(200);
+    expect(updateFormSchema).toHaveBeenCalled();
+  });
+
+  it('returns 400 for the build sheet flow row, which is defined in code', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form_1', slug: 'build-sheet', kind: 'flow' } as any);
+
+    const response = await PUT(ctx({ id: 'u1', role: 'developer' }, validInput));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'The build sheet flow is defined in code' });
+    expect(updateFormSchema).not.toHaveBeenCalled();
+  });
+
+  it('blocks a module save that breaks a field the flow uses, listing the violations', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form_1', slug: 'bga-package', kind: 'module' } as any);
+
+    const response = await PUT(ctx({ id: 'u1', role: 'developer' }, validInput));
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error).toBe(
+      'Used by the build sheet flow: Assembly type (package.assembly_type), Packages provided by (package.provider), Requires decapsulation? (package.decapsulation)'
+    );
+    expect(body.violations).toHaveLength(3);
+    expect(updateFormSchema).not.toHaveBeenCalled();
+  });
+
+  it('does not run the field guard for a module the flow does not use', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form_1', slug: 'custom-module', kind: 'module' } as any);
+    vi.mocked(updateFormSchema).mockResolvedValue({ id: 'form_1' } as any);
+
+    const response = await PUT(ctx({ id: 'u1', role: 'developer' }, validInput));
+    expect(response.status).toBe(200);
+  });
+
+  it('returns 404 when the form does not exist', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce(null);
+
+    const response = await PUT(ctx({ id: 'u1', role: 'developer' }, validInput));
+    expect(response.status).toBe(404);
+    expect(updateFormSchema).not.toHaveBeenCalled();
   });
 });

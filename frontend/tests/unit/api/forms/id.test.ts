@@ -47,4 +47,19 @@ describe('GET /api/forms/[id]', () => {
     const response = await GET(ctx({ id: '1', email: 'a@b.com', role: 'client' }));
     expect(response.status).toBe(403);
   });
+
+  it('returns 404 to a client asking for a module, without an access check', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue({ id: 'form_1', kind: 'module' } as any);
+
+    const response = await GET(ctx({ id: '1', email: 'a@b.com', role: 'client' }));
+    expect(response.status).toBe(404);
+    expect(ensureFormAccess).not.toHaveBeenCalled();
+  });
+
+  it('returns a module to an admin', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue({ id: 'form_1', kind: 'module' } as any);
+
+    const response = await GET(ctx({ id: '1', email: 'a@b.com', role: 'admin' }));
+    expect(response.status).toBe(200);
+  });
 });
