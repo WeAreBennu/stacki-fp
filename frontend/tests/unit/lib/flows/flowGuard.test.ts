@@ -5,6 +5,16 @@ import { checkFlowGuard, formatGuardViolations, scopedRefsOf } from '@/lib/flows
 import type { ModuleSeed } from '@/lib/flows/types';
 import type { FormField, FormStep } from '@/lib/forms/types';
 
+// The guard behaviour is tested against one fixed entry, so adding guarded
+// fields to the real flow does not change these expectations.
+const DEF = {
+  ...BUILD_SHEET_FLOW,
+  guarded: [{
+    module: 'bga-package', stepId: 'package', fieldId: 'assembly_type',
+    label: 'Assembly type', type: 'checkbox', optionValues: ['wire_bond'],
+  }],
+};
+
 const assemblyField = (over: Partial<FormField> = {}): FormField => ({
   id: 'assembly_type',
   type: 'checkbox',
@@ -26,24 +36,24 @@ const bgaSteps = (field: FormField | null = assemblyField()): FormStep[] => [
 
 describe('checkFlowGuard', () => {
   it('reports no violations when the guarded field matches', () => {
-    expect(checkFlowGuard(BUILD_SHEET_FLOW, 'bga-package', bgaSteps())).toEqual([]);
+    expect(checkFlowGuard(DEF, 'bga-package', bgaSteps())).toEqual([]);
   });
 
   it('reports missing when the guarded field is removed', () => {
-    const v = checkFlowGuard(BUILD_SHEET_FLOW, 'bga-package', bgaSteps(null));
+    const v = checkFlowGuard(DEF, 'bga-package', bgaSteps(null));
     expect(v).toEqual([
       { stepId: 'package', fieldId: 'assembly_type', label: 'Assembly type', reason: 'missing' },
     ]);
   });
 
   it('reports missing when the guarded step is removed', () => {
-    const v = checkFlowGuard(BUILD_SHEET_FLOW, 'bga-package', []);
+    const v = checkFlowGuard(DEF, 'bga-package', []);
     expect(v).toHaveLength(1);
     expect(v[0].reason).toBe('missing');
   });
 
   it('reports type when the field type changes', () => {
-    const v = checkFlowGuard(BUILD_SHEET_FLOW, 'bga-package', bgaSteps(assemblyField({ type: 'select' })));
+    const v = checkFlowGuard(DEF, 'bga-package', bgaSteps(assemblyField({ type: 'select' })));
     expect(v).toEqual([
       { stepId: 'package', fieldId: 'assembly_type', label: 'Assembly type', reason: 'type' },
     ]);
@@ -51,7 +61,7 @@ describe('checkFlowGuard', () => {
 
   it('reports option when a required option value is dropped', () => {
     const field = assemblyField({ options: [{ value: 'flip_chip', label: 'Flip chip' }] });
-    const v = checkFlowGuard(BUILD_SHEET_FLOW, 'bga-package', bgaSteps(field));
+    const v = checkFlowGuard(DEF, 'bga-package', bgaSteps(field));
     expect(v).toEqual([
       {
         stepId: 'package',
@@ -64,8 +74,8 @@ describe('checkFlowGuard', () => {
   });
 
   it('returns no violations for other module slugs', () => {
-    expect(checkFlowGuard(BUILD_SHEET_FLOW, 'wire-bond', [])).toEqual([]);
-    expect(checkFlowGuard(BUILD_SHEET_FLOW, 'standard-package', [])).toEqual([]);
+    expect(checkFlowGuard(DEF, 'wire-bond', [])).toEqual([]);
+    expect(checkFlowGuard(DEF, 'standard-package', [])).toEqual([]);
   });
 });
 
@@ -90,7 +100,7 @@ describe('formatGuardViolations', () => {
 
 describe('scopedRefsOf', () => {
   it('finds the bga-package assembly_type reference from the wire bond layout', () => {
-    const refs = scopedRefsOf(BUILD_SHEET_FLOW, []);
+    const refs = scopedRefsOf(BUILD_SHEET_FLOW, []).filter((r) => r.from === 'layout:bgaFcCob:wireBond');
     expect(refs).toEqual([
       {
         from: 'layout:bgaFcCob:wireBond',
@@ -262,7 +272,7 @@ describe('checkFlowGuard without option values', () => {
 
   it('reports each listed option when the field has no options at all', () => {
     const steps: FormStep[] = [{ id: 'package', title: 'P', fields: [assemblyField({ options: undefined })] }];
-    expect(checkFlowGuard(BUILD_SHEET_FLOW, 'bga-package', steps)).toEqual([
+    expect(checkFlowGuard(DEF, 'bga-package', steps)).toEqual([
       { stepId: 'package', fieldId: 'assembly_type', label: 'Assembly type', reason: 'option', option: 'wire_bond' },
     ]);
   });

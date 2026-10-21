@@ -1,0 +1,76 @@
+// BGA build sections opened by the assembly type (board: BGA, Flip Chip, COB):
+// flip chip, SMT, and the seal quantities that follow wire bond.
+import type { ModuleSeed } from '../types';
+import { count, group, length, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
+
+export const bgaFlipChip: ModuleSeed = {
+  slug: 'bga-flip-chip',
+  name: 'Flip chip',
+  description:
+    'Flip chip details. Left out for now: checking the method against bump metal, temperature limit and delivery speed (rules layer; QP to say warning or block).',
+  steps: [
+    {
+      id: 'flip_chip',
+      title: 'Flip chip',
+      fields: [
+        upload('orientation_drawing', 'Drawing with bumped die orientation and pin 1'),
+        yesNo('underfill', 'Underfill required?'),
+        yesNo('temperature_limit', 'Temperature constraints?'),
+        count('max_temperature', 'Maximum temperature (°C)', { showIf: when('flip_chip.temperature_limit', 'yes') }),
+        radio('flip_chip_method', 'Flip chip method', [
+          opt('thermocompression', 'Thermocompression (280 °C or more, gold bumps)'),
+          opt('thermosonic', 'Thermosonic (150 to 180 °C, gold bumps, 4 to 6 weeks)'),
+          opt('eutectic', 'Eutectic (solder balls)'),
+        ]),
+      ],
+    },
+  ],
+};
+
+export const bgaSmt: ModuleSeed = {
+  slug: 'bga-smt',
+  name: 'SMT',
+  description: 'Surface mount components for the build.',
+  steps: [
+    {
+      id: 'smt',
+      title: 'SMT',
+      fields: [
+        upload('bill_of_materials', 'Bill of materials'),
+        radio('components_provider', 'Components provided by', [opt('qp', 'QP'), opt('customer', 'Customer')]),
+      ],
+    },
+  ],
+};
+
+const overmolded = [{
+  field: 'sealing.seals',
+  aggregate: { kind: 'anyRow' as const, child: 'seal_method' },
+  operator: 'eq' as const,
+  value: 'overmolded',
+}];
+
+export const bgaSealing: ModuleSeed = {
+  slug: 'bga-sealing',
+  name: 'Sealing',
+  description: 'Seal quantity per method. Left out for now: seal quantities adding up to the build quantity (rules layer).',
+  steps: [
+    {
+      id: 'sealing',
+      title: 'Sealing',
+      fields: [
+        group('seals', 'Seal methods', [
+          select('seal_method', 'Method', [
+            opt('none', 'None'), opt('glob_top', 'Glob top'), opt('frame_and_fill', 'Frame and fill'),
+            opt('clear_uv', 'Clear UV'), opt('around_wires', 'Around wires only'), opt('frame_and_lid', 'Frame and lid'),
+            opt('remolded', 'Remolded'), opt('overmolded', 'Overmolded'), opt('other', 'Other'),
+          ]),
+          count('seal_quantity', 'Quantity'),
+          text('seal_other', 'Describe "Other"', optional),
+        ]),
+        length('frame_od', 'Frame OD', { showIf: overmolded }),
+        length('moldcap_thickness', 'Moldcap thickness', { showIf: overmolded }),
+      ],
+    },
+  ],
+};

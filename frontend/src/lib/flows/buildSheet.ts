@@ -1,5 +1,5 @@
 // The build sheet flow, defined in code. Layouts follow the design spec, section 2.
-import type { BuildType, DieArrival, FlowDefinition } from '@/lib/flows/types';
+import type { BuildType, DieArrival, FlowDefinition, GuardedField, LayoutEntry } from '@/lib/flows/types';
 
 export const BUILD_TYPE_LABELS: Record<BuildType, string> = {
   standard: 'Standard assembly',
@@ -15,6 +15,17 @@ export const DIE_ARRIVAL_LABELS: Record<DieArrival, string> = {
 };
 
 export const MAX_BUILDS = 10;
+
+// Layout conditions read the build's package answers; the wire-bond module
+// reads provider and decapsulation the same way (build.package.package.*).
+function assemblyTypeIncludes(value: string): LayoutEntry['showIf'] {
+  return [{ field: 'build.package.package.assembly_type', operator: 'contains', value }];
+}
+
+// Package fields the flow depends on all live in step "package".
+function guard(module: string, fieldId: string, label: string, type: string, optionValues: string[]): GuardedField {
+  return { module, stepId: 'package', fieldId, label, type, optionValues };
+}
 
 export const BUILD_SHEET_FLOW: FlowDefinition = {
   slug: 'build-sheet',
@@ -40,28 +51,21 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
     bgaFcCob: [
       { key: 'dieInfo', module: 'die-info' },
       { key: 'package', module: 'bga-package' },
-      {
-        key: 'wireBond',
-        module: 'wire-bond',
-        showIf: [
-          { field: 'build.package.package.assembly_type', operator: 'contains', value: 'wire_bond' },
-        ],
-      },
-      { key: 'flipChip', module: 'bga-flip-chip' },
-      { key: 'smt', module: 'bga-smt' },
-      { key: 'sealing', module: 'bga-sealing' },
+      { key: 'wireBond', module: 'wire-bond', showIf: assemblyTypeIncludes('wire_bond') },
+      { key: 'flipChip', module: 'bga-flip-chip', showIf: assemblyTypeIncludes('flip_chip') },
+      { key: 'smt', module: 'bga-smt', showIf: assemblyTypeIncludes('smt') },
+      // On the board the seal quantities follow the wire bond branch.
+      { key: 'sealing', module: 'bga-sealing', showIf: assemblyTypeIncludes('wire_bond') },
       { key: 'marking', module: 'marking' },
     ],
   },
   guarded: [
-    {
-      module: 'bga-package',
-      stepId: 'package',
-      fieldId: 'assembly_type',
-      label: 'Assembly type',
-      type: 'checkbox',
-      optionValues: ['wire_bond'],
-    },
+    guard('bga-package', 'assembly_type', 'Assembly type', 'checkbox', ['wire_bond', 'flip_chip', 'smt']),
+    guard('bga-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
+    guard('bga-package', 'decapsulation', 'Requires decapsulation?', 'radio', ['yes', 'no']),
+    guard('standard-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
+    guard('standard-package', 'decapsulation', 'Requires plastic decapsulation?', 'radio', ['yes', 'no']),
+    guard('overmold-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
   ],
 };
 

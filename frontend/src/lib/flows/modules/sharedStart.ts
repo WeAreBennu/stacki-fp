@@ -1,0 +1,59 @@
+// Shared start of every build sheet (board: SHARED START). Services and die
+// arrival are asked by the flow's own Services step, not here.
+import type { ModuleSeed } from '../types';
+import { email, group, opt, optional, radio, text, when, yesNo } from './fields';
+
+export const sharedStart: ModuleSeed = {
+  slug: 'shared-start',
+  name: 'Start',
+  description:
+    'Contacts, payment and delivery. Left out for now: contact details prefilled from the account (sub-project 3).',
+  steps: [
+    {
+      id: 'contacts',
+      title: 'Contacts',
+      description: 'Your own contact details come from your account.',
+      fields: [
+        yesNo('add_secondary', 'Add a secondary contact?'),
+        group('secondary_contacts', 'Secondary contacts', [
+          text('contact_name', 'Name'),
+          email('contact_email', 'Email'),
+          text('contact_phone', 'Phone', { type: 'tel', ...optional }),
+        ], { showIf: when('contacts.add_secondary', 'yes') }),
+      ],
+    },
+    {
+      id: 'order',
+      title: 'Order',
+      fields: [
+        radio('payment_method', 'How will you pay?', [
+          opt('purchase_order', 'Purchase order'),
+          opt('card_or_wire', 'Credit card or wire transfer'),
+        ]),
+        text('po_number', 'PO number', { showIf: when('order.payment_method', 'purchase_order') }),
+        yesNo('medical', 'Medical job?'),
+        radio('dpas', 'DPAS rated?', [opt('do', 'DO'), opt('dx', 'DX'), opt('no', 'No')]),
+        text('dpas_rating', 'Full rating from the PO, e.g. DO-A1', {
+          ...optional,
+          showIf: when('order.dpas', 'no', 'neq'),
+        }),
+        yesNo('itar', 'ITAR controlled?', {
+          helpText:
+            'If yes, do not enter ITAR-controlled data in this portal. Send it to QP separately.',
+        }),
+      ],
+    },
+    {
+      id: 'delivery',
+      title: 'Delivery',
+      fields: [
+        radio('delivery_speed', 'Delivery speed', [
+          opt('standard', 'Standard'),
+          opt('expedite', 'Expedite'),
+          opt('premium', 'Premium'),
+        ]),
+        yesNo('partial_shipments', 'OK to ship partial orders?'),
+      ],
+    },
+  ],
+};
