@@ -1,0 +1,45 @@
+// Form Builder list section: the cards for one tab, or its empty state.
+// Create buttons appear only when the viewer may create (see FormBuilderList).
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import type { FormSchema } from '@/lib/forms/types';
+import type { UserRole } from '@/lib/users/types';
+import { FormListCard } from './FormListCard';
+
+export interface FormListEmptyState {
+  text: string;
+  label: string;
+  href: string;
+}
+
+interface FormListSectionProps {
+  items: FormSchema[];
+  empty: FormListEmptyState;
+  canCreate: boolean;
+  role?: UserRole;
+  onAssign: (schema: FormSchema) => void;
+}
+
+export function FormListSection({ items, empty, canCreate, role, onAssign }: FormListSectionProps) {
+  if (items.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center">
+          <p className="text-gray-600 mb-4">{empty.text}</p>
+          {canCreate && (
+            <Button onClick={() => window.location.href = empty.href}>{empty.label}</Button>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid gap-4">
+      {items.map((schema) => (
+        <FormListCard key={schema.id} schema={schema} role={role} onAssign={onAssign} />
+      ))}
+    </div>
+  );
+}

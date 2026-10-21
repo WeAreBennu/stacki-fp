@@ -7,5 +7,5 @@ import { FormBuilderList } from '../../../components/dev/FormBuilderList';
 ---
 
 <BaseLayout title="Form Builder - Developer">
-  <FormBuilderList client:load />
+  <FormBuilderList role={Astro.locals.user?.role} client:load />
 </BaseLayout>
