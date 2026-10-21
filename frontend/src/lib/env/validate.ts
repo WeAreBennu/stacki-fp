@@ -11,13 +11,15 @@ const REQUIRED_ENV_VARS = [
 ] as const;
 
 function getEnvValue(key: string): string | undefined {
+  // The else is a fallback for plain Node scripts, where import.meta.env does
+  // not exist. Vite, Astro, Bun and vitest always define it, so tests cannot
+  // reach it.
+  /* v8 ignore else */
   if (typeof import.meta !== 'undefined' && import.meta.env) {
     return import.meta.env[key];
+  } else {
+    return process.env[key];
   }
-  // Fallback for plain Node scripts, where import.meta.env does not exist.
-  // Vite, Astro, Bun and vitest always define it, so tests cannot reach this.
-  /* v8 ignore next */
-  return process.env[key];
 }
 
 export function getEnvVar(key: string, options?: GetEnvVarOptions): string {
