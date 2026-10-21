@@ -19,9 +19,11 @@ export function sectionStatus(
   answers: FlowAnswers,
   submitAttempted: boolean,
 ): SectionStatus {
+  const invalid = hasErrors(section, answers);
+  if (submitAttempted && invalid) return 'needs_attention';
   if (!isAnswered(section, answers)) return 'not_started';
-  if (!hasErrors(section, answers)) return 'complete';
-  return submitAttempted ? 'needs_attention' : 'in_progress';
+  if (!invalid) return 'complete';
+  return 'in_progress';
 }
 
 // Jumping ahead needs the start and services sections to be valid first.

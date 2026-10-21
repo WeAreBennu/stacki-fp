@@ -65,7 +65,12 @@ describe('resumePosition', () => {
   it('falls back to the first needs_attention section when the saved build was removed', () => {
     const answers = answersWith({ builds: [{ ...build('b_aaaaaaaaaa'), dieArrival: null }] });
     const saved = { section: 'build:b_zzzzzzzzzz:dieInfo' as const, step: 0 };
-    expect(resumePosition(sectionsFor(answers), answers, saved)).toEqual({ section: 'services', step: 0 });
+    // Empty required sections now count as needs_attention, so start (first in order) is the resume point.
+    expect(resumePosition(sectionsFor(answers), answers, saved)).toEqual({ section: 'start', step: 0 });
+  });
+
+  it('falls back to start when there are no sections to resume into', () => {
+    expect(resumePosition([], answersWith({}), null)).toEqual({ section: 'start', step: 0 });
   });
 
   it('falls back to start when there is no saved position and nothing needs attention', () => {

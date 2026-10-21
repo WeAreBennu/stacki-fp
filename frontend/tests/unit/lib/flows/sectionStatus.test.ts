@@ -24,6 +24,16 @@ describe('sectionStatus', () => {
     expect(sectionStatus(find(sectionsFor(answers), 'start'), answers, false)).toBe('not_started');
   });
 
+  it('is needs_attention for an empty section with a required field after a submit attempt', () => {
+    const answers = answersWith({});
+    expect(sectionStatus(find(sectionsFor(answers), 'start'), answers, true)).toBe('needs_attention');
+  });
+
+  it('is not_started for an empty section with a required field before a submit attempt', () => {
+    const answers = answersWith({});
+    expect(sectionStatus(find(sectionsFor(answers), 'start'), answers, false)).toBe('not_started');
+  });
+
   it('is in_progress when answered but still invalid and no submit was attempted', () => {
     const answers = answersWith({ builds: [build(null)] });
     expect(sectionStatus(find(sectionsFor(answers), 'services'), answers, false)).toBe('in_progress');
