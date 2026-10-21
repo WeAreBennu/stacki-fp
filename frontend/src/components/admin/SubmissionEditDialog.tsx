@@ -35,10 +35,11 @@ interface SubmissionEditDialogProps {
   submission: SubmissionWithUser;
   onClose: () => void;
   onUpdated: (updated: SubmissionWithUser) => void;
+  onConflict?: (latest: SubmissionWithUser) => void;
 }
 
-export function SubmissionEditDialog({ submission, onClose, onUpdated }: SubmissionEditDialogProps) {
-  const edit = useSubmissionEdit(submission, onUpdated);
+export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflict }: SubmissionEditDialogProps) {
+  const edit = useSubmissionEdit(submission, onUpdated, onConflict);
   const { detail } = useSubmissionDetail(submission);
 
   return (

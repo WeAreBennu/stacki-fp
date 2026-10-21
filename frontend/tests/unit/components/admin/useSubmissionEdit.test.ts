@@ -64,6 +64,29 @@ describe('useSubmissionEdit', () => {
     expect(result.current.error).toBe('Changed');
   });
 
+  it('reports the latest row to onConflict so a caller can refresh its own copy', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'conflict', current: latest, message: 'Changed' });
+    const onConflict = vi.fn();
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn(), onConflict));
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(onConflict).toHaveBeenCalledWith(latest);
+  });
+
+  it('does not require onConflict to be passed', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'conflict', current: latest, message: 'Changed' });
+    const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    await expect(act(async () => {
+      await result.current.handleSave();
+    })).resolves.not.toThrow();
+  });
+
   it('records a plain error without raising a conflict', async () => {
     vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'error', message: 'Server down' });
     const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));

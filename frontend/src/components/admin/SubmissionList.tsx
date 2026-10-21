@@ -351,6 +351,9 @@ export function SubmissionList() {
             setViewingSubmission(null);
             fetchSubmissions();
           }}
+          onConflict={(latest) =>
+            setSubmissions(prev => prev.map(s => (s.id === latest.id ? latest : s)))
+          }
         />
       )}
     </div>

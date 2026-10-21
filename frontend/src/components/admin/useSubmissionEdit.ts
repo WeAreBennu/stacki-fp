@@ -8,7 +8,8 @@ import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/typ
 
 export function useSubmissionEdit(
   submission: SubmissionWithUser,
-  onUpdated: (updated: SubmissionWithUser) => void
+  onUpdated: (updated: SubmissionWithUser) => void,
+  onConflict?: (latest: SubmissionWithUser) => void
 ) {
   const [status, setStatus] = useState<SubmissionStatus>(submission.status);
   const [reviewNotes, setReviewNotes] = useState(submission.review_notes || '');
@@ -36,7 +37,10 @@ export function useSubmissionEdit(
       return;
     }
     setError(result.message);
-    if (result.kind === 'conflict') setConflict(result.current);
+    if (result.kind === 'conflict') {
+      setConflict(result.current);
+      onConflict?.(result.current);
+    }
   };
 
   const handleSave = () => {
