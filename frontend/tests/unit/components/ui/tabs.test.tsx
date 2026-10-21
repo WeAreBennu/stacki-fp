@@ -175,8 +175,6 @@ describe('Tabs', () => {
   });
 
   it('does nothing on ArrowRight when focus is outside the tablist', async () => {
-    const user = userEvent.setup();
-
     render(
       <>
         <button type="button">Outside</button>

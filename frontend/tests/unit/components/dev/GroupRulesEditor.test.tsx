@@ -90,16 +90,32 @@ describe('group sumOf editor', () => {
 });
 
 describe('group row rule editor', () => {
-  it('adds a rule and edits every part of it', async () => {
+  it('adds a rule on the first column', async () => {
     const onChange = vi.fn();
     render(<Harness initial={group()} steps={stepWith([total])} onChange={onChange} />);
     await userEvent.click(screen.getByRole('button', { name: 'Add row rule' }));
     expect(last(onChange).validation?.rows).toEqual([{ aggregate: { kind: 'anyRow', child: 'lot' }, operator: 'eq', value: '' }]);
+    expect(screen.getByRole('group', { name: 'Row rule 1' })).toBeInTheDocument();
+  });
+
+  it('changes the rows to check, the column and the condition of a rule', async () => {
+    const onChange = vi.fn();
+    const initial = group({ validation: { rows: [{ aggregate: { kind: 'anyRow', child: 'lot' }, operator: 'eq', value: '' }] } });
+    render(<Harness initial={initial} steps={stepWith([total])} onChange={onChange} />);
 
     const rule = screen.getByRole('group', { name: 'Row rule 1' });
     await choose('Rows to check', 'Every row matches', rule);
     await choose('Column', 'Quantity', rule);
     await choose('Condition', 'is greater than', rule);
+    expect(last(onChange).validation?.rows).toEqual([{ aggregate: { kind: 'allRows', child: 'qty' }, operator: 'gt', value: '' }]);
+  });
+
+  it('types a number value and an error message into a rule', async () => {
+    const onChange = vi.fn();
+    const initial = group({ validation: { rows: [{ aggregate: { kind: 'allRows', child: 'qty' }, operator: 'gt', value: '' }] } });
+    render(<Harness initial={initial} steps={stepWith([total])} onChange={onChange} />);
+
+    const rule = screen.getByRole('group', { name: 'Row rule 1' });
     await userEvent.type(within(rule).getByRole('spinbutton', { name: 'Value' }), '5');
     await userEvent.type(within(rule).getByRole('textbox', { name: 'Error message' }), 'Too few');
     expect(last(onChange).validation?.rows).toEqual([

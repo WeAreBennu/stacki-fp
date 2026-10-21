@@ -26,7 +26,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
     });
   };
 
-  const getDefaultMessage = (rule: string): string => {
+  const getDefaultMessage = (rule: 'required' | 'min' | 'max' | 'pattern'): string => {
     switch (rule) {
       case 'required':
         return 'This field is required';
@@ -36,8 +36,6 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
         return `Value must be at most ${field.validation?.max}`;
       case 'pattern':
         return 'Invalid format';
-      default:
-        return '';
     }
   };
 

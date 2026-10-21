@@ -11,7 +11,7 @@ export function calculateDiff(
   if (!oldData && !newData) return [];
   if (!oldData) {
     // INSERT - all fields are new
-    return Object.keys(newData || {}).map(field => ({
+    return Object.keys(newData!).map(field => ({
       field,
       old_value: null,
       new_value: newData![field],

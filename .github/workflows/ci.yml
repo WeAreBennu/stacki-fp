@@ -166,18 +166,11 @@ jobs:
       # hid the failures - that is where the "Test timed out in 5000ms"
       # lines in green runs came from.
       #
-      # The 100% thresholds in vitest.config.ts are overridden to 0 here so
-      # coverage stays informational (as it already effectively was) while
-      # test failures now fail the job. Drop the overrides to enforce the
-      # 100% gate once coverage actually reaches it.
+      # The job also fails if coverage drops below the 100% lines,
+      # functions, branches and statements thresholds in vitest.config.ts.
       - name: Run unit and integration tests (with coverage)
         working-directory: ./frontend
-        run: >-
-          bun run test:coverage
-          --coverage.thresholds.lines=0
-          --coverage.thresholds.functions=0
-          --coverage.thresholds.branches=0
-          --coverage.thresholds.statements=0
+        run: bun run test:coverage
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}

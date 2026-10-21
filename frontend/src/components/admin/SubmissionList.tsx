@@ -111,8 +111,6 @@ export function SubmissionList() {
   };
 
   const handleBulkUpdate = async () => {
-    if (selectedIds.length === 0) return;
-
     try {
       const response = await authFetch('/api/submissions/bulk', {
         method: 'POST',
