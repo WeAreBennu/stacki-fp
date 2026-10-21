@@ -52,7 +52,7 @@ const CollapsibleContent = React.forwardRef<
   return (
     <div
       ref={ref}
-      data-state={open ? 'open' : 'closed'}
+      data-state="open"
       className={className}
       {...props}
     >
