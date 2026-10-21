@@ -88,7 +88,7 @@ services:
 
   # Supabase Auth (GoTrue)
   auth:
-    image: supabase/gotrue:v2.99.0
+    image: supabase/gotrue:v2.197.0
     container_name: qp-buildsheet-auth
     # GoTrue runs its own DB migrations on startup and exits fatally (no
     # retry) if Postgres isn't accepting connections yet - depends_on only
