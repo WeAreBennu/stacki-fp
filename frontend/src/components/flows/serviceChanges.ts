@@ -13,8 +13,7 @@ import type { Build, BuildType, FlowAnswers } from '@/lib/flows/types';
 
 export type Confirm = (message: string, label?: string) => Promise<boolean>;
 
-// Wafer prep lives in two places: the services flag the validators read, and
-// the waferPrep answers. Both change together.
+// setWaferPrep keeps both the services flag and the waferPrep answers in step.
 export async function changeWaferPrep(
   answers: FlowAnswers,
   on: boolean,
@@ -25,7 +24,7 @@ export async function changeWaferPrep(
       'Turn off wafer prep? Its answers will be removed, and builds using wafer prep die will need a new die arrival.';
     if (!(await confirm(message, 'Turn off'))) return answers;
   }
-  return { ...setWaferPrep(answers, on), services: { waferPrep: on } };
+  return setWaferPrep(answers, on);
 }
 
 export async function changeBuildType(

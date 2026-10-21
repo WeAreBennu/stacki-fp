@@ -73,10 +73,18 @@ export function setDieArrival(
   };
 }
 
+// Keeps services.waferPrep (read by validators and resolveFlow) in step with the answers.
 export function setWaferPrep(answers: FlowAnswers, on: boolean): FlowAnswers {
-  if (on) return { ...answers, waferPrep: answers.waferPrep ?? {} };
+  if (on) {
+    return {
+      ...answers,
+      services: { ...answers.services, waferPrep: true },
+      waferPrep: answers.waferPrep ?? {},
+    };
+  }
   return {
     ...answers,
+    services: { ...answers.services, waferPrep: false },
     waferPrep: null,
     builds: answers.builds.map((b) =>
       b.dieArrival === 'wafer_prep' ? { ...b, dieArrival: null } : b,

@@ -204,6 +204,24 @@ describe('setWaferPrep', () => {
     expect(setWaferPrep(withData, true).waferPrep).toEqual({ w: { x: 1 } });
   });
 
+  it('turning on sets services.waferPrep to true and leaves the input unchanged', () => {
+    const answers = emptyAnswers();
+    const snapshot = structuredClone(answers);
+    expect(setWaferPrep(answers, true).services.waferPrep).toBe(true);
+    expect(answers).toEqual(snapshot);
+  });
+
+  it('turning off sets services.waferPrep to false and leaves the input unchanged', () => {
+    const answers: FlowAnswers = {
+      ...emptyAnswers(),
+      services: { waferPrep: true },
+      waferPrep: {},
+    };
+    const snapshot = structuredClone(answers);
+    expect(setWaferPrep(answers, false).services.waferPrep).toBe(false);
+    expect(answers).toEqual(snapshot);
+  });
+
   it('turning off clears waferPrep and resets only wafer_prep builds', () => {
     const answers: FlowAnswers = {
       ...withBuilds(
