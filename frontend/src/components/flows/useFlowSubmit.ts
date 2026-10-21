@@ -8,22 +8,22 @@ import type { FlowAnswers, FlowPosition, PositionSection } from '@/lib/flows/typ
 import { validateFlowSubmission } from '@/lib/flows/validateFlowSubmission';
 
 export interface SubmitNotice {
-  tone: 'success' | 'error';
+  tone: 'error';
   text: string;
 }
 
 const FALLBACK = 'Failed to submit the build sheet';
 const ATTENTION = 'Some sections need attention.';
-const SUCCESS = 'Build sheet submitted.';
 
 interface SubmitArgs {
   load: FlowLoad;
   answers: FlowAnswers;
   order: PositionSection[];
   setPosition(next: FlowPosition): void;
+  onSubmitted(): void;
 }
 
-export function useFlowSubmit({ load, answers, order, setPosition }: SubmitArgs) {
+export function useFlowSubmit({ load, answers, order, setPosition, onSubmitted }: SubmitArgs) {
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<SubmitNotice | null>(null);
@@ -46,7 +46,7 @@ export function useFlowSubmit({ load, answers, order, setPosition }: SubmitArgs)
         body: JSON.stringify({ data: answers, pins: load.pins }),
       });
       if (response.ok) {
-        setNotice({ tone: 'success', text: SUCCESS });
+        onSubmitted();
       } else {
         const body = (await response.json()) as { error?: string };
         setNotice({ tone: 'error', text: body.error || FALLBACK });

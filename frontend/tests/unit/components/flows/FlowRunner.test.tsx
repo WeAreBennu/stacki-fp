@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { authFetch } from '@/lib/db/authFetch';
 import { FlowRunner } from '@/components/flows/FlowRunner';
@@ -15,6 +15,15 @@ const filled = () => ({ main: { note: 'Done' } });
 const overmold: Build = { id: 'b1', type: 'overmold', name: 'Overmold 1', dieArrival: 'tape', modules: {} };
 const standard: Build = { id: 'b0', type: 'standard', name: 'Standard assembly 1', dieArrival: 'tape', modules: {} };
 const withBuilds = (...builds: Build[]) => answersWith({ start: filled(), builds });
+
+// Lets pending promise callbacks (load, submit) settle under fake timers.
+async function flushPromises() {
+  for (let i = 0; i < 10; i++) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
 
 function reply(status: number, body: unknown = {}): Response {
   return { ok: status < 400, status, json: async () => body } as unknown as Response;
@@ -149,8 +158,30 @@ describe('FlowRunner', () => {
     renderRunner(answers, { section: 'ending', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Build sheet submitted.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
     const call = mocked.mock.calls.find(([url]) => url === '/api/forms/f1/submit');
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ data: answers, pins: { 'shared-start': 1 } });
+  });
+
+  it('stops autosaving once the order is submitted', async () => {
+    vi.useFakeTimers();
+    try {
+      renderRunner(
+        answersWith({ start: filled(), furnished: filled(), services: { waferPrep: true }, waferPrep: filled(), ending: filled() }),
+        { section: 'ending', step: 0 },
+      );
+      await flushPromises();
+      fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      await flushPromises();
+      expect(screen.getByText('Build sheet submitted.')).toBeInTheDocument();
+      mocked.mockClear();
+      await act(async () => {
+        vi.advanceTimersByTime(30000);
+      });
+      expect(mocked.mock.calls.some(([url]) => url === '/api/forms/f1/draft')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the server error when submit fails', async () => {

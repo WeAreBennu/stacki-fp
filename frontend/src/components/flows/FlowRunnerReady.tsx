@@ -14,15 +14,15 @@ import { canJump, sectionStatus } from '@/lib/flows/sectionStatus';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
 
 const NOTICE_CLASSES: Record<SubmitNotice['tone'], { box: string; text: string }> = {
-  success: { box: 'bg-green-50 border-green-200', text: 'text-green-900' },
   error: { box: 'bg-red-50 border-red-200', text: 'text-red-900' },
 };
 
 interface FlowRunnerReadyProps {
   load: FlowLoad;
+  onSubmitted(): void;
 }
 
-export function FlowRunnerReady({ load }: FlowRunnerReadyProps) {
+export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
   const { answers, setAnswers, position, setPosition, error, saveNow } = useFlowDraft(load);
   const { confirm, dialog } = useConfirm();
   const sections = useMemo(
@@ -57,7 +57,7 @@ export function FlowRunnerReady({ load }: FlowRunnerReadyProps) {
     current: effective.section,
     setPosition,
   });
-  const submit = useFlowSubmit({ load, answers, order, setPosition });
+  const submit = useFlowSubmit({ load, answers, order, setPosition, onSubmitted });
   const items: OutlineItem[] = sections.map((s) => ({
     path: s.path,
     title: s.title,
