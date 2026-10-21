@@ -49,3 +49,12 @@ Commands and results:
 Added to FlowRunner.test.tsx: typing into a module field kept in state and sent in the draft save; a two-step module moves to step 2 on Next; a saved position that is no longer in the order resumes at a visible section.
 
 Result: all 2008 tests pass, but `bunx vitest run --coverage tests/unit` still exits 1 with the global threshold failing (statements 99.97, branches 99.92). The only uncovered code is FlowRunnerReady.tsx lines 34-39, the `!inOrder` guard effect and the `effective` fallback. No UI action reaches it: useFlowDraft already resumes an unreachable saved position at mount, and no control removes a build while its section is on screen. Needs a decision: remove the guard, or accept a coverage exclusion.
+
+## Fix report: review round 3 (position helper)
+
+- navigation.ts: new pure `effectivePosition(sections, answers, position)`; returns the saved position when it is in navOrder, else `resumePosition(sections, answers, null)`.
+- navigation.test.ts: two cases (visible position returned by identity; removed build falls back to resumePosition). RED: "effectivePosition is not a function" before the helper existed.
+- FlowRunnerReady.tsx: `effective = effectivePosition(...)`; the `inOrder` lines and the `!inOrder` setPosition effect are removed.
+- Runner tests kept, including the saved-position-not-in-order resume case.
+
+Result: `bunx vitest run --coverage tests/unit` exit 0 (250 files, 2010 tests). `bunx tsc --noEmit -p .` exit 0.

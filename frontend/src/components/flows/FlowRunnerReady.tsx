@@ -9,7 +9,7 @@ import { useFlowDraft } from '@/components/flows/useFlowDraft';
 import { useFlowNavigation } from '@/components/flows/useFlowNavigation';
 import { useFlowSubmit, type SubmitNotice } from '@/components/flows/useFlowSubmit';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
-import { navOrder, resumePosition } from '@/lib/flows/navigation';
+import { effectivePosition, navOrder } from '@/lib/flows/navigation';
 import { canJump, sectionStatus } from '@/lib/flows/sectionStatus';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
 
@@ -30,14 +30,8 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
     [load.modules, answers],
   );
   const order = navOrder(sections, answers);
-  const inOrder = order.includes(position.section);
-  const effective = inOrder ? position : resumePosition(sections, answers, null);
+  const effective = effectivePosition(sections, answers, position);
   const started = useRef(false);
-
-  // A removed build can leave the position unreachable; move to a section that is visible.
-  useEffect(() => {
-    if (!inOrder) setPosition(resumePosition(sections, answers, null));
-  }, [inOrder, sections, answers, setPosition]);
 
   // Save the draft when the section changes, but not on the first render.
   useEffect(() => {

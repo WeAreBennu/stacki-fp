@@ -41,3 +41,13 @@ export function resumePosition(
   if (attention) return { section: attention.path, step: 0 };
   return { section: 'start', step: 0 };
 }
+
+// The position to show: the saved one while it is still in the order, otherwise where a returning user resumes.
+export function effectivePosition(
+  sections: Section[],
+  answers: FlowAnswers,
+  position: FlowPosition,
+): FlowPosition {
+  if (navOrder(sections, answers).includes(position.section)) return position;
+  return resumePosition(sections, answers, null);
+}

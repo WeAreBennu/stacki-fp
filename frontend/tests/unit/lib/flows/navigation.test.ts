@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { BUILD_SHEET_FLOW, MAX_BUILDS } from '@/lib/flows/buildSheet';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
-import { navOrder, nextPosition, previousPosition, resumePosition } from '@/lib/flows/navigation';
+import { effectivePosition, navOrder, nextPosition, previousPosition, resumePosition } from '@/lib/flows/navigation';
 import type { Build, FlowAnswers, PositionSection, Section } from '@/lib/flows/types';
 import { answersWith, testModules } from './fixtures';
 
@@ -76,5 +76,24 @@ describe('resumePosition', () => {
   it('falls back to start when there is no saved position and nothing needs attention', () => {
     const answers = answersWith({});
     expect(resumePosition(sectionsFor(answers), answers, null)).toEqual({ section: 'start', step: 0 });
+  });
+});
+
+describe('effectivePosition', () => {
+  const modules = testModules();
+  const build: Build = { id: 'b1', type: 'overmold', name: 'Overmold 1', dieArrival: 'tape', modules: {} };
+
+  it('returns a visible position unchanged', () => {
+    const answers = answersWith({ builds: [build] });
+    const sections = resolveFlow(BUILD_SHEET_FLOW, modules, answers);
+    const position = { section: 'build:b1:dieInfo' as const, step: 0 };
+    expect(effectivePosition(sections, answers, position)).toBe(position);
+  });
+
+  it('falls back to resumePosition for a position whose build was removed', () => {
+    const answers = answersWith({});
+    const sections = resolveFlow(BUILD_SHEET_FLOW, modules, answers);
+    const position = { section: 'build:b1:dieInfo' as const, step: 0 };
+    expect(effectivePosition(sections, answers, position)).toEqual(resumePosition(sections, answers, null));
   });
 });
