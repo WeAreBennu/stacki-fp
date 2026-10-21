@@ -84,6 +84,7 @@ describe('updateFormSchema', () => {
       slug: 'old-name',
       description: 'Updated description',
       version: 2,
+      kind: 'form',
       steps,
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-02T00:00:00Z',

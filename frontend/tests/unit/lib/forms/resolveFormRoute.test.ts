@@ -15,6 +15,13 @@ describe('resolveFormRoute', () => {
     expect(await resolveFormRoute('dicing')).toEqual({ kind: 'found', id: 'f1', slug: 'dicing' });
   });
 
+  it('returns the form kind with a found slug', async () => {
+    findFormBySlug.mockResolvedValue({ id: 'f1', slug: 'build-sheet', kind: 'flow' });
+    expect(await resolveFormRoute('build-sheet')).toEqual({
+      kind: 'found', id: 'f1', slug: 'build-sheet', formKind: 'flow',
+    });
+  });
+
   it('redirects an old id link to the slug URL instead of rendering it', async () => {
     findSlugById.mockResolvedValue('dicing');
     expect(await resolveFormRoute(OLD_ID)).toEqual({ kind: 'redirect', slug: 'dicing' });
