@@ -32,6 +32,16 @@ describe('UnitConverter', () => {
     expect(onChange).toHaveBeenLastCalledWith({ value: 5, unit: '' });
   });
 
+  it('shows no conversions for a value until a unit is picked', () => {
+    const { rerender } = render(<UnitConverter field={field} value={{ value: 100, unit: '' }} onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    rerender(<UnitConverter field={field} value={{ value: 100, unit: 'um' }} onChange={vi.fn()} />);
+
+    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(['100 Microns', '3.937 Mils']);
+  });
+
   it('reports the value change while keeping the current unit', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

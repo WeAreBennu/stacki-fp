@@ -49,7 +49,8 @@ test.describe('9. Audit log (`/admin/audit`)', () => {
     const dialog = page.getByRole('dialog', { name: 'Audit Log Details' });
     await expect(dialog.getByText('admin2@qp.local')).toBeVisible();
     await expect(dialog.getByText('review_notes', { exact: true })).toBeVisible();
-    await expect(dialog.getByText(`${MARK} notes by admin2`)).toBeVisible();
+    // exact: the form_data diff below also contains this text inside its JSON
+    await expect(dialog.getByText(`${MARK} notes by admin2`, { exact: true })).toBeVisible();
   });
 
   test('Filters narrow results; old/new data is readable', async ({ as, api }) => {

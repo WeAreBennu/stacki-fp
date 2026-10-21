@@ -54,11 +54,7 @@ test.describe('11. Cross-cutting', () => {
     expect(errors).toEqual([]);
   });
 
-  // NEW bug (no issue yet): the dashboard calls /api/health, which checks
-  // SUPABASE_URL / SUPABASE_ANON_KEY, variables the app never defines (it
-  // uses PUBLIC_SUPABASE_*, see .env.example). Health is always 503, so
-  // /admin logs a console error and shows the system as unhealthy.
-  test.fail('No console errors on the `/admin` dashboard for dev1, admin1 (health check) (known bug #99)', async ({ as }) => {
+  test('No console errors on the `/admin` dashboard for dev1, admin1 (health check) (#99)', async ({ as }) => {
     expect([...(await consoleErrors(as, 'dev1', ['/admin'])), ...(await consoleErrors(as, 'admin1', ['/admin']))]).toEqual([]);
   });
 
