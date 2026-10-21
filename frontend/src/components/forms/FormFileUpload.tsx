@@ -73,7 +73,8 @@ export function FormFileUpload({
     e.stopPropagation();
     if (e.type === 'dragenter' || e.type === 'dragover') {
       setDragActive(true);
-    } else if (e.type === 'dragleave') {
+    } else {
+      // Only dragenter, dragover and dragleave are bound to this handler.
       setDragActive(false);
     }
   };
