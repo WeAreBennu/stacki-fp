@@ -1,7 +1,12 @@
-// Section outline for the build sheet: inline on wide screens, a drawer below md.
-import { useId, useState } from 'react';
+// Section outline for the build sheet: inline on wide screens, a drawer dialog below md.
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import type { PositionSection, SectionPath } from '@/lib/flows/types';
 import { OutlineList, type OutlineItem } from './OutlineList';
 
@@ -14,9 +19,11 @@ interface FlowOutlineProps {
   onJump(path: SectionPath): void;
 }
 
+const DRAWER_CLASSES =
+  'left-0 top-0 h-full max-w-xs translate-x-0 translate-y-0 rounded-none overflow-y-auto sm:max-w-xs';
+
 export function FlowOutline({ items, current, canJump, onJump }: FlowOutlineProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const titleId = useId();
   const jump = (path: SectionPath) => {
     setDrawerOpen(false);
     onJump(path);
@@ -39,21 +46,16 @@ export function FlowOutline({ items, current, canJump, onJump }: FlowOutlineProp
           <OutlineList {...list} />
         </nav>
       </div>
-      <SheetContent
-        open={drawerOpen}
-        setOpen={setDrawerOpen}
-        side="left"
-        role="dialog"
-        aria-labelledby={titleId}
-        className="overflow-y-auto"
-      >
-        <SheetHeader>
-          <SheetTitle id={titleId}>Sections</SheetTitle>
-        </SheetHeader>
-        <nav aria-label="Sections">
-          <OutlineList {...list} />
-        </nav>
-      </SheetContent>
+      <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <DialogContent className={DRAWER_CLASSES} showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Sections</DialogTitle>
+          </DialogHeader>
+          <nav aria-label="Sections">
+            <OutlineList {...list} />
+          </nav>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

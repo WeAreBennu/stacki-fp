@@ -70,4 +70,25 @@ describe('FlowOutline', () => {
     expect(screen.queryByRole('dialog', { name: 'Sections' })).not.toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('closes the drawer on Escape', async () => {
+    const user = userEvent.setup();
+    setup();
+    const toggle = screen.getByRole('button', { name: 'Sections' });
+    await user.click(toggle);
+    expect(screen.getByRole('dialog', { name: 'Sections' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Sections' })).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('calls onJump and closes the drawer when a drawer item is chosen', async () => {
+    const user = userEvent.setup();
+    const { onJump } = setup();
+    await user.click(screen.getByRole('button', { name: 'Sections' }));
+    const dialog = screen.getByRole('dialog', { name: 'Sections' });
+    await user.click(within(dialog).getByRole('button', { name: 'Ending, Complete' }));
+    expect(onJump).toHaveBeenCalledWith('ending');
+    expect(screen.queryByRole('dialog', { name: 'Sections' })).not.toBeInTheDocument();
+  });
 });
