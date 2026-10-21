@@ -4,6 +4,7 @@
 import type { FieldCondition, EvaluationContext, ConditionGroup, ShowIfCondition, GroupCondition } from './types';
 import { evaluateOperator } from './operators';
 import { evaluateGroupCondition } from './groupConditions';
+import { isUnitValue, numberOf, toBase } from './unitValues';
 
 export { evaluateOperator };
 
@@ -101,9 +102,16 @@ export function calculateFieldValue(
         return null; // Missing dependency
       }
 
+      // Unit fields ({ value, unit }) enter the formula in their family base
+      // unit; a value that is not a number yet makes the result missing.
+      const n = isUnitValue(value) ? toBase(value) : numberOf(value);
+      if (n === null) {
+        return null;
+      }
+
       // Store as safe variable name
       const varName = dep.replace('.', '_');
-      values[varName] = Number(value);
+      values[varName] = n;
     }
 
     // Replace field references in formula with variable names

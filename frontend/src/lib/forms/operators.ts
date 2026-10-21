@@ -1,8 +1,20 @@
 // Comparison operators shared by plain field conditions and group
-// aggregate conditions (anyRow, allRows, sumOf).
+// aggregate conditions (anyRow, allRows, sumOf). Unit values compare in
+// their family base unit; a plain number against a unit field is read in
+// that base unit (microns for length).
 
 import type { ComparisonOperator } from './types';
 import { evaluateMultiSelectOperator, toList } from './multiSelectOperator';
+import { isUnitValue, toComparable } from './unitValues';
+
+// Unit values are equal when they are the same amount in any units.
+function sameValue(a: any, b: any): boolean {
+  if (isUnitValue(a) || isUnitValue(b)) {
+    const x = toComparable(a);
+    return !Number.isNaN(x) && x === toComparable(b);
+  }
+  return a === b;
+}
 
 export function evaluateOperator(
   fieldValue: any,
@@ -16,22 +28,22 @@ export function evaluateOperator(
 
   switch (operator) {
     case 'eq':
-      return fieldValue === compareValue;
+      return sameValue(fieldValue, compareValue);
 
     case 'neq':
-      return fieldValue !== compareValue;
+      return !sameValue(fieldValue, compareValue);
 
     case 'gt':
-      return Number(fieldValue) > Number(compareValue);
+      return toComparable(fieldValue) > toComparable(compareValue);
 
     case 'gte':
-      return Number(fieldValue) >= Number(compareValue);
+      return toComparable(fieldValue) >= toComparable(compareValue);
 
     case 'lt':
-      return Number(fieldValue) < Number(compareValue);
+      return toComparable(fieldValue) < toComparable(compareValue);
 
     case 'lte':
-      return Number(fieldValue) <= Number(compareValue);
+      return toComparable(fieldValue) <= toComparable(compareValue);
 
     case 'in':
       // The rule editor saves a single option value, not a list

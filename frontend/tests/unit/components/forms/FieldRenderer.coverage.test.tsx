@@ -115,6 +115,25 @@ describe('FieldRenderer calculated fields', () => {
     expect(stored()).toBe(8);
   });
 
+  it('computes from unit fields and shows a unit result in the chosen unit', () => {
+    const finalDie: FormField = {
+      id: 'final_die',
+      type: 'unit',
+      label: 'Final die',
+      units: [
+        { label: 'Microns', value: 'um', conversionFactor: 1 },
+        { label: 'Millimeters', value: 'mm', conversionFactor: 1000 },
+      ],
+      calculate: { formula: 's.x - s.street', dependencies: ['s.x', 's.street'], unit: 'mm' },
+    };
+    const data = { s: { x: { value: 5, unit: 'mm' }, street: { value: 50, unit: 'um' } } };
+
+    render(<Harness field={finalDie} ctx={{ formData: data, currentStep: 0 }} />);
+
+    expect(screen.getByRole('spinbutton', { name: 'Final die value' })).toHaveValue(4.95);
+    expect(stored()).toEqual({ value: 4.95, unit: 'mm' });
+  });
+
   it('leaves the value alone while a dependency is missing', () => {
     render(<Harness field={total} initial={3} />);
     expect(screen.getByRole('spinbutton', { name: 'Total' })).toHaveValue(null);

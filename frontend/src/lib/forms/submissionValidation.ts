@@ -9,7 +9,8 @@
 
 import type { FormField, FormSchema, ValidationResult } from './types';
 import { validateStepFields } from './stepValidation';
-import { evaluateConditions, calculateFieldValue } from './conditionalLogic';
+import { evaluateConditions } from './conditionalLogic';
+import { computeCalculatedField } from './calculatedField';
 import { stripEmptyRows, validateDraftGroup, validateGroupRows } from './groupValidation';
 import { validateGroupRules } from './groupRules';
 import { checkOptionMembership } from './optionMembership';
@@ -75,7 +76,7 @@ export function validateSubmission(
     const activeFields: FormField[] = [];
     for (const field of step.fields) {
       if (field.calculate) {
-        const computed = calculateFieldValue(field.calculate.formula, field.calculate.dependencies, context);
+        const computed = computeCalculatedField(field, context);
         if (computed !== null) {
           correctedData[step.id][field.id] = computed;
         }

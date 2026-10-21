@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
-import { calculateFieldValue } from '@/lib/forms/conditionalLogic';
+import { computeCalculatedField, type CalculatedValue } from '@/lib/forms/calculatedField';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
 import { FileUploadField } from './FileUploadField';
@@ -40,17 +40,13 @@ export function FieldRenderer({
   onToggleStateChange,
   context,
 }: FieldRendererProps) {
-  const [calculatedValue, setCalculatedValue] = useState<number | null>(null);
+  const [calculatedValue, setCalculatedValue] = useState<CalculatedValue | null>(null);
 
   // Auto-calculation
   useEffect(() => {
     if (field.calculate) {
-      const result = calculateFieldValue(
-        field.calculate.formula,
-        field.calculate.dependencies,
-        context
-      );
-      
+      const result = computeCalculatedField(field, context);
+
       if (result !== null) {
         setCalculatedValue(result);
         onChange(result);
