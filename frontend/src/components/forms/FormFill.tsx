@@ -90,6 +90,11 @@ export function FormFill({ formId }: FormFillProps) {
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
       <h1 className="text-2xl font-bold">{schema.name}</h1>
+      {schema.documentNumber && schema.revision && (
+        <p className="text-sm text-muted-foreground">
+          Document No: {schema.documentNumber} - Rev: {schema.revision}
+        </p>
+      )}
       {/* ITAR-controlled data is out of scope for the portal (no encryption,
           no export controls), so it is sent to QP some other way. */}
       <aside aria-label="ITAR-controlled data" className="rounded-md border border-border bg-card p-3 text-sm">

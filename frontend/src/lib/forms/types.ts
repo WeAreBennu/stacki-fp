@@ -160,8 +160,12 @@ export interface FormSchema {
   // URL slug: page routes use /forms/<slug>, never the id (AGENTS.md).
   slug: string;
   description?: string;
+  // QP document number and revision (e.g. "FM-1234" / "A"). Optional since
+  // legacy forms predate these columns.
+  documentNumber?: string;
+  revision?: string;
   version: number;
-  
+
   steps: FormStep[];
   
   // Metadata

@@ -13,6 +13,68 @@ const validStep = {
   ],
 };
 
+describe('createFormSchemaInput document number and revision', () => {
+  it('accepts documentNumber and revision when present', () => {
+    const result = createFormSchemaInput.parse({
+      name: 'Test form',
+      documentNumber: 'FM-1234',
+      revision: 'A',
+      steps: [validStep],
+    });
+
+    expect(result.documentNumber).toBe('FM-1234');
+    expect(result.revision).toBe('A');
+  });
+
+  it('accepts a form that omits documentNumber and revision', () => {
+    const result = createFormSchemaInput.parse({
+      name: 'Test form',
+      steps: [validStep],
+    });
+
+    expect(result.documentNumber).toBeUndefined();
+    expect(result.revision).toBeUndefined();
+  });
+
+  it('rejects an empty string documentNumber', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', documentNumber: '', steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects an empty string revision', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', revision: '', steps: [validStep] })
+    ).toThrow();
+  });
+});
+
+describe('updateFormSchemaInput document number and revision', () => {
+  it('accepts documentNumber and revision when present', () => {
+    const result = updateFormSchemaInput.parse({
+      name: 'Test form',
+      documentNumber: 'FM-1234',
+      revision: 'A',
+      steps: [validStep],
+    });
+
+    expect(result.documentNumber).toBe('FM-1234');
+    expect(result.revision).toBe('A');
+  });
+
+  it('rejects an empty string documentNumber', () => {
+    expect(() =>
+      updateFormSchemaInput.parse({ name: 'Test form', documentNumber: '', steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects an empty string revision', () => {
+    expect(() =>
+      updateFormSchemaInput.parse({ name: 'Test form', revision: '', steps: [validStep] })
+    ).toThrow();
+  });
+});
+
 describe('createFormSchemaInput', () => {
   it('accepts a valid minimal form', () => {
     const result = createFormSchemaInput.parse({

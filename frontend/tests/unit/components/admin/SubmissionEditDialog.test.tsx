@@ -31,6 +31,24 @@ describe('SubmissionEditDialog', () => {
     vi.clearAllMocks();
   });
 
+  it('shows the document number and revision when present', () => {
+    render(
+      <SubmissionEditDialog
+        submission={{ ...submission, document_number: 'FM-1234', form_revision: 'B' }}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('FM-1234 Rev B')).toBeInTheDocument();
+  });
+
+  it('shows a dash for the document when absent', () => {
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    expect(screen.getByText('Document')).toBeInTheDocument();
+  });
+
   it('requires an edit reason before saving', async () => {
     const user = userEvent.setup();
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);

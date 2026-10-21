@@ -20,12 +20,16 @@ export function FormBuilder({ formId }: FormBuilderProps) {
   const {
     name,
     description,
+    documentNumber,
+    revision,
     steps,
     saving,
     error,
     success,
     setName,
     setDescription,
+    setDocumentNumber,
+    setRevision,
     setSteps,
     setError,
     saveForm,
@@ -98,8 +102,12 @@ export function FormBuilder({ formId }: FormBuilderProps) {
           <FormMetadata
             name={name}
             description={description}
+            documentNumber={documentNumber}
+            revision={revision}
             onNameChange={setName}
             onDescriptionChange={setDescription}
+            onDocumentNumberChange={setDocumentNumber}
+            onRevisionChange={setRevision}
           />
 
           <div className="space-y-4">

@@ -59,6 +59,33 @@ describe('FormFill', () => {
     await waitFor(() => expect(screen.getByText('Rendering: Intake Form')).toBeInTheDocument());
   });
 
+  it('shows the document number and revision subheader when both are present', async () => {
+    mockAuthFetch.mockImplementation((url: string) => {
+      if (url === '/api/forms/form-1') {
+        return Promise.resolve({ ok: true, json: async () => ({ ...schema, documentNumber: 'FM-1234', revision: 'A' }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ draft: null }) });
+    });
+
+    render(<FormFill formId="form-1" />);
+
+    await waitFor(() => expect(screen.getByText('Document No: FM-1234 - Rev: A')).toBeInTheDocument());
+  });
+
+  it('shows no subheader when documentNumber or revision is missing', async () => {
+    mockAuthFetch.mockImplementation((url: string) => {
+      if (url === '/api/forms/form-1') {
+        return Promise.resolve({ ok: true, json: async () => schema });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ draft: null }) });
+    });
+
+    render(<FormFill formId="form-1" />);
+
+    await waitFor(() => expect(screen.getByText('Rendering: Intake Form')).toBeInTheDocument());
+    expect(screen.queryByText(/Document No:/)).not.toBeInTheDocument();
+  });
+
   it('tells the client to send ITAR-controlled data outside the portal', async () => {
     mockAuthFetch.mockImplementation((url: string) =>
       Promise.resolve({ ok: true, json: async () => (url === '/api/forms/form-1' ? schema : { draft: null }) })
