@@ -58,7 +58,7 @@ export function FileUploadField({ field, value, onChange, formId, disabled }: Fi
 
     try {
       const results = await uploadFiles(field, formId, files);
-      onChange(field.multiple ? results : results[0] ?? null);
+      onChange(field.multiple ? results : results[0]);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Failed to upload file');
     } finally {
