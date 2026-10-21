@@ -40,13 +40,17 @@ beforeEach(() => {
   submitError = null;
 });
 
-function renderRunner(answers: FlowAnswers, position: FlowPosition | null = null) {
+function renderRunner(
+  answers: FlowAnswers,
+  position: FlowPosition | null = null,
+  modules = testModules(),
+) {
   mocked.mockImplementation(async (url: string) => {
     if (url === '/api/flows/build-sheet') {
       return reply(200, {
         formId: 'f1',
         name: 'QP Build Sheet',
-        modules: testModules(),
+        modules,
         pins: { 'shared-start': 1 },
         answers,
         position,
@@ -103,6 +107,39 @@ describe('FlowRunner', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByRole('heading', { name: 'Overmold 1: Die Info' })).toBeInTheDocument();
     expect(mocked.mock.calls.some(([url]) => url === '/api/forms/f1/draft')).toBe(true);
+  });
+
+  it('keeps a typed value and sends it in the draft save when the section changes', async () => {
+    const user = userEvent.setup();
+    renderRunner(emptyAnswers(), { section: 'start', step: 0 });
+    await user.type(await screen.findByRole('textbox'), 'Hello');
+    expect(screen.getByRole('textbox')).toHaveValue('Hello');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('group', { name: 'Services' });
+    const call = mocked.mock.calls.find(([url]) => url === '/api/forms/f1/draft');
+    expect(JSON.parse(String(call?.[1]?.body)).data.start.main.note).toBe('Hello');
+  });
+
+  it('moves to the second step of a multi-step section on Next', async () => {
+    const user = userEvent.setup();
+    const modules = testModules();
+    modules['shared-start'] = {
+      ...modules['shared-start'],
+      steps: [
+        ...modules['shared-start'].steps,
+        { id: 'second', title: 'Second', fields: [{ id: 'extra', type: 'text', label: 'Extra', validation: { required: false } }] },
+      ],
+    } as (typeof modules)[string];
+    renderRunner(answersWith({ start: filled() }), { section: 'start', step: 0 }, modules);
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Second')).toBeInTheDocument();
+    expect(screen.queryByText('Note')).not.toBeInTheDocument();
+  });
+
+  it('resumes at a visible section when the saved position is no longer in the order', async () => {
+    renderRunner(answersWith({ start: filled() }), { section: 'build:gone:dieInfo', step: 0 });
+    expect(await screen.findByRole('group', { name: 'Services' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Overmold 1: Die Info' })).not.toBeInTheDocument();
   });
 
   it('lands on a visible section after the build being viewed is removed', async () => {

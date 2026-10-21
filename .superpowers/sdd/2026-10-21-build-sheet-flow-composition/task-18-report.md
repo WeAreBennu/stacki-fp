@@ -43,3 +43,9 @@ Commands and results:
 - bunx vitest run tests/unit/components/flows: 11 files, 95 tests passed.
 - bunx vitest run --coverage tests/unit: 248 files, 1987 tests passed; touched files at 100%.
 - bunx tsc --noEmit -p .: exit 0.
+
+## Fix report: review round 2 (coverage)
+
+Added to FlowRunner.test.tsx: typing into a module field kept in state and sent in the draft save; a two-step module moves to step 2 on Next; a saved position that is no longer in the order resumes at a visible section.
+
+Result: all 2008 tests pass, but `bunx vitest run --coverage tests/unit` still exits 1 with the global threshold failing (statements 99.97, branches 99.92). The only uncovered code is FlowRunnerReady.tsx lines 34-39, the `!inOrder` guard effect and the `effective` fallback. No UI action reaches it: useFlowDraft already resumes an unreachable saved position at mount, and no control removes a build while its section is on screen. Needs a decision: remove the guard, or accept a coverage exclusion.
