@@ -6,6 +6,7 @@ import type { FormField } from './types';
 import { evaluateGroupCondition } from './groupConditions';
 import { validateGroupRows } from './groupValidation';
 import { toggleKeyOf } from './groupToggles';
+import { toComparable } from './unitValues';
 
 type Rows = Array<Record<string, any>>;
 type FormData = Record<string, Record<string, any>>;
@@ -71,11 +72,11 @@ export function validateGroupSum(
   const rule = field.validation?.sumOf;
   if (!rule) return;
   const sum = rows.reduce((total, row) => {
-    const n = Number(row[rule.child]);
+    const n = toComparable(row[rule.child]);
     return total + (row[rule.child] === undefined || row[rule.child] === '' || Number.isNaN(n) ? 0 : n);
   }, 0);
   const target = stepData[rule.equalsField];
-  const matches = target !== undefined && target !== null && target !== '' && sum === Number(target);
+  const matches = target !== undefined && target !== null && target !== '' && sum === toComparable(target);
   if (!matches) {
     errors[key] = `${field.label} must add up to ${rule.equalsField}`;
   }

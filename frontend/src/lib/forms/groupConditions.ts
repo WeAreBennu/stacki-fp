@@ -7,9 +7,11 @@
 import type { EvaluationContext, GroupCondition } from './types';
 import { evaluateOperator } from './operators';
 import { isRowEmpty } from './rowEmpty';
+import { toComparable } from './unitValues';
 
+// Unit values add up in their family base unit
 const toNumber = (value: unknown) => {
-  const n = Number(value);
+  const n = toComparable(value);
   return value === '' || value === null || value === undefined || Number.isNaN(n) ? 0 : n;
 };
 

@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { checkGroupRefs, checkSumTargets } from './groupSchemaRefs';
+import { checkUnitRefs } from './unitSchemaRefs';
 
 const fieldTypeSchema = z.enum([
   'text',
@@ -78,8 +79,10 @@ const fieldValidationSchema = z.object({
   required: z.boolean().optional(),
   requiredMessage: z.string().optional(),
   min: z.number().optional(),
+  minUnit: z.string().min(1).optional(),
   minMessage: z.string().optional(),
   max: z.number().optional(),
+  maxUnit: z.string().min(1).optional(),
   maxMessage: z.string().optional(),
   pattern: z.string().optional(),
   patternMessage: z.string().optional(),
@@ -131,6 +134,7 @@ const formFieldSchema = z
     .object({
       formula: z.string().min(1),
       dependencies: z.array(z.string()),
+      unit: z.string().min(1).optional(),
     })
     .optional(),
   children: z.array(childFieldSchema).optional(),
@@ -139,6 +143,7 @@ const formFieldSchema = z
   rowToggles: z.array(rowToggleSchema).optional(),
   })
   .superRefine((field, ctx) => {
+    if (field.type === 'unit') checkUnitRefs(field, ctx);
     if (field.type !== 'group') return;
     if (!field.children || field.children.length === 0) {
       ctx.addIssue({ code: 'custom', message: 'A group needs at least one child field' });

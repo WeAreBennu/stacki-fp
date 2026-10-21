@@ -146,14 +146,14 @@ describe('validateStepFields', () => {
       validation: { min: 10, max: 100 },
     };
 
-    it('validates min/max against the first-listed unit, converting from whatever unit is selected', () => {
+    it('reads min/max without a unit in the first-listed unit, converting from whatever unit is selected', () => {
       // 1 mil = 25.4 microns, so 5 mils = 127 microns, over the max of 100
       const result = validateStepFields([thicknessField], {
         thickness: { value: 5, unit: 'mil' },
       });
 
       expect(result.valid).toBe(false);
-      expect(result.errors.thickness).toBe('Thickness must be at most 100');
+      expect(result.errors.thickness).toBe('Thickness must be at most 100 um (3.94 mil)');
     });
 
     it('is valid when the converted value falls within min/max', () => {
@@ -169,7 +169,7 @@ describe('validateStepFields', () => {
         thickness: { value: 1, unit: 'um' },
       });
 
-      expect(result.errors.thickness).toBe('Thickness must be at least 10');
+      expect(result.errors.thickness).toBe('Thickness must be at least 10 um');
     });
 
     it('skips min/max validation when there is no value yet', () => {
@@ -180,12 +180,28 @@ describe('validateStepFields', () => {
       expect(result.valid).toBe(true);
     });
 
-    it('skips min/max validation when the selected unit is not one of the field units', () => {
+    it('asks for a unit when the selected unit is not one of the field units', () => {
       const result = validateStepFields([thicknessField], {
         thickness: { value: 500, unit: 'inch' },
       });
 
-      expect(result.valid).toBe(true);
+      expect(result.errors.thickness).toBe('Select a unit of measurement');
+    });
+
+    it('asks for a unit when a number is entered without one', () => {
+      const result = validateStepFields([thicknessField], {
+        thickness: { value: 50, unit: '' },
+      });
+
+      expect(result.errors.thickness).toBe('Select a unit of measurement');
+    });
+
+    it('treats a unit value without a number as empty for required', () => {
+      const required = { ...thicknessField, validation: { required: true } };
+
+      const result = validateStepFields([required], { thickness: { value: '', unit: 'um' } });
+
+      expect(result.errors.thickness).toBe('Thickness is required');
     });
 
     it('treats a unit missing conversionFactor as factor 1 on both sides', () => {
@@ -205,7 +221,7 @@ describe('validateStepFields', () => {
       });
 
       expect(result.valid).toBe(false);
-      expect(result.errors.thickness).toBe('Thickness must be at least 10');
+      expect(result.errors.thickness).toBe('Thickness must be at least 10 um (10 mil)');
     });
   });
 });

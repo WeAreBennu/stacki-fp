@@ -23,7 +23,8 @@ interface UnitConverterProps {
 
 export function UnitConverter({ field, value, onChange, error, disabled }: UnitConverterProps) {
   const units = field.units || [];
-  const current = value || { value: '', unit: units[0]?.value || '' };
+  // No unit is preselected: the user always picks one (no guessing)
+  const current = value || { value: '', unit: '' };
   const numericValue = current.value === '' || current.value === null ? null : Number(current.value);
   const conversions = useUnitConversion(numericValue, current.unit, units);
 

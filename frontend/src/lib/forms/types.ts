@@ -66,8 +66,12 @@ export interface FieldValidation {
   required?: boolean;
   requiredMessage?: string;
   min?: number;
+  // Unit fields only: the unit min/max are written in (one of the field's
+  // units). Unset means the first listed unit.
+  minUnit?: string;
   minMessage?: string;
   max?: number;
+  maxUnit?: string;
   maxMessage?: string;
   pattern?: string;
   patternMessage?: string;
@@ -133,6 +137,9 @@ export interface FormField {
   calculate?: {
     formula: string; // e.g., "step_1.width + step_1.street_width"
     dependencies: string[]; // Fields this depends on
+    // The unit the result is shown in. Unit fields in the formula are
+    // converted to their family base unit (microns for length) first.
+    unit?: string;
   };
 }
 
