@@ -64,6 +64,9 @@ services:
     environment:
       SUPABASE_URL: http://kong:8000
       STUDIO_PG_META_URL: http://meta:8080
+      # Studio's table and user views query through meta as supabase_admin,
+      # whose password the db image sets from POSTGRES_PASSWORD.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       SUPABASE_ANON_KEY: ${ANON_KEY}
       SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
     depends_on:
@@ -88,7 +91,7 @@ services:
 
   # Supabase Auth (GoTrue)
   auth:
-    image: supabase/gotrue:v2.99.0
+    image: supabase/gotrue:v2.197.0
     container_name: qp-buildsheet-auth
     # GoTrue runs its own DB migrations on startup and exits fatally (no
     # retry) if Postgres isn't accepting connections yet - depends_on only
