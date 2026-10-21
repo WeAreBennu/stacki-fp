@@ -23,6 +23,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       description: input.description,
       version: input.version || 1,
       steps: input.steps,
+      kind: input.kind,
       created_by: authResult.id,
     });
 

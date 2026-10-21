@@ -74,7 +74,7 @@ describe('FormBuilder (coverage)', () => {
   it('shows the edit title and passes the form id to the hook when editing', () => {
     useFormBuilderMock.mockReturnValue(state());
     render(<FormBuilder formId="abc" />);
-    expect(useFormBuilderMock).toHaveBeenCalledWith('abc');
+    expect(useFormBuilderMock).toHaveBeenCalledWith('abc', 'form');
     expect(screen.getByRole('heading', { name: 'Edit Form' })).toBeInTheDocument();
     expect(screen.getAllByTestId('step')).toHaveLength(2);
   });
@@ -82,7 +82,7 @@ describe('FormBuilder (coverage)', () => {
   it('shows the create title without a form id and surfaces success and error messages', () => {
     useFormBuilderMock.mockReturnValue(state({ success: true, error: 'Name is required' }));
     render(<FormBuilder />);
-    expect(useFormBuilderMock).toHaveBeenCalledWith(undefined);
+    expect(useFormBuilderMock).toHaveBeenCalledWith(undefined, 'form');
     expect(screen.getByRole('heading', { name: 'Create New Form' })).toBeInTheDocument();
     expect(screen.getByText('Form saved successfully!')).toBeInTheDocument();
     expect(screen.getByText('Name is required')).toBeInTheDocument();

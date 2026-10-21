@@ -81,7 +81,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
 TabsTrigger.displayName = "TabsTrigger"
 
 const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
-  ({ className, value, currentValue, baseId, ...props }, ref) => {
+  ({ className, value, currentValue, onValueChange: _onValueChange, baseId, ...props }, ref) => {
     if (currentValue !== value) return null
 
     return (

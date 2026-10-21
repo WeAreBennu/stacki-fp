@@ -7,7 +7,8 @@
 // against its form schema server-side, so client-side validation can no
 // longer be bypassed by calling the API directly.
 
-import type { FormField, FormSchema, ValidationResult } from './types';
+import type { FormField, FormSchema, ValidationResult, EvaluationContext } from './types';
+import type { FlowScope } from '@/lib/flows/types';
 import { validateStepFields } from './stepValidation';
 import { evaluateConditions } from './conditionalLogic';
 import { computeCalculatedField } from './calculatedField';
@@ -58,12 +59,13 @@ function withoutEmptyRows(fields: FormField[], stepData: Record<string, any>): R
 
 export function validateSubmission(
   schema: FormSchema,
-  data: Record<string, Record<string, any>>
+  data: Record<string, Record<string, any>>,
+  scope?: FlowScope
 ): SubmissionValidationResult {
   const errors: Record<string, string> = {};
   const correctedData: Record<string, Record<string, any>> = {};
   const knownKeys = new Set<string>();
-  const context = { formData: data, currentStep: 0 };
+  const context: EvaluationContext = { formData: data, currentStep: 0, scope };
 
   for (const step of schema.steps) {
     correctedData[step.id] = withoutEmptyRows(step.fields, data[step.id] || {});

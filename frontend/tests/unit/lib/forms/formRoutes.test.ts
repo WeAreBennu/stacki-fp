@@ -16,10 +16,11 @@ describe('formRoutes', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('finds a live form by slug', async () => {
-    const q = builder({ data: { id: 'f1', slug: 'dicing' }, error: null });
+    const q = builder({ data: { id: 'f1', slug: 'dicing', kind: 'form' }, error: null });
     from.mockReturnValue(q);
-    expect(await findFormBySlug('dicing')).toEqual({ id: 'f1', slug: 'dicing' });
+    expect(await findFormBySlug('dicing')).toEqual({ id: 'f1', slug: 'dicing', kind: 'form' });
     expect(from).toHaveBeenCalledWith('form_schemas');
+    expect(q.select).toHaveBeenCalledWith('id, slug, kind');
     expect(q.eq).toHaveBeenCalledWith('slug', 'dicing');
     expect(q.is).toHaveBeenCalledWith('deleted_at', null);
   });

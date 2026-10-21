@@ -7,5 +7,5 @@ import { FormBuilder } from '../../../components/dev/FormBuilder';
 ---
 
 <BaseLayout title="Create Form - Developer">
-  <FormBuilder client:load />
+  <FormBuilder initialKind={Astro.url.searchParams.get('kind') === 'module' ? 'module' : 'form'} client:load />
 </BaseLayout>

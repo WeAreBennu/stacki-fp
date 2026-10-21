@@ -10,7 +10,12 @@ vi.mock('@/lib/forms/permissionsService', () => ({
   ensureFormAccess: vi.fn(),
 }));
 
+vi.mock('@/lib/flows/flowWriteResponses', () => ({
+  saveFlowDraftResponse: vi.fn(),
+}));
+
 import { GET, POST } from '@/pages/api/forms/[id]/draft';
+import { saveFlowDraftResponse } from '@/lib/flows/flowWriteResponses';
 import { getDraft, getFormSchema, saveDraft } from '@/lib/forms/formService';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 
@@ -36,6 +41,7 @@ function ctx(user: any, body?: any) {
 describe('GET /api/forms/[id]/draft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
     vi.mocked(ensureFormAccess).mockResolvedValue(null);
   });
 
@@ -56,6 +62,16 @@ describe('GET /api/forms/[id]/draft', () => {
     const response = await GET(ctx({ id: 'u1', role: 'client' }));
 
     expect(response.status).toBe(403);
+    expect(getDraft).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 for a deleted form before the access check', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(null);
+
+    const response = await GET(ctx({ id: 'u1', role: 'client' }));
+
+    expect(response.status).toBe(404);
+    expect(ensureFormAccess).not.toHaveBeenCalled();
     expect(getDraft).not.toHaveBeenCalled();
   });
 });
@@ -105,6 +121,19 @@ describe('POST /api/forms/[id]/draft', () => {
 
     expect(response.status).toBe(400);
     expect(body.details['step_1.made_up']).toBeDefined();
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
+  it('hands a flow form to the build sheet draft save', async () => {
+    const flow = { ...schema, kind: 'flow' };
+    vi.mocked(getFormSchema).mockResolvedValue(flow);
+    vi.mocked(saveFlowDraftResponse).mockResolvedValue(new Response('flow'));
+    const body = { data: {}, position: { section: 'start', step: 0 }, pins: {} };
+
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, body));
+
+    expect(saveFlowDraftResponse).toHaveBeenCalledWith(flow, { id: 'u1', role: 'client' }, body);
+    expect(await response.text()).toBe('flow');
     expect(saveDraft).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,8 @@
 // Handles form schemas and drafts
 
 import { createServerClient } from '@/lib/db/supabase';
-import type { FormSchema, FormDraft } from './types';
+import type { FormSchema, FormDraft, FormKind } from './types';
+import type { ModulePins } from '@/lib/flows/types';
 import { slugify, uniqueSlug } from './slug';
 import { slugTaken } from './formRoutes';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
@@ -10,13 +11,14 @@ import { FormNotFoundError } from './formErrors';
 
 const supabase = createServerClient();
 
-function toFormSchema(row: any): FormSchema {
+export function toFormSchema(row: any): FormSchema {
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     description: row.description,
     version: row.version,
+    kind: (row.kind ?? 'form') as FormKind,
     steps: row.schema.steps,
     created_at: row.created_at,
     updated_at: row.updated_at,
@@ -60,7 +62,7 @@ export async function listFormSchemas(): Promise<FormSchema[]> {
 // The slug is generated once from the name and never changed by renames,
 // so /forms/<slug> links stay valid.
 export async function createFormSchema(
-  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at'>
+  schema: Omit<FormSchema, 'id' | 'slug' | 'created_at' | 'updated_at' | 'kind'> & { kind?: 'form' | 'module' }
 ): Promise<FormSchema> {
   const slug = await uniqueSlug(slugify(schema.name), slugTaken);
   const { data, error } = await supabase
@@ -70,6 +72,7 @@ export async function createFormSchema(
       slug,
       description: schema.description,
       version: schema.version,
+      kind: schema.kind ?? 'form',
       schema: { steps: schema.steps },
       created_by: schema.created_by,
     })
@@ -221,6 +224,8 @@ export async function submitForm(submission: {
   form_id: string;
   user_id: string;
   data: Record<string, Record<string, any>>;
+  module_revisions?: ModulePins;
+  flow_version?: number;
 }): Promise<string> {
   // Inserting the submission and clearing the draft in one DB transaction
   // (see 20260921190000_atomic_submit_and_clear_draft.sql) avoids a
@@ -228,10 +233,16 @@ export async function submitForm(submission: {
   // draft delete after a successful insert would throw here, and a client
   // retry could create a second submission even though the first had
   // already gone through.
+  // Flow submissions also pin the module revisions and flow version they
+  // were filled against; plain forms send the three original params only.
+  const pins = submission.module_revisions
+    ? { p_module_revisions: submission.module_revisions, p_flow_version: submission.flow_version }
+    : {};
   const { data, error } = await supabase.rpc('submit_form_and_clear_draft', {
     p_form_schema_id: submission.form_id,
     p_user_id: submission.user_id,
     p_form_data: submission.data,
+    ...pins,
   });
 
   if (error) {

@@ -6,11 +6,16 @@ import type { FormSchema, FormStep } from '@/lib/forms/types';
 import { generateUniqueId, collectFieldIds } from '@/lib/forms/fieldUtils';
 import { supabase } from '@/lib/db/supabase';
 import { authFetch } from '@/lib/db/authFetch';
+import type { FormKind } from '@/lib/forms/types';
+import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
+import { checkFlowGuard, formatGuardViolations } from '@/lib/flows/flowGuard';
 
-export function useFormBuilder(formId?: string) {
+export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' = 'form') {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [steps, setSteps] = useState<FormStep[]>([]);
+  const [kind, setKind] = useState<FormKind>(initialKind);
+  const [slug, setSlug] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -41,6 +46,8 @@ export function useFormBuilder(formId?: string) {
       setName(schema.name);
       setDescription(schema.description || '');
       setSteps(schema.steps);
+      setKind(schema.kind ?? 'form');
+      setSlug(schema.slug);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load form');
     }
@@ -65,17 +72,28 @@ export function useFormBuilder(formId?: string) {
       return false;
     }
 
+    // idAuto is builder-only: saved ids are fixed from here on.
+    const savedSteps = steps.map((step) => ({ ...step, fields: step.fields.map(({ idAuto: _idAuto, ...field }) => field) }));
+
+    // A module the build sheet flow reads must keep the fields it depends on.
+    if (formId && kind === 'module' && slug) {
+      const violations = checkFlowGuard(BUILD_SHEET_FLOW, slug, savedSteps);
+      if (violations.length > 0) {
+        setError(formatGuardViolations(violations));
+        return false;
+      }
+    }
+
     try {
       setSaving(true);
       setError(null);
 
-      // idAuto is builder-only: saved ids are fixed from here on.
-      const savedSteps = steps.map((step) => ({ ...step, fields: step.fields.map(({ idAuto: _idAuto, ...field }) => field) }));
       const schema = {
         name,
         description,
         version: 1,
         steps: savedSteps,
+        ...(formId ? {} : { kind }),
       };
 
       const {
@@ -99,7 +117,10 @@ export function useFormBuilder(formId?: string) {
         body: JSON.stringify(schema),
       });
 
-      if (!response.ok) throw new Error('Failed to save form');
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(typeof body.error === 'string' ? body.error : 'Failed to save form');
+      }
 
       setSteps(savedSteps);
       setSuccess(true);

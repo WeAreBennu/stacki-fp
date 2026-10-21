@@ -5,6 +5,7 @@ import type { FieldCondition, EvaluationContext, ConditionGroup, ShowIfCondition
 import { evaluateOperator } from './operators';
 import { evaluateGroupCondition } from './groupConditions';
 import { isUnitValue, numberOf, toBase } from './unitValues';
+import { resolveReference } from '@/lib/flows/scopedRefs';
 
 export { evaluateOperator };
 
@@ -34,22 +35,12 @@ export function evaluateCondition(
 
   const { field, operator, value } = condition;
 
-  // Parse field reference (e.g., "step_1.service_type")
-  const [stepId, fieldId] = field.split('.');
-
-  if (!stepId || !fieldId) {
-    console.warn(`Invalid field reference: ${field}`);
-    return false;
-  }
-
-  // Get the field value from context
-  const fieldValue = context.formData[stepId]?.[fieldId];
+  const fieldValue = resolveReference(field, context);
 
   if (fieldValue === undefined) {
     return false;
   }
 
-  // Evaluate based on operator
   return evaluateOperator(fieldValue, operator, value);
 }
 

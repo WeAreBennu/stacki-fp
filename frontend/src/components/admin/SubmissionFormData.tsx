@@ -1,28 +1,18 @@
 // Form data of a submission, field by field. Repeatable groups render as a
-// table; other objects (uploaded file refs) as JSON.
+// table; other objects (uploaded file refs) as JSON. Flow submissions render
+// by section instead.
 
 import { Label } from '@/components/ui/label';
 import { GroupRowsTable } from './GroupRowsTable';
+import { FlowSubmissionData } from './FlowSubmissionData';
+import { Value, isGroupRows } from './submissionValue';
 import { TOGGLES_SUFFIX } from '@/lib/forms/groupToggles';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 
-// A group value is an array of row objects. Uploaded file refs are also
-// arrays of objects, but they always carry a stored path, so they are excluded.
-const isGroupRows = (value: unknown): value is Array<Record<string, unknown>> =>
-  Array.isArray(value) &&
-  value.length > 0 &&
-  value.every((item) => item !== null && typeof item === 'object' && !Array.isArray(item) && !('path' in item));
-
-function Value({ value }: { value: unknown }) {
-  if (typeof value === 'object' && value !== null) {
-    return (
-      <pre className="text-sm bg-white p-2 rounded border whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</pre>
-    );
-  }
-  return <p className="text-sm">{String(value)}</p>;
-}
-
 export function SubmissionFormData({ submission }: { submission: SubmissionWithUser }) {
+  if (submission.flow_sections) {
+    return <FlowSubmissionData sections={submission.flow_sections} />;
+  }
   // Group row toggles are stored as "<group>__toggles" next to the group.
   const toggleStates = new Map<string, Record<string, unknown>>();
   for (const [stepId, stepData] of Object.entries(submission.form_data || {})) {

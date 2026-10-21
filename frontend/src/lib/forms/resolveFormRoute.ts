@@ -4,9 +4,10 @@
 
 import { findFormBySlug, findSlugById } from './formRoutes';
 import { isUuid } from './slug';
+import type { FormKind } from './types';
 
 export type FormRouteResult =
-  | { kind: 'found'; id: string; slug: string }
+  | { kind: 'found'; id: string; slug: string; formKind: FormKind }
   | { kind: 'redirect'; slug: string }
   | { kind: 'not-found' };
 
@@ -20,5 +21,7 @@ export async function resolveFormRoute(param: string): Promise<FormRouteResult> 
   if (!SLUG.test(param)) return { kind: 'not-found' };
 
   const form = await findFormBySlug(param);
-  return form ? { kind: 'found', id: form.id, slug: form.slug } : { kind: 'not-found' };
+  return form
+    ? { kind: 'found', id: form.id, slug: form.slug, formKind: form.kind }
+    : { kind: 'not-found' };
 }

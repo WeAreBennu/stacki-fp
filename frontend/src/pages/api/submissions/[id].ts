@@ -8,6 +8,10 @@ import { getFormSchema } from '@/lib/forms/formService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { toggleLabelsOf } from '@/lib/forms/groupToggles';
 import type { Submission } from '@/lib/submissions/types';
+import { loadPinnedModules } from '@/lib/flows/flowService';
+import { flowSectionsView } from '@/lib/flows/flowSectionsView';
+import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
+import type { FlowAnswers } from '@/lib/flows/types';
 import { ZodError } from 'zod';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
@@ -29,9 +33,26 @@ async function labelSchema(formSchemaId: string | null) {
   }
 }
 
+// A flow submission's sections, read against the module revisions it was
+// pinned to. Any failure leaves the sections out; the admin view then falls back.
+async function flowSectionsOf(submission: Submission) {
+  if (!submission.module_revisions) return null;
+  try {
+    const modules = await loadPinnedModules(submission.module_revisions);
+    return flowSectionsView(BUILD_SHEET_FLOW, modules, submission.form_data as FlowAnswers);
+  } catch {
+    return null;
+  }
+}
+
 async function present(submission: Submission) {
   const schema = await labelSchema(submission.form_schema_id);
-  return { ...submission, toggle_labels: schema ? toggleLabelsOf(schema) : {} };
+  const flowSections = await flowSectionsOf(submission);
+  return {
+    ...submission,
+    toggle_labels: schema ? toggleLabelsOf(schema) : {},
+    ...(flowSections ? { flow_sections: flowSections } : {}),
+  };
 }
 
 export const GET: APIRoute = async ({ params, locals }) => {

@@ -7,6 +7,7 @@ import { validateDraftData } from '@/lib/forms/submissionValidation';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
+import { saveFlowDraftResponse } from '@/lib/flows/flowWriteResponses';
 
 export const prerender = false;
 
@@ -21,6 +22,14 @@ export const GET: APIRoute = async ({ params, locals }) => {
     if (!formId) {
       return new Response(JSON.stringify({ error: 'Form ID required' }), {
         status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const schema = await getFormSchema(formId);
+    if (!schema) {
+      return new Response(JSON.stringify({ error: 'Form not found' }), {
+        status: 404,
         headers: { 'Content-Type': 'application/json' },
       });
     }
@@ -55,7 +64,6 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     }
 
     const body = await request.json();
-    const { current_step, completed_steps, data } = body;
 
     const schema = await getFormSchema(formId);
     if (!schema) {
@@ -67,6 +75,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
 
     const accessCheck = await ensureFormAccess(formId, authResult);
     if (accessCheck) return accessCheck;
+
+    if (schema.kind === 'flow') return saveFlowDraftResponse(schema, authResult, body);
+
+    const { current_step, completed_steps, data } = body;
 
     const validation = validateDraftData(schema, data || {});
     if (!validation.valid) {

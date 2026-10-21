@@ -6,10 +6,21 @@ import type { APIRoute } from 'astro';
 import { ZodError } from 'zod';
 import { grantFormAccessInput } from '@/lib/forms/validation';
 import { listFormPermissions, grantFormAccess, revokeFormAccess } from '@/lib/forms/permissionsService';
+import { getFormSchema } from '@/lib/forms/formService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
+
+// Only forms take grants: a missing form or a module is a 404.
+async function notGrantable(id: string): Promise<Response | null> {
+  const schema = await getFormSchema(id);
+  if (schema && schema.kind !== 'module') return null;
+  return new Response(JSON.stringify({ error: 'Form not found' }), {
+    status: 404,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
 
 export const GET: APIRoute = async ({ params, locals }) => {
   const authResult = requireRole(locals, ['admin', 'developer']);
@@ -23,6 +34,9 @@ export const GET: APIRoute = async ({ params, locals }) => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
+
+    const missing = await notGrantable(id);
+    if (missing) return missing;
 
     const permissions = await listFormPermissions(id);
 
@@ -50,6 +64,9 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
 
     const body = await request.json();
     const input = grantFormAccessInput.parse(body);
+
+    const missing = await notGrantable(id);
+    if (missing) return missing;
 
     const permission = await grantFormAccess(id, input.user_id, authResult.id);
 
@@ -84,6 +101,9 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
 
     const body = await request.json();
     const input = grantFormAccessInput.parse(body);
+
+    const missing = await notGrantable(id);
+    if (missing) return missing;
 
     await revokeFormAccess(id, input.user_id);
 

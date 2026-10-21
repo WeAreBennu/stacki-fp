@@ -1,6 +1,12 @@
 // Form builder types
 // Multi-step form system with cross-step conditional logic
 
+import type { FlowScope } from '@/lib/flows/types';
+
+// form: a standalone form. module: a reusable step set used by flows.
+// flow: a multi-section flow (build sheet).
+export type FormKind = 'form' | 'module' | 'flow';
+
 export type FieldType =
   | 'text'
   | 'number'
@@ -161,6 +167,7 @@ export interface FormSchema {
   slug: string;
   description?: string;
   version: number;
+  kind?: FormKind; // always set by toFormSchema (defaults to 'form')
   
   steps: FormStep[];
   
@@ -209,6 +216,8 @@ export interface EvaluationContext {
   currentStep: number;
   // The form schema id - needed by file fields to namespace uploads per form.
   formId?: string;
+  // Flow sections: the answers the section's conditions read from.
+  scope?: FlowScope;
 }
 
 // What a 'file' field stores in form_data once the upload completes -

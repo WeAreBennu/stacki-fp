@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+vi.mock('@/lib/forms/formService', () => ({
+  getFormSchema: vi.fn(),
+}));
+
 vi.mock('@/lib/forms/permissionsService', () => ({
   listFormPermissions: vi.fn(),
   grantFormAccess: vi.fn(),
@@ -8,6 +12,10 @@ vi.mock('@/lib/forms/permissionsService', () => ({
 
 import { GET, POST, DELETE } from '@/pages/api/forms/[id]/permissions';
 import { listFormPermissions, grantFormAccess, revokeFormAccess } from '@/lib/forms/permissionsService';
+import { getFormSchema } from '@/lib/forms/formService';
+
+// Every route first confirms the form exists and is not a module.
+vi.mocked(getFormSchema).mockResolvedValue({ id: 'form-1', kind: 'form' } as any);
 
 function ctx(user: any, body?: any) {
   return {
@@ -86,5 +94,29 @@ describe('DELETE /api/forms/[id]/permissions', () => {
 
     expect(response.status).toBe(204);
     expect(revokeFormAccess).toHaveBeenCalledWith('form-1', 'user-1');
+  });
+
+  it('returns 404 for a module, so its permissions are never listed, granted or revoked', async () => {
+    const moduleCtx = (user: any, body?: any) => ctx(user, body);
+    const admin = { id: 'admin-1', role: 'admin' };
+    const body = { user_id: 'user-1' };
+
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', kind: 'module' } as any);
+    expect((await GET(moduleCtx(admin))).status).toBe(404);
+
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', kind: 'module' } as any);
+    expect((await POST(moduleCtx(admin, body))).status).toBe(404);
+
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', kind: 'module' } as any);
+    expect((await DELETE(moduleCtx(admin, body))).status).toBe(404);
+
+    expect(listFormPermissions).not.toHaveBeenCalled();
+    expect(grantFormAccess).not.toHaveBeenCalled();
+    expect(revokeFormAccess).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when the form does not exist', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce(null);
+    expect((await GET(ctx({ id: 'admin-1', role: 'admin' }))).status).toBe(404);
   });
 });
