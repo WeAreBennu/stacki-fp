@@ -65,7 +65,7 @@ describe('SubmissionList', () => {
     (global.fetch as any).mockResolvedValue({
       ok: true,
       json: async () => ({
-        submissions: [{ ...mockSubmissions[0], document_number: 'FM-1234', form_revision: 'B' }],
+        submissions: [{ ...mockSubmissions[0], document_number: 'FM-1234', document_revision: 'B' }],
         total: 1,
         page: 1,
         limit: 50,
@@ -84,7 +84,7 @@ describe('SubmissionList', () => {
     (global.fetch as any).mockResolvedValue({
       ok: true,
       json: async () => ({
-        submissions: [{ ...mockSubmissions[0], document_number: 'FM-1234', form_revision: null }],
+        submissions: [{ ...mockSubmissions[0], document_number: 'FM-1234', document_revision: null }],
         total: 1,
         page: 1,
         limit: 50,

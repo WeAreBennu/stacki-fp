@@ -97,11 +97,11 @@ describe('FormMetadata', () => {
         name=""
         description=""
         documentNumber=""
-        revision=""
+        documentRevision=""
         onNameChange={vi.fn()}
         onDescriptionChange={vi.fn()}
         onDocumentNumberChange={vi.fn()}
-        onRevisionChange={vi.fn()}
+        onDocumentRevisionChange={vi.fn()}
       />
     );
 
@@ -115,11 +115,11 @@ describe('FormMetadata', () => {
         name=""
         description=""
         documentNumber="FM-1234"
-        revision="A"
+        documentRevision="A"
         onNameChange={vi.fn()}
         onDescriptionChange={vi.fn()}
         onDocumentNumberChange={vi.fn()}
-        onRevisionChange={vi.fn()}
+        onDocumentRevisionChange={vi.fn()}
       />
     );
 
@@ -127,21 +127,21 @@ describe('FormMetadata', () => {
     expect(screen.getByDisplayValue('A')).toBeInTheDocument();
   });
 
-  it('calls onDocumentNumberChange and onRevisionChange when edited', async () => {
+  it('calls onDocumentNumberChange and onDocumentRevisionChange when edited', async () => {
     const user = userEvent.setup();
     const onDocumentNumberChange = vi.fn();
-    const onRevisionChange = vi.fn();
+    const onDocumentRevisionChange = vi.fn();
 
     render(
       <FormMetadata
         name=""
         description=""
         documentNumber=""
-        revision=""
+        documentRevision=""
         onNameChange={vi.fn()}
         onDescriptionChange={vi.fn()}
         onDocumentNumberChange={onDocumentNumberChange}
-        onRevisionChange={onRevisionChange}
+        onDocumentRevisionChange={onDocumentRevisionChange}
       />
     );
 
@@ -149,7 +149,7 @@ describe('FormMetadata', () => {
     await user.type(screen.getByLabelText(/^revision/i), 'A');
 
     expect(onDocumentNumberChange).toHaveBeenCalledWith('F');
-    expect(onRevisionChange).toHaveBeenCalledWith('A');
+    expect(onDocumentRevisionChange).toHaveBeenCalledWith('A');
   });
 
   it('calls onDescriptionChange when description is edited', async () => {

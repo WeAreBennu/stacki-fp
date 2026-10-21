@@ -18,7 +18,7 @@ export function toFormSchema(row: any): FormSchema {
     slug: row.slug,
     description: row.description,
     documentNumber: row.document_number ?? undefined,
-    revision: row.revision ?? undefined,
+    documentRevision: row.document_revision ?? undefined,
     version: row.version,
     kind: (row.kind ?? 'form') as FormKind,
     steps: row.schema.steps,
@@ -74,7 +74,7 @@ export async function createFormSchema(
       slug,
       description: schema.description,
       document_number: schema.documentNumber,
-      revision: schema.revision,
+      document_revision: schema.documentRevision,
       version: schema.version,
       kind: schema.kind ?? 'form',
       schema: { steps: schema.steps },
@@ -111,7 +111,7 @@ export async function updateFormSchema(
     p_edited_by: context.editedBy,
     p_edit_reason: context.editReason ?? 'Updated',
     p_document_number: schema.documentNumber ?? null,
-    p_revision: schema.revision ?? null,
+    p_document_revision: schema.documentRevision ?? null,
   });
 
   if (error) {

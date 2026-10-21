@@ -55,10 +55,8 @@ async function seedSubmissions() {
       user_id: clientUser.id,
       form_id: 'unified_build_sheet',
       status: 'draft',
-      // Placeholder document number/revision - the real FM number is still
-      // pending from QP; this is seed data only, not a real document.
-      document_number: 'FM-PLACEHOLDER',
-      form_revision: 'A',
+      // No document number/revision snapshot: a draft has not been
+      // submitted, so there is nothing to snapshot yet.
       form_data: {
         // Text inputs
         company_name: 'Acme Corporation',
@@ -121,7 +119,7 @@ async function seedSubmissions() {
       form_id: 'unified_build_sheet',
       status: 'submitted',
       document_number: 'FM-PLACEHOLDER',
-      form_revision: 'A',
+      document_revision: 'A',
       form_data: {
         company_name: 'TechStart Inc',
         contact_person: 'Sarah Johnson',
@@ -144,7 +142,7 @@ async function seedSubmissions() {
       form_id: 'unified_build_sheet',
       status: 'under_review',
       document_number: 'FM-PLACEHOLDER',
-      form_revision: 'A',
+      document_revision: 'A',
       form_data: {
         company_name: 'MicroDevices Ltd',
         contact_person: 'Robert Chen',
@@ -174,7 +172,7 @@ async function seedSubmissions() {
       form_id: 'unified_build_sheet',
       status: 'approved',
       document_number: 'FM-PLACEHOLDER',
-      form_revision: 'A',
+      document_revision: 'A',
       form_data: {
         company_name: 'NanoTech Solutions',
         contact_person: 'Lisa Wang',
@@ -197,7 +195,7 @@ async function seedSubmissions() {
       form_id: 'unified_build_sheet',
       status: 'submitted',
       document_number: 'FM-PLACEHOLDER',
-      form_revision: 'A',
+      document_revision: 'A',
       form_data: {
         company_name: 'Global Semiconductors',
         contact_person: 'Michael Brown',
@@ -225,7 +223,7 @@ async function seedSubmissions() {
       form_id: 'unified_build_sheet',
       status: 'submitted',
       document_number: 'FM-PLACEHOLDER',
-      form_revision: 'A',
+      document_revision: 'A',
       form_data: {
         company_name: 'Innovation Labs',
         contact_person: 'Emily Davis',

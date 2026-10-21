@@ -22,7 +22,7 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
     name,
     description,
     documentNumber,
-    revision,
+    documentRevision,
     steps,
     saving,
     error,
@@ -30,7 +30,7 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
     setName,
     setDescription,
     setDocumentNumber,
-    setRevision,
+    setDocumentRevision,
     setSteps,
     setError,
     saveForm,
@@ -104,11 +104,11 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
             name={name}
             description={description}
             documentNumber={documentNumber}
-            revision={revision}
+            documentRevision={documentRevision}
             onNameChange={setName}
             onDescriptionChange={setDescription}
             onDocumentNumberChange={setDocumentNumber}
-            onRevisionChange={setRevision}
+            onDocumentRevisionChange={setDocumentRevision}
           />
 
           <div className="space-y-4">

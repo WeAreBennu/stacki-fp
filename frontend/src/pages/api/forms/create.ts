@@ -22,7 +22,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       name: input.name,
       description: input.description,
       documentNumber: input.documentNumber,
-      revision: input.revision,
+      documentRevision: input.documentRevision,
       version: input.version || 1,
       steps: input.steps,
       kind: input.kind,

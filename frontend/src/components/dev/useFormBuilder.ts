@@ -14,7 +14,7 @@ export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' =
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [documentNumber, setDocumentNumber] = useState('');
-  const [revision, setRevision] = useState('');
+  const [documentRevision, setDocumentRevision] = useState('');
   const [steps, setSteps] = useState<FormStep[]>([]);
   const [kind, setKind] = useState<FormKind>(initialKind);
   const [slug, setSlug] = useState<string | undefined>(undefined);
@@ -48,7 +48,7 @@ export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' =
       setName(schema.name);
       setDescription(schema.description || '');
       setDocumentNumber(schema.documentNumber || '');
-      setRevision(schema.revision || '');
+      setDocumentRevision(schema.documentRevision || '');
       setSteps(schema.steps);
       setKind(schema.kind ?? 'form');
       setSlug(schema.slug);
@@ -96,7 +96,7 @@ export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' =
         name,
         description,
         documentNumber: documentNumber || undefined,
-        revision: revision || undefined,
+        documentRevision: documentRevision || undefined,
         version: 1,
         steps: savedSteps,
         ...(formId ? {} : { kind }),
@@ -152,7 +152,7 @@ export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' =
     name,
     description,
     documentNumber,
-    revision,
+    documentRevision,
     steps,
     saving,
     error,
@@ -160,7 +160,7 @@ export function useFormBuilder(formId?: string, initialKind: 'form' | 'module' =
     setName,
     setDescription,
     setDocumentNumber,
-    setRevision,
+    setDocumentRevision,
     setSteps,
     setError,
     saveForm,

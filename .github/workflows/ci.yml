@@ -106,18 +106,25 @@ jobs:
           # migration's effect to actually exist before trusting the schema
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
+          # (Previously this checked for the comment on
+          # submit_form_and_clear_draft, but that function and its comment
+          # predate this PR's migrations and so existed well before ours
+          # finished applying - it was not actually proving the latest
+          # migration had run. build_sheets.document_revision is added by
+          # 20261021165438_add_document_number_revision_to_build_sheets.sql,
+          # the current latest migration, so check for that column instead.)
           echo "Waiting for migrations to finish applying..."
           ready=0
           for i in $(seq 1 60); do
             assert_db_running
-            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_proc WHERE proname = 'submit_form_and_clear_draft' AND obj_description(oid, 'pg_proc') IS NOT NULL" 2>/dev/null | grep -q 1; then
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM information_schema.columns WHERE table_name = 'build_sheets' AND column_name = 'document_revision'" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
               ready=1
               break
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: the comment on submit_form_and_clear_draft (latest migration's effect) never appeared. A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: build_sheets.document_revision (latest migration's effect) never appeared. A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
