@@ -298,11 +298,6 @@ export function SubmissionList() {
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
                           {submission.status.replace(/_/g, ' ')}
                         </span>
-                        {submission.itar_controlled && (
-                          <span className="ml-2 rounded border border-red-700 bg-red-50 px-1.5 py-0.5 text-xs font-semibold text-red-800">
-                            ITAR
-                          </span>
-                        )}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-500">
                         {new Date(submission.created_at).toLocaleDateString()}

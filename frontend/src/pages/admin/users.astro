@@ -3,11 +3,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { UserManagementPage } from '@/components/admin/UserManagementPage';
 
 export const prerender = false;
-
-// Only admins may verify US persons, and never themselves (the API enforces
-// both; this just hides buttons that would be refused).
-const user = Astro.locals.user;
-const verifier = user?.role === 'admin' ? user.id : undefined;
 ---
 
 <BaseLayout title="User Management">
@@ -18,6 +13,6 @@ const verifier = user?.role === 'admin' ? user.id : undefined;
         Manage users, roles, and permissions
       </p>
     </div>
-    <UserManagementPage client:load usPersonVerifierId={verifier} />
+    <UserManagementPage client:load />
   </div>
 </BaseLayout>

@@ -7,7 +7,6 @@ import { validateSubmission } from '@/lib/forms/submissionValidation';
 import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
-import { encryptFormData, isControlledForm } from '@/lib/confidential/protectFormData';
 
 export const prerender = false;
 
@@ -55,13 +54,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       );
     }
 
-    // Confidential values are encrypted here, after validation, so the
-    // database only ever stores their ciphertext.
     const submissionId = await submitForm({
       form_id: formId,
       user_id: userId,
-      data: await encryptFormData(validation.data, schema),
-      itar_controlled: isControlledForm(schema),
+      data: validation.data,
     });
 
     return new Response(JSON.stringify({ id: submissionId }), {

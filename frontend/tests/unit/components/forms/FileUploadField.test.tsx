@@ -16,13 +16,8 @@ vi.mock('@/lib/storage/buildSheetUploads', () => ({
   uploadBuildSheetFile: vi.fn(),
 }));
 
-vi.mock('@/lib/storage/confidentialUploads', () => ({
-  uploadConfidentialFile: vi.fn(),
-}));
-
 import { supabase } from '@/lib/db/supabase';
 import { uploadBuildSheetFile } from '@/lib/storage/buildSheetUploads';
-import { uploadConfidentialFile } from '@/lib/storage/confidentialUploads';
 
 const singleField: FormField = { id: 'photo', type: 'file', label: 'Photo' };
 const multiField: FormField = { id: 'photos', type: 'file', label: 'Photos', multiple: true };
@@ -121,21 +116,5 @@ describe('FileUploadField', () => {
     expect(screen.getByText('a.png')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /remove a\.png/i }));
     expect(onChange).toHaveBeenCalledWith(null);
-  });
-
-  it('sends confidential uploads through the encrypting API, never straight to storage', async () => {
-    const user = userEvent.setup();
-    const ref = { path: 'user-1/form-1/drawing/x.enc', name: 'd.pdf', size: 1, encrypted: true };
-    vi.mocked(uploadConfidentialFile).mockResolvedValue(ref);
-    const onChange = vi.fn();
-    const field: FormField = { id: 'drawing', type: 'file', label: 'Drawing', confidential: true };
-
-    render(<FileUploadField field={field} value={null} onChange={onChange} formId="form-1" />);
-    await user.upload(screen.getByLabelText(/drawing/i), makeFile('d.pdf'));
-
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith(ref));
-    expect(uploadConfidentialFile).toHaveBeenCalledWith('form-1', 'drawing', expect.any(File));
-    expect(uploadBuildSheetFile).not.toHaveBeenCalled();
-    expect(supabase.auth.getUser).not.toHaveBeenCalled();
   });
 });

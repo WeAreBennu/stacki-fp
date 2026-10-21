@@ -16,10 +16,6 @@ vi.mock('@/lib/storage/buildSheetUploads', () => ({
   uploadBuildSheetFile: vi.fn(),
 }));
 
-vi.mock('@/lib/storage/confidentialUploads', () => ({
-  uploadConfidentialFile: vi.fn(),
-}));
-
 import { supabase } from '@/lib/db/supabase';
 import { uploadBuildSheetFile } from '@/lib/storage/buildSheetUploads';
 

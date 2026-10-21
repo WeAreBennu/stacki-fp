@@ -1,9 +1,7 @@
 // A repeatable group's stored rows as a small table: one column per child
-// field, one row per stored row. Empty rows are never shown. Confidential
-// cells carry the badge; the server has already decrypted or redacted them.
+// field, one row per stored row. Empty rows are never shown.
 // Recorded row toggles are listed above the table as "<toggle label>: Yes/No".
 
-import { ConfidentialBadge } from '@/components/confidential/ItarBanner';
 import { isRowEmpty } from '@/lib/forms/groupValidation';
 
 type Row = Record<string, unknown>;
@@ -21,16 +19,12 @@ const cellText = (value: unknown) =>
 
 export function GroupRowsTable({
   label,
-  fieldKey,
   rows,
-  confidential,
   toggles,
   toggleLabels,
 }: {
   label: string;
-  fieldKey: string;
   rows: unknown[];
-  confidential: Set<string>;
   toggles?: Record<string, unknown>;
   // Toggle labels from the form schema; a toggle without one shows its id.
   toggleLabels?: Record<string, string>;
@@ -58,15 +52,11 @@ export function GroupRowsTable({
         <tbody>
           {stored.map(({ row, index }) => (
             <tr key={index}>
-              {columns.map((column) => {
-                const cellKey = `${fieldKey}[${index}].${column}`;
-                return (
-                  <td key={column} className="p-1 border-b align-top break-all">
-                    {cellText(row[column])}
-                    {confidential.has(cellKey) && <ConfidentialBadge />}
-                  </td>
-                );
-              })}
+              {columns.map((column) => (
+                <td key={column} className="p-1 border-b align-top break-all">
+                  {cellText(row[column])}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

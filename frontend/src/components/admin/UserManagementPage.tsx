@@ -4,10 +4,10 @@
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { UserManagement } from './UserManagement';
 
-export function UserManagementPage({ usPersonVerifierId }: { usPersonVerifierId?: string }) {
+export function UserManagementPage() {
   return (
     <RequireAuth allowedRoles={['admin', 'developer']}>
-      <UserManagement usPersonVerifierId={usPersonVerifierId} />
+      <UserManagement />
     </RequireAuth>
   );
 }

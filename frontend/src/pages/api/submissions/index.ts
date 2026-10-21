@@ -7,7 +7,6 @@ import { submissionFiltersSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
-import { redactSubmission } from '@/lib/confidential/presentSubmission';
 
 export const prerender = false;
 
@@ -30,12 +29,10 @@ export const GET: APIRoute = async ({ url, locals }) => {
     // Validate filters
     const validatedFilters = submissionFiltersSchema.parse(params);
 
-    // ITAR controlled rows only for verified US persons, and the list never
-    // shows confidential values (the detail view does, and logs the read).
-    const result = await listSubmissions({ ...validatedFilters, include_controlled: authResult.usPerson });
-    const body = { ...result, submissions: result.submissions.map(redactSubmission) };
+    // Fetch submissions
+    const result = await listSubmissions(validatedFilters);
 
-    return new Response(JSON.stringify(body), {
+    return new Response(JSON.stringify(result), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

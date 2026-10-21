@@ -12,9 +12,6 @@ export interface User {
   last_name: string | null;
   job_title: string | null;
   is_active: boolean;
-  us_person_verified: boolean;
-  us_person_verified_by: string | null;
-  us_person_verified_at: string | null;
   created_at: string;
   updated_at: string;
 }

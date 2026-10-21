@@ -8,12 +8,9 @@ interface UserTableProps {
   users: User[];
   onDelete: (userId: string) => void;
   onDeactivate: (userId: string) => void;
-  // Given only to admins: verify or revoke US person status (not their own).
-  onSetUsPerson?: (userId: string, verified: boolean) => void;
-  usPersonVerifierId?: string;
 }
 
-export function UserTable({ users, onDelete, onDeactivate, onSetUsPerson, usPersonVerifierId }: UserTableProps) {
+export function UserTable({ users, onDelete, onDeactivate }: UserTableProps) {
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'developer':
@@ -36,7 +33,6 @@ export function UserTable({ users, onDelete, onDeactivate, onSetUsPerson, usPers
             <th className="text-left p-4 font-medium">Role</th>
             <th className="text-left p-4 font-medium">Company</th>
             <th className="text-left p-4 font-medium">Status</th>
-            <th className="text-left p-4 font-medium">US person</th>
             <th className="text-right p-4 font-medium">Actions</th>
           </tr>
         </thead>
@@ -57,18 +53,7 @@ export function UserTable({ users, onDelete, onDeactivate, onSetUsPerson, usPers
                   <span className="text-red-600">Inactive</span>
                 )}
               </td>
-              <td className="p-4">{user.us_person_verified ? 'Verified' : 'Not verified'}</td>
               <td className="p-4 text-right space-x-2">
-                {onSetUsPerson && user.id !== usPersonVerifierId && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={`${user.us_person_verified ? 'Revoke' : 'Verify'} US person status for ${user.email}`}
-                    onClick={() => onSetUsPerson(user.id, !user.us_person_verified)}
-                  >
-                    {user.us_person_verified ? 'Revoke US person' : 'Verify US person'}
-                  </Button>
-                )}
                 {user.is_active && (
                   <Button
                     variant="outline"

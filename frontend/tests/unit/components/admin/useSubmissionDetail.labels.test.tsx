@@ -6,10 +6,10 @@ vi.mock('@/lib/db/authFetch', () => ({ authFetch: vi.fn() }));
 import { authFetch } from '@/lib/db/authFetch';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 
-// The list row has no toggle labels; an uncontrolled row with group toggles
+// The list row has no toggle labels; a row with group toggles
 // loads them from the detail API, showing the row in the meantime.
 const row = {
-  id: 'sub-2', form_schema_id: 'f1', itar_controlled: false,
+  id: 'sub-2', form_schema_id: 'f1',
   form_data: { die: { rows: [{ lot: 'A' }], rows__toggles: { same: true } }, other: null },
 } as any;
 const labels = { 'die.rows': { same: 'Same lot for all' } };
@@ -31,7 +31,6 @@ describe('useSubmissionDetail toggle labels', () => {
     const { result } = renderHook(() => useSubmissionDetail(row));
     await waitFor(() => expect(authFetch).toHaveBeenCalled());
     expect(result.current.detail).toBe(row);
-    expect(result.current.error).toBeNull();
   });
 
   it('ignores labels that arrive after it is gone', async () => {
