@@ -10,6 +10,8 @@ import { authFetch } from '@/lib/db/authFetch';
 export function useFormBuilder(formId?: string) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [documentNumber, setDocumentNumber] = useState('');
+  const [revision, setRevision] = useState('');
   const [steps, setSteps] = useState<FormStep[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +42,8 @@ export function useFormBuilder(formId?: string) {
       const schema: FormSchema = await response.json();
       setName(schema.name);
       setDescription(schema.description || '');
+      setDocumentNumber(schema.documentNumber || '');
+      setRevision(schema.revision || '');
       setSteps(schema.steps);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load form');
@@ -74,6 +78,8 @@ export function useFormBuilder(formId?: string) {
       const schema = {
         name,
         description,
+        documentNumber: documentNumber || undefined,
+        revision: revision || undefined,
         version: 1,
         steps: savedSteps,
       };
@@ -124,12 +130,16 @@ export function useFormBuilder(formId?: string) {
   return {
     name,
     description,
+    documentNumber,
+    revision,
     steps,
     saving,
     error,
     success,
     setName,
     setDescription,
+    setDocumentNumber,
+    setRevision,
     setSteps,
     setError,
     saveForm,

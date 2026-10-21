@@ -21,6 +21,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const schema = await createFormSchema({
       name: input.name,
       description: input.description,
+      documentNumber: input.documentNumber,
+      revision: input.revision,
       version: input.version || 1,
       steps: input.steps,
       created_by: authResult.id,

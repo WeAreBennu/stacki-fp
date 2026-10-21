@@ -91,6 +91,67 @@ describe('FormMetadata', () => {
     expect(onNameChange).toHaveBeenCalledWith('N');
   });
 
+  it('renders document number and revision inputs', () => {
+    render(
+      <FormMetadata
+        name=""
+        description=""
+        documentNumber=""
+        revision=""
+        onNameChange={vi.fn()}
+        onDescriptionChange={vi.fn()}
+        onDocumentNumberChange={vi.fn()}
+        onRevisionChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(/document number/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/revision/i)).toBeInTheDocument();
+  });
+
+  it('displays current document number and revision values', () => {
+    render(
+      <FormMetadata
+        name=""
+        description=""
+        documentNumber="FM-1234"
+        revision="A"
+        onNameChange={vi.fn()}
+        onDescriptionChange={vi.fn()}
+        onDocumentNumberChange={vi.fn()}
+        onRevisionChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByDisplayValue('FM-1234')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('A')).toBeInTheDocument();
+  });
+
+  it('calls onDocumentNumberChange and onRevisionChange when edited', async () => {
+    const user = userEvent.setup();
+    const onDocumentNumberChange = vi.fn();
+    const onRevisionChange = vi.fn();
+
+    render(
+      <FormMetadata
+        name=""
+        description=""
+        documentNumber=""
+        revision=""
+        onNameChange={vi.fn()}
+        onDescriptionChange={vi.fn()}
+        onDocumentNumberChange={onDocumentNumberChange}
+        onRevisionChange={onRevisionChange}
+      />
+    );
+
+    await user.type(screen.getByLabelText(/document number/i), 'F');
+    await user.type(screen.getByLabelText(/^revision/i), 'A');
+
+    expect(onDocumentNumberChange).toHaveBeenCalledWith('F');
+    expect(onRevisionChange).toHaveBeenCalledWith('A');
+  });
+
   it('calls onDescriptionChange when description is edited', async () => {
     const user = userEvent.setup();
     const onNameChange = vi.fn();

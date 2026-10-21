@@ -55,4 +55,22 @@ describe('PUT /api/forms/[id]/update', () => {
     );
     expect(body).toEqual(updated);
   });
+
+  it('forwards documentNumber and revision to formService', async () => {
+    const updated = { id: 'form_1', ...validInput, created_at: 't', updated_at: 't2', created_by: 'u1' };
+    vi.mocked(updateFormSchema).mockResolvedValue(updated as any);
+
+    await PUT(
+      ctx(
+        { id: 'u1', role: 'developer' },
+        { ...validInput, documentNumber: 'FM-1234', revision: 'B' }
+      )
+    );
+
+    expect(updateFormSchema).toHaveBeenCalledWith(
+      'form_1',
+      expect.objectContaining({ documentNumber: 'FM-1234', revision: 'B' }),
+      expect.anything()
+    );
+  });
 });
