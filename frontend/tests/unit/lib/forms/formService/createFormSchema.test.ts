@@ -45,18 +45,18 @@ describe('createFormSchema', () => {
     expect(q.insert).toHaveBeenCalledWith(expect.objectContaining({ slug: 'dicing-sheet-2' }));
   });
 
-  it('inserts documentNumber and revision when provided', async () => {
+  it('inserts documentNumber and documentRevision when provided', async () => {
     slugTaken.mockResolvedValue(false);
-    const q = insertBuilder({ data: { ...row('dicing-sheet'), document_number: 'FM-1234', revision: 'A' }, error: null });
+    const q = insertBuilder({ data: { ...row('dicing-sheet'), document_number: 'FM-1234', document_revision: 'A' }, error: null });
     from.mockReturnValue(q);
 
-    const created = await createFormSchema({ ...input, documentNumber: 'FM-1234', revision: 'A' });
+    const created = await createFormSchema({ ...input, documentNumber: 'FM-1234', documentRevision: 'A' });
 
     expect(q.insert).toHaveBeenCalledWith(
-      expect.objectContaining({ document_number: 'FM-1234', revision: 'A' })
+      expect.objectContaining({ document_number: 'FM-1234', document_revision: 'A' })
     );
     expect(created.documentNumber).toBe('FM-1234');
-    expect(created.revision).toBe('A');
+    expect(created.documentRevision).toBe('A');
   });
 
   it('throws when the insert fails', async () => {

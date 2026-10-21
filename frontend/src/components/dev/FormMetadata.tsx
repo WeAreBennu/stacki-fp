@@ -10,22 +10,22 @@ interface FormMetadataProps {
   name: string;
   description: string;
   documentNumber?: string;
-  revision?: string;
+  documentRevision?: string;
   onNameChange: (name: string) => void;
   onDescriptionChange: (description: string) => void;
   onDocumentNumberChange?: (documentNumber: string) => void;
-  onRevisionChange?: (revision: string) => void;
+  onDocumentRevisionChange?: (documentRevision: string) => void;
 }
 
 export function FormMetadata({
   name,
   description,
   documentNumber = '',
-  revision = '',
+  documentRevision = '',
   onNameChange,
   onDescriptionChange,
   onDocumentNumberChange,
-  onRevisionChange,
+  onDocumentRevisionChange,
 }: FormMetadataProps) {
   return (
     <Card>
@@ -65,8 +65,8 @@ export function FormMetadata({
           <Label htmlFor="revision">Revision</Label>
           <Input
             id="revision"
-            value={revision}
-            onChange={(e) => onRevisionChange?.(e.target.value)}
+            value={documentRevision}
+            onChange={(e) => onDocumentRevisionChange?.(e.target.value)}
             placeholder="e.g., A"
           />
         </div>

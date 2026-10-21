@@ -11,7 +11,7 @@ export function useFormBuilder(formId?: string) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [documentNumber, setDocumentNumber] = useState('');
-  const [revision, setRevision] = useState('');
+  const [documentRevision, setDocumentRevision] = useState('');
   const [steps, setSteps] = useState<FormStep[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function useFormBuilder(formId?: string) {
       setName(schema.name);
       setDescription(schema.description || '');
       setDocumentNumber(schema.documentNumber || '');
-      setRevision(schema.revision || '');
+      setDocumentRevision(schema.documentRevision || '');
       setSteps(schema.steps);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load form');
@@ -79,7 +79,7 @@ export function useFormBuilder(formId?: string) {
         name,
         description,
         documentNumber: documentNumber || undefined,
-        revision: revision || undefined,
+        documentRevision: documentRevision || undefined,
         version: 1,
         steps: savedSteps,
       };
@@ -131,7 +131,7 @@ export function useFormBuilder(formId?: string) {
     name,
     description,
     documentNumber,
-    revision,
+    documentRevision,
     steps,
     saving,
     error,
@@ -139,7 +139,7 @@ export function useFormBuilder(formId?: string) {
     setName,
     setDescription,
     setDocumentNumber,
-    setRevision,
+    setDocumentRevision,
     setSteps,
     setError,
     saveForm,

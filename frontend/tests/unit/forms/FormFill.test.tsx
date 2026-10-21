@@ -62,17 +62,30 @@ describe('FormFill', () => {
   it('shows the document number and revision subheader when both are present', async () => {
     mockAuthFetch.mockImplementation((url: string) => {
       if (url === '/api/forms/form-1') {
-        return Promise.resolve({ ok: true, json: async () => ({ ...schema, documentNumber: 'FM-1234', revision: 'A' }) });
+        return Promise.resolve({ ok: true, json: async () => ({ ...schema, documentNumber: 'FM-1234', documentRevision: 'A' }) });
       }
       return Promise.resolve({ ok: true, json: async () => ({ draft: null }) });
     });
 
     render(<FormFill formId="form-1" />);
 
-    await waitFor(() => expect(screen.getByText('Document No: FM-1234 - Rev: A')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Document No: FM-1234 Rev A')).toBeInTheDocument());
   });
 
-  it('shows no subheader when documentNumber or revision is missing', async () => {
+  it('shows the document number alone when revision is absent, via formatDocumentReference', async () => {
+    mockAuthFetch.mockImplementation((url: string) => {
+      if (url === '/api/forms/form-1') {
+        return Promise.resolve({ ok: true, json: async () => ({ ...schema, documentNumber: 'FM-1234' }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ draft: null }) });
+    });
+
+    render(<FormFill formId="form-1" />);
+
+    await waitFor(() => expect(screen.getByText('Document No: FM-1234')).toBeInTheDocument());
+  });
+
+  it('shows no subheader when documentNumber is missing', async () => {
     mockAuthFetch.mockImplementation((url: string) => {
       if (url === '/api/forms/form-1') {
         return Promise.resolve({ ok: true, json: async () => schema });

@@ -3,18 +3,18 @@ import { formatDocumentReference } from '@/lib/submissions/formatDocumentReferen
 
 describe('formatDocumentReference', () => {
   it('combines document number and revision', () => {
-    expect(formatDocumentReference({ document_number: 'FM-1234', form_revision: 'B' })).toBe(
+    expect(formatDocumentReference({ document_number: 'FM-1234', document_revision: 'B' })).toBe(
       'FM-1234 Rev B'
     );
   });
 
   it('shows the document number alone when revision is absent', () => {
-    expect(formatDocumentReference({ document_number: 'FM-1234', form_revision: null })).toBe(
+    expect(formatDocumentReference({ document_number: 'FM-1234', document_revision: null })).toBe(
       'FM-1234'
     );
   });
 
   it('shows a dash when document number is absent', () => {
-    expect(formatDocumentReference({ document_number: null, form_revision: null })).toBe('-');
+    expect(formatDocumentReference({ document_number: null, document_revision: null })).toBe('-');
   });
 });

@@ -78,7 +78,7 @@ describe('updateFormSchema', () => {
       p_edited_by: 'dev-1',
       p_edit_reason: 'Fix labels',
       p_document_number: null,
-      p_revision: null,
+      p_document_revision: null,
     });
     expect(result).toEqual({
       id: 'form-1',
@@ -105,19 +105,19 @@ describe('updateFormSchema', () => {
     });
   });
 
-  it('passes documentNumber and revision through to the RPC', async () => {
+  it('passes documentNumber and documentRevision through to the RPC', async () => {
     mockCurrent({ data: currentRow, error: null });
     mockSupabase.rpc.mockResolvedValue({ data: updatedRow, error: null });
 
     await updateFormSchema(
       'form-1',
-      { name: 'Updated Name', version: 2, steps, documentNumber: 'FM-1234', revision: 'A' },
+      { name: 'Updated Name', version: 2, steps, documentNumber: 'FM-1234', documentRevision: 'A' },
       { editedBy: 'dev-1' }
     );
 
     expect(mockSupabase.rpc.mock.calls[0][1]).toMatchObject({
       p_document_number: 'FM-1234',
-      p_revision: 'A',
+      p_document_revision: 'A',
     });
   });
 

@@ -178,24 +178,52 @@ const stepsSchema = z
     }
   });
 
-export const createFormSchemaInput = z.object({
-  name: z.string().min(1, 'Name is required').max(255),
-  description: z.string().max(2000).optional(),
-  documentNumber: z.string().min(1, 'Document number cannot be empty').optional(),
-  revision: z.string().min(1, 'Revision cannot be empty').optional(),
-  version: z.number().int().positive().optional(),
-  steps: stepsSchema,
-});
+const documentNumberSchema = z
+  .string()
+  .trim()
+  .min(1, 'Document number cannot be empty')
+  .max(50, 'Document number cannot exceed 50 characters')
+  .optional();
 
-export const updateFormSchemaInput = z.object({
-  name: z.string().min(1, 'Name is required').max(255),
-  description: z.string().max(2000).optional(),
-  documentNumber: z.string().min(1, 'Document number cannot be empty').optional(),
-  revision: z.string().min(1, 'Revision cannot be empty').optional(),
-  version: z.number().int().positive().optional(),
-  steps: stepsSchema,
-  edit_reason: z.string().max(500).optional(),
-});
+const documentRevisionSchema = z
+  .string()
+  .trim()
+  .min(1, 'Revision cannot be empty')
+  .max(10, 'Revision cannot exceed 10 characters')
+  .optional();
+
+const noRevisionWithoutDocumentNumber = (data: { documentNumber?: string; documentRevision?: string }, ctx: z.RefinementCtx) => {
+  if (data.documentRevision && !data.documentNumber) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Revision cannot be set without a document number',
+      path: ['documentRevision'],
+    });
+  }
+};
+
+export const createFormSchemaInput = z
+  .object({
+    name: z.string().min(1, 'Name is required').max(255),
+    description: z.string().max(2000).optional(),
+    documentNumber: documentNumberSchema,
+    documentRevision: documentRevisionSchema,
+    version: z.number().int().positive().optional(),
+    steps: stepsSchema,
+  })
+  .superRefine(noRevisionWithoutDocumentNumber);
+
+export const updateFormSchemaInput = z
+  .object({
+    name: z.string().min(1, 'Name is required').max(255),
+    description: z.string().max(2000).optional(),
+    documentNumber: documentNumberSchema,
+    documentRevision: documentRevisionSchema,
+    version: z.number().int().positive().optional(),
+    steps: stepsSchema,
+    edit_reason: z.string().max(500).optional(),
+  })
+  .superRefine(noRevisionWithoutDocumentNumber);
 
 export const rollbackFormSchemaInput = z.object({
   revision: z.number().int().positive(),

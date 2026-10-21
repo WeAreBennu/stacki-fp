@@ -34,7 +34,7 @@ describe('SubmissionEditDialog', () => {
   it('shows the document number and revision when present', () => {
     render(
       <SubmissionEditDialog
-        submission={{ ...submission, document_number: 'FM-1234', form_revision: 'B' }}
+        submission={{ ...submission, document_number: 'FM-1234', document_revision: 'B' }}
         onClose={vi.fn()}
         onUpdated={vi.fn()}
       />
