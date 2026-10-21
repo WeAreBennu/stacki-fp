@@ -47,10 +47,12 @@ export async function saveFlowDraftResponse(
 
     // A draft keeps the pins it was started with; only a first save takes the body pins.
     const draft = await getFlowDraft(schema.id, user.id);
-    const pins = draft?.module_revisions ?? parsePins(parsed.data.pins);
+    const draftPins = draft?.module_revisions ?? null;
+    const pins = draftPins ?? parsePins(parsed.data.pins);
     if (!pins) return jsonResponse({ error: 'Pins required' }, 400);
 
-    await loadPinnedModules(pins);
+    // Only a first save checks the body pins; later saves reuse the draft's pins.
+    if (!draftPins) await loadPinnedModules(pins);
     const saved = await saveFlowDraft({
       formId: schema.id,
       userId: user.id,

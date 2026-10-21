@@ -69,7 +69,7 @@ describe('saveFlowDraftResponse', () => {
     const response = await saveFlowDraftResponse(schema, user, bodyWith());
 
     expect(response.status).toBe(200);
-    expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 1 });
+    expect(loadPinnedModules).not.toHaveBeenCalled();
     expect(saveFlowDraft).toHaveBeenCalledWith(
       expect.objectContaining({ pins: { 'die-info': 1 } }),
     );
