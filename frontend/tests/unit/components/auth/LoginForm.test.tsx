@@ -206,7 +206,7 @@ describe('LoginForm', () => {
     await waitFor(() => expect(window.location.href).toBe('/forms'));
   });
 
-  it('signs out and explains when the account cannot be verified (e.g. deactivated)', async () => {
+  it('signs out and explains when the account is deactivated, without redirecting', async () => {
     const user = userEvent.setup();
     redirectAfterSignIn.mockResolvedValue(null);
     mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
@@ -216,7 +216,8 @@ describe('LoginForm', () => {
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
-    expect(await screen.findByText(/could not verify your account/i)).toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This account is deactivated');
     expect(screen.queryByText(/login successful/i)).not.toBeInTheDocument();
     expect(supabase.auth.signOut).toHaveBeenCalled();
     expect(window.location.href).toBe('');

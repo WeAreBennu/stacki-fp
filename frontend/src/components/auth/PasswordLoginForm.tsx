@@ -37,7 +37,7 @@ export function PasswordLoginForm() {
         const destination = await redirectAfterSignIn();
         if (!destination) {
           await supabase.auth.signOut();
-          setError('Could not verify your account. Contact QP if this continues.');
+          setError('This account is deactivated');
           return;
         }
         setSuccess(true);

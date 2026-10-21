@@ -13,6 +13,8 @@ interface FormFillProps {
   formId: string;
 }
 
+const ACCESS_DENIED = 'You do not have access to this form';
+
 export function FormFill({ formId }: FormFillProps) {
   const [schema, setSchema] = useState<FormSchema | null>(null);
   const [draft, setDraft] = useState<FormDraft | undefined>(undefined);
@@ -25,7 +27,9 @@ export function FormFill({ formId }: FormFillProps) {
       try {
         const schemaResponse = await authFetch(`/api/forms/${formId}`);
         if (!schemaResponse.ok) {
-          throw new Error(schemaResponse.status === 404 ? 'Form not found' : 'Failed to load form');
+          if (schemaResponse.status === 404) throw new Error('Form not found');
+          if (schemaResponse.status === 403) throw new Error(ACCESS_DENIED);
+          throw new Error('Failed to load form');
         }
         setSchema(await schemaResponse.json());
 
@@ -69,7 +73,17 @@ export function FormFill({ formId }: FormFillProps) {
     return (
       <div className="max-w-2xl mx-auto p-8">
         <Alert className="bg-red-50 border-red-200">
-          <AlertDescription className="text-red-900">{error}</AlertDescription>
+          <AlertDescription className="text-red-900">
+            {error}
+            {error === ACCESS_DENIED && (
+              <>
+                {' '}
+                <a href="/forms" className="underline">
+                  Back to your forms
+                </a>
+              </>
+            )}
+          </AlertDescription>
         </Alert>
       </div>
     );

@@ -73,6 +73,8 @@ test.describe('10. User management and deactivation (#73)', () => {
     const bounced = other.waitForResponse(r => r.url().endsWith('/api/auth/me'));
     await loginWithPassword(other, admin3);
     expect((await bounced).status()).toBe(401);
+    await expect(other.getByRole('alert')).toHaveText('This account is deactivated');
+    await expect(other.getByText('Login successful')).toHaveCount(0);
     await expect(other).toHaveURL(/\/auth\/login$/);
     await updateProfile(admin3.email, { is_active: true });
   });

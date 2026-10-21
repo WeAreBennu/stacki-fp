@@ -45,8 +45,13 @@ async function grantInDialog(page: Page, formName: string, emails: string[]) {
 async function expectBlocked(page: Page, formId: string, formName: string) {
   await page.goto(await formPath(formId));
   await waitForAccessCheck(page);
-  await expect(page.getByRole('alert')).toBeVisible();
+  const alert = page.getByRole('alert');
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveText('You do not have access to this form Back to your forms');
   await expect(page.getByRole('heading', { name: formName })).toHaveCount(0);
+
+  await alert.getByRole('link', { name: 'Back to your forms' }).click();
+  await expect(page).toHaveURL(/\/forms$/);
 }
 
 test.describe('4. Form access (#82)', () => {
