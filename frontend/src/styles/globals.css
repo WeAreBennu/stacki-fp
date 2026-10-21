@@ -14,19 +14,19 @@
   --color-card-foreground: oklch(0.435 0.043 279.325); /* Text */
   --color-popover: oklch(0.933 0.009 264.521); /* Mantle */
   --color-popover-foreground: oklch(0.435 0.043 279.325); /* Text */
-  --color-primary: oklch(0.559 0.226 262.087); /* Blue */
+  --color-primary: oklch(0.53 0.226 262.087); /* Blue, darkened from 0.559 to meet WCAG AA 4.5:1 against Base and Mantle */
   --color-primary-foreground: oklch(0.958 0.006 264.532); /* Base */
   --color-secondary: oklch(0.664 0.175 273.135); /* Lavender */
   --color-secondary-foreground: oklch(0.435 0.043 279.325); /* Text */
   --color-muted: oklch(0.857 0.014 268.476); /* Surface 0 */
-  --color-muted-foreground: oklch(0.547 0.034 279.084); /* Subtext 0 */
+  --color-muted-foreground: oklch(0.496 0.038 279.4); /* Subtext 1: Subtext 0 fails WCAG AA (4.36:1) on Base */
   --color-accent: oklch(0.726 0.174 338.433); /* Pink */
   --color-accent-foreground: oklch(0.435 0.043 279.325); /* Text */
   --color-destructive: oklch(0.550 0.216 19.809); /* Red */
   --color-destructive-foreground: oklch(0.958 0.006 264.532); /* Base */
   --color-border: oklch(0.808 0.017 271.198); /* Surface 1 */
   --color-input: oklch(0.808 0.017 271.198); /* Surface 1 */
-  --color-ring: oklch(0.559 0.226 262.087); /* Blue */
+  --color-ring: oklch(0.53 0.226 262.087); /* Blue */
   
   /* Additional Catppuccin Colors */
   --color-success: oklch(0.625 0.177 140.445); /* Green */

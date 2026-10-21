@@ -39,8 +39,9 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
         handleTabListKeyDown(event, getTabValues(children), onValueChange)
       }}
       className={cn(
-        // gap-1 matches p-1 so tabs never touch each other or the edge
-        "inline-flex h-9 items-center justify-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground",
+        // gap-1 matches p-1 so tabs never touch each other or the edge.
+        // text-foreground, not muted: muted text on bg-muted is only 4.05:1.
+        "inline-flex h-9 items-center justify-center gap-1 rounded-lg bg-muted p-1 text-foreground",
         className
       )}
     >

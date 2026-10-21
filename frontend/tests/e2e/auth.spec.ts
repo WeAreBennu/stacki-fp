@@ -6,7 +6,7 @@ test.describe('Authentication Pages', () => {
     test('should load login page', async ({ page }) => {
       await page.goto('/auth/login');
       
-      await expect(page.locator('h1, h2')).toContainText(/sign in/i);
+      await expect(page.getByRole('heading', { level: 1, name: /sign in/i })).toBeVisible();
     });
 
     test('should have email input', async ({ page }) => {
