@@ -12,6 +12,10 @@ const hasGroupToggles = (formData: SubmissionWithUser['form_data'] | null) =>
     (step) => !!step && typeof step === 'object' && Object.keys(step).some((key) => key.endsWith(TOGGLES_SUFFIX))
   );
 
+// Flow submissions (pinned to module revisions) get their sections from the detail API too.
+const needsDetail = (submission: SubmissionWithUser) =>
+  hasGroupToggles(submission.form_data) || !!submission.module_revisions;
+
 const load = (id: string) =>
   authFetch(`/api/submissions/${id}`).then(async (response) => {
     if (!response.ok) throw new Error('Failed to load submission');
@@ -24,9 +28,13 @@ export function useSubmissionDetail(submission: SubmissionWithUser) {
   useEffect(() => {
     let cancelled = false;
     setDetail(submission);
-    if (hasGroupToggles(submission.form_data)) {
+    if (needsDetail(submission)) {
       load(submission.id)
-        .then((body) => !cancelled && setDetail({ ...submission, toggle_labels: body.toggle_labels }))
+        .then(
+          (body) =>
+            !cancelled &&
+            setDetail({ ...submission, toggle_labels: body.toggle_labels, flow_sections: body.flow_sections })
+        )
         .catch(() => undefined);
     }
     return () => {

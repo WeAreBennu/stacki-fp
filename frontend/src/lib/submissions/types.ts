@@ -1,6 +1,9 @@
 // Submission types for admin management
 // Part of Issue #15 - Implement Admin Submission Management
 
+import type { ModulePins } from '@/lib/flows/types';
+import type { FlowSectionView } from '@/lib/flows/flowSectionsView';
+
 // Matches the real build_sheets_status_check constraint
 // (supabase/migrations/20260915151261_update_build_sheets_table.sql) -
 // this previously said 'processing'/'completed', which aren't valid
@@ -22,6 +25,9 @@ export interface Submission {
   review_notes: string | null;
   reviewed_by: string | null;
   version: number;
+  // Flow submissions: the module revisions the order was pinned to.
+  module_revisions?: ModulePins | null;
+  flow_version?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -31,6 +37,8 @@ export interface SubmissionWithUser extends Submission {
   user_role: string;
   // Set on the detail view: group toggle labels by "step.group", then toggle id.
   toggle_labels?: Record<string, Record<string, string>>;
+  // Set on the detail view of a flow submission: its sections by flow order.
+  flow_sections?: FlowSectionView[];
 }
 
 export interface SubmissionFilters {

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry: vi.fn() }));
 vi.mock('@/lib/forms/formService', () => ({ getFormSchema: vi.fn() }));
+vi.mock('@/lib/flows/flowService', () => ({ loadPinnedModules: vi.fn() }));
 
 vi.mock('@/lib/submissions/submissionService', async importActual => ({
   ...(await importActual<typeof import('@/lib/submissions/submissionService')>()),
@@ -16,6 +17,9 @@ import {
   SubmissionConflictError,
 } from '@/lib/submissions/submissionService';
 import { getFormSchema } from '@/lib/forms/formService';
+import { loadPinnedModules } from '@/lib/flows/flowService';
+import { emptyAnswers } from '@/lib/flows/answers';
+import { testModules } from '../../lib/flows/fixtures';
 
 const SUBMISSION_ID = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -158,5 +162,35 @@ describe('toggle labels on the submission detail', () => {
 
     vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: null, form_data: {} } as any);
     expect((await (await GET(ctx(admin))).json()).toggle_labels).toEqual({});
+  });
+});
+
+describe('GET /api/submissions/[id] flow sections', () => {
+  const admin = { id: '1', email: 'a@b.com', role: 'admin' };
+  const pins = { 'shared-start': 1 };
+  const flowSubmission = { id: SUBMISSION_ID, form_schema_id: null, form_data: emptyAnswers(), module_revisions: pins };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('adds flow_sections built from the pinned module revisions', async () => {
+    vi.mocked(getSubmission).mockResolvedValue(flowSubmission as any);
+    vi.mocked(loadPinnedModules).mockResolvedValue(testModules());
+    const body = await (await GET(ctx(admin))).json();
+    expect(loadPinnedModules).toHaveBeenCalledWith(pins);
+    expect(body.flow_sections[0].path).toBe('start');
+  });
+
+  it('leaves flow_sections out when the pinned modules cannot be loaded', async () => {
+    vi.mocked(getSubmission).mockResolvedValue(flowSubmission as any);
+    vi.mocked(loadPinnedModules).mockRejectedValue(new Error('gone'));
+    const response = await GET(ctx(admin));
+    expect(response.status).toBe(200);
+    expect((await response.json()).flow_sections).toBeUndefined();
+  });
+
+  it('does not load modules for a submission without pins', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_data: {}, module_revisions: null } as any);
+    await GET(ctx(admin));
+    expect(loadPinnedModules).not.toHaveBeenCalled();
   });
 });
