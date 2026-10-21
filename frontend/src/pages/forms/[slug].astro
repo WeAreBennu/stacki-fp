@@ -9,7 +9,7 @@ import { resolveFormRoute } from '../../lib/forms/resolveFormRoute';
 
 const route = await resolveFormRoute(Astro.params.slug ?? '');
 if (route.kind === 'redirect') return Astro.redirect(`/forms/${route.slug}`, 301);
-if (route.kind === 'not-found' || route.formKind === 'module') Astro.response.status = 404;
+if (route.kind === 'not-found' || (route.kind === 'found' && route.formKind === 'module')) Astro.response.status = 404;
 ---
 
 <BaseLayout title="Fill Out Form">
