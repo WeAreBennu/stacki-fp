@@ -14,7 +14,7 @@ if (route.kind === 'not-found' || (route.kind === 'found' && route.formKind === 
 
 <BaseLayout title="Fill Out Form">
   {route.kind === 'found' && route.formKind !== 'module' ? (
-    <FormFillPage formId={route.id} client:load />
+    <FormFillPage formId={route.id} formKind={route.formKind} client:load />
   ) : (
     <main class="p-8 text-center">
       <h1 class="text-2xl font-bold">Form not found</h1>
