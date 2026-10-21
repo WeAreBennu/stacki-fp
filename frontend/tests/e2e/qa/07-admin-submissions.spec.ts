@@ -31,11 +31,7 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
     await expect(row(page, ids.c2)).toContainText('client2@globex.example.com');
   });
 
-  // NEW bug (no issue yet): every search returns 500. listSubmissions()
-  // filters with `form_data::text.ilike...` inside .or(), which PostgREST
-  // rejects (PGRST100 "failed to parse logic tree"), and the failed fetch
-  // then leaves the permanent error screen. Remove .fail (plain test()) once fixed.
-  test.fail('Search and status filters work, and combine (known bug #96)', async ({ as }) => {
+  test('Search and status filters work, and combine (#96)', async ({ as }) => {
     const page = await as('admin1');
     await openSubmissions(page, MARK);
     await expect(bodyRows(page)).toHaveCount(3);
