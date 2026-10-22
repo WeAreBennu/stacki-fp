@@ -61,6 +61,66 @@ describe('SubmissionList', () => {
     expect(screen.getByText('client')).toBeInTheDocument();
   });
 
+  it('should display the document number and revision when present', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: [{ ...mockSubmissions[0], document_number: 'FM-1234', document_revision: 'B' }],
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    render(<SubmissionList />);
+
+    await waitFor(() => {
+      expect(screen.getByText('FM-1234 Rev B')).toBeInTheDocument();
+    });
+  });
+
+  it('should display the document number alone when revision is absent', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: [{ ...mockSubmissions[0], document_number: 'FM-1234', document_revision: null }],
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    render(<SubmissionList />);
+
+    await waitFor(() => {
+      expect(screen.getByText('FM-1234')).toBeInTheDocument();
+    });
+  });
+
+  it('should display a dash when document number is absent', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: mockSubmissions,
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    render(<SubmissionList />);
+
+    await waitFor(() => {
+      expect(screen.getByText('user@example.com')).toBeInTheDocument();
+    });
+
+    const dashCells = screen.getAllByText('-');
+    expect(dashCells.length).toBeGreaterThan(0);
+  });
+
   it('should display error when fetch fails', async () => {
     (global.fetch as any).mockRejectedValue(new Error('Network error'));
 

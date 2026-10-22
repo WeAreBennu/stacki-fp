@@ -17,6 +17,8 @@ const row = {
   description: null,
   version: 1,
   schema: { steps: [{ id: 'step_1', title: 'Step 1', fields: [] }] },
+  document_number: 'FM-1234',
+  document_revision: 'A',
   edited_by: 'dev-1',
   edit_reason: 'Created',
   created_at: '2026-01-01T00:00:00Z',

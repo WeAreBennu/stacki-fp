@@ -45,6 +45,20 @@ describe('createFormSchema', () => {
     expect(q.insert).toHaveBeenCalledWith(expect.objectContaining({ slug: 'dicing-sheet-2' }));
   });
 
+  it('inserts documentNumber and documentRevision when provided', async () => {
+    slugTaken.mockResolvedValue(false);
+    const q = insertBuilder({ data: { ...row('dicing-sheet'), document_number: 'FM-1234', document_revision: 'A' }, error: null });
+    from.mockReturnValue(q);
+
+    const created = await createFormSchema({ ...input, documentNumber: 'FM-1234', documentRevision: 'A' });
+
+    expect(q.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ document_number: 'FM-1234', document_revision: 'A' })
+    );
+    expect(created.documentNumber).toBe('FM-1234');
+    expect(created.documentRevision).toBe('A');
+  });
+
   it('throws when the insert fails', async () => {
     slugTaken.mockResolvedValue(false);
     from.mockReturnValue(insertBuilder({ data: null, error: { message: 'duplicate key' } }));
