@@ -7,7 +7,7 @@ import { expect, expectRedirect, test, waitForAccessCheck } from './support/fixt
 const ADMIN_PAGES: [string, string][] = [
   ['/admin', 'Dashboard'],
   ['/admin/submissions', 'Submissions'],
-  ['/admin/users', 'User Management'],
+  ['/admin/users', 'Users'],
   ['/admin/audit', 'Audit Log'],
 ];
 

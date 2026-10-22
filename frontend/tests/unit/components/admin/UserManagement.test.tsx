@@ -10,8 +10,6 @@ import type { User } from '@/lib/users/types';
 // Mock fetch
 global.fetch = vi.fn();
 
-// Mock window.confirm
-global.confirm = vi.fn();
 
 const mockUsers: User[] = [
   {
@@ -173,8 +171,7 @@ describe('UserManagement', () => {
 
   it('should call delete API when delete button clicked and confirmed', async () => {
     const user = userEvent.setup();
-    (global.confirm as any).mockReturnValue(true);
-    (global.fetch as any).mockImplementation((_url: string, options?: any) => {
+        (global.fetch as any).mockImplementation((_url: string, options?: any) => {
       if (options?.method === 'DELETE') {
         return Promise.resolve({ ok: true });
       }
@@ -192,6 +189,7 @@ describe('UserManagement', () => {
 
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
+    await user.click(await screen.findByRole('button', { name: 'Delete user' }));
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
@@ -203,8 +201,7 @@ describe('UserManagement', () => {
 
   it('should not delete when user cancels confirmation', async () => {
     const user = userEvent.setup();
-    (global.confirm as any).mockReturnValue(false);
-
+    
     render(<UserManagement />);
 
     await waitFor(() => {
@@ -214,6 +211,7 @@ describe('UserManagement', () => {
     const initialFetchCount = (global.fetch as any).mock.calls.length;
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     // Should not make additional API calls
     expect((global.fetch as any).mock.calls.length).toBe(initialFetchCount);
@@ -221,8 +219,7 @@ describe('UserManagement', () => {
 
   it('should display error when delete fails', async () => {
     const user = userEvent.setup();
-    (global.confirm as any).mockReturnValue(true);
-    (global.fetch as any).mockImplementation((_url: string, options?: any) => {
+        (global.fetch as any).mockImplementation((_url: string, options?: any) => {
       if (options?.method === 'DELETE') {
         return Promise.resolve({ ok: false });
       }
@@ -240,6 +237,7 @@ describe('UserManagement', () => {
 
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
+    await user.click(await screen.findByRole('button', { name: 'Delete user' }));
 
     await waitFor(() => {
       expect(screen.getByText(/failed to delete user/i)).toBeInTheDocument();
@@ -330,8 +328,7 @@ describe('UserManagement', () => {
 
   it('should refresh users after successful deletion', async () => {
     const user = userEvent.setup();
-    (global.confirm as any).mockReturnValue(true);
-    (global.fetch as any).mockImplementation((_url: string, options?: any) => {
+        (global.fetch as any).mockImplementation((_url: string, options?: any) => {
       if (options?.method === 'DELETE') {
         return Promise.resolve({ ok: true });
       }
@@ -350,9 +347,122 @@ describe('UserManagement', () => {
     const initialFetchCount = (global.fetch as any).mock.calls.length;
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
+    await user.click(await screen.findByRole('button', { name: 'Delete user' }));
 
     await waitFor(() => {
       expect((global.fetch as any).mock.calls.length).toBeGreaterThan(initialFetchCount);
     });
+  });
+});
+
+describe('UserManagement traveler page', () => {
+  const people: User[] = [
+    { ...mockUsers[0], first_name: 'Dana', last_name: 'Dev' },
+    mockUsers[1],
+    { ...mockUsers[1], id: '3', email: 'gone@example.com', role: 'client', is_active: false, company_name: null },
+  ];
+
+  const routeFetch = (overrides: (url: string, options?: any) => any = () => undefined) =>
+    (global.fetch as any).mockImplementation((url: string, options?: any) =>
+      Promise.resolve(overrides(url, options) ?? { ok: true, json: async () => people }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeFetch();
+  });
+
+  it('heads the page "Users" with account and active counts', async () => {
+    render(<UserManagement currentUserId="2" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Users' })).toBeInTheDocument();
+    expect(await screen.findByText('3 accounts · 2 active')).toBeInTheDocument();
+  });
+
+  it('shows names under emails and marks your own row without Delete or Deactivate', async () => {
+    render(<UserManagement currentUserId="2" />);
+    await screen.findByText('admin@qp.local');
+
+    expect(screen.getByText('Dana Dev')).toBeInTheDocument();
+    const own = screen.getByText('admin@qp.local').closest('tr')!;
+    expect(own).toHaveTextContent('You');
+    expect(own).toHaveTextContent('This is you');
+    expect(own.querySelectorAll('button')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Delete dev@qp.local' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete admin@qp.local' })).not.toBeInTheDocument();
+  });
+
+  it('asks in a dialog before deleting; Cancel deletes nothing', async () => {
+    const user = userEvent.setup();
+    render(<UserManagement currentUserId="2" />);
+    await user.click(await screen.findByRole('button', { name: 'Delete dev@qp.local' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Delete this user?' });
+    expect(dialog).toHaveTextContent('dev@qp.local will be removed with their sign-in. This cannot be undone.');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect((global.fetch as any).mock.calls.some(([, o]: any[]) => o?.method === 'DELETE')).toBe(false);
+  });
+
+  it('deletes after confirming and announces it', async () => {
+    const user = userEvent.setup();
+    routeFetch((_url, options) => (options?.method === 'DELETE' ? { ok: true } : undefined));
+    render(<UserManagement currentUserId="2" />);
+    await user.click(await screen.findByRole('button', { name: 'Delete dev@qp.local' }));
+    await user.click(screen.getByRole('button', { name: 'Delete user' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Deleted dev@qp.local');
+    expect(global.fetch).toHaveBeenCalledWith('/api/users/1', expect.objectContaining({ method: 'DELETE' }));
+  });
+
+  it("shows the server's reason when a delete is refused", async () => {
+    const user = userEvent.setup();
+    routeFetch((_url, options) =>
+      options?.method === 'DELETE'
+        ? { ok: false, json: async () => ({ error: "You can't delete your own account" }) }
+        : undefined);
+    render(<UserManagement />);
+    await user.click(await screen.findByRole('button', { name: 'Delete admin@qp.local' }));
+    await user.click(screen.getByRole('button', { name: 'Delete user' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("You can't delete your own account");
+  });
+
+  it('announces a deactivation, naming the account', async () => {
+    const user = userEvent.setup();
+    routeFetch((url) => (url.endsWith('/deactivate') ? { ok: true } : undefined));
+    render(<UserManagement currentUserId="2" />);
+    await user.click(await screen.findByRole('button', { name: 'Deactivate dev@qp.local' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Deactivated dev@qp.local');
+  });
+
+  it('announces a newly created user', async () => {
+    const user = userEvent.setup();
+    routeFetch((url, options) =>
+      url === '/api/users' && options?.method === 'POST' ? { ok: true, json: async () => ({ id: '9' }) } : undefined);
+    render(<UserManagement currentUserId="2" />);
+    await user.click(await screen.findByRole('button', { name: 'Create user' }));
+
+    await user.type(screen.getByLabelText('Email'), 'new@acme.example.com');
+    await user.type(screen.getByLabelText('Password'), 'Str0ng!Password#1');
+    await user.click(screen.getByRole('button', { name: 'Create User' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Created new@acme.example.com');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the table on screen while it refreshes', async () => {
+    const user = userEvent.setup();
+    let release: (v: unknown) => void = () => {};
+    routeFetch((url) => (url.endsWith('/deactivate') ? { ok: true } : undefined));
+    render(<UserManagement currentUserId="2" />);
+    await screen.findByText('dev@qp.local');
+
+    (global.fetch as any).mockImplementation((url: string) =>
+      url.endsWith('/deactivate') ? Promise.resolve({ ok: true }) : new Promise((r) => { release = r; }));
+    await user.click(screen.getByRole('button', { name: 'Deactivate dev@qp.local' }));
+
+    expect(screen.queryByText('Loading users...')).not.toBeInTheDocument();
+    expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
+    release({ ok: true, json: async () => people });
   });
 });

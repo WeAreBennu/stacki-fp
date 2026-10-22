@@ -8,9 +8,9 @@ interface PasswordStrengthMeterProps {
 }
 
 function getStrengthColor(score: number): string {
-  if (score < 3) return 'bg-red-500';
-  if (score < 5) return 'bg-yellow-500';
-  return 'bg-green-500';
+  if (score < 3) return 'bg-destructive';
+  if (score < 5) return 'bg-warning';
+  return 'bg-success';
 }
 
 function getStrengthLabel(score: number): string {
@@ -27,16 +27,16 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
-        <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+        <div className="flex-1 h-1.5 bg-muted overflow-hidden">
           <div
             className={`h-full transition-all ${getStrengthColor(strength.score)}`}
             style={{ width: `${(strength.score / 6) * 100}%` }}
           />
         </div>
-        <span className="text-xs font-medium">{getStrengthLabel(strength.score)}</span>
+        <span className="font-mono text-xs font-medium uppercase tracking-wider">{getStrengthLabel(strength.score)}</span>
       </div>
       {strength.feedback.length > 0 && (
-        <ul className="text-xs text-gray-600 space-y-0.5">
+        <ul className="text-xs text-muted-foreground space-y-0.5">
           {strength.feedback.map((item, index) => (
             <li key={index}>• {item}</li>
           ))}

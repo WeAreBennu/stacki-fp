@@ -1,85 +1,104 @@
-// User table component
+// User table for /admin/users: account (email and name), role, company,
+// status and actions. Your own row has no Delete or Deactivate: the API
+// refuses both for your own account.
 // Part of Milestone 2: Admin & Permissions
 
-import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { eyebrow, quietButton } from '@/components/ui/traveler';
 import type { User } from '@/lib/users/types';
 
 interface UserTableProps {
   users: User[];
-  onDelete: (userId: string) => void;
+  currentUserId?: string;
+  onDelete: (user: User) => void;
   onDeactivate: (userId: string) => void;
 }
 
-export function UserTable({ users, onDelete, onDeactivate }: UserTableProps) {
-  const getRoleBadgeColor = (role: string) => {
-    switch (role) {
-      case 'developer':
-        return 'bg-purple-100 text-purple-800';
-      case 'admin':
-        return 'bg-blue-100 text-blue-800';
-      case 'client':
-        return 'bg-green-100 text-green-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
+export const ROLE_TEXT: Record<string, string> = {
+  developer: 'text-foreground',
+  admin: 'text-primary',
+  client: 'text-muted-foreground',
+};
+
+const fullName = (user: User) => [user.first_name, user.last_name].filter(Boolean).join(' ');
+
+export function UserTable({ users, currentUserId, onDelete, onDeactivate }: UserTableProps) {
+  if (users.length === 0) {
+    return <p className="border-y border-foreground py-10 text-center text-muted-foreground">No users found</p>;
+  }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full">
+    // relative: keeps the sr-only header text inside the scroll box on phones.
+    <div className="relative overflow-x-auto">
+      <table className="w-full border-y border-foreground text-left text-sm">
         <thead>
-          <tr className="border-b">
-            <th className="text-left p-4 font-medium">Email</th>
-            <th className="text-left p-4 font-medium">Role</th>
-            <th className="text-left p-4 font-medium">Company</th>
-            <th className="text-left p-4 font-medium">Status</th>
-            <th className="text-right p-4 font-medium">Actions</th>
+          <tr className="border-b border-border">
+            {['Account', 'Role', 'Company', 'Status'].map((label) => (
+              <th key={label} scope="col" className={cn(eyebrow, 'px-3 py-2 font-normal first:pl-0')}>{label}</th>
+            ))}
+            <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          {users.map((user) => (
-            <tr key={user.id} className="border-b hover:bg-muted/50">
-              <td className="p-4">{user.email}</td>
-              <td className="p-4">
-                <span className={`px-2 py-1 rounded-full text-xs font-medium ${getRoleBadgeColor(user.role)}`}>
+          {users.map((user) => {
+            const isYou = user.id === currentUserId;
+            const name = fullName(user);
+            return (
+              <tr key={user.id} className="border-b border-border last:border-b-0 hover:bg-muted/60">
+                <td className="py-2.5 pr-3">
+                  <div className="flex items-center gap-2">
+                    <span className="break-all">{user.email}</span>
+                    {isYou && (
+                      <span className="border border-foreground px-1 font-mono text-[0.65rem] uppercase tracking-wider">You</span>
+                    )}
+                  </div>
+                  {name && <div className="text-xs text-muted-foreground">{name}</div>}
+                </td>
+                <td className={cn('px-3 py-2.5 font-mono text-xs font-medium uppercase tracking-wider', ROLE_TEXT[user.role])}>
                   {user.role}
-                </span>
-              </td>
-              <td className="p-4">{user.company_name || '-'}</td>
-              <td className="p-4">
-                {user.is_active ? (
-                  <span className="text-green-600">Active</span>
-                ) : (
-                  <span className="text-red-600">Inactive</span>
-                )}
-              </td>
-              <td className="p-4 text-right space-x-2">
-                {user.is_active && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onDeactivate(user.id)}
+                </td>
+                <td className="px-3 py-2.5">{user.company_name || <span className="text-muted-foreground">-</span>}</td>
+                <td className="px-3 py-2.5">
+                  <span
+                    className={cn(
+                      'font-mono text-xs font-medium uppercase tracking-wider',
+                      user.is_active ? 'text-success' : 'text-destructive',
+                    )}
                   >
-                    Deactivate
-                  </Button>
-                )}
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => onDelete(user.id)}
-                >
-                  Delete
-                </Button>
-              </td>
-            </tr>
-          ))}
+                    {user.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                  {isYou ? (
+                    <span className="text-xs text-muted-foreground">This is you</span>
+                  ) : (
+                    <div className="inline-flex gap-2">
+                      {user.is_active && (
+                        <button
+                          type="button"
+                          onClick={() => onDeactivate(user.id)}
+                          className={cn(quietButton, 'h-8')}
+                          aria-label={`Deactivate ${user.email}`}
+                        >
+                          Deactivate
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onDelete(user)}
+                        className={cn(quietButton, 'h-8 border-destructive/50 text-destructive hover:bg-destructive/5')}
+                        aria-label={`Delete ${user.email}`}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
-      {users.length === 0 && (
-        <div className="text-center py-8 text-muted-foreground">
-          No users found
-        </div>
-      )}
     </div>
   );
 }

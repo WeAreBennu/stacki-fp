@@ -65,7 +65,7 @@ describe('SubmissionVersionHistory (coverage)', () => {
 });
 
 describe('UserTable role colours (coverage)', () => {
-  it('uses the neutral badge for an unrecognised role', () => {
+  it('leaves an unrecognised role uncoloured', () => {
     render(
       <UserTable
         users={[{ id: 'x', email: 'odd@example.com', role: 'guest', company_name: null, is_active: true } as never]}
@@ -73,7 +73,7 @@ describe('UserTable role colours (coverage)', () => {
         onDeactivate={vi.fn()}
       />
     );
-    expect(screen.getByText('guest').className).toContain('bg-gray-100');
+    expect(screen.getByText('guest').className).not.toMatch(/text-(primary|foreground|muted-foreground)/);
     expect(screen.getByText('-')).toBeInTheDocument();
   });
 });

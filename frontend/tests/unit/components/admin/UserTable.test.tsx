@@ -46,9 +46,9 @@ describe('UserTable', () => {
   });
 
   it('should render table headers', () => {
-    render(<UserTable users={[]} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
 
-    expect(screen.getByText('Email')).toBeInTheDocument();
+    expect(screen.getByText('Account')).toBeInTheDocument();
     expect(screen.getByText('Role')).toBeInTheDocument();
     expect(screen.getByText('Company')).toBeInTheDocument();
     expect(screen.getByText('Status')).toBeInTheDocument();
@@ -69,16 +69,16 @@ describe('UserTable', () => {
     expect(screen.getByText('client@example.com')).toBeInTheDocument();
   });
 
-  it('should display role badges with correct colors', () => {
+  it('should show each role in its colour', () => {
     render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
 
     const developerBadge = screen.getByText('developer');
     const adminBadge = screen.getByText('admin');
     const clientBadge = screen.getByText('client');
 
-    expect(developerBadge).toHaveClass('bg-purple-100');
-    expect(adminBadge).toHaveClass('bg-blue-100');
-    expect(clientBadge).toHaveClass('bg-green-100');
+    expect(developerBadge).toHaveClass('text-foreground');
+    expect(adminBadge).toHaveClass('text-primary');
+    expect(clientBadge).toHaveClass('text-muted-foreground');
   });
 
   it('should display active status correctly', () => {
@@ -147,7 +147,7 @@ describe('UserTable', () => {
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
 
-    expect(mockOnDelete).toHaveBeenCalledWith('1');
+    expect(mockOnDelete).toHaveBeenCalledWith(mockUsers[0]);
   });
 
   it('should handle users without company name', () => {

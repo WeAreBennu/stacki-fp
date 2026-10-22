@@ -16,7 +16,7 @@ test.describe('1. Auth (#67)', () => {
       await loginWithPassword(page, ACCOUNTS[key]);
       await expect(page).toHaveURL(/\/admin\/users$/);
       await waitForAccessCheck(page);
-      await expect(page.getByRole('heading', { name: 'User Management' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
       await ctx.close();
     }
   });
@@ -44,11 +44,11 @@ test.describe('1. Auth (#67)', () => {
   test('Refresh mid-session stays logged in', async ({ as }) => {
     const page = await as('admin1');
     await page.goto('/admin/users');
-    await expect(page.getByRole('heading', { name: 'User Management' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
     await page.reload();
     await waitForAccessCheck(page);
     await expect(page).toHaveURL(/\/admin\/users$/);
-    await expect(page.getByRole('heading', { name: 'User Management' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
 
