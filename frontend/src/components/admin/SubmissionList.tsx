@@ -14,6 +14,12 @@ import { formatDocumentReference } from '@/lib/submissions/formatDocumentReferen
 const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 const BULK_STATUS_OPTIONS: SubmissionStatus[] = ['under_review', 'approved', 'rejected'];
 
+// The dashboard's queue links here as ?status=<status>; unknown values are ignored.
+export function statusFromUrl(search: string): SubmissionStatus[] {
+  const status = new URLSearchParams(search).get('status');
+  return STATUS_FILTER_OPTIONS.filter((option) => option === status);
+}
+
 interface SubmissionListResponse {
   submissions: SubmissionWithUser[];
   total: number;
@@ -29,7 +35,8 @@ export function SubmissionList() {
   const latestRequest = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<SubmissionStatus[]>([]);
+  // Only ever rendered in the browser: RequireAuth renders its children after the client-side access check.
+  const [statusFilter, setStatusFilter] = useState<SubmissionStatus[]>(() => statusFromUrl(window.location.search));
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -229,6 +236,8 @@ export function SubmissionList() {
             {STATUS_FILTER_OPTIONS.map(status => (
               <button
                 key={status}
+                type="button"
+                aria-pressed={statusFilter.includes(status)}
                 onClick={() => handleStatusChange(status)}
                 className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                   statusFilter.includes(status)

@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SubmissionList } from '@/components/admin/SubmissionList';
+import { SubmissionList, statusFromUrl } from '@/components/admin/SubmissionList';
 
 // Mock fetch
 global.fetch = vi.fn();
@@ -401,5 +401,31 @@ describe('SubmissionList', () => {
         method: 'POST',
       })
     );
+  });
+});
+
+describe('SubmissionList status from the URL', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState(null, '', '/admin/submissions');
+  });
+
+  it('reads one known status and ignores anything else', () => {
+    expect(statusFromUrl('?status=under_review')).toEqual(['under_review']);
+    expect(statusFromUrl('?status=archived')).toEqual([]);
+    expect(statusFromUrl('')).toEqual([]);
+  });
+
+  it('starts filtered when the dashboard links here with ?status=', async () => {
+    window.history.replaceState(null, '', '/admin/submissions?status=approved');
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({ submissions: [], total: 0, page: 1, limit: 50, totalPages: 1 }),
+    });
+
+    render(<SubmissionList />);
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    expect((global.fetch as any).mock.calls[0][0]).toContain('status=approved');
   });
 });

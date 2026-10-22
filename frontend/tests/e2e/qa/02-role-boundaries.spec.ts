@@ -5,7 +5,7 @@ import { RUN_ID } from './support/env';
 import { expect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
 
 const ADMIN_PAGES: [string, string][] = [
-  ['/admin', 'Admin Dashboard'],
+  ['/admin', 'Dashboard'],
   ['/admin/submissions', 'Submissions'],
   ['/admin/users', 'User Management'],
   ['/admin/audit', 'Audit Log'],
