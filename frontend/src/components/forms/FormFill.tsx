@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { authFetch } from '@/lib/db/authFetch';
 import { MultiStepForm } from './MultiStepForm';
 import { FormLoadError, type FormLoadErrorKind } from './FormLoadError';
+import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 import type { FormSchema, FormDraft } from '@/lib/forms/types';
 
 interface FormFillProps {
@@ -88,6 +89,14 @@ export function FormFill({ formId }: FormFillProps) {
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
       <h1 className="text-2xl font-bold">{schema.name}</h1>
+      {schema.documentNumber && (
+        <p className="text-sm text-muted-foreground">
+          Document No: {formatDocumentReference({
+            document_number: schema.documentNumber,
+            document_revision: schema.documentRevision ?? null,
+          })}
+        </p>
+      )}
       {/* ITAR-controlled data is out of scope for the portal (no encryption,
           no export controls), so it is sent to QP some other way. */}
       <aside aria-label="ITAR-controlled data" className="rounded-md border border-border bg-card p-3 text-sm">

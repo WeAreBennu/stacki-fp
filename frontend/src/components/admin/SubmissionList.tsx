@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { SubmissionEditDialog, getStatusColor } from '@/components/admin/SubmissionEditDialog';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
 import { authFetch } from '@/lib/db/authFetch';
+import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 
 const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 const BULK_STATUS_OPTIONS: SubmissionStatus[] = ['under_review', 'approved', 'rejected'];
@@ -270,6 +271,7 @@ export function SubmissionList() {
                       />
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Document</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Submitted</th>
@@ -289,6 +291,9 @@ export function SubmissionList() {
                       </td>
                       <td className="px-6 py-4 text-sm font-mono text-gray-900">
                         {submission.id.slice(0, 8)}...
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-900">
+                        {formatDocumentReference(submission)}
                       </td>
                       <td className="px-6 py-4 text-sm">
                         <div className="font-medium text-gray-900">{submission.user_email}</div>
