@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { GET } from '@/pages/api/auth/me';
 
-function ctx(user: any) {
-  return { locals: { user } } as any;
+function ctx(user: any, accountInactive = false) {
+  return { locals: { user, accountInactive } } as any;
 }
 
 describe('GET /api/auth/me', () => {
@@ -16,5 +16,12 @@ describe('GET /api/auth/me', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(user);
+  });
+
+  it('returns 403 with a distinct code when the account is deactivated', async () => {
+    const response = await GET(ctx(null, true));
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'Account is deactivated', code: 'account_deactivated' });
   });
 });

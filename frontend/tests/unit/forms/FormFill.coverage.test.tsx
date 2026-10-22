@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormFill } from '@/components/forms/FormFill';
 
@@ -50,13 +50,24 @@ describe('FormFill (coverage)', () => {
     mockAuthFetch.mockReset();
   });
 
-  it('shows a generic load error for a non-404 failure', async () => {
+  it('shows a generic load error for a non-404/403 failure', async () => {
     respond({ '/api/forms/form-1': { ok: false, status: 500 } });
 
     render(<FormFill formId="form-1" />);
 
     expect(await screen.findByText('Failed to load form')).toBeInTheDocument();
     expect(screen.queryByText(/form not found/i)).not.toBeInTheDocument();
+  });
+
+  it('shows an access-denied message with a link back to /forms on a 403', async () => {
+    respond({ '/api/forms/form-1': { ok: false, status: 403 } });
+
+    render(<FormFill formId="form-1" />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('You do not have access to this form');
+    const link = within(alert).getByRole('link', { name: 'Back to your forms' });
+    expect(link).toHaveAttribute('href', '/forms');
   });
 
   it('shows a generic load error when the request rejects with a non-Error value', async () => {

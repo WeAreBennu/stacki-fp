@@ -1,13 +1,22 @@
 // Where to send someone right after they sign in (password or magic link).
 // Asks the server who they are, so role and account completion come from the
-// verified profile, not from anything the browser holds. Null means the
-// account could not be verified (e.g. deactivated) and they should not proceed.
+// verified profile, not from anything the browser holds.
 
 import { authFetch } from '@/lib/db/authFetch';
 import { homeFor } from './routeAccess';
 
-export async function redirectAfterSignIn(): Promise<string | null> {
+export type SignInResolution =
+  | { ok: true; destination: string }
+  | { ok: false; reason: 'deactivated' | 'unverified' };
+
+export async function redirectAfterSignIn(): Promise<SignInResolution> {
   const response = await authFetch('/api/auth/me');
-  if (!response.ok) return null;
-  return homeFor(await response.json());
+  if (!response.ok) {
+    if (response.status === 403) {
+      const body = await response.json().catch(() => ({}));
+      if (body.code === 'account_deactivated') return { ok: false, reason: 'deactivated' };
+    }
+    return { ok: false, reason: 'unverified' };
+  }
+  return { ok: true, destination: homeFor(await response.json()) };
 }

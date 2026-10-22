@@ -96,7 +96,7 @@ describe('LoginForm', () => {
 
   it('should redirect to /admin/users on successful login', async () => {
     const user = userEvent.setup();
-    redirectAfterSignIn.mockResolvedValue('/admin/users');
+    redirectAfterSignIn.mockResolvedValue({ ok: true, destination: '/admin/users' });
     mockSignInWithPassword.mockResolvedValue({
       data: { user: { id: '123' } },
       error: null,
@@ -195,7 +195,7 @@ describe('LoginForm', () => {
   });
   it('routes by role: a client who signs in with a password lands on /forms (#98)', async () => {
     const user = userEvent.setup();
-    redirectAfterSignIn.mockResolvedValue('/forms');
+    redirectAfterSignIn.mockResolvedValue({ ok: true, destination: '/forms' });
     mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
 
     render(<LoginForm />);
@@ -206,9 +206,9 @@ describe('LoginForm', () => {
     await waitFor(() => expect(window.location.href).toBe('/forms'));
   });
 
-  it('signs out and explains when the account cannot be verified (e.g. deactivated)', async () => {
+  it('signs out and explains when the account is deactivated, without redirecting', async () => {
     const user = userEvent.setup();
-    redirectAfterSignIn.mockResolvedValue(null);
+    redirectAfterSignIn.mockResolvedValue({ ok: false, reason: 'deactivated' });
     mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
 
     render(<LoginForm />);
@@ -216,9 +216,43 @@ describe('LoginForm', () => {
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
-    expect(await screen.findByText(/could not verify your account/i)).toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This account is deactivated');
     expect(screen.queryByText(/login successful/i)).not.toBeInTheDocument();
     expect(supabase.auth.signOut).toHaveBeenCalled();
     expect(window.location.href).toBe('');
+  });
+
+  it('signs out and gives the generic message for an unrelated verification failure (not deactivation)', async () => {
+    const user = userEvent.setup();
+    redirectAfterSignIn.mockResolvedValue({ ok: false, reason: 'unverified' });
+    mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
+
+    render(<LoginForm />);
+    await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not verify your account. Contact QP if this continues.');
+    expect(screen.queryByText(/deactivated/i)).not.toBeInTheDocument();
+    expect(supabase.auth.signOut).toHaveBeenCalled();
+    expect(window.location.href).toBe('');
+  });
+
+  it('associates the error alert with the form via aria-describedby', async () => {
+    const user = userEvent.setup();
+    redirectAfterSignIn.mockResolvedValue({ ok: false, reason: 'deactivated' });
+    mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
+
+    const { container } = render(<LoginForm />);
+    await user.type(screen.getByLabelText(/email/i), 'admin3@qp.local');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    const alert = await screen.findByRole('alert');
+    const form = container.querySelector('form')!;
+    expect(form.getAttribute('aria-describedby')).toBe(alert.id);
+    expect(alert.id).toBeTruthy();
   });
 });
