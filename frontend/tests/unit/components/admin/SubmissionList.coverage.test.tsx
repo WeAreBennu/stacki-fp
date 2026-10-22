@@ -8,9 +8,15 @@ vi.mock('@/lib/db/authFetch', () => ({
   authFetch: (...args: unknown[]) => authFetchMock(...args),
 }));
 
-const editDialogProps: Array<{ submission: { id: string }; onClose: () => void; onUpdated: () => void }> = [];
+type EditDialogProps = {
+  submission: { id: string; user_email?: string };
+  onClose: () => void;
+  onUpdated: () => void;
+  onConflict?: (latest: unknown) => void;
+};
+const editDialogProps: EditDialogProps[] = [];
 vi.mock('@/components/admin/SubmissionEditDialog', () => ({
-  SubmissionEditDialog: (props: { submission: { id: string }; onClose: () => void; onUpdated: () => void }) => {
+  SubmissionEditDialog: (props: EditDialogProps) => {
     editDialogProps.push(props);
     return <div role="dialog" aria-label="Edit dialog">editing {props.submission.id}</div>;
   },
@@ -303,6 +309,31 @@ describe('SubmissionList (coverage)', () => {
     props.onUpdated();
     await waitFor(() => expect(authFetchMock.mock.calls.length).toBe(before + 1));
     expect(screen.queryByRole('dialog', { name: 'Edit dialog' })).toBeNull();
+  });
+
+  it('updates the row in place on conflict so reopening the dialog shows the latest data', async () => {
+    const user = userEvent.setup();
+    authFetchMock.mockResolvedValue(page([sub(ID1), sub(ID2)], { total: 2 }));
+    render(<SubmissionList />);
+    await screen.findByText('2 total submissions');
+
+    const viewButtons = screen.getAllByRole('button', { name: 'View' });
+    await user.click(viewButtons[0]);
+    const before = authFetchMock.mock.calls.length;
+    const latest = sub(ID1, { review_notes: 'Updated elsewhere', version: 2 });
+    editDialogProps[editDialogProps.length - 1].onConflict!(latest);
+
+    // No refetch: the fresh row came from the 409 response itself.
+    expect(authFetchMock.mock.calls.length).toBe(before);
+
+    editDialogProps[editDialogProps.length - 1].onClose();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit dialog' })).toBeNull());
+
+    // The updated row reflects the conflict; the other row is untouched.
+    await user.click(screen.getAllByRole('button', { name: 'View' })[0]);
+    expect(editDialogProps[editDialogProps.length - 1].submission).toEqual(latest);
+    await user.click(screen.getAllByRole('button', { name: 'View' })[1]);
+    expect(editDialogProps[editDialogProps.length - 1].submission).toEqual(sub(ID2));
   });
 
   it('closes the edit dialog without refetching when it is dismissed', async () => {

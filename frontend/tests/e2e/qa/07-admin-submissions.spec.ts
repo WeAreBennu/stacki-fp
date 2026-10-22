@@ -135,12 +135,10 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
     expect(latest.review_notes).toBeNull();
   });
 
-  // NEW bug (no issue yet): after a 409 the list is not refetched, so
-  // closing and reopening the dialog shows the stale row (old notes, old
-  // version) and the next save conflicts again; only a page reload helps.
-  // The 409 body carries `current`, but it is only rendered in the alert.
-  // Remove .fail (plain test()) once fixed.
-  test.fail('After the conflict, reopening shows the latest state (known bug #97)', async ({ as, api }) => {
+  // #97: after a 409 the dialog reports the latest row (from the response
+  // body) to the list, which updates its copy in place, so closing and
+  // reopening the dialog shows the latest state without a page reload.
+  test('After the conflict, reopening shows the latest state', async ({ as, api }) => {
     const page = await as('admin2');
     await openSubmissions(page);
     let dialog = await openDialog(page, ids.c2);

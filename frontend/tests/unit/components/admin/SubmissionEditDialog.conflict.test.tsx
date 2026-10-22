@@ -141,6 +141,17 @@ describe('SubmissionEditDialog conflict resolution', () => {
     expect(onUpdated).not.toHaveBeenCalled();
   });
 
+  it('reports the latest row to onConflict when a save conflicts', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authFetch).mockResolvedValueOnce(conflictResponse);
+    const onConflict = vi.fn();
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} onConflict={onConflict} />);
+
+    await editAndSave(user);
+
+    await waitFor(() => expect(onConflict).toHaveBeenCalledWith(latest));
+  });
+
   it('keep editing dismisses the conflict without sending anything', async () => {
     const user = userEvent.setup();
     vi.mocked(authFetch).mockResolvedValueOnce(conflictResponse);
