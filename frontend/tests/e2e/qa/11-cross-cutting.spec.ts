@@ -65,7 +65,7 @@ test.describe('11. Cross-cutting', () => {
     test.skip(true, 'manual: visual judgement of dark mode; there is no dark theme toggle to drive yet');
   });
 
-  // The admin nav tabs and page header wrap at narrow widths (issue #101),
+  // The app header nav and page header wrap at narrow widths (issue #101),
   // and the submissions table scrolls inside its own container, so none of
   // the admin pages scroll the whole page sideways (WCAG 1.4.10 Reflow).
   const adminPages = ['/admin', '/admin/users', '/admin/submissions', '/admin/audit', '/admin/settings'];

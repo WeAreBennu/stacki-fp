@@ -4,7 +4,6 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AdminNav } from './AdminNav';
 import { authFetch } from '@/lib/db/authFetch';
 
 interface DashboardStats {
@@ -90,8 +89,6 @@ export function AdminDashboard() {
           </div>
         )}
       </div>
-
-      <AdminNav current="dashboard" />
 
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

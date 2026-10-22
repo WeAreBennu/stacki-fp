@@ -1,6 +1,6 @@
 ---
 import '@/styles/globals.css';
-import { SiteHeader } from '@/components/layout/SiteHeader';
+import AppHeader from '@/components/layout/AppHeader.astro';
 
 interface Props {
   title?: string;
@@ -18,7 +18,7 @@ const { title = 'QP Build Sheet Portal' } = Astro.props;
     <title>{title}</title>
   </head>
   <body class="flex h-screen flex-col bg-background font-sans text-foreground">
-    <SiteHeader client:load />
+    <AppHeader />
     <div class="min-h-0 flex-1 overflow-y-auto">
       <slot />
     </div>

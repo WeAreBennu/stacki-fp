@@ -127,33 +127,6 @@ describe('AdminDashboard', () => {
     });
   });
 
-  it('should display navigation links', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'healthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
-    render(<AdminDashboard />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Dashboard')).toBeInTheDocument();
-      expect(screen.getAllByText('Users').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Submissions').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Audit Log').length).toBeGreaterThan(0);
-    });
-  });
-
   it('should display quick actions', async () => {
     (global.fetch as any).mockImplementation((url: string) => {
       if (url === '/api/users') {
@@ -278,14 +251,9 @@ describe('AdminDashboard', () => {
     render(<AdminDashboard />);
 
     await waitFor(() => {
-      const usersLink = screen.getAllByText('Users')[0].closest('a');
-      expect(usersLink).toHaveAttribute('href', '/admin/users');
-
-      const submissionsLink = screen.getAllByText('Submissions')[0].closest('a');
-      expect(submissionsLink).toHaveAttribute('href', '/admin/submissions');
-
-      const auditLink = screen.getAllByText('Audit Log')[0].closest('a');
-      expect(auditLink).toHaveAttribute('href', '/admin/audit');
+      expect(screen.getByRole('link', { name: /Manage Users/ })).toHaveAttribute('href', '/admin/users');
+      expect(screen.getByRole('link', { name: /View Submissions/ })).toHaveAttribute('href', '/admin/submissions');
+      expect(screen.getByRole('link', { name: /Audit Log/ })).toHaveAttribute('href', '/admin/audit');
     });
   });
 });

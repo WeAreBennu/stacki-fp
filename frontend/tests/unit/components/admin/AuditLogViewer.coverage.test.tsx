@@ -8,10 +8,6 @@ vi.mock('@/lib/db/authFetch', () => ({
   authFetch: (...args: unknown[]) => authFetchMock(...args),
 }));
 
-vi.mock('@/components/admin/AdminNav', () => ({
-  AdminNav: () => <nav aria-label="admin nav" />,
-}));
-
 const log = (overrides: Record<string, unknown> = {}) => ({
   id: 'log-1',
   user_id: 'u1',

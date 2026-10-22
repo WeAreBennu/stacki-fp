@@ -23,10 +23,6 @@ vi.mock('@/components/admin/SubmissionEditDialog', () => ({
   getStatusColor: () => 'bg-test',
 }));
 
-vi.mock('@/components/admin/AdminNav', () => ({
-  AdminNav: () => <nav aria-label="admin nav" />,
-}));
-
 const sub = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   user_email: `${id}@example.com`,

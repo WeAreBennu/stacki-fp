@@ -289,27 +289,6 @@ describe('SubmissionList', () => {
     });
   });
 
-  it('should display navigation links', async () => {
-    (global.fetch as any).mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        submissions: mockSubmissions,
-        total: 1,
-        page: 1,
-        limit: 50,
-        totalPages: 1,
-      }),
-    });
-
-    render(<SubmissionList />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Dashboard')).toBeInTheDocument();
-      expect(screen.getByText('Users')).toBeInTheDocument();
-      expect(screen.getAllByText('Submissions').length).toBeGreaterThan(0);
-      expect(screen.getByText('Audit Log')).toBeInTheDocument();
-    });
-  });
 
   it('should display export CSV button', async () => {
     (global.fetch as any).mockResolvedValue({

@@ -2,7 +2,6 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import { useState, useEffect, useRef } from 'react';
-import { AdminNav } from './AdminNav';
 import { ListFetchError } from './ListFetchError';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -173,8 +172,6 @@ export function SubmissionList() {
           {total} total submission{total !== 1 ? 's' : ''}
         </div>
       </div>
-
-      <AdminNav current="submissions" />
 
       {selectedIds.length > 0 && (
         <Card className="bg-blue-50 border-blue-200">

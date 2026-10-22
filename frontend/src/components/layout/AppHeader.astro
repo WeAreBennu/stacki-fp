@@ -1,0 +1,81 @@
+---
+// App header on every page, rendered on the server from Astro.locals.user so
+// it never flashes in after load. Signed in: the QP mark, the role's main
+// nav, who is signed in and Sign out. Signed out: the mark and a Sign in link
+// (left off the login page itself).
+import { SignOutButton } from '@/components/auth/SignOutButton';
+import { homeFor } from '@/lib/auth/routeAccess';
+import { isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
+
+const user = Astro.locals.user;
+const path = Astro.url.pathname;
+const links = user ? navFor(user) : [];
+const home = user ? homeFor(user) : '/';
+const onLogin = path.startsWith('/auth/login');
+---
+
+<header class="shrink-0 bg-band text-band-foreground">
+  <div class="flex flex-wrap items-center gap-x-8 gap-y-1 px-4 sm:px-8">
+    <a
+      href={home}
+      class="flex items-center gap-2.5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-band-foreground"
+    >
+      <span
+        aria-hidden="true"
+        class="border border-band-foreground px-1.5 py-0.5 font-mono text-xs font-medium tracking-[0.2em]"
+      >QP</span>
+      <span class="text-sm font-semibold tracking-tight">Build Sheet Portal</span>
+      <span class="sr-only">, home</span>
+    </a>
+
+    {links.length > 0 && (
+      <nav aria-label="Site" class="order-last w-full sm:order-none sm:w-auto">
+        <ul class="-mb-px flex flex-wrap gap-x-5">
+          {links.map((link) => {
+            const current = isCurrent(link.href, path);
+            return (
+              <li>
+                <a
+                  href={link.href}
+                  aria-current={current ? 'page' : undefined}
+                  class:list={[
+                    'inline-block border-b-2 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-band-foreground',
+                    current
+                      ? 'border-band-foreground font-semibold text-band-foreground'
+                      : 'border-transparent text-band-muted hover:text-band-foreground',
+                  ]}
+                >
+                  {link.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    )}
+
+    <div class="ml-auto flex items-center gap-3 py-2">
+      {user ? (
+        <>
+          <p class="hidden min-w-0 items-center gap-2 text-sm md:flex">
+            <span class="sr-only">Signed in as</span>
+            <span class="max-w-56 truncate font-mono text-xs text-band-muted" title={user.email}>{user.email}</span>
+            <span class="border border-band-muted/60 px-1.5 font-mono text-[0.7rem] uppercase tracking-wider text-band-muted">
+              {ROLE_LABELS[user.role]}
+            </span>
+          </p>
+          <SignOutButton client:load />
+        </>
+      ) : (
+        !onLogin && (
+          <a
+            href="/auth/login"
+            class="text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-band-foreground"
+          >
+            Sign in
+          </a>
+        )
+      )}
+    </div>
+  </div>
+</header>
