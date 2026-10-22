@@ -31,10 +31,10 @@ export function SubmissionFormData({ submission }: { submission: SubmissionWithU
   );
 
   return (
-    <div className="bg-gray-50 rounded-lg p-4 space-y-3">
+    <div className="border border-border bg-muted p-4 space-y-3">
       {rows.map(({ key, label, value }) => (
-        <div key={key} className="border-b border-gray-200 pb-2 last:border-0">
-          <Label className="text-xs uppercase text-gray-600">{label.replace(/_/g, ' ')}</Label>
+        <div key={key} className="border-b border-border pb-2 last:border-0">
+          <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{label.replace(/_/g, ' ')}</Label>
           <div className="mt-1">
             {isGroupRows(value) ? (
               <GroupRowsTable

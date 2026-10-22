@@ -1,9 +1,9 @@
-// Closing the submission edit dialog and the status colour mapping (#10).
+// Closing the submission edit dialog (#10).
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SubmissionEditDialog, getStatusColor } from '@/components/admin/SubmissionEditDialog';
+import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 
 vi.mock('@/lib/db/authFetch', () => ({
@@ -52,22 +52,6 @@ describe('SubmissionEditDialog close', () => {
     await user.keyboard('{Escape}');
 
     expect(onClose).toHaveBeenCalled();
-  });
-});
-
-describe('getStatusColor', () => {
-  it.each([
-    ['draft', 'bg-gray-100'],
-    ['submitted', 'bg-blue-100'],
-    ['under_review', 'bg-yellow-100'],
-    ['approved', 'bg-green-100'],
-    ['rejected', 'bg-red-100'],
-  ])('maps %s to a %s background', (status, klass) => {
-    expect(getStatusColor(status as any)).toContain(klass);
-  });
-
-  it('falls back to grey for an unknown status', () => {
-    expect(getStatusColor('mystery' as any)).toBe('bg-gray-100 text-gray-800');
   });
 });
 

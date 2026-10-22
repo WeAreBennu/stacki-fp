@@ -1,18 +1,25 @@
-// Submission List Component
+// Admin submission list: search, status filters, bulk status changes,
+// CSV export of the current page, paging, and the edit dialog.
 // Part of Issue #15 - Implement Admin Submission Management
 
 import { useState, useEffect, useRef } from 'react';
 import { ListFetchError } from './ListFetchError';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { SubmissionEditDialog, getStatusColor } from '@/components/admin/SubmissionEditDialog';
+import { StatusMark } from './StatusMark';
+import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
+import { eyebrow, fieldClass, pageHeader, pageTitle, quietButton } from '@/components/ui/traveler';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
 import { authFetch } from '@/lib/db/authFetch';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
+import { STATUS_LABELS } from '@/lib/submissions/statusLabels';
+import { isoDate } from '@/lib/format/isoDate';
+import { cn } from '@/lib/utils';
 
 const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 const BULK_STATUS_OPTIONS: SubmissionStatus[] = ['under_review', 'approved', 'rejected'];
+export const PAGE_SIZE = 50;
+
+const primaryButton =
+  'inline-flex h-9 items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 // The dashboard's queue links here as ?status=<status>; unknown values are ignored.
 export function statusFromUrl(search: string): SubmissionStatus[] {
@@ -35,6 +42,8 @@ export function SubmissionList() {
   const latestRequest = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  // The search that was last run; `run` makes searching the same text again refetch.
+  const [query, setQuery] = useState({ text: '', run: 0 });
   // Only ever rendered in the browser: RequireAuth renders its children after the client-side access check.
   const [statusFilter, setStatusFilter] = useState<SubmissionStatus[]>(() => statusFromUrl(window.location.search));
   const [page, setPage] = useState(1);
@@ -44,23 +53,26 @@ export function SubmissionList() {
   const [bulkStatus, setBulkStatus] = useState<SubmissionStatus>('under_review');
   const [viewingSubmission, setViewingSubmission] = useState<SubmissionWithUser | null>(null);
 
+  // A new search, filter or page shows different rows, so a selection made
+  // on the old ones is dropped: bulk updates only ever touch visible rows.
   useEffect(() => {
+    setSelectedIds([]);
     fetchSubmissions();
-  }, [page, statusFilter]);
+  }, [page, statusFilter, query]);
 
   const fetchSubmissions = async () => {
     // Filters can change faster than responses arrive; only the latest wins
     const requestId = ++latestRequest.current;
     try {
       setLoading(true);
-      
+
       const params = new URLSearchParams({
         page: page.toString(),
-        limit: '50',
+        limit: String(PAGE_SIZE),
       });
 
-      if (search) {
-        params.append('search', search);
+      if (query.text) {
+        params.append('search', query.text);
       }
 
       if (statusFilter.length > 0) {
@@ -89,11 +101,18 @@ export function SubmissionList() {
 
   const handleSearch = () => {
     setPage(1);
-    fetchSubmissions();
+    setQuery((q) => ({ text: search, run: q.run + 1 }));
+  };
+
+  const clearSearchAndFilters = () => {
+    setSearch('');
+    setStatusFilter([]);
+    setPage(1);
+    setQuery((q) => ({ text: '', run: q.run + 1 }));
   };
 
   const handleStatusChange = (status: SubmissionStatus) => {
-    setStatusFilter(prev => 
+    setStatusFilter(prev =>
       prev.includes(status)
         ? prev.filter(s => s !== status)
         : [...prev, status]
@@ -161,197 +180,226 @@ export function SubmissionList() {
     URL.revokeObjectURL(url);
   };
 
-  // Full-page loader only on first load; refetches keep the filters mounted
-  if (loading && !hasLoaded) {
-    return (
-      <div className="p-8">
-        <div className="text-center text-muted-foreground">Loading submissions...</div>
-      </div>
-    );
-  }
-
+  const filtered = query.text !== '' || statusFilter.length > 0;
+  const first = (page - 1) * PAGE_SIZE + 1;
+  const last = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="p-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold">Submissions</h1>
-        <div className="text-sm text-gray-600">
-          {total} total submission{total !== 1 ? 's' : ''}
+    <main className="space-y-8 px-4 py-8 sm:px-8">
+      <header className={pageHeader}>
+        <div>
+          <p className={eyebrow}>Admin · Submissions</p>
+          <h1 className={pageTitle}>Submissions</h1>
         </div>
-      </div>
+        <div className="flex items-center gap-4">
+          {hasLoaded && (
+            <p className="font-mono text-sm tabular-nums text-muted-foreground">
+              {total} {filtered ? 'matching' : 'total'} submission{total !== 1 ? 's' : ''}
+            </p>
+          )}
+          <button type="button" onClick={handleExportCSV} className={quietButton} disabled={!hasLoaded}>
+            Export CSV
+          </button>
+        </div>
+      </header>
 
-      {selectedIds.length > 0 && (
-        <Card className="bg-blue-50 border-blue-200">
-          <CardContent className="py-4">
-            <div className="flex items-center justify-between">
-              <span className="font-medium">
-                {selectedIds.length} submission{selectedIds.length !== 1 ? 's' : ''} selected
-              </span>
-              <div className="flex gap-2 items-center">
-                <select
-                  value={bulkStatus}
-                  onChange={(e) => setBulkStatus(e.target.value as SubmissionStatus)}
-                  className="border rounded px-3 py-1 text-sm"
-                >
-                  {BULK_STATUS_OPTIONS.map(option => (
-                    <option key={option} value={option}>
-                      {option.replace(/_/g, ' ')}
-                    </option>
-                  ))}
-                </select>
-                <Button onClick={handleBulkUpdate} size="sm">
-                  Update Status
-                </Button>
-                <Button onClick={() => setSelectedIds([])} variant="outline" size="sm">
-                  Clear
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Search and Filter</CardTitle>
-            <Button onClick={handleExportCSV} variant="outline" size="sm">
-              Export CSV
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <section aria-label="Search and filter" className="space-y-4">
+        <form
+          role="search"
+          className="flex max-w-2xl flex-col gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch();
+          }}
+        >
+          <label htmlFor="submission-search" className={eyebrow}>Search</label>
           <div className="flex gap-2">
-            <Input
+            <input
+              id="submission-search"
+              type="search"
               placeholder="Search submissions..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+              className={cn(fieldClass, 'min-w-0 flex-1')}
             />
-            <Button onClick={handleSearch}>Search</Button>
+            <button type="submit" className={primaryButton}>Search</button>
           </div>
+        </form>
 
-          <div className="flex gap-2 flex-wrap">
-            <span className="text-sm font-medium py-2">Status:</span>
-            {STATUS_FILTER_OPTIONS.map(status => (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={statusFilter.includes(status)}
-                onClick={() => handleStatusChange(status)}
-                className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
-                  statusFilter.includes(status)
-                    ? getStatusColor(status)
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {status.replace(/_/g, ' ')}
-              </button>
-            ))}
+        <fieldset className="flex flex-wrap items-center gap-2">
+          <legend className={cn(eyebrow, 'mb-1.5 w-full')}>Status</legend>
+          {STATUS_FILTER_OPTIONS.map(status => (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={statusFilter.includes(status)}
+              onClick={() => handleStatusChange(status)}
+              className={cn(
+                'rounded-sm border px-2.5 py-1 font-mono text-xs uppercase tracking-wider outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'border-input bg-card text-foreground hover:bg-muted',
+                'aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background',
+              )}
+            >
+              {status.replace(/_/g, ' ')}
+            </button>
+          ))}
+          {filtered && (
+            <button
+              type="button"
+              onClick={clearSearchAndFilters}
+              className="ml-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Clear search and filters
+            </button>
+          )}
+        </fieldset>
+      </section>
+
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-primary bg-accent px-4 py-3">
+          <span className="text-sm font-medium">
+            {selectedIds.length} submission{selectedIds.length !== 1 ? 's' : ''} selected
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="bulk-status" className="text-sm">New status</label>
+            <select
+              id="bulk-status"
+              value={bulkStatus}
+              onChange={(e) => setBulkStatus(e.target.value as SubmissionStatus)}
+              className={fieldClass}
+            >
+              {BULK_STATUS_OPTIONS.map(option => (
+                <option key={option} value={option}>
+                  {STATUS_LABELS[option]}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={handleBulkUpdate} className={primaryButton}>
+              Update Status
+            </button>
+            <button type="button" onClick={() => setSelectedIds([])} className={quietButton}>
+              Clear
+            </button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      )}
 
       {error && <ListFetchError message={error} onRetry={fetchSubmissions} />}
 
-      <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-      {submissions.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-gray-500">
-            No submissions found
-          </CardContent>
-        </Card>
+      {!hasLoaded ? (
+        <p role="status" className="text-sm text-muted-foreground">Loading submissions...</p>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="px-6 py-3 text-left">
+        <div aria-busy={loading} className={cn('transition-opacity', loading && 'opacity-60')}>
+          {submissions.length === 0 ? (
+            <div className="space-y-3 border-y border-foreground py-10 text-center">
+              {filtered ? (
+                <>
+                  <p className="font-medium">No submissions match</p>
+                  <p className="text-sm text-muted-foreground">
+                    {query.text && <>Search “{query.text}”</>}
+                    {query.text && statusFilter.length > 0 && ' · '}
+                    {statusFilter.length > 0 && `Status: ${statusFilter.map((s) => STATUS_LABELS[s]).join(', ')}`}
+                  </p>
+                  <button type="button" onClick={clearSearchAndFilters} className={quietButton}>
+                    Clear search and filters
+                  </button>
+                </>
+              ) : (
+                <p className="text-muted-foreground">No submissions yet</p>
+              )}
+            </div>
+          ) : (
+            // relative: keeps the sr-only header text inside the scroll box, or it widens the page on phones.
+            <div className="relative overflow-x-auto">
+              <table className="w-full border-y border-foreground text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th scope="col" className="w-10 py-2 pr-2">
                       <input
                         type="checkbox"
+                        aria-label="Select all on this page"
                         checked={selectedIds.length === submissions.length && submissions.length > 0}
                         onChange={handleSelectAll}
-                        className="rounded"
+                        className="size-4 accent-primary"
                       />
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Document</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Submitted</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    {['ID', 'Document', 'Client', 'Status', 'Received'].map((label) => (
+                      <th key={label} scope="col" className={cn(eyebrow, 'px-3 py-2 font-normal')}>{label}</th>
+                    ))}
+                    <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
-                  {submissions.map((submission) => (
-                    <tr key={submission.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.includes(submission.id)}
-                          onChange={() => handleSelectOne(submission.id)}
-                          className="rounded"
-                        />
-                      </td>
-                      <td className="px-6 py-4 text-sm font-mono text-gray-900">
-                        {submission.id.slice(0, 8)}...
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-900">
-                        {formatDocumentReference(submission)}
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <div className="font-medium text-gray-900">{submission.user_email}</div>
-                        <div className="text-gray-500">{submission.user_role}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
-                          {submission.status.replace(/_/g, ' ')}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        {new Date(submission.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => setViewingSubmission(submission)}
-                        >
-                          View
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                <tbody>
+                  {submissions.map((submission) => {
+                    const shortId = submission.id.slice(0, 8);
+                    return (
+                      <tr
+                        key={submission.id}
+                        className={cn(
+                          'border-b border-border last:border-b-0 hover:bg-muted/60',
+                          selectedIds.includes(submission.id) && 'bg-accent hover:bg-accent',
+                        )}
+                      >
+                        <td className="py-2.5 pr-2">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select submission ${shortId}`}
+                            checked={selectedIds.includes(submission.id)}
+                            onChange={() => handleSelectOne(submission.id)}
+                            className="size-4 accent-primary"
+                          />
+                        </td>
+                        <td className="px-3 py-2.5 font-mono text-xs" title={submission.id}>{shortId}</td>
+                        <td className="px-3 py-2.5 font-mono text-xs">{formatDocumentReference(submission)}</td>
+                        <td className="max-w-64 truncate px-3 py-2.5">{submission.user_email}</td>
+                        <td className="px-3 py-2.5"><StatusMark status={submission.status} /></td>
+                        <td className="px-3 py-2.5 font-mono text-xs tabular-nums">{isoDate(submission.created_at)}</td>
+                        <td className="px-3 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setViewingSubmission(submission)}
+                            className={cn(quietButton, 'h-8')}
+                          >
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </div>
       )}
-      </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
-          >
-            Previous
-          </Button>
-          <span className="text-sm text-gray-600">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-          >
-            Next
-          </Button>
-        </div>
+        <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-mono text-xs tabular-nums text-muted-foreground">
+            Showing {first}–{last} of {total}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className={quietButton}
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+            >
+              Previous
+            </button>
+            <span className="px-2 font-mono text-xs tabular-nums">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              className={quietButton}
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+            >
+              Next
+            </button>
+          </div>
+        </nav>
       )}
 
       {viewingSubmission && (
@@ -367,6 +415,6 @@ export function SubmissionList() {
           }
         />
       )}
-    </div>
+    </main>
   );
 }

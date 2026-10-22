@@ -58,7 +58,6 @@ describe('SubmissionList', () => {
       expect(screen.getByText('user@example.com')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('client')).toBeInTheDocument();
   });
 
   it('should display the document number and revision when present', async () => {
@@ -146,7 +145,7 @@ describe('SubmissionList', () => {
     render(<SubmissionList />);
 
     await waitFor(() => {
-      expect(screen.getByText('No submissions found')).toBeInTheDocument();
+      expect(screen.getByText(/^No submissions (yet|match)$/)).toBeInTheDocument();
     });
   });
 
@@ -191,10 +190,10 @@ describe('SubmissionList', () => {
     render(<SubmissionList />);
 
     await waitFor(() => {
-      expect(screen.getByText('Search')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
     });
 
-    const searchButton = screen.getByText('Search');
+    const searchButton = screen.getByRole('button', { name: 'Search' });
     await user.click(searchButton);
 
     expect(global.fetch).toHaveBeenCalled();
@@ -427,5 +426,114 @@ describe('SubmissionList status from the URL', () => {
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     expect((global.fetch as any).mock.calls[0][0]).toContain('status=approved');
+  });
+});
+
+describe('SubmissionList search, empty states and paging', () => {
+  const listResponse = (overrides: Record<string, unknown> = {}) => ({
+    ok: true,
+    json: async () => ({ submissions: mockSubmissions, total: 1, page: 1, limit: 50, totalPages: 1, ...overrides }),
+  });
+  const lastUrl = () => (global.fetch as any).mock.calls.at(-1)[0] as string;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState(null, '', '/admin/submissions');
+  });
+
+  it('says what was searched when nothing matches, and Clear search and filters resets everything', async () => {
+    const user = userEvent.setup();
+    (global.fetch as any).mockResolvedValue(listResponse());
+    render(<SubmissionList />);
+    await screen.findByText('user@example.com');
+
+    (global.fetch as any).mockResolvedValue(listResponse({ submissions: [], total: 0, totalPages: 0 }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'nobody');
+    await user.click(screen.getByRole('button', { name: 'approved' }));
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText('No submissions match')).toBeInTheDocument();
+    expect(screen.getByText('Search “nobody” · Status: Approved')).toBeInTheDocument();
+    expect(screen.getByText('0 matching submissions')).toBeInTheDocument();
+
+    (global.fetch as any).mockResolvedValue(listResponse());
+    await user.click(screen.getAllByRole('button', { name: 'Clear search and filters' })[0]);
+
+    expect(await screen.findByText('user@example.com')).toBeInTheDocument();
+    expect(lastUrl()).toBe('/api/submissions?page=1&limit=50');
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'approved' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows "No submissions yet" when there is nothing at all', async () => {
+    (global.fetch as any).mockResolvedValue(listResponse({ submissions: [], total: 0, totalPages: 0 }));
+    render(<SubmissionList />);
+    expect(await screen.findByText('No submissions yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear search and filters' })).not.toBeInTheDocument();
+  });
+
+  it('runs the search again when the same text is searched twice', async () => {
+    const user = userEvent.setup();
+    (global.fetch as any).mockResolvedValue(listResponse());
+    render(<SubmissionList />);
+    await screen.findByText('user@example.com');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'acme{Enter}');
+    await waitFor(() => expect(lastUrl()).toContain('search=acme'));
+    const calls = (global.fetch as any).mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect((global.fetch as any).mock.calls.length).toBe(calls + 1));
+  });
+
+  it('pages through results with a range and Previous / Next', async () => {
+    const user = userEvent.setup();
+    (global.fetch as any).mockResolvedValue(listResponse({ total: 120, totalPages: 3 }));
+    render(<SubmissionList />);
+
+    const pager = await screen.findByRole('navigation', { name: 'Pagination' });
+    expect(pager).toHaveTextContent('Showing 1–50 of 120');
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(lastUrl()).toBe('/api/submissions?page=2&limit=50'));
+    expect(pager).toHaveTextContent('Showing 51–100 of 120');
+    expect(pager).toHaveTextContent('Page 2 of 3');
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(pager).toHaveTextContent('Showing 101–120 of 120'));
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    await waitFor(() => expect(lastUrl()).toBe('/api/submissions?page=2&limit=50'));
+  });
+
+  it('hides paging when everything fits on one page', async () => {
+    (global.fetch as any).mockResolvedValue(listResponse());
+    render(<SubmissionList />);
+    await screen.findByText('user@example.com');
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
+  });
+
+  it('drops the selection when a filter changes, so bulk updates only touch visible rows', async () => {
+    const user = userEvent.setup();
+    (global.fetch as any).mockResolvedValue(listResponse());
+    render(<SubmissionList />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select submission 123e4567' }));
+    expect(screen.getByText('1 submission selected')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'approved' }));
+    await waitFor(() => expect(screen.queryByText('1 submission selected')).not.toBeInTheDocument());
+  });
+
+  it('names every checkbox and the bulk status field', async () => {
+    const user = userEvent.setup();
+    (global.fetch as any).mockResolvedValue(listResponse());
+    render(<SubmissionList />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select submission 123e4567' }));
+    expect(screen.getByRole('checkbox', { name: 'Select all on this page' })).toBeChecked();
+    expect(screen.getByRole('combobox', { name: 'New status' })).toHaveValue('under_review');
+    expect(screen.getByText('1 submission selected')).toBeInTheDocument();
   });
 });

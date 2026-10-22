@@ -20,7 +20,7 @@ export function SubmissionConflictPanel({
   onKeepEditing,
 }: SubmissionConflictPanelProps) {
   return (
-    <div className="text-sm border border-red-200 rounded p-3 bg-red-50 space-y-3">
+    <div className="text-sm border border-destructive/40 rounded-sm p-3 bg-destructive/5 space-y-3">
       <div>
         <p className="font-medium mb-1">Latest version (v{latest.version})</p>
         <p>Status: {latest.status}</p>

@@ -1,8 +1,7 @@
 // Inline error for admin list pages: shown above the results so the filters
 // stay usable, with a Retry action that repeats the failed request.
 
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { quietButton } from '@/components/ui/traveler';
 
 interface ListFetchErrorProps {
   message: string;
@@ -11,13 +10,14 @@ interface ListFetchErrorProps {
 
 export function ListFetchError({ message, onRetry }: ListFetchErrorProps) {
   return (
-    <Alert className="bg-red-50 border-red-200 text-red-900">
-      <div className="flex items-center justify-between gap-4">
-        <AlertDescription>{message}</AlertDescription>
-        <Button onClick={onRetry} variant="outline" size="sm">
-          Retry
-        </Button>
-      </div>
-    </Alert>
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-3 border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm"
+    >
+      <span className="text-destructive">{message}</span>
+      <button type="button" onClick={onRetry} className={quietButton}>
+        Retry
+      </button>
+    </div>
   );
 }

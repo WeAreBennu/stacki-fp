@@ -53,7 +53,7 @@ describe('SubmissionList fetch errors', () => {
       .mockResolvedValueOnce(page([submission('b')]));
 
     render(<SubmissionList />);
-    expect(await screen.findByText('No submissions found')).toBeInTheDocument();
+    expect(await screen.findByText(/^No submissions (yet|match)$/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'approved' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
 

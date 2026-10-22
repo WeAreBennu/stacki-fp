@@ -4,33 +4,18 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { eyebrow } from '@/components/ui/traveler';
+import { StatusMark } from '@/components/admin/StatusMark';
+import { isoDateTime } from '@/lib/format/isoDate';
+import { cn } from '@/lib/utils';
 import { SubmissionVersionHistory } from '@/components/admin/SubmissionVersionHistory';
 import { SubmissionFormData } from '@/components/admin/SubmissionFormData';
 import { SubmissionEditFields } from '@/components/admin/SubmissionEditFields';
 import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPanel';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
-import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
+import type { SubmissionWithUser } from '@/lib/submissions/types';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
-
-export function getStatusColor(status: SubmissionStatus) {
-  switch (status) {
-    case 'draft':
-      return 'bg-gray-100 text-gray-800';
-    case 'submitted':
-      return 'bg-blue-100 text-blue-800';
-    case 'under_review':
-      return 'bg-yellow-100 text-yellow-800';
-    case 'approved':
-      return 'bg-green-100 text-green-800';
-    case 'rejected':
-      return 'bg-red-100 text-red-800';
-    default:
-      return 'bg-gray-100 text-gray-800';
-  }
-}
 
 interface SubmissionEditDialogProps {
   submission: SubmissionWithUser;
@@ -46,15 +31,16 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Submission Details</DialogTitle>
+        <DialogHeader className="border-b border-foreground pb-3">
+          <p className={eyebrow}>Submission · <span className="normal-case">{submission.id.slice(0, 8)}</span></p>
+          <DialogTitle className="text-xl font-semibold">Submission Details</DialogTitle>
         </DialogHeader>
 
         <div className="min-w-0 space-y-6">
           {edit.error && (
-            <Alert className="bg-red-50 border-red-200 text-red-900">
-              <AlertDescription>{edit.error}</AlertDescription>
-            </Alert>
+            <p role="alert" className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {edit.error}
+            </p>
           )}
 
           {edit.conflict && (
@@ -67,29 +53,21 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             />
           )}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>ID</Label>
-              <p className="font-mono text-sm">{submission.id}</p>
-            </div>
-            <div>
-              <Label>User</Label>
-              <p>{submission.user_email}</p>
-              <p className="text-sm text-gray-500">{submission.user_role}</p>
-            </div>
-            <div>
-              <Label>Created</Label>
-              <p>{new Date(submission.created_at).toLocaleString()}</p>
-            </div>
-            <div>
-              <Label>Version</Label>
-              <p>{edit.base.version}</p>
-            </div>
-            <div>
-              <Label>Document</Label>
-              <p>{formatDocumentReference(submission)}</p>
-            </div>
-          </div>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
+            {[
+              { label: 'ID', value: submission.id, mono: true, wide: true },
+              { label: 'Client', value: submission.user_email },
+              { label: 'Received', value: isoDateTime(submission.created_at), mono: true },
+              { label: 'Document', value: formatDocumentReference(submission), mono: true },
+              { label: 'Version', value: String(edit.base.version), mono: true },
+              { label: 'Current status', value: <StatusMark status={edit.base.status} /> },
+            ].map(({ label, value, mono, wide }) => (
+              <div key={label} className={cn('min-w-0', wide && 'sm:col-span-2')}>
+                <dt className={eyebrow}>{label}</dt>
+                <dd className={cn('mt-0.5 break-all', mono ? 'font-mono text-sm' : 'text-sm')}>{value}</dd>
+              </div>
+            ))}
+          </dl>
 
           <SubmissionEditFields
             status={edit.status}
@@ -100,10 +78,10 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             onEditReasonChange={edit.setEditReason}
           />
 
-          <div>
-            <Label className="mb-2 block">Form Data</Label>
+          <section aria-labelledby="form-data-heading" className="space-y-2">
+            <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
             <SubmissionFormData submission={detail} />
-          </div>
+          </section>
 
           <SubmissionVersionHistory submissionId={submission.id} />
         </div>

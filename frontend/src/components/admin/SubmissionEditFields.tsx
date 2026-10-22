@@ -3,7 +3,10 @@
 
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { fieldClass } from '@/components/ui/traveler';
+import { STATUS_LABELS } from '@/lib/submissions/statusLabels';
 import type { SubmissionStatus } from '@/lib/submissions/types';
+import { cn } from '@/lib/utils';
 
 export const STATUS_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 
@@ -32,11 +35,11 @@ export function SubmissionEditFields({
           id="submission-status"
           value={status}
           onChange={(e) => onStatusChange(e.target.value as SubmissionStatus)}
-          className="mt-1 border rounded px-3 py-2 text-sm w-full"
+          className={cn(fieldClass, 'mt-1 w-full')}
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option} value={option}>
-              {option.replace(/_/g, ' ')}
+              {STATUS_LABELS[option]}
             </option>
           ))}
         </select>

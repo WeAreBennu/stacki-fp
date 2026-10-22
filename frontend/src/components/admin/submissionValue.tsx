@@ -8,10 +8,17 @@ export const isGroupRows = (value: unknown): value is Array<Record<string, unkno
   value.length > 0 &&
   value.every((item) => item !== null && typeof item === 'object' && !Array.isArray(item) && !('path' in item));
 
+const isPrimitiveList = (value: unknown): value is Array<string | number | boolean> =>
+  Array.isArray(value) && value.every((item) => ['string', 'number', 'boolean'].includes(typeof item));
+
 export function Value({ value }: { value: unknown }) {
+  // Checkbox answers and other plain lists read as a line, not as JSON.
+  if (isPrimitiveList(value)) {
+    return <p className="text-sm">{value.length ? value.map(String).join(', ') : '-'}</p>;
+  }
   if (typeof value === 'object' && value !== null) {
     return (
-      <pre className="text-sm bg-white p-2 rounded border whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</pre>
+      <pre className="rounded-sm border border-border bg-card p-2 font-mono text-xs whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</pre>
     );
   }
   return <p className="text-sm">{String(value)}</p>;

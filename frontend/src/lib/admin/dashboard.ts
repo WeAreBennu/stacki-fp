@@ -10,14 +10,6 @@ export type HealthStatus = 'healthy' | 'degraded' | 'unhealthy';
 // Queue order: what needs a person first, then outcomes, then drafts.
 export const QUEUE_STATUSES: SubmissionStatus[] = ['submitted', 'under_review', 'approved', 'rejected', 'draft'];
 
-export const STATUS_LABELS: Record<SubmissionStatus, string> = {
-  submitted: 'Submitted',
-  under_review: 'Under review',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  draft: 'Draft',
-};
-
 export const RECENT_COUNT = 5;
 
 export interface DashboardData {

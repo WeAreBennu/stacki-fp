@@ -3,43 +3,18 @@
 // system health. Navigation to the other admin pages lives in the header.
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  loadDashboard,
-  QUEUE_STATUSES,
-  STATUS_LABELS,
-  type DashboardData,
-  type HealthStatus,
-} from '@/lib/admin/dashboard';
+import { StatusMark } from '@/components/admin/StatusMark';
+import { eyebrow, pageHeader, pageTitle, quietButton } from '@/components/ui/traveler';
+import { loadDashboard, QUEUE_STATUSES, type DashboardData, type HealthStatus } from '@/lib/admin/dashboard';
+import { isoDate } from '@/lib/format/isoDate';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
-import type { SubmissionStatus } from '@/lib/submissions/types';
 import { cn } from '@/lib/utils';
-
-const STATUS_TEXT: Record<SubmissionStatus, string> = {
-  submitted: 'text-info',
-  under_review: 'text-warning',
-  approved: 'text-success',
-  rejected: 'text-destructive',
-  draft: 'text-muted-foreground',
-};
 
 const HEALTH: Record<HealthStatus, { label: string; dot: string }> = {
   healthy: { label: 'System healthy', dot: 'bg-success' },
   degraded: { label: 'System degraded', dot: 'bg-warning' },
   unhealthy: { label: 'System unhealthy', dot: 'bg-destructive' },
 };
-
-// YYYY-MM-DD reads the same everywhere QP's customers are.
-const isoDate = (value: string | Date) => new Date(value).toLocaleDateString('en-CA');
-
-const eyebrow = 'font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground';
-
-export function StatusMark({ status }: { status: SubmissionStatus }) {
-  return (
-    <span className={cn('font-mono text-xs font-medium uppercase tracking-wider', STATUS_TEXT[status])}>
-      {STATUS_LABELS[status]}
-    </span>
-  );
-}
 
 export function AdminDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -60,10 +35,10 @@ export function AdminDashboard() {
 
   return (
     <main className="space-y-10 px-4 py-8 sm:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-foreground pb-4">
+      <header className={pageHeader}>
         <div>
           <p className={eyebrow}>Admin · {isoDate(new Date())}</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className={pageTitle}>Dashboard</h1>
         </div>
         {data && (
           <p className="flex items-center gap-2 text-sm font-medium">
@@ -79,7 +54,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={load}
-            className="rounded-sm border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted"
+            className={quietButton}
           >
             Try again
           </button>

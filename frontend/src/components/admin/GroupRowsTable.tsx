@@ -43,7 +43,7 @@ export function GroupRowsTable({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column} scope="col" className="text-left text-xs uppercase text-gray-600 p-1 border-b">
+              <th key={column} scope="col" className="text-left font-mono text-xs uppercase tracking-wider text-muted-foreground p-1 border-b">
                 {column.replace(/_/g, ' ')}
               </th>
             ))}
