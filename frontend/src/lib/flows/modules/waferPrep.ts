@@ -4,14 +4,11 @@ import type { ModuleSeed } from '../types';
 import { checks, count, group, length, opt, optional, radio, text, upload, when, yesNo } from './fields';
 import { waferPrepDicingSteps } from './waferPrepDicing';
 
-const round = when('wafer.wafer_shape', 'round');
-const square = when('wafer.wafer_shape', 'square');
-
 export const waferPrep: ModuleSeed = {
   slug: 'wafer-prep',
   name: 'Wafer prep',
   description:
-    'Backgrind, dicing and pick and place. Left out for now: final thinner than initial, street width and chipping limit checks, die size and thickness carried into assembly, carriers added to the materials list (rules layer and lookup data).',
+    'Backgrind, dicing and pick and place. Left out for now: final thinner than initial, street width and chipping limit checks, die size, thickness, bump info and traceability carried into assembly, the traceability note required for Other (rules layer, prefill and lookup data).',
   steps: [
     {
       id: 'wafer',
@@ -19,14 +16,10 @@ export const waferPrep: ModuleSeed = {
       fields: [
         text('project_name', 'Project name'),
         text('wafer_material', 'Wafer material'),
-        radio('wafer_shape', 'Wafer shape', [opt('round', 'Round'), opt('square', 'Square')]),
-        length('diameter', 'Diameter', { showIf: round }),
-        yesNo('is_300mm', '300 mm wafer?', { showIf: round }),
-        radio('processing', 'Processing', [opt('three_quarter', '3/4'), opt('half', '1/2'), opt('quarter', '1/4')], {
-          showIf: when('wafer.is_300mm', 'yes'),
-        }),
-        length('wafer_length', 'Length', { showIf: square }),
-        length('wafer_width', 'Width', { showIf: square }),
+        length('diameter', 'Diameter'),
+        radio('processing', 'Portion to process', [
+          opt('whole', 'Whole'), opt('three_quarter', '3/4'), opt('half', '1/2'), opt('quarter', '1/4'),
+        ], { ...optional, helpText: 'Optional. QP sets a default if you leave it blank.' }),
         radio('quantity_type', 'Quantity is counted in', [
           opt('whole', 'Whole wafers'), opt('half', 'Halves'), opt('quarter', 'Quarters'),
           opt('reticles', 'Reticles'), opt('die', 'Die'),

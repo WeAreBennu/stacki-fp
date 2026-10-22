@@ -2,23 +2,24 @@
 // "Metallization" to "Assembly type, pick any"). The assembly type decides
 // which of wire bond, flip chip and SMT the build shows.
 import type { ModuleSeed } from '../types';
-import { checks, count, length, opt, radio, text, upload, when, yesNo } from './fields';
+import { checks, count, length, opt, optional, radio, text, upload, when, yesNo } from './fields';
 import { balling, customerPackageSize, decapsulation, provider } from './packageParts';
 
 const bumped = when('die.bumped_die', 'yes');
 const bga = when('package.package_type', 'bga');
+const other = when('package.package_type', 'other');
 
 export const bgaPackage: ModuleSeed = {
   slug: 'bga-package',
   name: 'Package',
   description:
-    'BGA or COB package and the assembly types. Left out for now: bump info prefilled from wafer prep, lead-free set automatically for Cu pillar, and the pad and die fit checks (prefill and rules layer).',
+    'BGA, COB or other package and the assembly types. Left out for now: picking the package and size from QP\'s list, bump info prefilled from wafer prep, lead-free set automatically for Cu pillar, and the pad and die fit checks (prefill and rules layer).',
   steps: [
     {
       id: 'die',
       title: 'Die metallization and bumps',
       fields: [
-        radio('metallization', 'Metallization', [opt('aluminum', 'Aluminum'), opt('gold', 'Gold'), opt('other', 'Other')]),
+        text('metallization', 'Metallization', { helpText: 'Not the same as bond pad metal.' }),
         yesNo('bumped_die', 'Bumped die?'),
         radio('bump_metallurgy', 'Bump metallurgy', [
           opt('leaded', 'Leaded'), opt('lead_free', 'Lead-free'), opt('gold', 'Gold'),
@@ -35,7 +36,9 @@ export const bgaPackage: ModuleSeed = {
         provider(),
         ...customerPackageSize(),
         decapsulation('Requires decapsulation?'),
-        radio('package_type', 'Package type', [opt('bga', 'BGA'), opt('cob', 'COB')]),
+        radio('package_type', 'Package type', [opt('bga', 'BGA'), opt('cob', 'COB'), opt('other', 'Other')]),
+        text('package_type_other', 'Describe the package', { showIf: other }),
+        upload('package_drawing', 'Package drawing', { ...optional, showIf: other }),
         text('outline_drawing_number', 'Outline drawing number', { showIf: bga }),
         upload('outline_drawing', 'Outline drawing', { showIf: bga }),
         text('project_name', 'Project name'),

@@ -2,8 +2,9 @@
 // shipping notice emails. The review page, missing-field summary, QP-only
 // fields and notifying the salesperson are sub-project 4.
 import type { ModuleSeed } from '../types';
-import { count, group, longText, opt, optional, radio, text, when, yesNo } from './fields';
+import { count, group, longText, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
 
+const CARRIERS = [opt('fedex', 'FedEx'), opt('dhl', 'DHL'), opt('ups', 'UPS'), opt('courier', 'Courier')];
 const shipped = when('shipping.shipping_method', 'pickup', 'neq');
 
 export const sharedEnding: ModuleSeed = {
@@ -27,18 +28,27 @@ export const sharedEnding: ModuleSeed = {
       title: 'Shipping',
       fields: [
         radio('shipping_method', 'Shipping method', [
-          opt('fedex', 'FedEx'), opt('dhl', 'DHL'), opt('ups', 'UPS'), opt('courier', 'Courier'),
+          ...CARRIERS,
           opt('customer_label', 'Customer label'), opt('pickup', 'Pickup'),
         ]),
         text('account_number', 'Account number', {
           showIf: when('shipping.shipping_method', ['fedex', 'dhl', 'ups', 'courier'], 'in'),
         }),
-        text('label_method', 'How the label is provided', {
+        upload('label_file', 'Shipping label (PDF)', {
+          ...optional,
+          accept: '.pdf',
+          helpText: 'Optional. If you do not upload one, QP will reach out.',
           showIf: when('shipping.shipping_method', 'customer_label'),
         }),
         yesNo('multiple_addresses', 'Ship to more than one address?', { showIf: shipped }),
         longText('ship_address', 'Ship-to address', { showIf: when('shipping.multiple_addresses', 'no') }),
-        group('ship_splits', 'Addresses', [longText('split_address', 'Address'), count('split_quantity', 'Quantity')], {
+        group('ship_splits', 'Addresses', [
+          longText('split_address', 'Address'),
+          count('split_quantity', 'Quantity'),
+          select('split_carrier', 'Carrier', CARRIERS),
+          text('split_account_number', 'Account number'),
+        ], {
+          helpText: 'Finished goods only.',
           showIf: when('shipping.multiple_addresses', 'yes'),
         }),
         yesNo('excess_elsewhere', 'Excess materials to a different address?', { showIf: shipped }),

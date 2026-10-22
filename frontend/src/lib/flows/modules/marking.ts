@@ -15,6 +15,9 @@ export const marking: ModuleSeed = {
       id: 'marking',
       title: 'Marking',
       fields: [
+        yesNo('pin1_mark', 'Mark pin 1 on the device?', {
+          helpText: 'A pin 1 dot is allowed even with no other marking.',
+        }),
         radio('marking_type', 'Marking type', [
           opt('none', 'No marking'), opt('hand', 'Hand mark'),
           opt('pad_print', 'Pad print, white ink'), opt('laser', 'Laser mark'),
@@ -23,9 +26,8 @@ export const marking: ModuleSeed = {
           showIf: when('marking.marking_type', 'hand'),
           validation: { required: true, pattern: '^.{1,3}$', patternMessage: 'Use up to 3 characters' },
         }),
-        upload('artwork', 'Artwork (PDF or Word)', { accept: '.pdf,.doc,.docx', showIf: artwork }),
+        upload('artwork', 'Artwork (PDF, Word or text)', { accept: '.pdf,.doc,.docx,.txt', showIf: artwork }),
         text('marking_text', 'Marking text', { ...optional, showIf: artwork }),
-        yesNo('pin1_mark', 'Mark pin 1 on the device?', { showIf: marked }),
         longText('pin1_orientation', 'Pin 1 corner and how the marking sits relative to it', { showIf: marked }),
         yesNo('serialization', 'Serialization?', { showIf: marked }),
         text('serialization_description', 'Describe the serialization', {

@@ -8,7 +8,7 @@ export const overmoldPackage: ModuleSeed = {
   slug: 'overmold-package',
   name: 'Package',
   description:
-    'Overmolded packages. Left out for now: pad, die and wire loop fit checks, the air bridge or MEMS warning, and preselecting Ni/Au (rules layer and default values).',
+    'Overmolded packages. Left out for now: picking the package and size from QP\'s list (QFN, DFN, SOIC), pad, die and wire loop fit checks, the air bridge or MEMS warning, and preselecting Ni/Au (rules layer and default values).',
   steps: [
     {
       id: 'package',
@@ -16,11 +16,14 @@ export const overmoldPackage: ModuleSeed = {
       fields: [
         provider(),
         ...customerPackageSize(),
-        text('package_type', 'Package type', { showIf: byCustomer }),
+        radio('package_type', 'Package type', [
+          opt('qfn', 'QFN'), opt('dfn', 'DFN'), opt('soic', 'SOIC'), opt('other', 'Other'),
+        ], { showIf: byCustomer }),
+        text('package_type_other', 'Describe the package type', { showIf: when('package.package_type', 'other') }),
         text('package_description', 'Package description'),
         ...packageDetails(),
         radio('body_thickness', 'Package body thickness', [
-          opt('0.45', '0.45 mm'), opt('0.70', '0.70 mm'), opt('0.90', '0.90 mm'), opt('1.37', '1.37 mm'),
+          opt('0.45', '0.45 mm'), opt('0.70', '0.70 mm'), opt('0.80', '0.80 mm'), opt('0.90', '0.90 mm'), opt('1.37', '1.37 mm'),
           opt('1.45', '1.45 mm'), opt('2.00', '2.00 mm'), opt('other', 'Other'),
         ]),
         length('body_thickness_other', 'Body thickness', { showIf: when('package.body_thickness', 'other') }),
