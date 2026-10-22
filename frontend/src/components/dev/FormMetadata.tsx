@@ -62,9 +62,9 @@ export function FormMetadata({
           />
         </div>
         <div>
-          <Label htmlFor="revision">Revision</Label>
+          <Label htmlFor="documentRevision">Revision</Label>
           <Input
-            id="revision"
+            id="documentRevision"
             value={documentRevision}
             onChange={(e) => onDocumentRevisionChange?.(e.target.value)}
             placeholder="e.g., A"
