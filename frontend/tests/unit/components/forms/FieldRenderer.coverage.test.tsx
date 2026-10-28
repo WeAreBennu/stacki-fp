@@ -108,6 +108,26 @@ describe('FieldRenderer calculated fields', () => {
     calculate: { formula: 's.a * 2', dependencies: ['s.a'] },
   };
 
+  it('greys out a calculated text field', () => {
+    const label: FormField = {
+      id: 'label', type: 'text', label: 'Label',
+      calculate: { formula: 's.a * 2', dependencies: ['s.a'] },
+    };
+    render(<Harness field={label} ctx={{ formData: { s: { a: 4 } }, currentStep: 0 }} />);
+    expect(screen.getByRole('textbox', { name: 'Label' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Label' })).toHaveClass('bg-muted');
+  });
+
+  it('greys out a calculated date field', () => {
+    const due: FormField = {
+      id: 'due', type: 'date', label: 'Due',
+      calculate: { formula: 's.a * 2', dependencies: ['s.a'] },
+    };
+    render(<Harness field={due} ctx={{ formData: { s: { a: 4 } }, currentStep: 0 }} />);
+    expect(screen.getByLabelText('Due')).toBeDisabled();
+    expect(screen.getByLabelText('Due')).toHaveClass('bg-muted');
+  });
+
   it('shows and stores the calculated value in a read-only input', () => {
     render(<Harness field={total} ctx={{ formData: { s: { a: 4 } }, currentStep: 0 }} />);
     expect(screen.getByRole('spinbutton', { name: 'Total' })).toHaveValue(8);
