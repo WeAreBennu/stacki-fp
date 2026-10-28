@@ -4,7 +4,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { StatusMark } from '@/components/admin/StatusMark';
-import { eyebrow, pageHeader, pageTitle, quietButton } from '@/components/ui/traveler';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Eyebrow } from '@/components/ui/eyebrow';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { loadDashboard, QUEUE_STATUSES, type DashboardData, type HealthStatus } from '@/lib/admin/dashboard';
 import { isoDate } from '@/lib/format/isoDate';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
@@ -35,99 +40,87 @@ export function AdminDashboard() {
 
   return (
     <main className="space-y-10 px-4 py-8 sm:px-8">
-      <header className={pageHeader}>
-        <div>
-          <p className={eyebrow}>Admin · {isoDate(new Date())}</p>
-          <h1 className={pageTitle}>Dashboard</h1>
-        </div>
+      <PageHeader eyebrow={`Admin · ${isoDate(new Date())}`} title="Dashboard">
         {data && (
           <p className="flex items-center gap-2 text-sm font-medium">
             <span aria-hidden="true" className={cn('size-2 rounded-full', HEALTH[data.health].dot)} />
             {HEALTH[data.health].label}
           </p>
         )}
-      </header>
+      </PageHeader>
 
       {error ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
-          <span className="text-destructive">{error}</span>
-          <button
-            type="button"
-            onClick={load}
-            className={quietButton}
-          >
-            Try again
-          </button>
-        </div>
+        <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-3">
+          <AlertDescription>{error}</AlertDescription>
+          <Button variant="outline" size="sm" onClick={load}>Try again</Button>
+        </Alert>
       ) : !data ? (
         <p role="status" className="text-sm text-muted-foreground">Loading dashboard...</p>
       ) : (
         <>
           <section aria-labelledby="queue-heading" className="space-y-3">
-            <h2 id="queue-heading" className={eyebrow}>Submission queue</h2>
-            <ul className="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-5">
-              {QUEUE_STATUSES.map((status) => {
-                const count = data.submissions.byStatus[status];
-                const waiting = status === 'submitted' && count > 0;
-                return (
-                  <li key={status} className="bg-card last:col-span-2 sm:last:col-span-1">
-                    <a
-                      href={`/admin/submissions?status=${status}`}
-                      className={cn(
-                        'flex h-full flex-col gap-1 border-l-4 px-4 py-4 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-                        waiting ? 'border-primary' : 'border-transparent',
-                      )}
-                    >
-                      <span className="font-mono text-3xl font-medium tabular-nums">{count}</span>
-                      <StatusMark status={status} />
-                      {waiting && <span className="text-xs text-muted-foreground">Waiting for review</span>}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+            <Eyebrow as="h2" id="queue-heading">Submission queue</Eyebrow>
+            <Card className="overflow-hidden">
+              <ul className="grid grid-cols-2 gap-px bg-border sm:grid-cols-5">
+                {QUEUE_STATUSES.map((status) => {
+                  const count = data.submissions.byStatus[status];
+                  const waiting = status === 'submitted' && count > 0;
+                  return (
+                    <li key={status} className="bg-card last:col-span-2 sm:last:col-span-1">
+                      <a
+                        href={`/admin/submissions?status=${status}`}
+                        className={cn(
+                          'flex h-full flex-col gap-1 border-l-4 px-4 py-4 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50',
+                          waiting ? 'border-primary' : 'border-transparent',
+                        )}
+                      >
+                        <span className="font-mono text-3xl font-medium tabular-nums">{count}</span>
+                        <StatusMark status={status} />
+                        {waiting && <span className="text-xs text-muted-foreground">Waiting for review</span>}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
           </section>
 
           <div className="grid gap-10 lg:grid-cols-3">
             <section aria-labelledby="recent-heading" className="space-y-3 lg:col-span-2">
               <div className="flex min-h-6 items-end justify-between gap-4">
-                <h2 id="recent-heading" className={eyebrow}>Latest submissions</h2>
-                <a href="/admin/submissions" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+                <Eyebrow as="h2" id="recent-heading">Latest submissions</Eyebrow>
+                <a href="/admin/submissions" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'h-auto p-0')}>
                   All submissions
                 </a>
               </div>
               {data.recent.length === 0 ? (
                 <p className="border-y border-border py-6 text-sm text-muted-foreground">No submissions yet.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full border-y border-foreground text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border">
-                        {['ID', 'Client', 'Document', 'Status', 'Received'].map((label) => (
-                          <th key={label} scope="col" className={cn(eyebrow, 'px-3 py-2 font-normal first:pl-0')}>
-                            {label}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.recent.map((sub) => (
-                        <tr key={sub.id} className="border-b border-border last:border-b-0">
-                          <td className="py-2.5 pr-3 font-mono text-xs" title={sub.id}>{sub.id.slice(0, 8)}</td>
-                          <td className="max-w-56 truncate px-3 py-2.5">{sub.user_email}</td>
-                          <td className="px-3 py-2.5 font-mono text-xs">{formatDocumentReference(sub)}</td>
-                          <td className="px-3 py-2.5"><StatusMark status={sub.status} /></td>
-                          <td className="px-3 py-2.5 font-mono text-xs tabular-nums">{isoDate(sub.created_at)}</td>
-                        </tr>
+                <Table className="border-y border-foreground">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      {['ID', 'Client', 'Document', 'Status', 'Received'].map((label) => (
+                        <TableHead key={label} scope="col" className="first:pl-0">{label}</TableHead>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.recent.map((sub) => (
+                      <TableRow key={sub.id}>
+                        <TableCell className="pl-0 font-mono text-xs" title={sub.id}>{sub.id.slice(0, 8)}</TableCell>
+                        <TableCell className="max-w-56 truncate">{sub.user_email}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatDocumentReference(sub)}</TableCell>
+                        <TableCell><StatusMark status={sub.status} /></TableCell>
+                        <TableCell className="font-mono text-xs tabular-nums">{isoDate(sub.created_at)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
             </section>
 
             <section aria-labelledby="totals-heading" className="space-y-3">
-              <h2 id="totals-heading" className={cn(eyebrow, 'flex min-h-6 items-end')}>Totals</h2>
+              <Eyebrow as="h2" id="totals-heading" className="flex min-h-6 items-end">Totals</Eyebrow>
               <dl className="divide-y divide-border border-y border-foreground">
                 {[
                   { label: 'Submissions', value: data.submissions.total, href: '/admin/submissions' },

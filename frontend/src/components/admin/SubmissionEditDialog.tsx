@@ -4,7 +4,8 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { eyebrow } from '@/components/ui/traveler';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Eyebrow } from '@/components/ui/eyebrow';
 import { StatusMark } from '@/components/admin/StatusMark';
 import { isoDateTime } from '@/lib/format/isoDate';
 import { cn } from '@/lib/utils';
@@ -32,15 +33,15 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="border-b border-foreground pb-3">
-          <p className={eyebrow}>Submission · <span className="normal-case">{submission.id.slice(0, 8)}</span></p>
+          <Eyebrow>Submission · <span className="normal-case">{submission.id.slice(0, 8)}</span></Eyebrow>
           <DialogTitle className="text-xl font-semibold">Submission Details</DialogTitle>
         </DialogHeader>
 
         <div className="min-w-0 space-y-6">
           {edit.error && (
-            <p role="alert" className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {edit.error}
-            </p>
+            <Alert variant="destructive">
+              <AlertDescription>{edit.error}</AlertDescription>
+            </Alert>
           )}
 
           {edit.conflict && (
@@ -63,7 +64,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
               { label: 'Current status', value: <StatusMark status={edit.base.status} /> },
             ].map(({ label, value, mono, wide }) => (
               <div key={label} className={cn('min-w-0', wide && 'sm:col-span-2')}>
-                <dt className={eyebrow}>{label}</dt>
+                <Eyebrow as="dt">{label}</Eyebrow>
                 <dd className={cn('mt-0.5 break-all', mono ? 'font-mono text-sm' : 'text-sm')}>{value}</dd>
               </div>
             ))}
@@ -79,7 +80,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
           />
 
           <section aria-labelledby="form-data-heading" className="space-y-2">
-            <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
+            <Eyebrow as="h3" id="form-data-heading">Form data</Eyebrow>
             <SubmissionFormData submission={detail} />
           </section>
 

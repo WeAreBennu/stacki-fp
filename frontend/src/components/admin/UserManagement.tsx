@@ -9,11 +9,10 @@ import { CreateUserDialog } from './CreateUserDialog';
 import { DeleteUserDialog } from './DeleteUserDialog';
 import { useUsers } from './useUsers';
 import { useUserMutation } from './useUserMutation';
-import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import type { User } from '@/lib/users/types';
-
-const primaryButton =
-  'inline-flex h-9 items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 export function UserManagement({ currentUserId }: { currentUserId?: string }) {
   const { users, loading, error: fetchError, refetch } = useUsers();
@@ -58,29 +57,21 @@ export function UserManagement({ currentUserId }: { currentUserId?: string }) {
 
   return (
     <main className="space-y-8 px-4 py-8 sm:px-8">
-      <header className={pageHeader}>
-        <div>
-          <p className={eyebrow}>Admin · Users</p>
-          <h1 className={pageTitle}>Users</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-4">
-          {users.length > 0 && (
-            <p className="font-mono text-sm tabular-nums text-muted-foreground">
-              {users.length} accounts · {active} active
-            </p>
-          )}
-          <button type="button" className={primaryButton} onClick={() => setShowCreateDialog(true)}>
-            Create user
-          </button>
-        </div>
-      </header>
+      <PageHeader eyebrow="Admin · Users" title="Users">
+        {users.length > 0 && (
+          <p className="font-mono text-sm tabular-nums text-muted-foreground">
+            {users.length} accounts · {active} active
+          </p>
+        )}
+        <Button onClick={() => setShowCreateDialog(true)}>Create user</Button>
+      </PageHeader>
 
       <p role="status" className="empty:hidden text-sm font-medium text-success">{notice}</p>
 
       {error && (
-        <p role="alert" className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {loading && users.length === 0 ? (

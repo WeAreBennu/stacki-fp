@@ -11,6 +11,9 @@ const toggleVariants = cva(
         default: "bg-transparent",
         outline:
           "border border-input bg-transparent shadow-sm hover:bg-accent hover:text-accent-foreground",
+        // Filter chip: mono caps, filled with ink while on.
+        chip:
+          "rounded-sm border border-input bg-card font-mono text-xs uppercase tracking-wider text-foreground hover:bg-muted hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background",
       },
       size: {
         default: "h-9 px-3",
@@ -49,6 +52,7 @@ const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
       <button
         ref={ref}
         type="button"
+        aria-pressed={currentPressed}
         data-state={currentPressed ? "on" : "off"}
         className={cn(toggleVariants({ variant, size, className }))}
         onClick={handleClick}

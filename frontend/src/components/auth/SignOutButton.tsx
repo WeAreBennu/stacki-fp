@@ -3,6 +3,7 @@
 // check of its own.
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/db/supabase';
 import { cn } from '@/lib/utils';
 
@@ -16,18 +17,20 @@ export function SignOutButton({ className }: { className?: string }) {
   };
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="sm"
       onClick={handleSignOut}
       disabled={signingOut}
+      // On the dark header band the outline button inverts.
       className={cn(
-        'rounded-sm border border-band-muted/60 px-2.5 py-1 text-sm font-medium text-band-foreground',
-        'hover:border-band-foreground hover:bg-band-foreground/10 disabled:opacity-60',
-        'outline-none focus-visible:ring-2 focus-visible:ring-band-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-band',
+        'border-band-muted/60 bg-transparent text-band-foreground shadow-none',
+        'hover:border-band-foreground hover:bg-band-foreground/10 hover:text-band-foreground',
+        'focus-visible:ring-band-foreground/60',
         className,
       )}
     >
       {signingOut ? 'Signing out...' : 'Sign out'}
-    </button>
+    </Button>
   );
 }

@@ -2,8 +2,10 @@
 // Part of Milestone 2: Admin & Permissions
 
 import { useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { eyebrow, quietButton } from '@/components/ui/traveler';
+import { Eyebrow } from '@/components/ui/eyebrow';
 import type { CreateUserInput } from '@/lib/users/types';
 import { useUserMutation } from './useUserMutation';
 import { CreateUserFields } from './CreateUserFields';
@@ -13,9 +15,6 @@ interface CreateUserDialogProps {
   onClose: () => void;
   onSuccess: (email: string) => void;
 }
-
-const primaryButton =
-  'inline-flex h-9 items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60';
 
 export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogProps) {
   const [formData, setFormData] = useState<CreateUserInput>({
@@ -40,26 +39,26 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader className="border-b border-foreground pb-3">
-          <p className={eyebrow}>Users · New account</p>
-          <DialogTitle className="text-xl font-semibold">Create New User</DialogTitle>
+          <Eyebrow>Users · New account</Eyebrow>
+          <DialogTitle>Create New User</DialogTitle>
         </DialogHeader>
 
         {error && (
-          <p role="alert" className="border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <CreateUserFields formData={formData} onChange={setFormData} loading={loading} />
 
           <DialogFooter>
-            <button type="button" className={quietButton} onClick={onClose} disabled={loading}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
               Cancel
-            </button>
-            <button type="submit" className={primaryButton} disabled={loading}>
+            </Button>
+            <Button type="submit" disabled={loading}>
               {loading ? 'Creating...' : 'Create User'}
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -1,9 +1,9 @@
 // Confirms a permanent user delete in an accessible dialog (it replaced a
 // window.confirm prompt). Deletion removes the profile and the sign-in.
 
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { eyebrow, quietButton } from '@/components/ui/traveler';
-import { cn } from '@/lib/utils';
+import { Eyebrow } from '@/components/ui/eyebrow';
 import type { User } from '@/lib/users/types';
 
 interface DeleteUserDialogProps {
@@ -18,25 +18,20 @@ export function DeleteUserDialog({ user, deleting, onCancel, onConfirm }: Delete
     <Dialog open onOpenChange={(open) => !open && !deleting && onCancel()}>
       <DialogContent className="max-w-md">
         <DialogHeader className="border-b border-foreground pb-3">
-          <p className={eyebrow}>Users · Delete</p>
-          <DialogTitle className="text-xl font-semibold">Delete this user?</DialogTitle>
+          <Eyebrow>Users · Delete</Eyebrow>
+          <DialogTitle>Delete this user?</DialogTitle>
         </DialogHeader>
-        <DialogDescription className="text-sm text-foreground">
+        <DialogDescription className="text-foreground">
           <span className="font-mono">{user.email}</span> will be removed with their sign-in. This cannot be
           undone. To keep their history but stop them signing in, deactivate them instead.
         </DialogDescription>
         <DialogFooter>
-          <button type="button" className={quietButton} onClick={onCancel} disabled={deleting}>
+          <Button variant="outline" onClick={onCancel} disabled={deleting}>
             Cancel
-          </button>
-          <button
-            type="button"
-            className={cn(quietButton, 'border-destructive bg-destructive text-destructive-foreground hover:bg-destructive/90')}
-            onClick={onConfirm}
-            disabled={deleting}
-          >
+          </Button>
+          <Button variant="destructive" onClick={onConfirm} disabled={deleting}>
             {deleting ? 'Deleting...' : 'Delete user'}
-          </button>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

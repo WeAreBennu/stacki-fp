@@ -3,10 +3,9 @@
 
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { fieldClass } from '@/components/ui/traveler';
+import { NativeSelect } from '@/components/ui/native-select';
 import { STATUS_LABELS } from '@/lib/submissions/statusLabels';
 import type { SubmissionStatus } from '@/lib/submissions/types';
-import { cn } from '@/lib/utils';
 
 export const STATUS_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 
@@ -31,18 +30,18 @@ export function SubmissionEditFields({
     <>
       <div>
         <Label htmlFor="submission-status">Status</Label>
-        <select
+        <NativeSelect
           id="submission-status"
           value={status}
           onChange={(e) => onStatusChange(e.target.value as SubmissionStatus)}
-          className={cn(fieldClass, 'mt-1 w-full')}
+          className="mt-1"
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option} value={option}>
               {STATUS_LABELS[option]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       <div>

@@ -1,7 +1,8 @@
 // Form fields for CreateUserDialog: email, password, role, company name
 
-import { fieldClass } from '@/components/ui/traveler';
-import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import type { CreateUserInput } from '@/lib/users/types';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
@@ -11,19 +12,15 @@ interface CreateUserFieldsProps {
   loading: boolean;
 }
 
-const label = 'text-sm font-medium';
-const field = cn(fieldClass, 'w-full disabled:opacity-60');
-
 export function CreateUserFields({ formData, onChange, loading }: CreateUserFieldsProps) {
   return (
     <>
-      <div className="space-y-1.5">
-        <label htmlFor="email" className={label}>Email</label>
-        <input
+      <div className="space-y-2">
+        <Label htmlFor="email">Email</Label>
+        <Input
           id="email"
           type="email"
           autoComplete="off"
-          className={field}
           value={formData.email}
           onChange={e => onChange({ ...formData, email: e.target.value })}
           required
@@ -31,14 +28,13 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
         />
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="password" className={label}>Password</label>
-        <input
+      <div className="space-y-2">
+        <Label htmlFor="password">Password</Label>
+        <Input
           id="password"
           type="password"
           autoComplete="new-password"
           aria-describedby="password-rules"
-          className={field}
           value={formData.password}
           onChange={e => onChange({ ...formData, password: e.target.value })}
           required
@@ -50,11 +46,10 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
         <PasswordStrengthMeter password={formData.password} />
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="role" className={label}>Role</label>
-        <select
+      <div className="space-y-2">
+        <Label htmlFor="role">Role</Label>
+        <NativeSelect
           id="role"
-          className={field}
           value={formData.role}
           onChange={e => onChange({ ...formData, role: e.target.value as CreateUserInput['role'] })}
           disabled={loading}
@@ -62,17 +57,16 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
           <option value="client">Client</option>
           <option value="admin">Admin</option>
           <option value="developer">Developer</option>
-        </select>
+        </NativeSelect>
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="company" className={label}>
+      <div className="space-y-2">
+        <Label htmlFor="company">
           Company name <span className="font-normal text-muted-foreground">(optional)</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="company"
           type="text"
-          className={field}
           value={formData.company_name}
           onChange={e => onChange({ ...formData, company_name: e.target.value })}
           disabled={loading}
