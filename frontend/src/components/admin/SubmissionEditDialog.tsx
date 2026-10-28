@@ -3,7 +3,7 @@
 // and version history that #45 (QP team editing) calls for.
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SubmissionVersionHistory } from '@/components/admin/SubmissionVersionHistory';
@@ -109,6 +109,22 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
         </div>
 
         <DialogFooter className="pt-4 border-t">
+          <a
+            href={`/api/submissions/${submission.id}/pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            Download PDF
+          </a>
+          <a
+            href={`/api/submissions/${submission.id}/pdf?copy=internal`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            Download PDF (internal copy)
+          </a>
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>

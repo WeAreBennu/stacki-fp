@@ -49,6 +49,19 @@ describe('SubmissionEditDialog', () => {
     expect(screen.getByText('Document')).toBeInTheDocument();
   });
 
+  it('links to the customer and internal copy PDF downloads', () => {
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
+      'href',
+      '/api/submissions/sub-1/pdf',
+    );
+    expect(screen.getByRole('link', { name: 'Download PDF (internal copy)' })).toHaveAttribute(
+      'href',
+      '/api/submissions/sub-1/pdf?copy=internal',
+    );
+  });
+
   it('requires an edit reason before saving', async () => {
     const user = userEvent.setup();
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
