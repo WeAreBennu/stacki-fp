@@ -4,7 +4,9 @@
 import { useState } from 'react';
 import { MultiStepForm } from './MultiStepForm';
 import { exampleBuildSheetSchema } from '@/lib/forms/exampleSchema';
+import { CircleCheck } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 
 export function FormDemo() {
   const [submitted, setSubmitted] = useState(false);
@@ -23,30 +25,28 @@ export function FormDemo() {
 
   if (submitted) {
     return (
-      <div className="max-w-4xl mx-auto space-y-6">
-        <Alert className="bg-green-50 border-green-200">
-          <AlertDescription className="text-green-900">
-            Form submitted successfully!
-          </AlertDescription>
+      <div className="mx-auto flex max-w-4xl flex-col gap-6">
+        <Alert className="rounded-md border-success bg-card [&>svg]:text-success">
+          <CircleCheck className="size-4" aria-hidden="true" />
+          <AlertDescription>Form submitted.</AlertDescription>
         </Alert>
 
-        <div className="bg-white rounded-lg border p-6">
-          <h2 className="text-2xl font-bold mb-4">Submitted Data</h2>
-          <pre className="bg-gray-50 p-4 rounded overflow-x-auto text-sm">
+        <div className="rounded-lg border border-border bg-card p-6">
+          <h2 className="mb-4 text-title-4">Submitted data</h2>
+          <pre className="overflow-x-auto rounded-md bg-muted p-4 font-mono text-xs">
             {JSON.stringify(submittedData, null, 2)}
           </pre>
         </div>
 
         <div className="text-center">
-          <button
+          <Button
             onClick={() => {
               setSubmitted(false);
               setSubmittedData(null);
             }}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
           >
-            Start New Form
-          </button>
+            Start a new form
+          </Button>
         </div>
       </div>
     );
@@ -54,16 +54,16 @@ export function FormDemo() {
 
   return (
     <div>
-      <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-        <h3 className="font-semibold text-blue-900 mb-2">Demo Features:</h3>
-        <ul className="text-sm text-blue-800 space-y-1">
-          <li>• Multi-step form with progress bar</li>
-          <li>• Conditional steps (only show selected services)</li>
-          <li>• Conditional fields (custom package details, wire type)</li>
-          <li>• Auto-calculated fields (total width = die width + street width)</li>
-          <li>• Unit fields (value + unit dropdown)</li>
-          <li>• Validation with error messages</li>
-          <li>• Auto-save every 30 seconds (draft persisted to your account)</li>
+      <div className="mb-6 rounded-lg border border-border bg-card p-4">
+        <h3 className="mb-2 text-sm font-semibold">Demo features</h3>
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+          <li>Multi-step form with progress bar</li>
+          <li>Conditional steps (only show selected services)</li>
+          <li>Conditional fields (custom package details, wire type)</li>
+          <li>Auto-calculated fields (total width = die width + street width)</li>
+          <li>Unit fields (value + unit dropdown)</li>
+          <li>Validation with error messages</li>
+          <li>Auto-save every 30 seconds (draft persisted to your account)</li>
         </ul>
       </div>
 

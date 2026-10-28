@@ -24,7 +24,7 @@ describe('FormDemo', () => {
   it('renders the example build sheet schema with a 30 second autosave', () => {
     render(<FormDemo />);
 
-    expect(screen.getByRole('heading', { name: 'Demo Features:' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Demo features' })).toBeInTheDocument();
     expect(received.schema).toBe(exampleBuildSheetSchema);
     expect(received.autoSaveInterval).toBe(30000);
     expect(exampleBuildSheetSchema.slug).toBe('build-sheet-form');
@@ -37,13 +37,13 @@ describe('FormDemo', () => {
 
     await user.click(screen.getByRole('button', { name: 'Submit demo' }));
 
-    expect(screen.getByText('Form submitted successfully!')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Submitted Data' })).toBeInTheDocument();
+    expect(screen.getByText('Form submitted.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Submitted data' })).toBeInTheDocument();
     expect(screen.getByText(/"company_name": "Acme"/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Start New Form' }));
+    await user.click(screen.getByRole('button', { name: 'Start a new form' }));
 
-    expect(screen.queryByText('Form submitted successfully!')).not.toBeInTheDocument();
+    expect(screen.queryByText('Form submitted.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit demo' })).toBeInTheDocument();
   });
 });

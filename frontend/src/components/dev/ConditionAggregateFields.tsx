@@ -42,7 +42,7 @@ export function ConditionAggregateFields({ condition, group, onUpdate }: Conditi
   return (
     <>
       <div>
-        <Label className="text-xs text-gray-600">Rule</Label>
+        <Label className="text-xs text-muted-foreground">Rule</Label>
         <Select
           value={kind}
           onValueChange={(value) => {
@@ -54,7 +54,7 @@ export function ConditionAggregateFields({ condition, group, onUpdate }: Conditi
             );
           }}
         >
-          <SelectTrigger className="bg-white text-sm" aria-label="Rule">
+          <SelectTrigger className="bg-card text-sm" aria-label="Rule">
             <SelectValue>{RULES.find((rule) => rule.value === kind)?.label}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -68,12 +68,12 @@ export function ConditionAggregateFields({ condition, group, onUpdate }: Conditi
       </div>
 
       <div>
-        <Label className="text-xs text-gray-600">Column</Label>
+        <Label className="text-xs text-muted-foreground">Column</Label>
         <Select
           value={child?.id ?? ''}
           onValueChange={(childId) => setAggregate({ kind, child: childId } as GroupAggregate, { value: '' })}
         >
-          <SelectTrigger className="bg-white text-sm" aria-label="Column">
+          <SelectTrigger className="bg-card text-sm" aria-label="Column">
             <SelectValue placeholder="Choose a column">{child?.label}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -87,12 +87,12 @@ export function ConditionAggregateFields({ condition, group, onUpdate }: Conditi
       </div>
 
       <div>
-        <Label className="text-xs text-gray-600">Condition</Label>
+        <Label className="text-xs text-muted-foreground">Condition</Label>
         <Select
           value={condition.operator}
           onValueChange={(value) => onUpdate({ ...condition, operator: value as ComparisonOperator, value: '' })}
         >
-          <SelectTrigger className="bg-white text-sm" aria-label="Condition">
+          <SelectTrigger className="bg-card text-sm" aria-label="Condition">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

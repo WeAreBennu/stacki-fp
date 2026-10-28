@@ -41,10 +41,10 @@ describe('SubmissionEditDialog facts', () => {
     expect(within(fact('Current status') as HTMLElement).getByText('Under review')).toBeInTheDocument();
   });
 
-  it('labels the dialog "Submission Details" and shows the short ID above the title', () => {
+  it('labels the dialog "Submission details" and shows the short ID above the title', () => {
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
 
-    const dialog = screen.getByRole('dialog', { name: 'Submission Details' });
+    const dialog = screen.getByRole('dialog', { name: 'Submission details' });
     expect(within(dialog).getByText('11abd89a')).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Form data' })).toBeInTheDocument();
   });

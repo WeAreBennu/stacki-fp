@@ -2,6 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { XIcon } from "lucide-react"
 
 const Sheet = ({ children }: { children: React.ReactNode }) => {
   const [open, setOpen] = React.useState(false)
@@ -45,7 +46,7 @@ const SheetTrigger = React.forwardRef<
 SheetTrigger.displayName = "SheetTrigger"
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out",
+  "fixed z-50 gap-4 bg-popover p-6 text-popover-foreground shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out",
   {
     variants: {
       side: {
@@ -77,7 +78,7 @@ const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
     return (
       <>
         <div
-          className="fixed inset-0 z-50 bg-black/80"
+          className="fixed inset-0 z-50 bg-foreground/60"
           onClick={() => setOpen?.(false)}
         />
         <div
@@ -88,11 +89,9 @@ const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
         >
           <button
             onClick={() => setOpen?.(false)}
-            className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
+            className="absolute right-4 top-4 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none"
           >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <XIcon className="size-4" aria-hidden="true" />
             <span className="sr-only">Close</span>
           </button>
           {children}

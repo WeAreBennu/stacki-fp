@@ -23,12 +23,12 @@ const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'tel', label: 'Phone' },
   { value: 'date', label: 'Date' },
   { value: 'select', label: 'Dropdown' },
-  { value: 'radio', label: 'Radio Buttons' },
+  { value: 'radio', label: 'Radio buttons' },
   { value: 'checkbox', label: 'Checkboxes' },
-  { value: 'textarea', label: 'Text Area' },
-  { value: 'file', label: 'File Upload' },
-  { value: 'unit', label: 'Unit (Number + Unit)' },
-  { value: 'group', label: 'Repeatable Rows (Group)' },
+  { value: 'textarea', label: 'Text area' },
+  { value: 'file', label: 'File upload' },
+  { value: 'unit', label: 'Unit (number + unit)' },
+  { value: 'group', label: 'Repeatable rows (group)' },
 ];
 
 // Changing a field to a group gives it an empty child list and the default
@@ -61,13 +61,16 @@ export function FieldEditorBasic({ field, takenIds, onUpdate, allowGroup = true 
       {/* Row 1: Label and Type */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label htmlFor={labelId} className="text-xs">Label *</Label>
+          <Label htmlFor={labelId} className="text-xs">
+            Label
+            <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
+          </Label>
           <Input
             id={labelId}
             value={field.label}
             onChange={(e) => changeLabel(e.target.value)}
-            placeholder="Field Label"
-            className="bg-white"
+            placeholder="Field label"
+            className="bg-card"
           />
         </div>
         <div>
@@ -76,7 +79,7 @@ export function FieldEditorBasic({ field, takenIds, onUpdate, allowGroup = true 
             value={field.type}
             onValueChange={(value) => onUpdate(changeType(field, value as FieldType))}
           >
-            <SelectTrigger id={typeId} className="bg-white">
+            <SelectTrigger id={typeId} className="bg-card">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -101,11 +104,11 @@ export function FieldEditorBasic({ field, takenIds, onUpdate, allowGroup = true 
             placeholder="field_id"
             aria-invalid={duplicate}
             aria-describedby={duplicate ? `${idInputId}-error` : undefined}
-            className="bg-white font-mono text-sm"
+            className="bg-card font-mono text-sm"
           />
           {duplicate && (
-            <p id={`${idInputId}-error`} className="text-xs text-destructive mt-1">
-              Another field in this form already uses this ID
+            <p id={`${idInputId}-error`} className="mt-1 text-xs font-semibold text-destructive">
+              Another field in this form already uses this ID.
             </p>
           )}
         </div>
@@ -116,20 +119,20 @@ export function FieldEditorBasic({ field, takenIds, onUpdate, allowGroup = true 
             value={field.placeholder || ''}
             onChange={(e) => onUpdate({ ...field, placeholder: e.target.value })}
             placeholder="Optional placeholder"
-            className="bg-white"
+            className="bg-card"
           />
         </div>
       </div>
 
-      {/* Row 3: Help Text */}
+      {/* Row 3: Help text */}
       <div>
-        <Label htmlFor={helpId} className="text-xs">Help Text</Label>
+        <Label htmlFor={helpId} className="text-xs">Help text</Label>
         <Input
           id={helpId}
           value={field.helpText || ''}
           onChange={(e) => onUpdate({ ...field, helpText: e.target.value })}
           placeholder="Optional help text"
-          className="bg-white"
+          className="bg-card"
         />
       </div>
     </div>

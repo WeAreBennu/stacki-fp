@@ -4,7 +4,11 @@
 // recorded in the step data (see groupToggles.ts), not kept locally.
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { FieldError } from './FieldError';
+import { fieldHelp, fieldLabel, fieldsetClass } from './fieldStyles';
 import { FieldRenderer } from './FieldRenderer';
 import { GroupRow } from './GroupRow';
 import { addButtonId, useRowFocus } from './useRowFocus';
@@ -74,9 +78,9 @@ export function GroupField({
   };
 
   return (
-    <fieldset className="space-y-3" aria-describedby={error ? errorId : undefined}>
-      <legend className="text-sm leading-none font-medium">{field.label}</legend>
-      {field.helpText && <p className="text-sm text-gray-500">{field.helpText}</p>}
+    <fieldset className={fieldsetClass} aria-describedby={error ? errorId : undefined}>
+      <legend className={cn('mb-0 p-0', fieldLabel)}>{field.label}</legend>
+      {field.helpText && <p className={fieldHelp}>{field.helpText}</p>}
       <GroupToggles groupId={field.id} toggles={field.rowToggles ?? []} checked={toggleState} onToggle={changeToggle} />
       {sharedChildren.map((child) => (
         <FieldRenderer
@@ -103,13 +107,21 @@ export function GroupField({
           onRemove={removeRow}
         />
       ))}
-      <Button id={addButtonId(field.id)} type="button" variant="outline" disabled={rows.length >= max} onClick={addRow}>
+      <Button
+        id={addButtonId(field.id)}
+        type="button"
+        variant="outline"
+        className="self-start"
+        disabled={rows.length >= max}
+        onClick={addRow}
+      >
+        <Plus className="size-4" aria-hidden="true" />
         Add another
       </Button>
       {error && (
-        <p id={errorId} className="text-sm text-red-600">
+        <FieldError id={errorId}>
           {error}
-        </p>
+        </FieldError>
       )}
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}

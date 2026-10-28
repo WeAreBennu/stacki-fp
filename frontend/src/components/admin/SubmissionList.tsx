@@ -6,7 +6,25 @@ import { useState, useEffect, useRef } from 'react';
 import { ListFetchError } from './ListFetchError';
 import { StatusMark } from './StatusMark';
 import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
-import { eyebrow, fieldClass, pageHeader, pageTitle, quietButton } from '@/components/ui/traveler';
+import { ArrowLeft, ArrowRight, Download, Search } from 'lucide-react';
+import { eyebrow, fieldClass, pageHeader, pageTitle } from '@/components/ui/traveler';
+import {
+  chip,
+  emptyBlock,
+  linkButton,
+  mono,
+  outlineButton,
+  pageFacts,
+  pageMain,
+  pagerCount,
+  pagerPage,
+  primaryButton,
+  smallButton,
+  table,
+  td,
+  th,
+  tr,
+} from './adminStyles';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
 import { authFetch } from '@/lib/db/authFetch';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
@@ -17,9 +35,6 @@ import { cn } from '@/lib/utils';
 const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 const BULK_STATUS_OPTIONS: SubmissionStatus[] = ['under_review', 'approved', 'rejected'];
 export const PAGE_SIZE = 50;
-
-const primaryButton =
-  'inline-flex h-9 items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 // The dashboard's queue links here as ?status=<status>; unknown values are ignored.
 export function statusFromUrl(search: string): SubmissionStatus[] {
@@ -185,19 +200,20 @@ export function SubmissionList() {
   const last = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <main className="space-y-8 px-4 py-8 sm:px-8">
+    <main className={pageMain}>
       <header className={pageHeader}>
         <div>
           <p className={eyebrow}>Admin · Submissions</p>
           <h1 className={pageTitle}>Submissions</h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           {hasLoaded && (
-            <p className="font-mono text-sm tabular-nums text-muted-foreground">
+            <p className={pageFacts}>
               {total} {filtered ? 'matching' : 'total'} submission{total !== 1 ? 's' : ''}
             </p>
           )}
-          <button type="button" onClick={handleExportCSV} className={quietButton} disabled={!hasLoaded}>
+          <button type="button" onClick={handleExportCSV} className={outlineButton} disabled={!hasLoaded}>
+            <Download aria-hidden="true" />
             Export CSV
           </button>
         </div>
@@ -222,7 +238,10 @@ export function SubmissionList() {
               onChange={(e) => setSearch(e.target.value)}
               className={cn(fieldClass, 'min-w-0 flex-1')}
             />
-            <button type="submit" className={primaryButton}>Search</button>
+            <button type="submit" className={primaryButton}>
+              <Search aria-hidden="true" />
+              Search
+            </button>
           </div>
         </form>
 
@@ -234,11 +253,7 @@ export function SubmissionList() {
               type="button"
               aria-pressed={statusFilter.includes(status)}
               onClick={() => handleStatusChange(status)}
-              className={cn(
-                'rounded-sm border px-2.5 py-1 font-mono text-xs uppercase tracking-wider outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                'border-input bg-card text-foreground hover:bg-muted',
-                'aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background',
-              )}
+              className={chip}
             >
               {status.replace(/_/g, ' ')}
             </button>
@@ -247,7 +262,7 @@ export function SubmissionList() {
             <button
               type="button"
               onClick={clearSearchAndFilters}
-              className="ml-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className={cn(linkButton, 'ml-1')}
             >
               Clear search and filters
             </button>
@@ -256,8 +271,8 @@ export function SubmissionList() {
       </section>
 
       {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-primary bg-accent px-4 py-3">
-          <span className="text-sm font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary bg-accent px-4 py-3">
+          <span className="text-sm font-semibold">
             {selectedIds.length} submission{selectedIds.length !== 1 ? 's' : ''} selected
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +281,7 @@ export function SubmissionList() {
               id="bulk-status"
               value={bulkStatus}
               onChange={(e) => setBulkStatus(e.target.value as SubmissionStatus)}
-              className={fieldClass}
+              className={cn(fieldClass, 'w-auto')}
             >
               {BULK_STATUS_OPTIONS.map(option => (
                 <option key={option} value={option}>
@@ -275,9 +290,9 @@ export function SubmissionList() {
               ))}
             </select>
             <button type="button" onClick={handleBulkUpdate} className={primaryButton}>
-              Update Status
+              Update status
             </button>
-            <button type="button" onClick={() => setSelectedIds([])} className={quietButton}>
+            <button type="button" onClick={() => setSelectedIds([])} className={outlineButton}>
               Clear
             </button>
           </div>
@@ -291,30 +306,30 @@ export function SubmissionList() {
       ) : (
         <div aria-busy={loading} className={cn('transition-opacity', loading && 'opacity-60')}>
           {submissions.length === 0 ? (
-            <div className="space-y-3 border-y border-foreground py-10 text-center">
+            <div className={cn(emptyBlock, 'space-y-3')}>
               {filtered ? (
                 <>
-                  <p className="font-medium">No submissions match</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="font-semibold text-foreground">No submissions match</p>
+                  <p className="text-sm">
                     {query.text && <>Search “{query.text}”</>}
                     {query.text && statusFilter.length > 0 && ' · '}
                     {statusFilter.length > 0 && `Status: ${statusFilter.map((s) => STATUS_LABELS[s]).join(', ')}`}
                   </p>
-                  <button type="button" onClick={clearSearchAndFilters} className={quietButton}>
+                  <button type="button" onClick={clearSearchAndFilters} className={outlineButton}>
                     Clear search and filters
                   </button>
                 </>
               ) : (
-                <p className="text-muted-foreground">No submissions yet</p>
+                <p>No submissions yet</p>
               )}
             </div>
           ) : (
             // relative: keeps the sr-only header text inside the scroll box, or it widens the page on phones.
             <div className="relative overflow-x-auto">
-              <table className="w-full border-y border-foreground text-left text-sm">
+              <table className={table}>
                 <thead>
-                  <tr className="border-b border-border">
-                    <th scope="col" className="w-10 py-2 pr-2">
+                  <tr>
+                    <th scope="col" className={cn(th, 'w-10')}>
                       <input
                         type="checkbox"
                         aria-label="Select all on this page"
@@ -324,9 +339,9 @@ export function SubmissionList() {
                       />
                     </th>
                     {['ID', 'Document', 'Client', 'Status', 'Received'].map((label) => (
-                      <th key={label} scope="col" className={cn(eyebrow, 'px-3 py-2 font-normal')}>{label}</th>
+                      <th key={label} scope="col" className={th}>{label}</th>
                     ))}
-                    <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
+                    <th scope="col" className={th}><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -335,12 +350,10 @@ export function SubmissionList() {
                     return (
                       <tr
                         key={submission.id}
-                        className={cn(
-                          'border-b border-border last:border-b-0 hover:bg-muted/60',
-                          selectedIds.includes(submission.id) && 'bg-accent hover:bg-accent',
-                        )}
+                        data-state={selectedIds.includes(submission.id) ? 'selected' : undefined}
+                        className={cn(tr, 'data-[state=selected]:bg-accent')}
                       >
-                        <td className="py-2.5 pr-2">
+                        <td className={td}>
                           <input
                             type="checkbox"
                             aria-label={`Select submission ${shortId}`}
@@ -349,16 +362,16 @@ export function SubmissionList() {
                             className="size-4 accent-primary"
                           />
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-xs" title={submission.id}>{shortId}</td>
-                        <td className="px-3 py-2.5 font-mono text-xs">{formatDocumentReference(submission)}</td>
-                        <td className="max-w-64 truncate px-3 py-2.5">{submission.user_email}</td>
-                        <td className="px-3 py-2.5"><StatusMark status={submission.status} /></td>
-                        <td className="px-3 py-2.5 font-mono text-xs tabular-nums">{isoDate(submission.created_at)}</td>
-                        <td className="px-3 py-2.5 text-right">
+                        <td className={cn(td, mono)} title={submission.id}>{shortId}</td>
+                        <td className={cn(td, mono)}>{formatDocumentReference(submission)}</td>
+                        <td className={cn(td, 'max-w-64 truncate font-mono text-xs')}>{submission.user_email}</td>
+                        <td className={td}><StatusMark status={submission.status} /></td>
+                        <td className={cn(td, mono)}>{isoDate(submission.created_at)}</td>
+                        <td className={cn(td, 'text-right')}>
                           <button
                             type="button"
                             onClick={() => setViewingSubmission(submission)}
-                            className={cn(quietButton, 'h-8')}
+                            className={cn(outlineButton, smallButton)}
                           >
                             View
                           </button>
@@ -375,28 +388,30 @@ export function SubmissionList() {
 
       {totalPages > 1 && (
         <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-mono text-xs tabular-nums text-muted-foreground">
+          <p className={pagerCount}>
             Showing {first}–{last} of {total}
           </p>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className={quietButton}
+              className={outlineButton}
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
             >
+              <ArrowLeft aria-hidden="true" />
               Previous
             </button>
-            <span className="px-2 font-mono text-xs tabular-nums">
+            <span className={pagerPage}>
               Page {page} of {totalPages}
             </span>
             <button
               type="button"
-              className={quietButton}
+              className={outlineButton}
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
             >
               Next
+              <ArrowRight aria-hidden="true" />
             </button>
           </div>
         </nav>

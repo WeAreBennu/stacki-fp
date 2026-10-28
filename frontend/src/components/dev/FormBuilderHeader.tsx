@@ -1,7 +1,8 @@
 // Form Builder Header
-// Header with save/cancel actions
+// Page header for the builder: eyebrow, title, Cancel and Save form.
 
 import { Button } from '@/components/ui/button';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 
 interface FormBuilderHeaderProps {
   isEdit: boolean;
@@ -17,21 +18,19 @@ export function FormBuilderHeader({
   onCancel,
 }: FormBuilderHeaderProps) {
   return (
-    <div className="flex items-center justify-between">
+    <header className={pageHeader}>
       <div>
-        <h1 className="text-3xl font-bold">
-          {isEdit ? 'Edit Form' : 'Create New Form'}
-        </h1>
-        <p className="text-gray-600">Developer Form Builder</p>
+        <p className={eyebrow}>Developer · Forms · {isEdit ? 'Edit' : 'New'}</p>
+        <h1 className={pageTitle}>{isEdit ? 'Edit form' : 'New form'}</h1>
       </div>
       <div className="flex gap-2">
         <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>
         <Button onClick={onSave} disabled={saving}>
-          {saving ? 'Saving...' : 'Save Form'}
+          {saving ? 'Saving...' : 'Save form'}
         </Button>
       </div>
-    </div>
+    </header>
   );
 }

@@ -50,7 +50,7 @@ export function FieldEditorOptions({ field, onUpdate }: FieldEditorOptionsProps)
       )}
 
       {mixed.length > 0 && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-destructive">
           These units mix {mixed.join(' and ')}. All units of a field must measure the same thing.
         </p>
       )}

@@ -9,9 +9,9 @@ describe('FormBuilderHeader (coverage)', () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
     render(<FormBuilderHeader isEdit={false} saving={false} onSave={onSave} onCancel={onCancel} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Create New Form' })).toBeInTheDocument();
-    expect(screen.getByText('Developer Form Builder')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Save Form' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'New form' })).toBeInTheDocument();
+    expect(screen.getByText('Developer · Forms · New')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save form' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -19,7 +19,7 @@ describe('FormBuilderHeader (coverage)', () => {
 
   it('titles an existing form and disables save while saving', () => {
     render(<FormBuilderHeader isEdit={true} saving={true} onSave={() => {}} onCancel={() => {}} />);
-    expect(screen.getByRole('heading', { name: 'Edit Form' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit form' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled();
   });
 });

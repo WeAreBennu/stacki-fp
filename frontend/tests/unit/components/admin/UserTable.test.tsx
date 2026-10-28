@@ -77,7 +77,7 @@ describe('UserTable', () => {
     const clientBadge = screen.getByText('client');
 
     expect(developerBadge).toHaveClass('text-foreground');
-    expect(adminBadge).toHaveClass('text-primary');
+    expect(adminBadge).toHaveClass('text-info');
     expect(clientBadge).toHaveClass('text-muted-foreground');
   });
 

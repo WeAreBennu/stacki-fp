@@ -1,5 +1,9 @@
 import { FormField } from './FormField';
 
+// A native radio in the QP look: 16px circle, Red fill with a white dot when checked.
+const radioClass =
+  "grid size-4 shrink-0 cursor-pointer appearance-none place-content-center rounded-full border border-input bg-card shadow-xs transition-colors duration-150 checked:border-primary checked:bg-primary checked:after:size-1.5 checked:after:rounded-full checked:after:bg-primary-foreground checked:after:content-[''] disabled:cursor-not-allowed disabled:opacity-50";
+
 interface FormRadioGroupProps {
   label: string;
   name: string;
@@ -23,17 +27,17 @@ export function FormRadioGroup({
 }: FormRadioGroupProps) {
   return (
     <FormField label={label} name={name} required={required} helpText={helpText} error={error}>
-      <div className="flex gap-4">
+      <div className="flex flex-wrap gap-x-6 gap-y-3">
         {options.map((option) => (
-          <label key={option.value} className="flex items-center gap-2 cursor-pointer">
+          <label key={option.value} className="flex cursor-pointer items-center gap-2 text-sm">
             <input
               type="radio"
               value={option.value}
               checked={value === option.value}
               onChange={(e) => onChange(e.target.value)}
-              className="w-4 h-4 border-2 border-input text-primary focus:ring-2 focus:ring-ring"
+              className={radioClass}
             />
-            <span className="text-sm capitalize">{option.label}</span>
+            <span>{option.label}</span>
           </label>
         ))}
       </div>

@@ -66,12 +66,12 @@ test.describe('1. Auth (#67)', () => {
   test('Logged out: `/admin`, `/admin/users`, `/forms` redirect to login, not a blank page', async ({ page }) => {
     for (const path of ['/admin', '/admin/users', '/forms']) {
       await expectLoginRedirect(page, path);
-      await expect(page.getByRole('heading', { name: 'Sign in to QP Portal' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Sign in to the portal' })).toBeVisible();
     }
   });
 
   test('`/auth/signup` is not a public signup: signed-out visitors are redirected to login', async ({ page }) => {
     await expectLoginRedirect(page, '/auth/signup');
-    await expect(page.getByRole('heading', { name: 'Sign in to QP Portal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in to the portal' })).toBeVisible();
   });
 });

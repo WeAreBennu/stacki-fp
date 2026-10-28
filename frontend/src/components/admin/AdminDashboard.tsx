@@ -4,7 +4,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { StatusMark } from '@/components/admin/StatusMark';
-import { eyebrow, pageHeader, pageTitle, quietButton } from '@/components/ui/traveler';
+import { CircleAlert } from 'lucide-react';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { alertDestructive, emptyBlock, linkButton, mono, outlineButton, smallButton, table, td, th, tr } from './adminStyles';
 import { loadDashboard, QUEUE_STATUSES, type DashboardData, type HealthStatus } from '@/lib/admin/dashboard';
 import { isoDate } from '@/lib/format/isoDate';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
@@ -41,7 +43,7 @@ export function AdminDashboard() {
           <h1 className={pageTitle}>Dashboard</h1>
         </div>
         {data && (
-          <p className="flex items-center gap-2 text-sm font-medium">
+          <p className="flex items-center gap-2 text-sm font-semibold">
             <span aria-hidden="true" className={cn('size-2 rounded-full', HEALTH[data.health].dot)} />
             {HEALTH[data.health].label}
           </p>
@@ -49,12 +51,13 @@ export function AdminDashboard() {
       </header>
 
       {error ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
-          <span className="text-destructive">{error}</span>
+        <div role="alert" className={cn(alertDestructive, 'items-center')}>
+          <CircleAlert aria-hidden="true" />
+          <span className="min-w-0 flex-1">{error}</span>
           <button
             type="button"
             onClick={load}
-            className={quietButton}
+            className={cn(outlineButton, smallButton)}
           >
             Try again
           </button>
@@ -65,7 +68,7 @@ export function AdminDashboard() {
         <>
           <section aria-labelledby="queue-heading" className="space-y-3">
             <h2 id="queue-heading" className={eyebrow}>Submission queue</h2>
-            <ul className="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-5">
+            <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-5">
               {QUEUE_STATUSES.map((status) => {
                 const count = data.submissions.byStatus[status];
                 const waiting = status === 'submitted' && count > 0;
@@ -74,13 +77,21 @@ export function AdminDashboard() {
                     <a
                       href={`/admin/submissions?status=${status}`}
                       className={cn(
-                        'flex h-full flex-col gap-1 border-l-4 px-4 py-4 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-                        waiting ? 'border-primary' : 'border-transparent',
+                        'flex h-full flex-col items-start gap-1 bg-card p-4 transition-colors duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                        waiting && 'shadow-[inset_0_3px_0_var(--color-primary)]',
                       )}
                     >
                       <span className="font-mono text-3xl font-medium tabular-nums">{count}</span>
                       <StatusMark status={status} />
-                      {waiting && <span className="text-xs text-muted-foreground">Waiting for review</span>}
+                      {waiting && (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
+                          <span
+                            aria-hidden="true"
+                            className="size-2.5 rotate-45 scale-[0.8] bg-highlight outline outline-1 outline-foreground"
+                          />
+                          Waiting for review
+                        </span>
+                      )}
                     </a>
                   </li>
                 );
@@ -92,19 +103,19 @@ export function AdminDashboard() {
             <section aria-labelledby="recent-heading" className="space-y-3 lg:col-span-2">
               <div className="flex min-h-6 items-end justify-between gap-4">
                 <h2 id="recent-heading" className={eyebrow}>Latest submissions</h2>
-                <a href="/admin/submissions" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+                <a href="/admin/submissions" className={linkButton}>
                   All submissions
                 </a>
               </div>
               {data.recent.length === 0 ? (
-                <p className="border-y border-border py-6 text-sm text-muted-foreground">No submissions yet.</p>
+                <p className={cn(emptyBlock, 'py-6 text-sm')}>No submissions yet.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full border-y border-foreground text-left text-sm">
+                  <table className={table}>
                     <thead>
-                      <tr className="border-b border-border">
+                      <tr>
                         {['ID', 'Client', 'Document', 'Status', 'Received'].map((label) => (
-                          <th key={label} scope="col" className={cn(eyebrow, 'px-3 py-2 font-normal first:pl-0')}>
+                          <th key={label} scope="col" className={th}>
                             {label}
                           </th>
                         ))}
@@ -112,12 +123,12 @@ export function AdminDashboard() {
                     </thead>
                     <tbody>
                       {data.recent.map((sub) => (
-                        <tr key={sub.id} className="border-b border-border last:border-b-0">
-                          <td className="py-2.5 pr-3 font-mono text-xs" title={sub.id}>{sub.id.slice(0, 8)}</td>
-                          <td className="max-w-56 truncate px-3 py-2.5">{sub.user_email}</td>
-                          <td className="px-3 py-2.5 font-mono text-xs">{formatDocumentReference(sub)}</td>
-                          <td className="px-3 py-2.5"><StatusMark status={sub.status} /></td>
-                          <td className="px-3 py-2.5 font-mono text-xs tabular-nums">{isoDate(sub.created_at)}</td>
+                        <tr key={sub.id} className={tr}>
+                          <td className={cn(td, mono)} title={sub.id}>{sub.id.slice(0, 8)}</td>
+                          <td className={cn(td, 'max-w-56 truncate font-mono text-xs')}>{sub.user_email}</td>
+                          <td className={cn(td, mono)}>{formatDocumentReference(sub)}</td>
+                          <td className={td}><StatusMark status={sub.status} /></td>
+                          <td className={cn(td, mono)}>{isoDate(sub.created_at)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -128,7 +139,7 @@ export function AdminDashboard() {
 
             <section aria-labelledby="totals-heading" className="space-y-3">
               <h2 id="totals-heading" className={cn(eyebrow, 'flex min-h-6 items-end')}>Totals</h2>
-              <dl className="divide-y divide-border border-y border-foreground">
+              <dl className="divide-y divide-border border-y-2 border-border-strong">
                 {[
                   { label: 'Submissions', value: data.submissions.total, href: '/admin/submissions' },
                   { label: 'User accounts', value: data.users.total, href: '/admin/users' },
@@ -137,9 +148,15 @@ export function AdminDashboard() {
                 ].map(({ label, value, href }) => (
                   <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
                     <dt className="text-sm">
-                      {href ? <a href={href} className="underline-offset-4 hover:underline">{label}</a> : label}
+                      {href ? (
+                        <a href={href} className="rounded-sm underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">
+                          {label}
+                        </a>
+                      ) : (
+                        label
+                      )}
                     </dt>
-                    <dd className="font-mono text-lg tabular-nums">{value}</dd>
+                    <dd className="font-mono text-lg leading-7 tabular-nums">{value}</dd>
                   </div>
                 ))}
               </dl>

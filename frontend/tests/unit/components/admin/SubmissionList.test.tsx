@@ -360,7 +360,7 @@ describe('SubmissionList', () => {
     await user.click(checkboxes[1]);
 
     await waitFor(() => {
-      expect(screen.getByText('Update Status')).toBeInTheDocument();
+      expect(screen.getByText('Update status')).toBeInTheDocument();
       expect(screen.getByText('Clear')).toBeInTheDocument();
     });
   });
@@ -388,10 +388,10 @@ describe('SubmissionList', () => {
     await user.click(checkboxes[1]);
 
     await waitFor(() => {
-      expect(screen.getByText('Update Status')).toBeInTheDocument();
+      expect(screen.getByText('Update status')).toBeInTheDocument();
     });
 
-    const updateButton = screen.getByText('Update Status');
+    const updateButton = screen.getByText('Update status');
     await user.click(updateButton);
 
     expect(global.fetch).toHaveBeenCalledWith(

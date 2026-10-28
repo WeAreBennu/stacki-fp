@@ -18,7 +18,7 @@ export function Value({ value }: { value: unknown }) {
   }
   if (typeof value === 'object' && value !== null) {
     return (
-      <pre className="rounded-sm border border-border bg-card p-2 font-mono text-xs whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</pre>
+      <pre className="rounded-sm border border-border bg-background p-2 font-mono text-xs whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</pre>
     );
   }
   return <p className="text-sm">{String(value)}</p>;

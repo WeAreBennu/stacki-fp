@@ -4,7 +4,9 @@
 // the real submit API.
 
 import { useState, useEffect } from 'react';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { pageHeader, pageTitle } from '@/components/ui/traveler';
 import { authFetch } from '@/lib/db/authFetch';
 import { MultiStepForm } from './MultiStepForm';
 import { FormLoadError, type FormLoadErrorKind } from './FormLoadError';
@@ -67,7 +69,7 @@ export function FormFill({ formId }: FormFillProps) {
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-muted-foreground">Loading form...</div>;
+    return <div className="p-8 text-center text-sm text-muted-foreground">Loading form...</div>;
   }
 
   if (errorKind) {
@@ -76,9 +78,10 @@ export function FormFill({ formId }: FormFillProps) {
 
   if (submitted) {
     return (
-      <div className="max-w-2xl mx-auto p-8">
-        <Alert className="bg-green-50 border-green-200">
-          <AlertDescription className="text-green-900">Form submitted successfully!</AlertDescription>
+      <div className="mx-auto max-w-2xl p-8">
+        <Alert className="rounded-md border-success bg-card [&>svg]:text-success">
+          <CircleCheck className="size-4" aria-hidden="true" />
+          <AlertDescription>Form submitted successfully!</AlertDescription>
         </Alert>
       </div>
     );
@@ -87,21 +90,31 @@ export function FormFill({ formId }: FormFillProps) {
   if (!schema) return null;
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
-      <h1 className="text-2xl font-bold">{schema.name}</h1>
-      {schema.documentNumber && (
-        <p className="text-sm text-muted-foreground">
-          Document No: {formatDocumentReference({
-            document_number: schema.documentNumber,
-            document_revision: schema.documentRevision ?? null,
-          })}
-        </p>
-      )}
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-8">
+      <div className={pageHeader}>
+        <h1 className={pageTitle}>{schema.name}</h1>
+        {schema.documentNumber && (
+          <p className="font-mono text-xs text-muted-foreground">
+            Document No: {formatDocumentReference({
+              document_number: schema.documentNumber,
+              document_revision: schema.documentRevision ?? null,
+            })}
+          </p>
+        )}
+      </div>
       {/* ITAR-controlled data is out of scope for the portal (no encryption,
           no export controls), so it is sent to QP some other way. */}
-      <aside aria-label="ITAR-controlled data" className="rounded-md border border-border bg-card p-3 text-sm">
-        <strong>Do not enter ITAR-controlled data in this form.</strong> If any of it is ITAR
-        controlled, send it to QP separately, outside this portal.
+      <aside
+        aria-label="ITAR-controlled data"
+        className="flex items-stretch overflow-hidden rounded-md border border-border bg-card text-sm"
+      >
+        <div className="grid place-items-center bg-highlight px-3 text-highlight-foreground">
+          <TriangleAlert className="size-5" aria-hidden="true" />
+        </div>
+        <p className="px-4 py-3">
+          <strong className="font-semibold">Do not enter ITAR-controlled data in this form.</strong> If any of it is ITAR
+          controlled, send it to QP separately, outside this portal.
+        </p>
       </aside>
       <MultiStepForm schema={schema} draft={draft} onSubmit={handleSubmit} />
     </div>

@@ -23,11 +23,11 @@ export function ConditionValueInput({ value, operator, fieldInfo, isBooleanCheck
 
   return (
     <div>
-      <Label className="text-xs text-gray-600">Value</Label>
+      <Label className="text-xs text-muted-foreground">Value</Label>
       {isBooleanCheckbox ? (
         <Select value={String(value)} onValueChange={next => onChange(next === 'true')}>
-          <SelectTrigger className="bg-white text-sm" aria-label="Value">
-            <SelectValue placeholder="Select a value..." />
+          <SelectTrigger className="bg-card text-sm" aria-label="Value">
+            <SelectValue placeholder="Choose..." />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="true">True</SelectItem>
@@ -36,8 +36,8 @@ export function ConditionValueInput({ value, operator, fieldInfo, isBooleanCheck
         </Select>
       ) : showValueDropdown ? (
         <Select value={String(value)} onValueChange={onChange}>
-          <SelectTrigger className="bg-white text-sm" aria-label="Value">
-            <SelectValue placeholder="Select a value..." />
+          <SelectTrigger className="bg-card text-sm" aria-label="Value">
+            <SelectValue placeholder="Choose..." />
           </SelectTrigger>
           <SelectContent>
             {fieldInfo?.options?.map(option => (
@@ -53,12 +53,12 @@ export function ConditionValueInput({ value, operator, fieldInfo, isBooleanCheck
           onChange={e => onChange(e.target.value)}
           placeholder={isRegex ? 'e.g., ^[A-Z0-9]+$' : 'Enter value...'}
           aria-label="Value"
-          className={isRegex ? 'bg-white text-sm font-mono' : 'bg-white text-sm'}
+          className={isRegex ? 'bg-card text-sm font-mono' : 'bg-card text-sm'}
           type={fieldInfo?.fieldType === 'number' ? 'number' : 'text'}
         />
       )}
       {hasInvalidBooleanValue && (
-        <p aria-live="polite" className="text-xs text-red-600 mt-1">
+        <p aria-live="polite" className="text-xs text-destructive mt-1">
           Saved value needs to be reselected for this field type.
         </p>
       )}

@@ -3,6 +3,8 @@
 // Recorded row toggles are listed above the table as "<toggle label>: Yes/No".
 
 import { isRowEmpty } from '@/lib/forms/groupValidation';
+import { table, td, th } from './adminStyles';
+import { cn } from '@/lib/utils';
 
 type Row = Record<string, unknown>;
 
@@ -39,11 +41,11 @@ export function GroupRowsTable({
       {Object.entries(toggles ?? {}).map(([id, on]) => (
         <p key={id} className="text-sm">{`${toggleLabels?.[id] ?? id}: ${on === true ? 'Yes' : 'No'}`}</p>
       ))}
-      <table aria-label={label} className="w-full text-sm border-collapse">
+      <table aria-label={label} className={cn(table, 'mt-1')}>
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column} scope="col" className="text-left font-mono text-xs uppercase tracking-wider text-muted-foreground p-1 border-b">
+              <th key={column} scope="col" className={cn(th, 'h-8')}>
                 {column.replace(/_/g, ' ')}
               </th>
             ))}
@@ -51,9 +53,9 @@ export function GroupRowsTable({
         </thead>
         <tbody>
           {stored.map(({ row, index }) => (
-            <tr key={index}>
+            <tr key={index} className="border-b border-border last:border-b-0">
               {columns.map((column) => (
-                <td key={column} className="p-1 border-b align-top break-all">
+                <td key={column} className={cn(td, 'py-1.5 align-top break-all font-mono text-xs')}>
                   {cellText(row[column])}
                 </td>
               ))}

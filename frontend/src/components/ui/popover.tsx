@@ -84,7 +84,7 @@ const PopoverContent = React.forwardRef<
     <div
       ref={contentRef}
       className={cn(
-        "absolute z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-4 text-popover-foreground shadow-md",
+        "absolute z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-4 text-popover-foreground shadow-lg",
         alignmentClasses[align],
         sideClasses[side],
         className

@@ -3,7 +3,9 @@
 // Admins may not edit ordinary forms (the edit page redirects them).
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { eyebrow } from '@/components/ui/traveler';
 import type { FormSchema } from '@/lib/forms/types';
 import type { UserRole } from '@/lib/users/types';
 
@@ -13,6 +15,12 @@ interface FormListCardProps {
   onAssign: (schema: FormSchema) => void;
 }
 
+// ISO date (YYYY-MM-DD) for the created column; falls back to the raw value.
+function isoDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toISOString().slice(0, 10);
+}
+
 export function FormListCard({ schema, role, onAssign }: FormListCardProps) {
   const isAdmin = role === 'admin';
   const kind = schema.kind ?? 'form';
@@ -20,19 +28,24 @@ export function FormListCard({ schema, role, onAssign }: FormListCardProps) {
   const fieldCount = schema.steps.reduce((sum, step) => sum + step.fields.length, 0);
 
   return (
-    <Card>
+    <Card className="shadow-none">
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>{schema.name}</CardTitle>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <CardTitle>{schema.name}</CardTitle>
+              <Badge variant="secondary" className="rounded-sm font-mono text-mark uppercase tracking-[0.05em]">
+                {kind}
+              </Badge>
+            </div>
             {schema.description && (
-              <p className="text-sm text-gray-600 mt-1">{schema.description}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{schema.description}</p>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {kind === 'flow' && (
               <Button variant="outline" size="sm" onClick={() => onAssign(schema)}>
-                Assign Access
+                Assign access
               </Button>
             )}
             {kind === 'module' && (
@@ -52,28 +65,26 @@ export function FormListCard({ schema, role, onAssign }: FormListCardProps) {
             )}
             {kind === 'form' && (
               <Button variant="outline" size="sm" onClick={() => onAssign(schema)}>
-                Assign Access
+                Assign access
               </Button>
             )}
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex gap-6 text-sm text-gray-600">
-          <div>
-            <span className="font-medium">Version:</span> {schema.version}
-          </div>
-          <div>
-            <span className="font-medium">Steps:</span> {schema.steps.length}
-          </div>
-          <div>
-            <span className="font-medium">Fields:</span> {fieldCount}
-          </div>
-          <div>
-            <span className="font-medium">Created:</span>{' '}
-            {new Date(schema.created_at).toLocaleDateString()}
-          </div>
-        </div>
+        <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm text-foreground">
+          {[
+            ['Version', schema.version],
+            ['Steps', schema.steps.length],
+            ['Fields', fieldCount],
+            ['Created', isoDate(schema.created_at)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className={eyebrow}>{label}</dt>
+              <dd className="mt-0.5 font-mono">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </CardContent>
     </Card>
   );

@@ -203,7 +203,7 @@ describe('SubmissionList (coverage)', () => {
     await user.click(screen.getAllByRole('checkbox')[1]);
     await user.selectOptions(screen.getByRole('combobox'), 'approved');
     authFetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
 
     expect(authFetchMock).toHaveBeenCalledWith('/api/submissions/bulk', expect.objectContaining({
       method: 'POST',
@@ -220,11 +220,11 @@ describe('SubmissionList (coverage)', () => {
 
     await user.click(screen.getAllByRole('checkbox')[1]);
     authFetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
     expect(await screen.findByText('Failed to update submissions')).toBeInTheDocument();
 
     authFetchMock.mockRejectedValueOnce('nope');
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
     expect(await screen.findByText('Failed to update submissions')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -235,7 +235,7 @@ describe('SubmissionList (coverage)', () => {
     authFetchMock.mockResolvedValue(page([sub(ID1)]));
     render(<SubmissionList />);
     await screen.findByText('1 total submission');
-    expect(screen.queryByRole('button', { name: 'Update Status' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Update status' })).toBeNull();
   });
 
   it('exports the current rows as CSV with a dated filename', async () => {

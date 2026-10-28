@@ -3,12 +3,14 @@
 // src/lib/forms/permissionsService.ts.
 
 import { useState } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFormPermissions } from './useFormPermissions';
 import { useUsers } from '@/components/admin/useUsers';
+import { eyebrow } from '@/components/ui/traveler';
 
 interface FormPermissionsDialogProps {
   formId: string;
@@ -50,27 +52,29 @@ export function FormPermissionsDialog({ formId, formName, open, onClose }: FormP
   return (
     <Dialog open={open} onOpenChange={isOpen => !isOpen && onClose()}>
       <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Manage Access: {formName}</DialogTitle>
+        <DialogHeader className="border-b-2 border-border-strong pb-3">
+          <p className={eyebrow}>Forms · Assign access</p>
+          <DialogTitle className="text-title-4">Manage access: {formName}</DialogTitle>
         </DialogHeader>
 
         {(error || actionError) && (
-          <Alert className="bg-red-50 border-red-200 text-red-900">
+          <Alert variant="destructive">
+            <CircleAlert className="size-4" aria-hidden="true" />
             <AlertDescription>{error || actionError}</AlertDescription>
           </Alert>
         )}
 
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">Has access</h3>
+          <h3 className={eyebrow}>Has access</h3>
           {loading ? (
             <p className="text-sm text-muted-foreground">Loading...</p>
           ) : grantedUsers.length === 0 ? (
             <p className="text-sm text-muted-foreground">No clients have access yet.</p>
           ) : (
-            <ul className="space-y-1">
+            <ul className="divide-y divide-border border-y border-border">
               {grantedUsers.map(user => (
-                <li key={user.id} className="flex items-center justify-between text-sm">
-                  <span>{user.email}</span>
+                <li key={user.id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
+                  <span className="truncate font-mono">{user.email}</span>
                   <Button variant="outline" size="sm" onClick={() => handleRevoke(user.id)}>
                     Revoke
                   </Button>
@@ -82,8 +86,8 @@ export function FormPermissionsDialog({ formId, formName, open, onClose }: FormP
 
         <div className="flex items-center gap-2">
           <Select value={selectedUserId} onValueChange={id => id && setSelectedUserId(id)}>
-            <SelectTrigger aria-label="Client">
-              <SelectValue placeholder="Select a client..." />
+            <SelectTrigger aria-label="Client" className="flex-1">
+              <SelectValue placeholder="Choose a client..." />
             </SelectTrigger>
             <SelectContent>
               {availableUsers.map(user => (
@@ -98,7 +102,7 @@ export function FormPermissionsDialog({ formId, formName, open, onClose }: FormP
           </Button>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="border-t border-border pt-3">
           <Button variant="outline" onClick={onClose}>
             Done
           </Button>

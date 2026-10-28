@@ -4,7 +4,9 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { CircleAlert } from 'lucide-react';
 import { eyebrow } from '@/components/ui/traveler';
+import { alertDestructive, dialogFooter, dialogHeader, dialogTitle } from './adminStyles';
 import { StatusMark } from '@/components/admin/StatusMark';
 import { isoDateTime } from '@/lib/format/isoDate';
 import { cn } from '@/lib/utils';
@@ -31,16 +33,19 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="border-b border-foreground pb-3">
-          <p className={eyebrow}>Submission · <span className="normal-case">{submission.id.slice(0, 8)}</span></p>
-          <DialogTitle className="text-xl font-semibold">Submission Details</DialogTitle>
+        <DialogHeader className={dialogHeader}>
+          <p className={eyebrow}>
+            Submission · <span className="font-mono normal-case tracking-normal">{submission.id.slice(0, 8)}</span>
+          </p>
+          <DialogTitle className={dialogTitle}>Submission details</DialogTitle>
         </DialogHeader>
 
         <div className="min-w-0 space-y-6">
           {edit.error && (
-            <p role="alert" className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {edit.error}
-            </p>
+            <div role="alert" className={alertDestructive}>
+              <CircleAlert aria-hidden="true" />
+              <span className="min-w-0 flex-1">{edit.error}</span>
+            </div>
           )}
 
           {edit.conflict && (
@@ -64,7 +69,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             ].map(({ label, value, mono, wide }) => (
               <div key={label} className={cn('min-w-0', wide && 'sm:col-span-2')}>
                 <dt className={eyebrow}>{label}</dt>
-                <dd className={cn('mt-0.5 break-all', mono ? 'font-mono text-sm' : 'text-sm')}>{value}</dd>
+                <dd className={cn('mt-0.5 break-all', mono ? 'font-mono text-sm tabular-nums' : 'text-sm')}>{value}</dd>
               </div>
             ))}
           </dl>
@@ -86,7 +91,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
           <SubmissionVersionHistory submissionId={submission.id} />
         </div>
 
-        <DialogFooter className="pt-4 border-t">
+        <DialogFooter className={dialogFooter}>
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>

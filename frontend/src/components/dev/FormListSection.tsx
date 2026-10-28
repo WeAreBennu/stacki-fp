@@ -24,9 +24,9 @@ interface FormListSectionProps {
 export function FormListSection({ items, empty, canCreate, role, onAssign }: FormListSectionProps) {
   if (items.length === 0) {
     return (
-      <Card>
+      <Card className="border-dashed border-input shadow-none">
         <CardContent className="py-12 text-center">
-          <p className="text-gray-600 mb-4">{empty.text}</p>
+          <p className="mb-4 text-sm text-muted-foreground">{empty.text}</p>
           {canCreate && (
             <Button onClick={() => window.location.href = empty.href}>{empty.label}</Button>
           )}

@@ -1,8 +1,10 @@
 // Field Editor Component
 // Edit a single form field - all properties visible
 
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { eyebrow } from '@/components/ui/traveler';
 import type { FormField, FormStep } from '@/lib/forms/types';
 import { FieldEditorBasic } from './FieldEditorBasic';
 import { FieldEditorValidation } from './FieldEditorValidation';
@@ -40,37 +42,36 @@ export function FieldEditor({
   onMoveDown,
 }: FieldEditorProps) {
   return (
-    <Card className="bg-white border-2">
+    <Card className="bg-card shadow-none">
       <CardContent className="p-4">
         {/* Header with actions */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="text-sm font-semibold text-gray-700">
-            Field {fieldNumber}
-          </div>
+        <div className="mb-4 flex items-center justify-between">
+          <p className={eyebrow}>Field {fieldNumber}</p>
           <div className="flex gap-1">
             <Button
               variant="outline"
-              size="sm"
+              size="icon-xs"
               onClick={onMoveUp}
               disabled={fieldNumber === 1}
+              aria-label="Move up"
               title="Move up"
             >
-              ↑
+              <ChevronUp className="size-4" aria-hidden="true" />
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size="icon-xs"
               onClick={onMoveDown}
               disabled={fieldNumber === totalFields}
+              aria-label="Move down"
               title="Move down"
             >
-              ↓
+              <ChevronDown className="size-4" aria-hidden="true" />
             </Button>
             <Button
-              variant="outline"
-              size="sm"
+              variant="destructive"
+              size="xs"
               onClick={onDelete}
-              className="text-red-600 hover:text-red-700"
               title="Delete field"
             >
               Delete
@@ -82,23 +83,23 @@ export function FieldEditor({
         <FieldEditorBasic field={field} takenIds={takenIds} onUpdate={onUpdate} allowGroup={!nested} />
 
         {field.type === 'group' && !nested && (
-          <div className="mt-4 pt-4 border-t">
+          <div className="mt-4 border-t border-border pt-4">
             <GroupEditor field={field} allSteps={allSteps} currentStepId={currentStepId} onUpdate={onUpdate} />
           </div>
         )}
 
         {/* Validation */}
-        <div className="mt-4 pt-4 border-t">
+        <div className="mt-4 border-t border-border pt-4">
           <FieldEditorValidation field={field} onUpdate={onUpdate} />
         </div>
 
         {/* Options/Units */}
-        <div className="mt-4 pt-4 border-t">
+        <div className="mt-4 border-t border-border pt-4">
           <FieldEditorOptions field={field} onUpdate={onUpdate} />
         </div>
 
         {/* Conditional Logic */}
-        <div className="mt-4 pt-4 border-t">
+        <div className="mt-4 border-t border-border pt-4">
           <ConditionalLogicEditor
             conditions={field.showIf}
             allSteps={allSteps}

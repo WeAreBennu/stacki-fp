@@ -42,7 +42,7 @@ describe('FieldEditor', () => {
     const onUpdate = vi.fn();
     const field: FormField = { id: 'note', type: 'text', label: 'Note' };
     render(<FieldEditor {...editorProps} field={field} allSteps={steps} onUpdate={onUpdate} />);
-    await userEvent.click(screen.getByRole('button', { name: /Add Rule/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Add rule/ }));
     expect(last(onUpdate).showIf).toBeDefined();
   });
 
@@ -69,7 +69,7 @@ describe('FieldEditorBasic through FieldEditor', () => {
     expect(last(onUpdate).type).toBe('number');
     await userEvent.type(screen.getByRole('textbox', { name: 'Placeholder' }), 'P');
     expect(last(onUpdate).placeholder).toBe('P');
-    await userEvent.type(screen.getByRole('textbox', { name: 'Help Text' }), 'H');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Help text' }), 'H');
     expect(last(onUpdate).helpText).toBe('H');
   });
 });

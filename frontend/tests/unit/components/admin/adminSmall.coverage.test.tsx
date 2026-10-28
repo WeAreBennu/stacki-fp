@@ -83,7 +83,7 @@ describe('CreateUserDialog dismissal (coverage)', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(<CreateUserDialog open onClose={onClose} onSuccess={vi.fn()} />);
-    expect(screen.getByText('Create New User')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Create user' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });

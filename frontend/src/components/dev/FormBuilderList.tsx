@@ -2,9 +2,11 @@
 // Lists forms and flows (Forms tab) and reusable modules (Modules tab) for developers
 
 import { useState, useEffect } from 'react';
+import { CircleAlert, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import type { FormSchema } from '@/lib/forms/types';
 import type { UserRole } from '@/lib/users/types';
 import { authFetch } from '@/lib/db/authFetch';
@@ -44,7 +46,7 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
     return (
       <div className="container mx-auto py-8">
         <div className="text-center py-12">
-          <p className="text-gray-600">Loading forms...</p>
+          <p className="text-sm text-muted-foreground" role="status">Loading forms...</p>
         </div>
       </div>
     );
@@ -57,14 +59,17 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
 
   return (
     <div className="container mx-auto py-8 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Form Builder</h1>
-        <p className="text-gray-600">Developer Tools</p>
-      </div>
+      <header className={pageHeader}>
+        <div>
+          <p className={eyebrow}>Developer · Forms</p>
+          <h1 className={pageTitle}>Forms</h1>
+        </div>
+      </header>
 
       {error && (
-        <Alert className="bg-red-50 border-red-200">
-          <AlertDescription className="text-red-900">{error}</AlertDescription>
+        <Alert variant="destructive">
+          <CircleAlert className="size-4" aria-hidden="true" />
+          <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
@@ -77,12 +82,15 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
         <TabsContent value="forms" className="space-y-4">
           {canCreate && (
             <div className="flex justify-end">
-              <Button onClick={() => window.location.href = '/dev/forms/new'}>Create New Form</Button>
+              <Button onClick={() => window.location.href = '/dev/forms/new'}>
+                <Plus className="size-4" aria-hidden="true" />
+                New form
+              </Button>
             </div>
           )}
           <FormListSection
             items={forms}
-            empty={{ text: 'No forms yet', label: 'Create Your First Form', href: '/dev/forms/new' }}
+            empty={{ text: 'No forms yet.', label: 'Create your first form', href: '/dev/forms/new' }}
             canCreate={canCreate}
             role={role}
             onAssign={setAssigningSchema}
@@ -92,12 +100,15 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
         <TabsContent value="modules" className="space-y-4">
           {canCreate && (
             <div className="flex justify-end">
-              <Button onClick={() => window.location.href = '/dev/forms/new?kind=module'}>Create New Module</Button>
+              <Button onClick={() => window.location.href = '/dev/forms/new?kind=module'}>
+                <Plus className="size-4" aria-hidden="true" />
+                New module
+              </Button>
             </div>
           )}
           <FormListSection
             items={modules}
-            empty={{ text: 'No modules yet', label: 'Create Your First Module', href: '/dev/forms/new?kind=module' }}
+            empty={{ text: 'No modules yet.', label: 'Create your first module', href: '/dev/forms/new?kind=module' }}
             canCreate={canCreate}
             role={role}
             onAssign={setAssigningSchema}

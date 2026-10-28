@@ -9,11 +9,10 @@ import { CreateUserDialog } from './CreateUserDialog';
 import { DeleteUserDialog } from './DeleteUserDialog';
 import { useUsers } from './useUsers';
 import { useUserMutation } from './useUserMutation';
+import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { alertDestructive, pageFacts, pageMain, primaryButton } from './adminStyles';
 import type { User } from '@/lib/users/types';
-
-const primaryButton =
-  'inline-flex h-9 items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 export function UserManagement({ currentUserId }: { currentUserId?: string }) {
   const { users, loading, error: fetchError, refetch } = useUsers();
@@ -57,7 +56,7 @@ export function UserManagement({ currentUserId }: { currentUserId?: string }) {
   };
 
   return (
-    <main className="space-y-8 px-4 py-8 sm:px-8">
+    <main className={pageMain}>
       <header className={pageHeader}>
         <div>
           <p className={eyebrow}>Admin · Users</p>
@@ -65,22 +64,27 @@ export function UserManagement({ currentUserId }: { currentUserId?: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-4">
           {users.length > 0 && (
-            <p className="font-mono text-sm tabular-nums text-muted-foreground">
+            <p className={pageFacts}>
               {users.length} accounts · {active} active
             </p>
           )}
           <button type="button" className={primaryButton} onClick={() => setShowCreateDialog(true)}>
+            <Plus aria-hidden="true" />
             Create user
           </button>
         </div>
       </header>
 
-      <p role="status" className="empty:hidden text-sm font-medium text-success">{notice}</p>
+      <p role="status" className="flex items-center gap-2 text-sm font-semibold text-success empty:hidden">
+        {notice && <CircleCheck aria-hidden="true" className="size-4 shrink-0" />}
+        {notice}
+      </p>
 
       {error && (
-        <p role="alert" className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {error}
-        </p>
+        <div role="alert" className={alertDestructive}>
+          <CircleAlert aria-hidden="true" />
+          <span className="min-w-0 flex-1">{error}</span>
+        </div>
       )}
 
       {loading && users.length === 0 ? (

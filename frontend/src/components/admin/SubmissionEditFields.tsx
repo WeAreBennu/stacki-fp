@@ -28,7 +28,7 @@ export function SubmissionEditFields({
   onEditReasonChange,
 }: SubmissionEditFieldsProps) {
   return (
-    <>
+    <div className="space-y-6">
       <div>
         <Label htmlFor="submission-status">Status</Label>
         <select
@@ -67,6 +67,6 @@ export function SubmissionEditFields({
           placeholder="Required - explain why you're making this change"
         />
       </div>
-    </>
+    </div>
   );
 }

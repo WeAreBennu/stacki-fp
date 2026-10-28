@@ -18,7 +18,7 @@ describe('AvailableForms (coverage)', () => {
 
     render(<AvailableForms />);
 
-    expect(await screen.findByText(/no forms available/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no build sheets yet/i)).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 

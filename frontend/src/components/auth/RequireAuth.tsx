@@ -54,7 +54,7 @@ export function RequireAuth({ allowedRoles, children }: RequireAuthProps) {
   }, []);
 
   if (!authorized) {
-    return <div className="p-8 text-center text-muted-foreground">Checking access...</div>;
+    return <div className="p-8 text-center text-sm text-muted-foreground">Checking access...</div>;
   }
 
   return <>{children}</>;

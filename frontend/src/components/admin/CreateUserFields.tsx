@@ -2,6 +2,7 @@
 
 import { fieldClass } from '@/components/ui/traveler';
 import { cn } from '@/lib/utils';
+import { fieldLabel } from './adminStyles';
 import type { CreateUserInput } from '@/lib/users/types';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
@@ -11,8 +12,8 @@ interface CreateUserFieldsProps {
   loading: boolean;
 }
 
-const label = 'text-sm font-medium';
-const field = cn(fieldClass, 'w-full disabled:opacity-60');
+const label = fieldLabel;
+const field = cn(fieldClass, 'w-full disabled:cursor-not-allowed disabled:opacity-50');
 
 export function CreateUserFields({ formData, onChange, loading }: CreateUserFieldsProps) {
   return (

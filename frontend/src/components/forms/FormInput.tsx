@@ -1,5 +1,6 @@
 import { FormField } from './FormField';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface FormInputProps {
   label: string;
@@ -50,6 +51,7 @@ export function FormInput({
         min={min}
         max={max}
         step={step}
+        className={cn(type === 'number' && 'font-mono tabular-nums')}
       />
     </FormField>
   );

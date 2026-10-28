@@ -58,7 +58,7 @@ describe('StepEditor (coverage)', () => {
         onMoveDown={vi.fn()}
       />
     );
-    await user.type(screen.getByLabelText('Step Title *'), '!');
+    await user.type(screen.getByLabelText(/^Step title/), '!');
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Second!' }));
     await user.type(screen.getByLabelText('Description'), 'x');
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ description: 'x' }));
@@ -78,11 +78,11 @@ describe('StepEditor (coverage)', () => {
         onMoveDown={vi.fn()}
       />
     );
-    expect(screen.getByLabelText('Step Title *')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '▼' }));
-    expect(screen.queryByLabelText('Step Title *')).toBeNull();
-    await user.click(screen.getByRole('button', { name: '▶' }));
-    expect(screen.getByLabelText('Step Title *')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Step title/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Collapse step 1' }));
+    expect(screen.queryByLabelText(/^Step title/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Expand step 1' }));
+    expect(screen.getByLabelText(/^Step title/)).toBeInTheDocument();
   });
 
   it('disables move-up on the first step and move-down on the last, and delete when alone', async () => {
@@ -102,8 +102,8 @@ describe('StepEditor (coverage)', () => {
         onMoveDown={onMoveDown}
       />
     );
-    expect(screen.getByRole('button', { name: '↑' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '↓' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move step up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move step down' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
 
     rerender(
@@ -118,10 +118,10 @@ describe('StepEditor (coverage)', () => {
         onMoveDown={onMoveDown}
       />
     );
-    expect(screen.getByRole('button', { name: '↑' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: '↓' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move step up' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Move step down' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
-    await user.click(screen.getByRole('button', { name: '↑' }));
+    await user.click(screen.getByRole('button', { name: 'Move step up' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onMoveUp).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledTimes(1);
@@ -194,7 +194,7 @@ describe('StepEditor (coverage)', () => {
         onMoveDown={vi.fn()}
       />
     );
-    await user.click(screen.getByRole('button', { name: 'Add Field' }));
+    await user.click(screen.getByRole('button', { name: 'Add field' }));
     const updated = onUpdate.mock.calls[0][0];
     expect(updated.fields).toHaveLength(2);
     expect(updated.fields[1]).toHaveProperty('id');

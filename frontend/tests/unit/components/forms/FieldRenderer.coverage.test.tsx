@@ -58,7 +58,7 @@ describe('FieldRenderer inputs', () => {
       ],
     };
     render(<Harness field={field} />);
-    expect(screen.getByRole('combobox', { name: 'Package' })).toHaveTextContent('Select an option');
+    expect(screen.getByRole('combobox', { name: 'Package' })).toHaveTextContent('Choose...');
     await userEvent.click(screen.getByRole('combobox', { name: 'Package' }));
     await userEvent.click(await screen.findByRole('option', { name: 'BGA' }));
     expect(stored()).toBe('bga');

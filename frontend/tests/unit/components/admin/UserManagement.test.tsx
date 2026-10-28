@@ -83,7 +83,7 @@ describe('UserManagement', () => {
 
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
-    expect(screen.getByText(/create new user/i)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Create user' })).toBeInTheDocument();
   });
 
   it('should close create dialog when cancel clicked', async () => {
@@ -95,12 +95,12 @@ describe('UserManagement', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /create user/i }));
-    expect(screen.getByText(/create new user/i)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Create user' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /cancel/i }));
 
     await waitFor(() => {
-      expect(screen.queryByText(/create new user/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Create user' })).not.toBeInTheDocument();
     });
   });
 
@@ -133,7 +133,7 @@ describe('UserManagement', () => {
     await user.type(screen.getByLabelText(/email/i), 'new@example.com');
     await user.type(screen.getByLabelText(/password/i), 'Password123!');
     
-    // The header's "Create User" button becomes aria-hidden while the
+    // The header's "Create user" button becomes aria-hidden while the
     // Radix dialog is open (background content is correctly hidden from
     // assistive tech), so only the dialog's own submit button remains
     // accessible here.
@@ -444,7 +444,7 @@ describe('UserManagement traveler page', () => {
 
     await user.type(screen.getByLabelText('Email'), 'new@acme.example.com');
     await user.type(screen.getByLabelText('Password'), 'Str0ng!Password#1');
-    await user.click(screen.getByRole('button', { name: 'Create User' }));
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Created new@acme.example.com');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

@@ -45,7 +45,7 @@ export function LabeledSelect({
         <SelectTrigger
           id={id}
           aria-labelledby={labelId}
-          className="bg-white text-sm"
+          className="bg-card text-sm"
         >
           <SelectValue placeholder={placeholder}>
             {options.find((o) => o.value === value)?.label}
