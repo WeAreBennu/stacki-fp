@@ -1,7 +1,7 @@
 // Audit log types
 // Part of Issue #16 - Create Audit Log Viewer
 
-export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE';
+export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE' | 'VIEW';
 
 export type ResourceType = 
   | 'user' 
