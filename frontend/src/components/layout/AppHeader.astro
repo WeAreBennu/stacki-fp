@@ -1,8 +1,9 @@
 ---
 // App header on every page, rendered on the server from Astro.locals.user so
-// it never flashes in after load. Signed in: the QP mark, the role's main
-// nav, who is signed in and Sign out. Signed out: the mark and a Sign in link
-// (left off the login page itself).
+// it never flashes in after load. Signed in: the QP logo, the role's main
+// nav, who is signed in and Sign out. Signed out: the logo and a Sign in link
+// (left off the login page itself). Solid Crimson band with the white brand
+// pattern at 10%; focus on the band is white.
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { homeFor } from '@/lib/auth/routeAccess';
 import { isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
@@ -12,25 +13,22 @@ const path = Astro.url.pathname;
 const links = user ? navFor(user) : [];
 const home = user ? homeFor(user) : '/';
 const onLogin = path.startsWith('/auth/login');
+const bandFocus = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-band-foreground';
 ---
 
-<header class="shrink-0 bg-band text-band-foreground">
+<header class="qp-band-pattern shrink-0 bg-band text-band-foreground">
   <div class="flex flex-wrap items-center gap-x-8 gap-y-1 px-4 sm:px-8">
-    <a
-      href={home}
-      class="flex items-center gap-2.5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-band-foreground"
-    >
-      <span
-        aria-hidden="true"
-        class="border border-band-foreground px-1.5 py-0.5 font-mono text-xs font-medium tracking-[0.2em]"
-      >QP</span>
-      <span class="text-sm font-semibold tracking-tight">Build Sheet Portal</span>
+    <a href={home} class:list={['flex items-center gap-3 py-3', bandFocus]}>
+      <img src="/brand/qp-logo-horizontal-white.png" alt="QP Technologies" class="h-[22px] w-auto" />
+      <span class="hidden border-l border-band-muted/60 pl-3 text-xs font-light uppercase tracking-[0.12em] sm:inline">
+        Build Sheet Portal
+      </span>
       <span class="sr-only">, home</span>
     </a>
 
     {links.length > 0 && (
       <nav aria-label="Site" class="order-last w-full sm:order-none sm:w-auto">
-        <ul class="-mb-px flex flex-wrap gap-x-5">
+        <ul class="flex flex-wrap gap-x-5">
           {links.map((link) => {
             const current = isCurrent(link.href, path);
             return (
@@ -39,7 +37,8 @@ const onLogin = path.startsWith('/auth/login');
                   href={link.href}
                   aria-current={current ? 'page' : undefined}
                   class:list={[
-                    'inline-block border-b-2 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-band-foreground',
+                    'inline-block border-b-[3px] py-3 text-sm transition-colors duration-150',
+                    bandFocus,
                     current
                       ? 'border-band-foreground font-semibold text-band-foreground'
                       : 'border-transparent text-band-muted hover:text-band-foreground',
@@ -60,7 +59,7 @@ const onLogin = path.startsWith('/auth/login');
           <p class="hidden min-w-0 items-center gap-2 text-sm md:flex">
             <span class="sr-only">Signed in as</span>
             <span class="max-w-56 truncate font-mono text-xs text-band-muted" title={user.email}>{user.email}</span>
-            <span class="border border-band-muted/60 px-1.5 font-mono text-[0.7rem] uppercase tracking-wider text-band-muted">
+            <span class="rounded-sm border border-band-muted/60 px-1.5 font-mono text-mark font-medium uppercase text-band-muted">
               {ROLE_LABELS[user.role]}
             </span>
           </p>
@@ -70,7 +69,7 @@ const onLogin = path.startsWith('/auth/login');
         !onLogin && (
           <a
             href="/auth/login"
-            class="text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-band-foreground"
+            class:list={['text-sm font-semibold underline-offset-4 hover:underline', bandFocus]}
           >
             Sign in
           </a>
