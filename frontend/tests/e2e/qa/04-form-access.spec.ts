@@ -79,7 +79,7 @@ test.describe('4. Form access (#82)', () => {
     await expect(p2.getByText(A, { exact: true })).toBeVisible();
     await expect(p2.getByText(B, { exact: true })).toHaveCount(0);
     const p3 = await listFor('client3');
-    await expect(p3.getByText('No forms available yet. Check back soon.')).toBeVisible();
+    await expect(p3.getByText('No build sheets yet. QP will add yours when your account is set up.')).toBeVisible();
   });
 
   test("client2 opens Form B's direct URL `/forms/{B-id}` - blocked (403 message), not just hidden", async ({ as, api }) => {

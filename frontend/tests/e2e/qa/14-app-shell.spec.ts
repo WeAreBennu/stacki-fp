@@ -64,13 +64,16 @@ test.describe('14. App header', () => {
   });
 
   test('Sign out ends the session and lands on the login page', async ({ fresh }) => {
-    const page = await fresh('client2');
-    await page.goto('/forms');
+    // dev2, like section 1: signOut() is global, so signing out an account
+    // other specs share (this used client2) revokes their session mid-run.
+    const page = await fresh('dev2');
+    await page.goto('/admin');
+    await waitForAccessCheck(page);
     // Sign out is a React island: a click before it hydrates does nothing.
     await waitForHydration(page);
     await header(page).getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/auth\/login$/);
-    await page.goto('/forms');
+    await page.goto('/admin');
     await expect(page).toHaveURL(/\/auth\/login$/);
   });
 
