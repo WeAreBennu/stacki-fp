@@ -157,6 +157,25 @@ describe('updateSubmission', () => {
     });
   });
 
+  it('records an empty reason on the version row when none is given', async () => {
+    const updatedRow = { ...currentRow, form_data: { width: 12 }, version: 4 };
+    const updateChain = mockUpdateChain({ data: updatedRow, error: null });
+    const versionsInsert = vi.fn().mockResolvedValue({ error: null });
+    let callCount = 0;
+    mockSupabase.from.mockImplementation((table: string) => {
+      if (table === 'profiles') return mockProfilesChain();
+      if (table === 'submission_versions') return { insert: versionsInsert };
+      callCount += 1;
+      return callCount === 1 ? mockGetSubmissionChain(currentRow) : updateChain;
+    });
+
+    // updateSubmissionSchema requires a reason for form_data edits; the
+    // service still writes a valid row if a caller leaves it out.
+    await updateSubmission('sub-1', { form_data: { width: 12 } }, { editedBy: 'admin-1', expectedVersion: 3 });
+
+    expect(versionsInsert).toHaveBeenCalledWith(expect.objectContaining({ edit_reason: '' }));
+  });
+
   it('does not record a version row when only status changes (no form_data edit)', async () => {
     const updatedRow = { ...currentRow, status: 'approved', version: 4 };
     const updateChain = mockUpdateChain({ data: updatedRow, error: null });
