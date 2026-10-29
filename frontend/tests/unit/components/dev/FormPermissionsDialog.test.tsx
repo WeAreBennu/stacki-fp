@@ -82,6 +82,18 @@ describe('FormPermissionsDialog', () => {
     expect(screen.getAllByText('client@example.com')).toHaveLength(1);
   });
 
+  it('shows the picked client by email, not by id (QA-MAP:assign-access-names)', async () => {
+    const user = userEvent.setup();
+    render(<FormPermissionsDialog formId="form-1" formName="Intake Form" open onClose={vi.fn()} />);
+
+    const picker = screen.getByRole('combobox', { name: 'Client' });
+    await user.click(picker);
+    await user.click(screen.getByRole('option', { name: 'other@example.com' }));
+
+    expect(picker).toHaveTextContent('other@example.com');
+    expect(picker).not.toHaveTextContent('user-2');
+  });
+
   it('revokes access when Revoke is clicked for a granted user', async () => {
     const user = userEvent.setup();
     render(<FormPermissionsDialog formId="form-1" formName="Intake Form" open onClose={vi.fn()} />);

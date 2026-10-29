@@ -85,7 +85,12 @@ export function FormPermissionsDialog({ formId, formName, open, onClose }: FormP
         </div>
 
         <div className="flex items-center gap-2">
-          <Select value={selectedUserId} onValueChange={id => id && setSelectedUserId(id)}>
+          {/* items lets the trigger show the picked client's email, not their id */}
+          <Select
+            value={selectedUserId}
+            onValueChange={id => id && setSelectedUserId(id)}
+            items={availableUsers.map(user => ({ value: user.id, label: user.email }))}
+          >
             <SelectTrigger aria-label="Client" className="flex-1">
               <SelectValue placeholder="Choose a client..." />
             </SelectTrigger>
