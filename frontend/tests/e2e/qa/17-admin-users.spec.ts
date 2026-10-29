@@ -40,7 +40,7 @@ test.describe('17. User management page', () => {
     await openUsers(page);
     expect(await axeViolations(page, 'main')).toEqual([]);
     await page.getByRole('button', { name: 'Create user' }).click();
-    await expect(page.getByRole('dialog', { name: 'Create New User' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Create user' })).toBeVisible();
     expect(await axeViolations(page, '[role="dialog"]')).toEqual([]);
   });
 
@@ -48,7 +48,7 @@ test.describe('17. User management page', () => {
     const page = await as('admin1');
     await openUsers(page);
     await page.getByRole('button', { name: 'Create user' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Create New User' });
+    const dialog = page.getByRole('dialog', { name: 'Create user' });
     await dialog.getByLabel('Email').fill(NEW_EMAIL);
     await dialog.getByLabel('Password').fill('short');
     await dialog.getByRole('button', { name: 'Create User' }).click();
@@ -61,7 +61,7 @@ test.describe('17. User management page', () => {
     const page = await as('admin1');
     await openUsers(page);
     await page.getByRole('button', { name: 'Create user' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Create New User' });
+    const dialog = page.getByRole('dialog', { name: 'Create user' });
     await dialog.getByLabel('Email').fill(NEW_EMAIL);
     await dialog.getByLabel('Password').fill(NEW_PASSWORD);
     await dialog.getByLabel('Role').selectOption('client');

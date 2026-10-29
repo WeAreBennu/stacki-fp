@@ -69,7 +69,7 @@ test.describe('4. Form access (#82)', () => {
     const listFor = async (key: 'client1' | 'client2' | 'client3') => {
       const page = await as(key);
       await page.goto('/forms');
-      await expect(page.getByRole('heading', { name: 'Available Forms' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
       return page;
     };
     const p1 = await listFor('client1');
@@ -104,7 +104,7 @@ test.describe('4. Form access (#82)', () => {
 
     const page = await as('client2');
     await page.goto('/forms');
-    await expect(page.getByRole('heading', { name: 'Available Forms' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
     await expect(page.getByText(A, { exact: true })).toHaveCount(0);
     await expectBlocked(page, ids.A, A);
     await revoke(ids.A, client2.email);

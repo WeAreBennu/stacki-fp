@@ -31,7 +31,7 @@ test.describe('1. Auth (#67)', () => {
     await deleteMessage(id);
     await page.goto(link);
     await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Available Forms' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
   });
 
   test('Magic link for an email with no account (e.g. nobody@example.com) does NOT create an account', async ({ page }) => {

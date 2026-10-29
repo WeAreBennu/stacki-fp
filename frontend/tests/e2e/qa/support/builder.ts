@@ -1,7 +1,7 @@
 // Page object for the developer form builder (/dev/forms/new, /edit).
-// The builder's field editors have no accessible grouping (no fieldset or
-// region per field, and most inputs are labelled only by placeholder), so
-// two CSS hooks are unavoidable: the left builder panel and the field cards.
+// The steps panel is a labelled region; field cards have no accessible
+// grouping, so a card is found by its "Field N" eyebrow (Card > CardContent
+// > header > p), which also matches the child cards inside a group.
 
 import type { Locator, Page } from '@playwright/test';
 import { rest } from './db';
@@ -26,18 +26,24 @@ export interface FieldSpec {
   showIf?: { fieldLabel: string; operator: string; value: string };
 }
 
-export const builderPanel = (page: Page) => page.locator('div.border-r.bg-gray-50');
-const fieldCards = (page: Page) => builderPanel(page).locator('.bg-white.border-2');
+export const builderPanel = (page: Page) => page.getByRole('region', { name: 'Steps' });
+export const fieldCardsIn = (scope: Locator) =>
+  scope.locator('div.rounded-lg').filter({ has: scope.page().locator(':scope > div > div > p', { hasText: /^Field \d+$/ }) });
+const fieldCards = (page: Page) => fieldCardsIn(builderPanel(page));
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Option labels changed case in the QP restyle ("Radio buttons"), so match exactly but case-insensitively.
+const optionName = (text: string) => new RegExp(`^${escape(text)}$`, 'i');
 
 async function pick(page: Page, combobox: Locator, option: string) {
   await combobox.click();
-  await page.getByRole('option', { name: option, exact: true }).click();
+  await page.getByRole('option', { name: optionName(option) }).click();
 }
 
 async function fillRows(card: Locator, noun: 'Option' | 'Unit', rows: (string | number)[][]) {
   const columns = noun === 'Option' ? ['Label', 'Value'] : ['Label', 'Value', 'Factor'];
   for (const [i, row] of rows.entries()) {
-    await card.getByRole('button', { name: `+ Add ${noun}` }).click();
+    await card.getByRole('button', { name: `Add ${noun}` }).click();
     for (const [c, value] of row.entries()) {
       await card.getByLabel(`${columns[c]} for row ${i + 1}`).fill(String(value));
     }
@@ -55,9 +61,14 @@ export async function addField(page: Page, stepIndex: number, spec: FieldSpec): 
   if (spec.units) await fillRows(card, 'Unit', spec.units);
   if (spec.showIf) {
     await card.getByRole('button', { name: spec.showIf.fieldLabel, exact: true }).click();
-    // comboboxes in the card: field type, rule field, rule operator
-    await pick(page, card.getByRole('combobox').nth(2), spec.showIf.operator);
-    await card.getByPlaceholder('Enter value...').fill(spec.showIf.value);
+    await pick(page, card.getByRole('combobox', { name: 'Condition' }), spec.showIf.operator);
+    // A field with options takes its value from a select, others from a text box.
+    const valueSelect = card.getByRole('combobox', { name: 'Value' });
+    if (await valueSelect.count()) {
+      await pick(page, valueSelect, spec.showIf.value);
+    } else {
+      await card.getByRole('textbox', { name: 'Value' }).fill(spec.showIf.value);
+    }
   }
 }
 
