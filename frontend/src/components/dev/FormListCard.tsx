@@ -13,6 +13,9 @@ interface FormListCardProps {
   schema: FormSchema;
   role?: UserRole;
   onAssign: (schema: FormSchema) => void;
+  // The modules a flow uses. A flow has no steps of its own, so its counts
+  // come from these.
+  flowModules?: FormSchema[];
 }
 
 // ISO date (YYYY-MM-DD) for the created column; falls back to the raw value.
@@ -21,11 +24,12 @@ function isoDate(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toISOString().slice(0, 10);
 }
 
-export function FormListCard({ schema, role, onAssign }: FormListCardProps) {
+export function FormListCard({ schema, role, onAssign, flowModules = [] }: FormListCardProps) {
   const isAdmin = role === 'admin';
   const kind = schema.kind ?? 'form';
   const editHref = `/dev/forms/${schema.slug}/edit`;
-  const fieldCount = schema.steps.reduce((sum, step) => sum + step.fields.length, 0);
+  const steps = kind === 'flow' ? flowModules.flatMap((module) => module.steps) : schema.steps;
+  const fieldCount = steps.reduce((sum, step) => sum + step.fields.length, 0);
 
   return (
     <Card className="shadow-none">
@@ -75,7 +79,7 @@ export function FormListCard({ schema, role, onAssign }: FormListCardProps) {
         <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm text-foreground">
           {[
             ['Version', schema.version],
-            ['Steps', schema.steps.length],
+            ['Steps', steps.length],
             ['Fields', fieldCount],
             ['Created', isoDate(schema.created_at)],
           ].map(([label, value]) => (

@@ -12,6 +12,10 @@ import type { UserRole } from '@/lib/users/types';
 import { authFetch } from '@/lib/db/authFetch';
 import { FormPermissionsDialog } from './FormPermissionsDialog';
 import { FormListSection } from './FormListSection';
+import { BUILD_SHEET_FLOW, moduleSlugsOf } from '@/lib/flows/buildSheet';
+
+// The build sheet is the only flow; its card counts the modules it uses.
+const FLOW_MODULE_SLUGS = new Set(moduleSlugsOf(BUILD_SHEET_FLOW));
 
 interface FormBuilderListProps {
   role?: UserRole;
@@ -56,6 +60,7 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
   const canCreate = role === undefined || role === 'developer';
   const forms = schemas.filter((s) => s.kind !== 'module');
   const modules = schemas.filter((s) => s.kind === 'module');
+  const flowModules = modules.filter((m) => FLOW_MODULE_SLUGS.has(m.slug));
 
   return (
     <div className="container mx-auto py-8 space-y-6">
@@ -94,6 +99,7 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
             canCreate={canCreate}
             role={role}
             onAssign={setAssigningSchema}
+            flowModules={flowModules}
           />
         </TabsContent>
 
