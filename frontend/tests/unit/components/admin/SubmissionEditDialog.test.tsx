@@ -59,6 +59,28 @@ describe('SubmissionEditDialog', () => {
     expect(authFetch).not.toHaveBeenCalled();
   });
 
+  it('marks the reason field in error and names the problem next to it (QA-MAP:submission-errors)', async () => {
+    const user = userEvent.setup();
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'approved');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    const reason = screen.getByLabelText('Reason for this edit');
+    expect(reason).toHaveAttribute('aria-invalid', 'true');
+    expect(reason).toHaveAccessibleDescription(/required/i);
+  });
+
+  it('moves focus to the reason field when a save is blocked on it (QA-MAP:scroll-to-required)', async () => {
+    const user = userEvent.setup();
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'approved');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(screen.getByLabelText('Reason for this edit')).toHaveFocus();
+  });
+
   it('sends the changed fields plus edit reason and the version it read', async () => {
     const user = userEvent.setup();
     const updated = { ...submission, status: 'approved', version: 4 };

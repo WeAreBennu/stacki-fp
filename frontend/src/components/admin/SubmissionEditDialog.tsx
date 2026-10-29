@@ -2,6 +2,7 @@
 // optimistic-concurrency-control fields (#10) and the required edit reason
 // and version history that #45 (QP team editing) calls for.
 
+import { useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { CircleAlert } from 'lucide-react';
@@ -29,6 +30,14 @@ interface SubmissionEditDialogProps {
 export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflict }: SubmissionEditDialogProps) {
   const edit = useSubmissionEdit(submission, onUpdated, onConflict);
   const { detail } = useSubmissionDetail(submission);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+
+  // Save sits at the bottom of a long, scrolling dialog: take the user to the
+  // reason field when that is what blocks the save (focus scrolls it into view).
+  const handleSave = () => {
+    if (edit.needsReason) reasonRef.current?.focus();
+    return edit.handleSave();
+  };
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -81,6 +90,8 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             onReviewNotesChange={edit.setReviewNotes}
             editReason={edit.editReason}
             onEditReasonChange={edit.setEditReason}
+            editReasonError={edit.reasonError}
+            editReasonRef={reasonRef}
           />
 
           <section aria-labelledby="form-data-heading" className="space-y-2">
@@ -95,7 +106,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          <Button onClick={edit.handleSave} disabled={edit.saving}>
+          <Button onClick={handleSave} disabled={edit.saving}>
             {edit.saving ? 'Saving...' : 'Save'}
           </Button>
         </DialogFooter>

@@ -17,6 +17,8 @@ interface SubmissionEditFieldsProps {
   onReviewNotesChange: (notes: string) => void;
   editReason: string;
   onEditReasonChange: (reason: string) => void;
+  editReasonError?: string | null;
+  editReasonRef?: React.Ref<HTMLTextAreaElement>;
 }
 
 export function SubmissionEditFields({
@@ -26,6 +28,8 @@ export function SubmissionEditFields({
   onReviewNotesChange,
   editReason,
   onEditReasonChange,
+  editReasonError,
+  editReasonRef,
 }: SubmissionEditFieldsProps) {
   return (
     <div className="space-y-6">
@@ -60,12 +64,20 @@ export function SubmissionEditFields({
         <Label htmlFor="submission-edit-reason">Reason for this edit</Label>
         <Textarea
           id="submission-edit-reason"
+          ref={editReasonRef}
           value={editReason}
           onChange={(e) => onEditReasonChange(e.target.value)}
           className="mt-1"
           rows={2}
           placeholder="Required - explain why you're making this change"
+          aria-invalid={editReasonError ? true : undefined}
+          aria-describedby={editReasonError ? 'submission-edit-reason-error' : undefined}
         />
+        {editReasonError && (
+          <p id="submission-edit-reason-error" className="mt-1 text-xs font-semibold text-destructive">
+            {editReasonError}
+          </p>
+        )}
       </div>
     </div>
   );
