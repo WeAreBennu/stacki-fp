@@ -17,6 +17,16 @@ describe('FormBuilderHeader (coverage)', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('offers Delete form for a saved form only', () => {
+    const { rerender } = render(
+      <FormBuilderHeader isEdit={true} saving={false} onSave={() => {}} onCancel={() => {}} deleteForm={{ id: 'form-1', name: 'Intake' }} />
+    );
+    expect(screen.getByRole('button', { name: 'Delete form' })).toBeInTheDocument();
+
+    rerender(<FormBuilderHeader isEdit={false} saving={false} onSave={() => {}} onCancel={() => {}} />);
+    expect(screen.queryByRole('button', { name: 'Delete form' })).not.toBeInTheDocument();
+  });
+
   it('titles an existing form and disables save while saving', () => {
     render(<FormBuilderHeader isEdit={true} saving={true} onSave={() => {}} onCancel={() => {}} />);
     expect(screen.getByRole('heading', { name: 'Edit form' })).toBeInTheDocument();

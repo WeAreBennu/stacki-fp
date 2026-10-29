@@ -8,7 +8,7 @@ import { eyebrow } from '@/components/ui/traveler';
 import type { FormField, FormStep } from '@/lib/forms/types';
 import { FieldEditorBasic } from './FieldEditorBasic';
 import { FieldEditorValidation } from './FieldEditorValidation';
-import { FieldEditorOptions } from './FieldEditorOptions';
+import { FieldEditorOptions, hasOptionsEditor } from './FieldEditorOptions';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
 import { GroupEditor } from './GroupEditor';
 
@@ -93,10 +93,13 @@ export function FieldEditor({
           <FieldEditorValidation field={field} onUpdate={onUpdate} />
         </div>
 
-        {/* Options/Units */}
-        <div className="mt-4 border-t border-border pt-4">
-          <FieldEditorOptions field={field} onUpdate={onUpdate} />
-        </div>
+        {/* Options/Units, only for types that have them: an empty section would
+            leave two rules stacked with nothing between (QA Map: separators). */}
+        {hasOptionsEditor(field) && (
+          <div className="mt-4 border-t border-border pt-4">
+            <FieldEditorOptions field={field} onUpdate={onUpdate} />
+          </div>
+        )}
 
         {/* Conditional Logic */}
         <div className="mt-4 border-t border-border pt-4">

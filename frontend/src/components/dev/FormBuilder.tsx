@@ -73,13 +73,14 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      {/* Header */}
-      <div className="border-b border-border bg-card px-6 py-4 lg:px-8">
+      {/* Header. No rule of its own: the page header inside closes with one. */}
+      <div className="bg-card px-6 py-4 lg:px-8">
         <FormBuilderHeader
           isEdit={!!formId}
           saving={saving}
           onSave={saveForm}
           onCancel={() => window.history.back()}
+          deleteForm={formId ? { id: formId, name } : undefined}
         />
 
         {/* Messages */}

@@ -3,12 +3,15 @@
 
 import { Button } from '@/components/ui/button';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { DeleteFormControl } from './DeleteFormControl';
 
 interface FormBuilderHeaderProps {
   isEdit: boolean;
   saving: boolean;
   onSave: () => void;
   onCancel: () => void;
+  // The saved form Delete form acts on; left out for a new form.
+  deleteForm?: { id: string; name: string };
 }
 
 export function FormBuilderHeader({
@@ -16,6 +19,7 @@ export function FormBuilderHeader({
   saving,
   onSave,
   onCancel,
+  deleteForm,
 }: FormBuilderHeaderProps) {
   return (
     <header className={pageHeader}>
@@ -24,6 +28,7 @@ export function FormBuilderHeader({
         <h1 className={pageTitle}>{isEdit ? 'Edit form' : 'New form'}</h1>
       </div>
       <div className="flex gap-2">
+        {deleteForm && <DeleteFormControl formId={deleteForm.id} formName={deleteForm.name} />}
         <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>

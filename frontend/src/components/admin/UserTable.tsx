@@ -36,7 +36,8 @@ export function UserTable({ users, currentUserId, onDelete, onDeactivate }: User
   return (
     // relative: keeps the sr-only header text inside the scroll box on phones.
     <div className="relative overflow-x-auto">
-      <table className={table}>
+      {/* No top rule: the page header's rule sits directly above (QA Map: separators). */}
+      <table className={cn(table, 'border-t-0')}>
         <thead>
           <tr>
             {['Account', 'Role', 'Company', 'Status'].map((label) => (

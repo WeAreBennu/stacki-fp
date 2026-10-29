@@ -20,7 +20,8 @@ vi.mock('@/components/dev/FieldEditorValidation', () => ({
     return <div>validation section</div>;
   },
 }));
-vi.mock('@/components/dev/FieldEditorOptions', () => ({
+vi.mock('@/components/dev/FieldEditorOptions', async (importActual) => ({
+  hasOptionsEditor: (await importActual<typeof import('@/components/dev/FieldEditorOptions')>()).hasOptionsEditor,
   FieldEditorOptions: (props: unknown) => {
     optionsProps.push(props);
     return <div>options section</div>;
@@ -33,7 +34,8 @@ vi.mock('@/components/dev/ConditionalLogicEditor', () => ({
   },
 }));
 
-const field = { id: 'email', type: 'text', label: 'Email', showIf: [] } as never;
+// A dropdown, so every section (options included) renders.
+const field = { id: 'size', type: 'select', label: 'Size', showIf: [] } as never;
 
 function renderEditor(overrides: Partial<Parameters<typeof FieldEditor>[0]> = {}) {
   const props = {
@@ -61,6 +63,12 @@ describe('FieldEditor (coverage)', () => {
     expect(screen.getByText('validation section')).toBeInTheDocument();
     expect(screen.getByText('options section')).toBeInTheDocument();
     expect(screen.getByText('conditional section')).toBeInTheDocument();
+  });
+
+  it('leaves out the options section for a type without options (QA-MAP:separators)', () => {
+    renderEditor({ field: { id: 'email', type: 'text', label: 'Email', showIf: [] } as never });
+    expect(screen.getByText('validation section')).toBeInTheDocument();
+    expect(screen.queryByText('options section')).not.toBeInTheDocument();
   });
 
   it('passes the field, taken ids and update handler to the basic section', () => {
@@ -101,7 +109,7 @@ describe('FieldEditor (coverage)', () => {
   it('merges condition changes into the field as showIf', () => {
     const props = renderEditor();
     conditionalProps[conditionalProps.length - 1].onUpdate([{ field: 'x' }]);
-    expect(props.onUpdate).toHaveBeenCalledWith(expect.objectContaining({ id: 'email', showIf: [{ field: 'x' }] }));
+    expect(props.onUpdate).toHaveBeenCalledWith(expect.objectContaining({ id: 'size', showIf: [{ field: 'x' }] }));
     const cond = conditionalProps[conditionalProps.length - 1];
     expect(cond.currentStepId).toBe('s2');
     expect(cond.allSteps).toHaveLength(1);
