@@ -1,5 +1,6 @@
 // The loaded build sheet: draft state, section routing, outline and submit.
 import { useEffect, useMemo, useRef } from 'react';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FlowCurrentStep } from '@/components/flows/FlowCurrentStep';
 import { FlowOutline, type OutlineItem } from '@/components/flows/FlowOutline';
@@ -12,10 +13,19 @@ import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { effectivePosition, navOrder } from '@/lib/flows/navigation';
 import { canJump, sectionStatus } from '@/lib/flows/sectionStatus';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { DESTRUCTIVE_ALERT } from './flowStyles';
 
-const NOTICE_CLASSES: Record<SubmitNotice['tone'], { box: string; text: string }> = {
-  error: { box: 'bg-red-50 border-red-200', text: 'text-red-900' },
+const NOTICE_CLASSES: Record<SubmitNotice['tone'], string> = {
+  error: DESTRUCTIVE_ALERT,
 };
+
+// The autosave time as ISO-style HH:MM in local time.
+function savedTime(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 interface FlowRunnerReadyProps {
   load: FlowLoad;
@@ -23,7 +33,7 @@ interface FlowRunnerReadyProps {
 }
 
 export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
-  const { answers, setAnswers, position, setPosition, error, saveNow } = useFlowDraft(load);
+  const { answers, setAnswers, position, setPosition, lastSavedAt, error, saveNow } = useFlowDraft(load);
   const { confirm, dialog } = useConfirm();
   const sections = useMemo(
     () => resolveFlow(BUILD_SHEET_FLOW, load.modules, answers),
@@ -61,20 +71,37 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
   const notice = submit.notice;
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-4 space-y-6">
-      <h1 className="text-2xl font-bold">{load.name}</h1>
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-8">
+      <header className={pageHeader}>
+        <div>
+          <p className={eyebrow}>Build sheet</p>
+          <h1 className={pageTitle}>{load.name}</h1>
+        </div>
+        {lastSavedAt && (
+          <p className="font-mono text-xs text-muted-foreground">{`Draft saved ${savedTime(lastSavedAt)}`}</p>
+        )}
+      </header>
       {/* ITAR-controlled data is out of scope for the portal (no encryption,
           no export controls), so it is sent to QP some other way. */}
-      <aside aria-label="ITAR-controlled data" className="rounded-md border border-border bg-card p-3 text-sm">
-        <strong>Do not enter ITAR-controlled data in this form.</strong> If any of it is ITAR
-        controlled, send it to QP separately, outside this portal.
+      <aside
+        aria-label="ITAR-controlled data"
+        className="flex items-stretch overflow-hidden rounded-md border border-border bg-card text-sm"
+      >
+        <div className="grid place-items-center bg-highlight px-3 text-highlight-foreground">
+          <TriangleAlert aria-hidden="true" className="size-5" />
+        </div>
+        <p className="flex-1 px-4 py-3">
+          <strong className="font-semibold">Do not enter ITAR-controlled data in this form.</strong> If any of it is
+          ITAR controlled, send it to QP separately, outside this portal.
+        </p>
       </aside>
       {error && (
-        <Alert className="bg-red-50 border-red-200">
-          <AlertDescription className="text-red-900">{error}</AlertDescription>
+        <Alert variant="destructive" className={DESTRUCTIVE_ALERT}>
+          <CircleAlert aria-hidden="true" />
+          <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      <div className="md:grid md:grid-cols-[14rem_1fr] md:gap-6">
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-[14rem_1fr]">
         <FlowOutline
           items={items}
           current={effective.section}
@@ -100,8 +127,9 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
         </div>
       </div>
       {notice && (
-        <Alert className={NOTICE_CLASSES[notice.tone].box}>
-          <AlertDescription className={NOTICE_CLASSES[notice.tone].text}>{notice.text}</AlertDescription>
+        <Alert variant="destructive" className={NOTICE_CLASSES[notice.tone]}>
+          <CircleAlert aria-hidden="true" />
+          <AlertDescription>{notice.text}</AlertDescription>
         </Alert>
       )}
       {dialog}

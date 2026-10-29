@@ -66,10 +66,9 @@ test.describe('6. Client isolation', () => {
     expect([400, 403, 404]).toContain(other.status);
   });
 
-  // Known gap, issue #88 (open): build_sheets_insert_own lets a client insert
-  // a row with any status directly through PostgREST, bypassing validation
-  // and the submit RPC. Remove .fail (plain test()) once #88 is fixed.
-  test.fail('client1 cannot insert or alter a submission directly through RLS (known bug #88)', async () => {
+  // Issue #88: clients have no direct insert or update on build_sheets
+  // (20261029120000_build_sheets_no_direct_client_writes.sql).
+  test('client1 cannot insert or alter a submission directly through RLS (#88)', async () => {
     const insert = await asClient('client1', 'rest/v1/build_sheets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },

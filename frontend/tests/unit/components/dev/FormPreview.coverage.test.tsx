@@ -32,7 +32,7 @@ describe('FormPreview (coverage)', () => {
 
   it('explains preview mode and renders the form renderer with auto-save disabled', () => {
     render(<FormPreview schema={schema} />);
-    expect(screen.getByText('Preview Mode:')).toBeInTheDocument();
+    expect(screen.getByText('Preview mode:')).toBeInTheDocument();
     expect(screen.getByTestId('renderer')).toBeInTheDocument();
     expect(captured?.schema).toBe(schema);
     expect(captured?.autoSaveInterval).toBe(0);
@@ -55,7 +55,7 @@ describe('FormPreview (coverage)', () => {
     await captured!.onSubmit(data);
     expect(log).toHaveBeenCalledWith('Preview: Submit form', data);
     expect(alertSpy).toHaveBeenCalledWith(
-      'Form submitted! (Preview mode - check console for data)'
+      'Preview submitted. The data is in the browser console.'
     );
   });
 });

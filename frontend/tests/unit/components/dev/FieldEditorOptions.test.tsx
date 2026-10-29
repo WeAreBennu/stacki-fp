@@ -20,7 +20,7 @@ describe('FieldEditorOptions', () => {
 
     render(<FieldEditorOptions field={field} onUpdate={onUpdate} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Option' }));
+    await user.click(screen.getByRole('button', { name: 'Add option' }));
 
     expect(onUpdate).toHaveBeenCalledWith({ ...field, options: [{ label: '', value: '' }] });
   });
@@ -32,7 +32,7 @@ describe('FieldEditorOptions', () => {
 
     render(<FieldEditorOptions field={field} onUpdate={onUpdate} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Option' }));
+    await user.click(screen.getByRole('button', { name: 'Add option' }));
 
     expect(onUpdate).toHaveBeenCalledWith({ ...field, options: [{ label: '', value: '' }] });
   });
@@ -44,7 +44,7 @@ describe('FieldEditorOptions', () => {
 
     render(<FieldEditorOptions field={field} onUpdate={onUpdate} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Unit' }));
+    await user.click(screen.getByRole('button', { name: 'Add unit' }));
 
     expect(onUpdate).toHaveBeenCalledWith({
       ...field,
@@ -59,7 +59,7 @@ describe('FieldEditorOptions', () => {
 
     render(<FieldEditorOptions field={field} onUpdate={onUpdate} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Unit' }));
+    await user.click(screen.getByRole('button', { name: 'Add unit' }));
 
     expect(onUpdate).toHaveBeenCalledWith({
       ...field,

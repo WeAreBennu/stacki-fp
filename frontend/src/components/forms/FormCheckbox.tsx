@@ -1,6 +1,9 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { FieldError } from './FieldError';
+import { fieldStack } from './fieldStyles';
 
 interface FormCheckboxProps {
   label: string;
@@ -12,30 +15,17 @@ interface FormCheckboxProps {
 
 export function FormCheckbox({ label, checked, onChange, helpText, error }: FormCheckboxProps) {
   return (
-    <div className="space-y-2">
+    <div className={fieldStack}>
       <div className="flex items-center gap-2">
         <Checkbox checked={checked} onCheckedChange={onChange} />
-        <Label className="text-sm font-medium">{label}</Label>
+        <Label className="text-sm font-normal text-foreground">{label}</Label>
         {helpText && (
           <Tooltip>
             <TooltipTrigger
               aria-label="Help"
-              className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-muted text-muted-foreground hover:bg-muted-foreground hover:text-muted transition-colors"
+              className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+              <Info className="size-4" aria-hidden="true" />
             </TooltipTrigger>
             <TooltipContent>
               <p className="max-w-xs">{helpText}</p>
@@ -43,7 +33,7 @@ export function FormCheckbox({ label, checked, onChange, helpText, error }: Form
           </Tooltip>
         )}
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <FieldError>{error}</FieldError>}
     </div>
   );
 }

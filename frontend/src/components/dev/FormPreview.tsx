@@ -1,7 +1,9 @@
 // Form Preview Component
 // Preview the form as users will see it
 
+import { Info } from 'lucide-react';
 import { FormRenderer } from '@/components/forms/FormRenderer';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { FormSchema } from '@/lib/forms/types';
 
 interface FormPreviewProps {
@@ -15,17 +17,18 @@ export function FormPreview({ schema }: FormPreviewProps) {
 
   const handleSubmit = async (data: Record<string, Record<string, any>>) => {
     console.log('Preview: Submit form', data);
-    alert('Form submitted! (Preview mode - check console for data)');
+    alert('Preview submitted. The data is in the browser console.');
   };
 
   return (
     <div className="space-y-4">
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <p className="text-sm text-blue-900">
-          <strong>Preview Mode:</strong> This is how users will see your form. 
-          Form submissions in preview mode are logged to the console.
-        </p>
-      </div>
+      <Alert role="note">
+        <Info className="size-4" aria-hidden="true" />
+        <AlertDescription>
+          <strong className="font-semibold">Preview mode:</strong> this is how users see the form.
+          Submissions here go to the browser console, not the database.
+        </AlertDescription>
+      </Alert>
 
       <FormRenderer
         schema={schema}

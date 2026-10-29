@@ -67,6 +67,22 @@ describe('useUserMutation', () => {
       expect(result.current.error).toBe('Email already exists');
     });
 
+    it('names the first failed rule when validation fails', async () => {
+      (global.fetch as any).mockResolvedValue({
+        ok: false,
+        json: async () => ({
+          error: 'Validation failed',
+          details: [{ message: 'Password must be at least 12 characters' }, { message: 'other' }],
+        }),
+      });
+
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await expect(result.current.createUser(input)).rejects.toThrow('Password must be at least 12 characters');
+      });
+    });
+
     it('falls back to a generic message when the API gives no error field', async () => {
       (global.fetch as any).mockResolvedValue({ ok: false, json: async () => ({}) });
 

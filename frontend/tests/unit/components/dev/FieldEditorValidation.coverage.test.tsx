@@ -85,7 +85,7 @@ describe('FieldEditorValidation (coverage)', () => {
         onUpdate={vi.fn()}
       />
     );
-    expect(screen.getByText('Validation Rules:')).toBeInTheDocument();
+    expect(screen.getByText('Validation rules')).toBeInTheDocument();
     expect(screen.getByText(/Required: This field is required/)).toBeInTheDocument();
     expect(screen.getByText(/Min 1: Value must be at least 1/)).toBeInTheDocument();
     expect(screen.getByText(/Max 5: Value must be at most 5/)).toBeInTheDocument();

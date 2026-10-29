@@ -23,13 +23,13 @@ describe('FormFileUpload (coverage)', () => {
     expect(zone.className).toContain('border-input');
 
     fireEvent.dragEnter(zone);
-    expect(zone.className).toContain('border-primary bg-primary/5');
+    expect(zone.className).toContain('border-primary bg-accent');
 
     fireEvent.dragLeave(zone);
-    expect(zone.className).not.toContain('bg-primary/5');
+    expect(zone.className).not.toContain('bg-accent');
 
     fireEvent.dragOver(zone);
-    expect(zone.className).toContain('bg-primary/5');
+    expect(zone.className).toContain('bg-accent');
   });
 
   it('accepts dropped files and clears the highlight', () => {
@@ -40,7 +40,7 @@ describe('FormFileUpload (coverage)', () => {
     fireEvent.drop(zone, { dataTransfer: { files: [file] } });
 
     expect(onChange).toHaveBeenCalledWith([file]);
-    expect(zone.className).not.toContain('bg-primary/5');
+    expect(zone.className).not.toContain('bg-accent');
   });
 
   it('validates dropped files the same way as selected ones', () => {

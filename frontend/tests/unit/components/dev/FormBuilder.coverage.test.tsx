@@ -75,7 +75,7 @@ describe('FormBuilder (coverage)', () => {
     useFormBuilderMock.mockReturnValue(state());
     render(<FormBuilder formId="abc" />);
     expect(useFormBuilderMock).toHaveBeenCalledWith('abc', 'form');
-    expect(screen.getByRole('heading', { name: 'Edit Form' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit form' })).toBeInTheDocument();
     expect(screen.getAllByTestId('step')).toHaveLength(2);
   });
 
@@ -83,8 +83,8 @@ describe('FormBuilder (coverage)', () => {
     useFormBuilderMock.mockReturnValue(state({ success: true, error: 'Name is required' }));
     render(<FormBuilder />);
     expect(useFormBuilderMock).toHaveBeenCalledWith(undefined, 'form');
-    expect(screen.getByRole('heading', { name: 'Create New Form' })).toBeInTheDocument();
-    expect(screen.getByText('Form saved successfully!')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'New form' })).toBeInTheDocument();
+    expect(screen.getByText('Form saved.')).toBeInTheDocument();
     expect(screen.getByText('Name is required')).toBeInTheDocument();
   });
 
@@ -110,7 +110,7 @@ describe('FormBuilder (coverage)', () => {
     const s = state();
     useFormBuilderMock.mockReturnValue(s);
     render(<FormBuilder />);
-    await user.click(screen.getByRole('button', { name: 'Add Step' }));
+    await user.click(screen.getByRole('button', { name: 'Add step' }));
     const next = (s.setSteps as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(next).toHaveLength(3);
     expect(next[2]).toMatchObject({ title: 'Step 3', description: '', fields: [] });
@@ -172,7 +172,7 @@ describe('FormBuilder (coverage)', () => {
     render(<FormBuilder />);
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(back).toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Save Form' }));
+    await user.click(screen.getByRole('button', { name: 'Save form' }));
     expect(s.saveForm).toHaveBeenCalled();
     back.mockRestore();
   });

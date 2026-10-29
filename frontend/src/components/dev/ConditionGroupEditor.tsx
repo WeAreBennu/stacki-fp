@@ -1,5 +1,6 @@
 // Recursive AND/OR rule group editor for conditional logic
 
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ConditionGroup, FieldCondition, LogicOperator } from '@/lib/forms/types';
@@ -44,16 +45,17 @@ export function ConditionGroupEditor({
   };
 
   return (
-    <div className={cn('space-y-3', depth > 0 && 'border-l-2 pl-4')}>
+    <div className={cn('space-y-3', depth > 0 && 'border-l-2 border-border-strong pl-4')}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1 text-xs">
-          <span className="text-gray-500">Match</span>
+          <span className="text-muted-foreground">Match</span>
           <Button
             type="button"
             size="sm"
             variant={group.logic === 'AND' ? 'default' : 'outline'}
             onClick={() => setLogic('AND')}
-            className="h-6 px-2 text-xs"
+            aria-pressed={group.logic === 'AND'}
+            className="h-6 px-2 font-mono text-xs"
           >
             AND
           </Button>
@@ -62,7 +64,8 @@ export function ConditionGroupEditor({
             size="sm"
             variant={group.logic === 'OR' ? 'default' : 'outline'}
             onClick={() => setLogic('OR')}
-            className="h-6 px-2 text-xs"
+            aria-pressed={group.logic === 'OR'}
+            className="h-6 px-2 font-mono text-xs"
           >
             OR
           </Button>
@@ -70,10 +73,9 @@ export function ConditionGroupEditor({
 
         {onDeleteGroup && (
           <Button
-            size="sm"
-            variant="ghost"
+            size="xs"
+            variant="destructive"
             onClick={onDeleteGroup}
-            className="h-6 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
           >
             Delete group
           </Button>
@@ -111,7 +113,8 @@ export function ConditionGroupEditor({
           onClick={() => availableFields[0] && addRule(availableFields[0])}
           className="h-7 text-xs"
         >
-          + Add Rule
+          <Plus className="size-4" aria-hidden="true" />
+          Add rule
         </Button>
         <Button
           size="sm"
@@ -119,7 +122,8 @@ export function ConditionGroupEditor({
           onClick={() => onChange({ ...group, rules: [...group.rules, { logic: 'AND', rules: [] }] })}
           className="h-7 text-xs"
         >
-          + Add Group
+          <Plus className="size-4" aria-hidden="true" />
+          Add group
         </Button>
       </div>
 

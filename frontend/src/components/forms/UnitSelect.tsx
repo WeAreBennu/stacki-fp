@@ -14,7 +14,7 @@ interface UnitSelectProps {
 export function UnitSelect({ units, value, onChange, disabled, label = 'Unit' }: UnitSelectProps) {
   return (
     <Select value={value} onValueChange={unit => unit && onChange(unit)} disabled={disabled}>
-      <SelectTrigger className="w-32" aria-label={label}>
+      <SelectTrigger className="w-24 shrink-0" aria-label={label}>
         <SelectValue placeholder="Unit" />
       </SelectTrigger>
       <SelectContent>

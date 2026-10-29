@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/db/supabase';
 import { uploadBuildSheetFile } from '@/lib/storage/buildSheetUploads';
 import type { FormField, UploadedFileRef } from '@/lib/forms/types';
+import { FieldError } from './FieldError';
 
 interface FileUploadFieldProps {
   field: FormField;
@@ -68,7 +69,7 @@ export function FileUploadField({ field, value, onChange, formId, disabled }: Fi
   };
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-1.5">
       <Input
         id={field.id}
         type="file"
@@ -80,17 +81,17 @@ export function FileUploadField({ field, value, onChange, formId, disabled }: Fi
         aria-invalid={!!uploadError}
       />
 
-      {uploading && <p className="text-sm text-muted-foreground">Uploading...</p>}
-      {uploadError && <p className="text-sm text-red-600">{uploadError}</p>}
+      {uploading && <p className="text-xs text-muted-foreground">Uploading...</p>}
+      {uploadError && <FieldError>{uploadError}</FieldError>}
 
       {uploaded.length > 0 && (
-        <ul className="space-y-1">
+        <ul className="flex flex-col gap-1">
           {uploaded.map((file, index) => (
             <li
               key={`${file.path}-${index}`}
-              className="flex items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="flex items-center justify-between gap-2 rounded-md border border-border bg-card py-1 pr-1 pl-3"
             >
-              <span className="truncate">{file.name}</span>
+              <span className="truncate font-mono text-xs">{file.name}</span>
               <Button
                 type="button"
                 variant="ghost"

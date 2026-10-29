@@ -27,7 +27,7 @@ async function submit(email: string, password: string) {
   render(<PasswordLoginForm />);
   await user.type(screen.getByLabelText('Email'), email);
   await user.type(screen.getByLabelText('Password'), password);
-  await user.click(screen.getByRole('button', { name: 'Sign In' }));
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
 }
 
 describe('PasswordLoginForm (coverage)', () => {
@@ -42,9 +42,9 @@ describe('PasswordLoginForm (coverage)', () => {
 
     expect(mockSignIn).toHaveBeenCalledWith({ email: 'staff@example.com', password: 'pw' });
     expect(mockRedirect).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Login successful/)).toBeNull();
+    expect(screen.queryByText(/^Signed in. Opening/)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
 
   it('shows the thrown Error message when sign-in throws', async () => {

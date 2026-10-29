@@ -63,7 +63,7 @@ export function FieldEditorLimits({ field, updateValidation }: FieldEditorLimits
   const messageInput = (limit: Limit) =>
     field.validation?.[limit] !== undefined && (
       <div className="space-y-1">
-        <Label className="text-xs text-gray-600">{TITLES[limit]} error message</Label>
+        <Label className="text-xs text-muted-foreground">{TITLES[limit]} error message</Label>
         <Input
           value={field.validation?.[`${limit}Message`] || ''}
           onChange={(e) => updateValidation({ [`${limit}Message`]: e.target.value })}

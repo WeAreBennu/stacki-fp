@@ -128,13 +128,13 @@ describe('FormRadioGroup', () => {
     expect(radios[2].value).toBe('option3');
   });
 
-  it('should capitalize option labels', () => {
+  it('shows option labels as written, in sentence case', () => {
     const lowercaseOptions = [
       { value: 'test', label: 'test label' },
     ];
     render(<FormRadioGroup {...defaultProps} options={lowercaseOptions} />);
     
     const label = screen.getByText('test label');
-    expect(label).toHaveClass('capitalize');
+    expect(label).not.toHaveClass('capitalize');
   });
 });

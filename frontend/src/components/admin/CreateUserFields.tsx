@@ -1,7 +1,8 @@
 // Form fields for CreateUserDialog: email, password, role, company name
 
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { fieldClass } from '@/components/ui/traveler';
+import { cn } from '@/lib/utils';
+import { fieldLabel } from './adminStyles';
 import type { CreateUserInput } from '@/lib/users/types';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
@@ -11,14 +12,19 @@ interface CreateUserFieldsProps {
   loading: boolean;
 }
 
+const label = fieldLabel;
+const field = cn(fieldClass, 'w-full disabled:cursor-not-allowed disabled:opacity-50');
+
 export function CreateUserFields({ formData, onChange, loading }: CreateUserFieldsProps) {
   return (
     <>
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
+      <div className="space-y-1.5">
+        <label htmlFor="email" className={label}>Email</label>
+        <input
           id="email"
           type="email"
+          autoComplete="off"
+          className={field}
           value={formData.email}
           onChange={e => onChange({ ...formData, email: e.target.value })}
           required
@@ -26,27 +32,30 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
         />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
-        <Input
+      <div className="space-y-1.5">
+        <label htmlFor="password" className={label}>Password</label>
+        <input
           id="password"
           type="password"
+          autoComplete="new-password"
+          aria-describedby="password-rules"
+          className={field}
           value={formData.password}
           onChange={e => onChange({ ...formData, password: e.target.value })}
           required
           disabled={loading}
         />
-        <PasswordStrengthMeter password={formData.password} />
-        <p className="text-xs text-gray-500">
-          Min 12 characters, uppercase, lowercase, number, and special character
+        <p id="password-rules" className="text-xs text-muted-foreground">
+          At least 12 characters, with uppercase, lowercase, a number and a special character
         </p>
+        <PasswordStrengthMeter password={formData.password} />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="role">Role</Label>
+      <div className="space-y-1.5">
+        <label htmlFor="role" className={label}>Role</label>
         <select
           id="role"
-          className="w-full border rounded-md p-2"
+          className={field}
           value={formData.role}
           onChange={e => onChange({ ...formData, role: e.target.value as CreateUserInput['role'] })}
           disabled={loading}
@@ -57,11 +66,14 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
         </select>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="company">Company Name (Optional)</Label>
-        <Input
+      <div className="space-y-1.5">
+        <label htmlFor="company" className={label}>
+          Company name <span className="font-normal text-muted-foreground">(optional)</span>
+        </label>
+        <input
           id="company"
           type="text"
+          className={field}
           value={formData.company_name}
           onChange={e => onChange({ ...formData, company_name: e.target.value })}
           disabled={loading}

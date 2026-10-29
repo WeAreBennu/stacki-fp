@@ -57,14 +57,14 @@ describe('FormBuilderList tabs and kinds', () => {
   it('shows only Assign Access on a flow row', async () => {
     render(<FormBuilderList role="developer" />);
     await screen.findByText('Build Sheet');
-    expect(buttonNames(cardOf('Build Sheet'))).toEqual(['Assign Access']);
+    expect(buttonNames(cardOf('Build Sheet'))).toEqual(['Assign access']);
   });
 
   it('opens the access dialog from a flow row', async () => {
     const user = userEvent.setup();
     render(<FormBuilderList role="developer" />);
     await screen.findByText('Build Sheet');
-    await user.click(within(cardOf('Build Sheet')).getByRole('button', { name: 'Assign Access' }));
+    await user.click(within(cardOf('Build Sheet')).getByRole('button', { name: 'Assign access' }));
     expect(screen.getByText('Access for Build Sheet')).toBeInTheDocument();
   });
 
@@ -80,7 +80,7 @@ describe('FormBuilderList tabs and kinds', () => {
   it('shows Edit, Preview and Assign Access on an ordinary form for a developer', async () => {
     render(<FormBuilderList role="developer" />);
     await screen.findByText('Intake Form');
-    expect(buttonNames(cardOf('Intake Form'))).toEqual(['Edit', 'Preview', 'Assign Access']);
+    expect(buttonNames(cardOf('Intake Form'))).toEqual(['Edit', 'Preview', 'Assign access']);
   });
 
   it('shows Edit only on a module card and opens it by slug', async () => {
@@ -98,7 +98,7 @@ describe('FormBuilderList tabs and kinds', () => {
     const user = userEvent.setup();
     render(<FormBuilderList role="developer" />);
     await user.click(await screen.findByRole('tab', { name: 'Modules' }));
-    await user.click(screen.getByRole('button', { name: 'Create New Module' }));
+    await user.click(screen.getByRole('button', { name: 'New module' }));
     expect(window.location.href).toBe('/dev/forms/new?kind=module');
   });
 
@@ -107,8 +107,8 @@ describe('FormBuilderList tabs and kinds', () => {
     vi.mocked(authFetch).mockResolvedValue({ ok: true, json: async () => ({ schemas: [intake] }) } as any);
     render(<FormBuilderList role="developer" />);
     await user.click(await screen.findByRole('tab', { name: 'Modules' }));
-    expect(screen.getByText('No modules yet')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Create Your First Module' }));
+    expect(screen.getByText('No modules yet.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create your first module' }));
     expect(window.location.href).toBe('/dev/forms/new?kind=module');
   });
 
@@ -116,24 +116,24 @@ describe('FormBuilderList tabs and kinds', () => {
     const user = userEvent.setup();
     vi.mocked(authFetch).mockResolvedValue({ ok: true, json: async () => ({ schemas: [] }) } as any);
     render(<FormBuilderList role="admin" />);
-    await screen.findByText('No forms yet');
-    expect(screen.queryByRole('button', { name: 'Create Your First Form' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Create New Form' })).toBeNull();
+    await screen.findByText('No forms yet.');
+    expect(screen.queryByRole('button', { name: 'Create your first form' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New form' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Modules' }));
-    expect(screen.getByText('No modules yet')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create Your First Module' })).toBeNull();
+    expect(screen.getByText('No modules yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create your first module' })).toBeNull();
   });
 
   it('gives an admin no create buttons and no Edit on ordinary forms', async () => {
     const user = userEvent.setup();
     render(<FormBuilderList role="admin" />);
     await screen.findByText('Intake Form');
-    expect(screen.queryByRole('button', { name: 'Create New Form' })).toBeNull();
-    expect(buttonNames(cardOf('Intake Form'))).toEqual(['Preview', 'Assign Access']);
-    expect(buttonNames(cardOf('Build Sheet'))).toEqual(['Assign Access']);
+    expect(screen.queryByRole('button', { name: 'New form' })).toBeNull();
+    expect(buttonNames(cardOf('Intake Form'))).toEqual(['Preview', 'Assign access']);
+    expect(buttonNames(cardOf('Build Sheet'))).toEqual(['Assign access']);
 
     await user.click(screen.getByRole('tab', { name: 'Modules' }));
-    expect(screen.queryByRole('button', { name: 'Create New Module' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New module' })).toBeNull();
     expect(buttonNames(cardOf('BGA Package'))).toEqual(['Edit']);
   });
 });
