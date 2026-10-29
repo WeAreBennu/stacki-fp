@@ -82,7 +82,16 @@ export function FieldEditorBasic({ field, takenIds, onUpdate, allowGroup = true 
             <SelectTrigger id={typeId} className="bg-card">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            {/* Twelve types are taller than the room above or below the trigger,
+                so the list opens beside it, shifts up or down to stay on screen,
+                and grows wider than the trigger to fit the longest label. */}
+            <SelectContent
+              side="right"
+              align="start"
+              alignItemWithTrigger={false}
+              collisionAvoidance={{ side: 'flip', align: 'shift' }}
+              className="w-auto min-w-(--anchor-width)"
+            >
               {types.map((type) => (
                 <SelectItem key={type.value} value={type.value}>
                   {type.label}
