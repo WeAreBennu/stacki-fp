@@ -1,31 +1,32 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+
+const card =
+  'block rounded-lg border border-border bg-card p-6 transition-colors duration-150 hover:bg-accent';
 ---
 
 <BaseLayout title="QP Build Sheet Portal">
-  <main class="container mx-auto p-8 max-w-2xl">
-    <div class="text-center mb-12">
-      <h1 class="text-3xl font-bold mb-2">QP Build Sheet Portal</h1>
-      <p class="text-muted-foreground">Manufacturing form system</p>
+  <main class="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-8 sm:px-8">
+    <div class={pageHeader}>
+      <div>
+        <p class={eyebrow}>QP Technologies</p>
+        <h1 class={pageTitle}>QP Build Sheet Portal</h1>
+        <p class="mt-1 text-sm text-muted-foreground">Build sheets for wafer prep, assembly and packaging</p>
+      </div>
     </div>
 
-    <nav aria-label="Main" class="grid gap-4">
-      <a
-        href="/forms/demo"
-        class="block p-6 border rounded-lg hover:bg-muted transition-colors text-center"
-      >
-        <h2 class="text-xl font-semibold mb-1">Build Sheet Form</h2>
-        <p class="text-sm text-muted-foreground">
+    <nav aria-label="Main" class="grid gap-4 sm:grid-cols-2">
+      <a href="/forms/demo" class={card}>
+        <h2 class="text-title-4">Build sheet form</h2>
+        <p class="mt-1 text-sm text-muted-foreground">
           Multi-step assembly build sheet with conditional logic and validation
         </p>
       </a>
 
-      <a
-        href="/auth/login"
-        class="block p-6 border rounded-lg hover:bg-muted transition-colors text-center"
-      >
-        <h2 class="text-xl font-semibold mb-1">Sign In</h2>
-        <p class="text-sm text-muted-foreground">
+      <a href="/auth/login" class={card}>
+        <h2 class="text-title-4">Sign in</h2>
+        <p class="mt-1 text-sm text-muted-foreground">
           Staff and customer account access
         </p>
       </a>

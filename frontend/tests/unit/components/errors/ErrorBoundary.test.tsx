@@ -134,7 +134,7 @@ describe('ErrorBoundary', () => {
     );
 
     expect(
-      screen.getByText(/we apologize for the inconvenience/i)
+      screen.getByText(/this part of the page could not load/i)
     ).toBeInTheDocument();
   });
 });

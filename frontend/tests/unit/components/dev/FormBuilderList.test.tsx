@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormBuilderList } from '@/components/dev/FormBuilderList';
 
@@ -43,6 +43,33 @@ describe('FormBuilderList', () => {
 
     expect(screen.getByText('Assign Access dialog for Intake Form')).toBeInTheDocument();
   });
+  it("counts a flow's steps and fields across the modules it uses (QA-MAP:steps-count)", async () => {
+    const field = (id: string) => ({ id, label: id, type: 'text' });
+    const module = (slug: string, steps: { id: string; title: string; fields: unknown[] }[]) =>
+      ({ ...schema, id: slug, slug, name: slug, kind: 'module', steps });
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        schemas: [
+          { ...schema, id: 'flow-1', slug: 'build-sheet', name: 'QP Build Sheet', kind: 'flow', steps: [] },
+          module('die-info', [{ id: 'die', title: 'Die', fields: [field('a'), field('b')] }]),
+          module('marking', [
+            { id: 'm1', title: 'Mark 1', fields: [field('c')] },
+            { id: 'm2', title: 'Mark 2', fields: [field('d')] },
+          ]),
+          // Not used by the build sheet flow: left out of its counts.
+          module('unrelated', [{ id: 'u', title: 'U', fields: [field('e'), field('f'), field('g')] }]),
+        ],
+      }),
+    } as any);
+    render(<FormBuilderList />);
+
+    const card = (await screen.findByText('QP Build Sheet')).closest('div.rounded-lg') as HTMLElement;
+    const stat = (label: string) => within(card).getByText(label).nextElementSibling;
+    expect(stat('Steps')).toHaveTextContent('3');
+    expect(stat('Fields')).toHaveTextContent('4');
+  });
+
   it('opens Edit and Preview by slug, never by database id', async () => {
     const user = userEvent.setup();
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);

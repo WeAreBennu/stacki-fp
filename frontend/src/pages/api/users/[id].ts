@@ -86,6 +86,14 @@ export const DELETE: APIRoute = async ({ params, locals }) => {
     // Validate user ID
     const validatedParams = userIdSchema.parse({ id: params.id });
 
+    // Staff cannot remove their own account, which could lock everyone out.
+    if (validatedParams.id === authResult.id) {
+      return new Response(JSON.stringify({ error: "You can't delete your own account" }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     await deleteUser(validatedParams.id);
 
     return new Response(null, { status: 204 });

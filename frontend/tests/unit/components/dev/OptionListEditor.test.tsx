@@ -29,7 +29,7 @@ describe('OptionListEditor', () => {
 
     render(<OptionListEditor label="Options" rows={[]} columns={columns} onChange={onChange} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Option' }));
+    await user.click(screen.getByRole('button', { name: 'Add option' }));
 
     expect(onChange).toHaveBeenCalledWith([{ label: '', value: '' }]);
   });
@@ -106,7 +106,7 @@ describe('OptionListEditor', () => {
 
     render(<OptionListEditor label="Units" rows={[]} columns={numberColumns} onChange={onChange} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Unit' }));
+    await user.click(screen.getByRole('button', { name: 'Add unit' }));
 
     expect(onChange).toHaveBeenCalledWith([{ label: '', value: '', conversionFactor: 1 }]);
   });

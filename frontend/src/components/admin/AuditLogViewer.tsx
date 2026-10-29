@@ -1,13 +1,33 @@
-// Audit Log Viewer Component
+// Audit log (/admin/audit): every recorded change, filtered by date, action
+// and resource, on the ruled QP page. View details opens the field diff.
 // Part of Issue #16 - Create Audit Log Viewer
 
 import { useState, useEffect, useRef } from 'react';
-import { AdminNav } from './AdminNav';
 import { ListFetchError } from './ListFetchError';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { MarkDot, markClass } from './StatusMark';
+import {
+  cellSub,
+  chip,
+  dialogHeader,
+  dialogTitle,
+  emptyBlock,
+  mono,
+  outlineButton,
+  pageFacts,
+  pageMain,
+  pagerCount,
+  pagerPage,
+  smallButton,
+  table,
+  td,
+  th,
+  tr,
+} from './adminStyles';
+import { ArrowLeft, ArrowRight, Download } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { eyebrow, fieldClass, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { isoDateTime } from '@/lib/format/isoDate';
+import { cn } from '@/lib/utils';
 import type { AuditLogWithUser, AuditAction, ResourceType } from '@/lib/audit/types';
 import { calculateDiff } from '@/lib/audit/diffCalculator';
 import { authFetch } from '@/lib/db/authFetch';
@@ -132,281 +152,280 @@ export function AuditLogViewer() {
     URL.revokeObjectURL(url);
   };
 
+  // Actions read as status marks: Insert success, Update info, Delete danger.
   const getActionColor = (action: AuditAction) => {
     switch (action) {
       case 'INSERT':
-        return 'bg-green-100 text-green-800';
+        return 'text-success';
       case 'UPDATE':
-        return 'bg-blue-100 text-blue-800';
+        return 'text-info';
       case 'DELETE':
-        return 'bg-red-100 text-red-800';
+        return 'text-destructive';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'text-muted-foreground';
     }
   };
+
+  const actionMark = (action: AuditAction) => (
+    <span className={cn(markClass, getActionColor(action))}>
+      <MarkDot />
+      {action}
+    </span>
+  );
 
   // Full-page loader only on first load; refetches keep the filters mounted
   if (loading && !hasLoaded) {
     return (
-      <div className="p-8">
-        <div className="text-center text-muted-foreground">Loading audit logs...</div>
-      </div>
+      <main className={pageMain}>
+        <p role="status" className="text-sm text-muted-foreground">Loading audit logs...</p>
+      </main>
     );
   }
 
 
   const diffs = viewingLog ? calculateDiff(viewingLog.old_data, viewingLog.new_data) : [];
 
+  const renderValue = (value: unknown) =>
+    value === null ? (
+      <span className="italic text-muted-foreground">null</span>
+    ) : typeof value === 'object' ? (
+      <pre className="font-mono text-xs whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</pre>
+    ) : (
+      String(value)
+    );
+
   return (
-    <div className="p-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold">Audit Log</h1>
-        <div className="text-sm text-gray-600">
-          {total} total entr{total !== 1 ? 'ies' : 'y'}
+    <main className={pageMain}>
+      <header className={pageHeader}>
+        <div>
+          <p className={eyebrow}>Admin · Audit log</p>
+          <h1 className={pageTitle}>Audit log</h1>
         </div>
-      </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <p className={pageFacts}>
+            {total} total entr{total !== 1 ? 'ies' : 'y'}
+          </p>
+          <button type="button" onClick={handleExportCSV} className={outlineButton}>
+            <Download aria-hidden="true" />
+            Export CSV
+          </button>
+        </div>
+      </header>
 
-      <AdminNav current="audit" />
+      <section aria-label="Filters" className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[200px_200px]">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="date-from" className={eyebrow}>From</label>
+            <input
+              id="date-from"
+              type="date"
+              value={dateFrom}
+              onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+              className={cn(fieldClass, 'w-full font-mono')}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="date-to" className={eyebrow}>To</label>
+            <input
+              id="date-to"
+              type="date"
+              value={dateTo}
+              onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+              className={cn(fieldClass, 'w-full font-mono')}
+            />
+          </div>
+        </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Filters</CardTitle>
-            <Button onClick={handleExportCSV} variant="outline" size="sm">
-              Export CSV
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="date-from" className="text-sm font-medium mb-2 block">Date From</label>
-              <Input
-                id="date-from"
-                type="date"
-                value={dateFrom}
-                onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-              />
-            </div>
-            <div>
-              <label htmlFor="date-to" className="text-sm font-medium mb-2 block">Date To</label>
-              <Input
-                id="date-to"
-                type="date"
-                value={dateTo}
-                onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-              />
-            </div>
-          </div>
+        <div className="flex flex-wrap gap-x-8 gap-y-4">
+          <fieldset className="flex flex-wrap items-center gap-2">
+            <legend className={cn(eyebrow, 'mb-1.5 w-full')}>Action</legend>
+            {(['INSERT', 'UPDATE', 'DELETE'] as AuditAction[]).map(action => (
+              <button
+                key={action}
+                type="button"
+                aria-pressed={actionFilter.includes(action)}
+                onClick={() => handleActionToggle(action)}
+                className={chip}
+              >
+                {action}
+              </button>
+            ))}
+          </fieldset>
 
-          <div>
-            <span className="text-sm font-medium mb-2 block">Action:</span>
-            <div className="flex gap-2 flex-wrap">
-              {(['INSERT', 'UPDATE', 'DELETE'] as AuditAction[]).map(action => (
-                <button
-                  key={action}
-                  onClick={() => handleActionToggle(action)}
-                  className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
-                    actionFilter.includes(action)
-                      ? getActionColor(action)
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {action}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <span className="text-sm font-medium mb-2 block">Resource Type:</span>
-            <div className="flex gap-2 flex-wrap">
-              {(['user', 'submission', 'form', 'profile', 'permission'] as ResourceType[]).map(resource => (
-                <button
-                  key={resource}
-                  onClick={() => handleResourceToggle(resource)}
-                  className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
-                    resourceFilter.includes(resource)
-                      ? 'bg-purple-100 text-purple-800'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {resource}
-                </button>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          <fieldset className="flex flex-wrap items-center gap-2">
+            <legend className={cn(eyebrow, 'mb-1.5 w-full')}>Resource</legend>
+            {(['user', 'submission', 'form', 'profile', 'permission'] as ResourceType[]).map(resource => (
+              <button
+                key={resource}
+                type="button"
+                aria-pressed={resourceFilter.includes(resource)}
+                onClick={() => handleResourceToggle(resource)}
+                className={chip}
+              >
+                {resource}
+              </button>
+            ))}
+          </fieldset>
+        </div>
+      </section>
 
       {error && <ListFetchError message={error} onRetry={fetchLogs} />}
 
-      <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+      <div aria-busy={loading} className={cn('transition-opacity', loading && 'opacity-60')}>
       {logs.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-gray-500">
-            No audit logs found
-          </CardContent>
-        </Card>
+        <p className={emptyBlock}>No audit logs found</p>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Resource</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {logs.map((log) => (
-                    <tr key={log.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 text-sm text-gray-900">
-                        {new Date(log.created_at).toLocaleString()}
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <div className="font-medium text-gray-900">{log.user_email || 'System'}</div>
-                        {log.user_role && <div className="text-gray-500">{log.user_role}</div>}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getActionColor(log.action)}`}>
-                          {log.action}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <div className="font-medium text-gray-900">{log.resource_type}</div>
-                        {log.resource_id && (
-                          <div className="text-gray-500 font-mono text-xs">{log.resource_id.slice(0, 8)}...</div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setViewingLog(log)}
-                        >
-                          View Details
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+        // relative: keeps the sr-only header text inside the scroll box on phones.
+        <div className="relative overflow-x-auto">
+          <table className={table}>
+            <thead>
+              <tr>
+                {['Time', 'User', 'Action', 'Resource'].map((label) => (
+                  <th key={label} scope="col" className={th}>{label}</th>
+                ))}
+                <th scope="col" className={th}><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log) => (
+                <tr key={log.id} className={tr}>
+                  <td className={cn(td, mono, 'whitespace-nowrap')}>
+                    {isoDateTime(log.created_at)}
+                  </td>
+                  <td className={td}>
+                    <div className="font-mono text-xs">{log.user_email || 'System'}</div>
+                    {log.user_role && <div className={cellSub}>{log.user_role}</div>}
+                  </td>
+                  <td className={td}>{actionMark(log.action)}</td>
+                  <td className={td}>
+                    <div>{log.resource_type}</div>
+                    {log.resource_id && (
+                      <div className={cn(cellSub, 'font-mono')} title={log.resource_id}>{log.resource_id.slice(0, 8)}</div>
+                    )}
+                  </td>
+                  <td className={cn(td, 'text-right')}>
+                    <button
+                      type="button"
+                      className={cn(outlineButton, smallButton)}
+                      onClick={() => setViewingLog(log)}
+                    >
+                      View details
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       </div>
 
-      <div className="flex items-center justify-between">
-        <Button
-          variant="outline"
-          onClick={() => setPage(p => Math.max(1, p - 1))}
-          disabled={page === 1}
-          aria-label="Previous page"
-        >
-          Previous
-        </Button>
-        <span className="text-sm text-gray-600">
-          Page {page} of {totalPages}
-        </span>
-        <Button
-          variant="outline"
-          onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-          disabled={page === totalPages}
-          aria-label="Next page"
-        >
-          Next
-        </Button>
-      </div>
+      {totalPages > 1 && (
+        <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3">
+          <p className={pagerCount}>
+            Showing {(page - 1) * 50 + 1}–{Math.min(page * 50, total)} of {total}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className={outlineButton}
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              aria-label="Previous page"
+            >
+              <ArrowLeft aria-hidden="true" />
+              Previous
+            </button>
+            <span className={pagerPage}>
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              className={outlineButton}
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              aria-label="Next page"
+            >
+              Next
+              <ArrowRight aria-hidden="true" />
+            </button>
+          </div>
+        </nav>
+      )}
 
       <Dialog open={!!viewingLog} onOpenChange={(open) => !open && setViewingLog(null)}>
         <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Audit Log Details</DialogTitle>
+          <DialogHeader className={dialogHeader}>
+            {viewingLog && (
+              <p className={eyebrow}>
+                Audit log · <span className="font-mono normal-case tracking-normal">{viewingLog.id.slice(0, 8)}</span>
+              </p>
+            )}
+            <DialogTitle className={dialogTitle}>Audit log details</DialogTitle>
           </DialogHeader>
-          
+
           {viewingLog && (
             <div className="min-w-0 space-y-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Time</label>
-                  <p>{new Date(viewingLog.created_at).toLocaleString()}</p>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <dt className={eyebrow}>Time</dt>
+                  <dd className="mt-0.5 font-mono text-sm tabular-nums">{isoDateTime(viewingLog.created_at)}</dd>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">User</label>
-                  <p>{viewingLog.user_email || 'System'}</p>
-                  {viewingLog.user_role && <p className="text-sm text-gray-500">{viewingLog.user_role}</p>}
+                <div className="min-w-0">
+                  <dt className={eyebrow}>User</dt>
+                  <dd className="mt-0.5 break-all font-mono text-sm">{viewingLog.user_email || 'System'}</dd>
+                  {viewingLog.user_role && <dd className={cellSub}>{viewingLog.user_role}</dd>}
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Action</label>
-                  <p>
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getActionColor(viewingLog.action)}`}>
-                      {viewingLog.action}
-                    </span>
-                  </p>
+                <div className="min-w-0">
+                  <dt className={eyebrow}>Action</dt>
+                  <dd className="mt-0.5">{actionMark(viewingLog.action)}</dd>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Resource</label>
-                  <p>{viewingLog.resource_type}</p>
+                <div className="min-w-0">
+                  <dt className={eyebrow}>Resource</dt>
+                  <dd className="mt-0.5 text-sm">{viewingLog.resource_type}</dd>
                   {viewingLog.resource_id && (
-                    <p className="text-sm text-gray-500 font-mono">{viewingLog.resource_id}</p>
+                    <dd className="break-all font-mono text-xs text-muted-foreground">{viewingLog.resource_id}</dd>
                   )}
                 </div>
-              </div>
+              </dl>
 
               {diffs.length > 0 && (
-                <div>
-                  <label className="text-sm font-medium text-gray-500 mb-2 block">Changes</label>
-                  <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-                    {diffs.map((diff, index) => (
-                      <div key={index} className="border-b border-gray-200 pb-2 last:border-0">
-                        <div className="font-medium text-sm text-gray-700">{diff.field}</div>
-                        <div className="grid grid-cols-2 gap-4 mt-1">
-                          <div>
-                            <div className="text-xs text-gray-500">Old Value</div>
-                            <div className="text-sm bg-red-50 p-2 rounded border border-red-200">
-                              {diff.old_value === null ? (
-                                <span className="text-gray-400 italic">null</span>
-                              ) : typeof diff.old_value === 'object' ? (
-                                <pre className="text-xs whitespace-pre-wrap break-all">{JSON.stringify(diff.old_value, null, 2)}</pre>
-                              ) : (
-                                String(diff.old_value)
-                              )}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-xs text-gray-500">New Value</div>
-                            <div className="text-sm bg-green-50 p-2 rounded border border-green-200">
-                              {diff.new_value === null ? (
-                                <span className="text-gray-400 italic">null</span>
-                              ) : typeof diff.new_value === 'object' ? (
-                                <pre className="text-xs whitespace-pre-wrap break-all">{JSON.stringify(diff.new_value, null, 2)}</pre>
-                              ) : (
-                                String(diff.new_value)
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <section aria-labelledby="audit-changes-heading" className="space-y-2">
+                  <h3 id="audit-changes-heading" className={eyebrow}>Changes</h3>
+                  <table className={cn(table, 'table-fixed')}>
+                    <thead>
+                      <tr>
+                        <th scope="col" className={cn(th, 'w-1/4')}>Field</th>
+                        <th scope="col" className={th}>Before</th>
+                        <th scope="col" className={th}>After</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {diffs.map((diff, index) => (
+                        <tr key={index} className="border-b border-border last:border-b-0">
+                          <td className={cn(td, 'align-top font-mono text-xs break-all')}>{diff.field}</td>
+                          <td className={cn(td, 'align-top break-all text-muted-foreground line-through')}>
+                            {renderValue(diff.old_value)}
+                          </td>
+                          <td className={cn(td, 'align-top break-all')}>
+                            {renderValue(diff.new_value)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
               )}
 
               {diffs.length === 0 && (
-                <div className="text-center text-gray-500 py-4">
+                <p className={cn(emptyBlock, 'py-6 text-sm')}>
                   No changes to display
-                </div>
+                </p>
               )}
             </div>
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </main>
   );
 }

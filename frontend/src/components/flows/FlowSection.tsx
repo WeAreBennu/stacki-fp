@@ -3,13 +3,13 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { CardFooter } from '@/components/ui/card';
 import { FormStep } from '@/components/forms/FormStep';
 import type { EvaluationContext } from '@/lib/forms/types';
 import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
 import { validateStepFields } from '@/lib/forms/stepValidation';
 import { validateGroupFields } from '@/lib/forms/groupRules';
 import type { Section, StepData } from '@/lib/flows/types';
+import { FLOW_NAV } from './flowStyles';
 
 interface FlowSectionProps {
   section: Section;
@@ -71,8 +71,8 @@ export function FlowSection({
   const nextLabel = isLast && onLastStep ? (submitting ? 'Submitting...' : 'Submit') : 'Next';
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <h2 className="text-xl font-semibold">{heading}</h2>
+    <div className="flex flex-col gap-6">
+      <h2 className="text-title-3">{heading}</h2>
 
       {current ? (
         <FormStep
@@ -83,17 +83,17 @@ export function FlowSection({
           context={context}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">Nothing to fill in here.</p>
+        <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">Nothing to fill in here.</p>
       )}
 
-      <CardFooter className="flex justify-between px-0">
+      <div className={FLOW_NAV}>
         <Button variant="outline" onClick={handleBack} disabled={isFirst && index === 0}>
           Back
         </Button>
         <Button onClick={handleNext} disabled={submitting}>
           {nextLabel}
         </Button>
-      </CardFooter>
+      </div>
     </div>
   );
 }

@@ -42,7 +42,7 @@ describe('AvailableForms', () => {
 
     render(<AvailableForms />);
 
-    await waitFor(() => expect(screen.getByText(/no forms available/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/no build sheets yet/i)).toBeInTheDocument());
   });
 
   it('shows an error when the request fails', async () => {

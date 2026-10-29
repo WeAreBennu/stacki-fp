@@ -14,9 +14,13 @@ export function ConversionDisplay({ conversions, currentUnit }: ConversionDispla
   if (conversions.length === 0) return null;
 
   return (
-    <ul role="status" aria-live="polite" className="text-sm text-muted-foreground space-y-0.5">
+    <ul
+      role="status"
+      aria-live="polite"
+      className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-muted-foreground tabular-nums"
+    >
       {conversions.map(c => (
-        <li key={c.unit} className={cn(c.unit === currentUnit && 'font-medium text-foreground')}>
+        <li key={c.unit} className={cn(c.unit === currentUnit && 'text-foreground')}>
           {c.formatted} {c.label}
         </li>
       ))}

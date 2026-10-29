@@ -64,7 +64,7 @@ export function GroupRowRuleEditor({
     <div
       role="group"
       aria-label={`Row rule ${index + 1}`}
-      className="bg-white border rounded-lg p-3 space-y-2"
+      className="rounded-lg border border-border bg-card p-3 space-y-2"
     >
       <div className="grid grid-cols-2 gap-3">
         <LabeledSelect
@@ -123,7 +123,7 @@ export function GroupRowRuleEditor({
               onChange={(e) =>
                 onUpdate({ ...rule, value: toValue(e.target.value) })
               }
-              className="bg-white text-sm"
+              className="bg-card text-sm"
             />
           </div>
         )}
@@ -139,7 +139,7 @@ export function GroupRowRuleEditor({
             onChange={(e) =>
               onUpdate({ ...rule, message: e.target.value || undefined })
             }
-            className="bg-white text-sm"
+            className="bg-card text-sm"
           />
         </div>
         <Button type="button" size="sm" variant="outline" onClick={onRemove}>

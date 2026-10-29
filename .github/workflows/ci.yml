@@ -282,7 +282,10 @@ jobs:
         # GHSA-vfj7-8cjw-p6xm (braces): no patched release exists. Reached only
         # through the shadcn CLI (fast-glob > micromatch), never at runtime.
         # Remove this ignore once braces ships a fix.
-        run: bun audit --ignore=GHSA-vfj7-8cjw-p6xm
+        # GHSA-gcqx-w48m-w2h4 (deepmerge, low): no patched release exists.
+        # Reached only through the shadcn CLI, never at runtime. Remove this
+        # ignore once deepmerge ships a fix.
+        run: bun audit --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-gcqx-w48m-w2h4
 
       - name: Check for outdated dependencies
         working-directory: ./frontend

@@ -27,7 +27,7 @@ test.describe('12. Account completion and staying signed in', () => {
 
     await expect(page).toHaveURL(/\/auth\/signup$/, { timeout: 20_000 });
     await expect(page.getByRole('heading', { name: 'Complete your account' })).toBeVisible();
-    await expect(page.getByText(client4.email)).toBeVisible();
+    await expect(page.getByRole('main').getByText(client4.email)).toBeVisible();
     // The app's own browser client wrote this cookie: long-lived, Lax, path /.
     expect(await hasSessionCookie(context)).toBe(true);
     const cookie = (await context.cookies()).find(c => /^sb-.+-auth-token/.test(c.name));
@@ -84,6 +84,8 @@ test.describe('12. Account completion and staying signed in', () => {
     await again.goto('/forms');
     await expect(again).toHaveURL(/\/forms$/);
 
+    // Sign out is a React island: a click before it hydrates does nothing.
+    await waitForHydration(again);
     await again.getByRole('button', { name: 'Sign out' }).click();
     await expect(again).toHaveURL(/\/auth\/login$/);
     expect(await hasSessionCookie(reopened)).toBe(false);

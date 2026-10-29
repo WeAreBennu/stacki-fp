@@ -5,6 +5,7 @@
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import { FormBuilder } from '../../../../components/dev/FormBuilder';
 import { resolveFormRoute } from '../../../../lib/forms/resolveFormRoute';
+import { eyebrow } from '../../../../components/ui/traveler';
 
 const route = await resolveFormRoute(Astro.params.slug ?? '');
 if (route.kind === 'redirect') return Astro.redirect(`/dev/forms/${route.slug}/edit`, 301);
@@ -14,18 +15,19 @@ if (route.kind === 'found' && Astro.locals.user?.role === 'admin' && route.formK
 if (route.kind === 'not-found') Astro.response.status = 404;
 ---
 
-<BaseLayout title="Edit Form - Developer">
+<BaseLayout title="Edit form - Developer">
   {route.kind === 'found' && route.formKind === 'flow' ? (
-    <main class="p-8 text-center">
-      <p>The build sheet flow is defined in code. Edit its modules from the Modules tab.</p>
-      <p class="mt-2"><a href="/dev/forms" class="underline">Back to the form list</a></p>
+    <main class="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-4 py-12 sm:px-8">
+      <p class="text-sm">The build sheet flow is defined in code. Edit its modules from the Modules tab.</p>
+      <p class="text-sm"><a href="/dev/forms" class="text-primary underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">Back to the form list</a></p>
     </main>
   ) : route.kind === 'found' ? (
     <FormBuilder formId={route.id} client:load />
   ) : (
-    <main class="p-8 text-center">
-      <h1 class="text-2xl font-bold">Form not found</h1>
-      <p class="mt-2"><a href="/dev/forms" class="underline">Back to the form list</a></p>
+    <main class="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-4 py-12 sm:px-8">
+      <p class={eyebrow}>Not found</p>
+      <h1 class="text-title-2">Form not found</h1>
+      <p class="text-sm"><a href="/dev/forms" class="text-primary underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">Back to the form list</a></p>
     </main>
   )}
 </BaseLayout>

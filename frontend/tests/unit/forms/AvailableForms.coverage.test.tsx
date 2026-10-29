@@ -18,8 +18,25 @@ describe('AvailableForms (coverage)', () => {
 
     render(<AvailableForms />);
 
-    expect(await screen.findByText(/no forms available/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no build sheets yet/i)).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('shows the document number, with the revision when there is one', async () => {
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        schemas: [
+          { id: '1', slug: 'build', name: 'Build sheet', documentNumber: 'FM-1234', documentRevision: 'B' },
+          { id: '2', slug: 'inspect', name: 'Inspection', documentNumber: 'FM-5678' },
+        ],
+      }),
+    } as any);
+
+    render(<AvailableForms />);
+
+    expect(await screen.findByText('FM-1234 Rev B')).toBeInTheDocument();
+    expect(screen.getByText('FM-5678')).toBeInTheDocument();
   });
 
   it('shows a generic error when the request rejects with a non-Error value', async () => {

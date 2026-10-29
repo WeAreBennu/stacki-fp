@@ -5,10 +5,10 @@ import { RUN_ID } from './support/env';
 import { expect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
 
 const ADMIN_PAGES: [string, string][] = [
-  ['/admin', 'Admin Dashboard'],
+  ['/admin', 'Dashboard'],
   ['/admin/submissions', 'Submissions'],
-  ['/admin/users', 'User Management'],
-  ['/admin/audit', 'Audit Log'],
+  ['/admin/users', 'Users'],
+  ['/admin/audit', 'Audit log'],
 ];
 
 test.describe('2. Role boundaries', () => {
@@ -51,15 +51,15 @@ test.describe('2. Role boundaries', () => {
   test('admin1: `/dev/forms` - admin can see it (the Assign Access button in section 4 lives on this page)', async ({ as }) => {
     const page = await as('admin1');
     await page.goto('/dev/forms');
-    await expect(page.getByRole('heading', { name: 'Form Builder' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Forms', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Modules' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create New Form' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'New form' }).or(page.getByRole('button', { name: 'New form' }))).toHaveCount(0);
   });
 
   test('dev1: can reach `/dev/forms` and all admin pages', async ({ as }) => {
     const page = await as('dev1');
     await page.goto('/dev/forms');
-    await expect(page.getByRole('heading', { name: 'Form Builder' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Forms', exact: true })).toBeVisible();
     for (const [path, heading] of ADMIN_PAGES) {
       await page.goto(path);
       await waitForAccessCheck(page);

@@ -147,7 +147,7 @@ describe('AuditLogViewer', () => {
       expect(screen.getAllByText('admin@example.com')).toHaveLength(2);
     });
 
-    const dateFromInput = screen.getByLabelText('Date From');
+    const dateFromInput = screen.getByLabelText('From');
     await user.type(dateFromInput, '2024-01-01');
 
     await waitFor(() => {
@@ -190,16 +190,15 @@ describe('AuditLogViewer', () => {
     });
   });
 
-  it('should disable previous button on first page', async () => {
+  it('hides paging when there is only one page', async () => {
     render(<AuditLogViewer />);
 
     await waitFor(() => {
       expect(screen.getAllByText('admin@example.com')).toHaveLength(2);
     });
 
-    const buttons = screen.getAllByRole('button');
-    const prevButton = buttons.find(btn => btn.textContent?.includes('Previous'));
-    expect(prevButton).toBeDisabled();
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Previous page' })).not.toBeInTheDocument();
   });
 
   it('should open detail dialog when clicking view', async () => {
@@ -214,7 +213,7 @@ describe('AuditLogViewer', () => {
     await user.click(viewButtons[0]);
 
     await waitFor(() => {
-      expect(screen.getByText('Audit Log Details')).toBeInTheDocument();
+      expect(screen.getByText('Audit log details')).toBeInTheDocument();
     });
   });
 
@@ -230,7 +229,7 @@ describe('AuditLogViewer', () => {
     await user.click(viewButtons[1]); // Click the UPDATE log
 
     await waitFor(() => {
-      expect(screen.getByText('Audit Log Details')).toBeInTheDocument();
+      expect(screen.getByText('Audit log details')).toBeInTheDocument();
     });
 
     expect(screen.getByText('status')).toBeInTheDocument();
@@ -276,14 +275,14 @@ describe('AuditLogViewer', () => {
 
     // Just verify the badges exist with the right classes
     const allElements = screen.getAllByText('INSERT');
-    const insertBadge = Array.from(allElements).find(el => 
-      el.className.includes('bg-green-100')
+    const insertBadge = Array.from(allElements).find(el =>
+      el.className.includes('text-success')
     );
     expect(insertBadge).toBeTruthy();
 
     const updateElements = screen.getAllByText('UPDATE');
-    const updateBadge = Array.from(updateElements).find(el => 
-      el.className.includes('bg-blue-100')
+    const updateBadge = Array.from(updateElements).find(el =>
+      el.className.includes('text-info')
     );
     expect(updateBadge).toBeTruthy();
   });

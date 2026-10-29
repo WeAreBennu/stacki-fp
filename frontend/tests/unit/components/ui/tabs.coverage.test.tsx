@@ -100,8 +100,10 @@ describe('Tabs (coverage)', () => {
         <TabsTrigger value="y" currentValue="x">Off</TabsTrigger>
       </>
     );
-    expect(screen.getByRole('tab', { name: 'On' }).className).toContain('shadow');
-    expect(screen.getByRole('tab', { name: 'Off' }).className).toContain('hover:bg-background/50');
+    expect(screen.getByRole('tab', { name: 'On' }).className).toContain('border-primary');
+    expect(screen.getByRole('tab', { name: 'On' }).className).toContain('font-semibold');
+    expect(screen.getByRole('tab', { name: 'Off' }).className).toContain('border-transparent');
+    expect(screen.getByRole('tab', { name: 'Off' }).className).toContain('text-muted-foreground');
   });
 
   it('TabsContent renders nothing when inactive', () => {

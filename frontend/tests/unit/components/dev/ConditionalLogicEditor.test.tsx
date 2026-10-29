@@ -43,7 +43,7 @@ describe('ConditionalLogicEditor', () => {
       <ConditionalLogicEditor conditions={undefined} allSteps={allSteps} currentStepId="step_2" onUpdate={onUpdate} />
     );
 
-    await user.click(screen.getByRole('button', { name: '+ Add Rule' }));
+    await user.click(screen.getByRole('button', { name: 'Add rule' }));
 
     expect(onUpdate).toHaveBeenCalledWith({
       logic: 'AND',

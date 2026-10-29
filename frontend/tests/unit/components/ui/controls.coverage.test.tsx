@@ -363,7 +363,7 @@ describe('form controls (coverage)', () => {
     );
     await user.click(screen.getByRole('link', { name: 'Sheet link' }));
     expect(screen.getByText('Right side')).toBeInTheDocument();
-    const overlay = container.ownerDocument.querySelector('.bg-black\\/80') as HTMLElement;
+    const overlay = container.ownerDocument.querySelector('.bg-foreground\\/60') as HTMLElement;
     await user.click(overlay);
     expect(screen.queryByText('Right side')).toBeNull();
   });

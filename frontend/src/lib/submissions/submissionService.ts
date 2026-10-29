@@ -135,7 +135,7 @@ export async function getSubmission(id: string): Promise<SubmissionWithUser | nu
 export async function updateSubmission(
   id: string,
   input: UpdateSubmissionInput,
-  context: { editedBy: string; editReason: string; expectedVersion: number }
+  context: { editedBy: string; editReason?: string; expectedVersion: number }
 ): Promise<Submission> {
   const current = await getSubmission(id);
   if (!current) {
@@ -187,7 +187,8 @@ export async function updateSubmission(
     await createSubmissionVersion({
       submission_id: id,
       edited_by: context.editedBy,
-      edit_reason: context.editReason,
+      // A form_data edit always carries a reason (updateSubmissionSchema).
+      edit_reason: context.editReason ?? '',
       old_data: current.form_data,
       new_data: data.form_data,
     });

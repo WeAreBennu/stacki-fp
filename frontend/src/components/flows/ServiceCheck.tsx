@@ -13,7 +13,7 @@ export function ServiceCheck({ id, label, checked, onCheckedChange }: ServiceChe
   return (
     <div className="flex items-center gap-2">
       <Checkbox id={id} checked={checked} onCheckedChange={onCheckedChange} />
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="font-normal">{label}</Label>
     </div>
   );
 }

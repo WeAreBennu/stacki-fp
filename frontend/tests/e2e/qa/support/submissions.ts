@@ -17,8 +17,9 @@ export async function searchFor(page: Page, text: string): Promise<void> {
   expect((await done).status()).toBe(200);
 }
 
-// Rows are identified by the 8-character id prefix the table shows.
-export const row = (page: Page, id: string) => page.getByRole('row').filter({ hasText: `${id.slice(0, 8)}...` });
+// Rows are identified by the 8-character id prefix the table shows (its row checkbox is named after it too).
+export const row = (page: Page, id: string) =>
+  page.getByRole('row').filter({ has: page.getByRole('checkbox', { name: `Select submission ${id.slice(0, 8)}`, exact: true }) });
 
 export const bodyRows = (page: Page) => page.locator('tbody').getByRole('row');
 

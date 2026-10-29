@@ -21,6 +21,14 @@ export const POST: APIRoute = async ({ params, locals }) => {
       });
     }
 
+    // Staff cannot deactivate their own account, which could lock everyone out.
+    if (id === authResult.id) {
+      return new Response(JSON.stringify({ error: "You can't deactivate your own account" }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const user = await deactivateUser(id);
 
     return new Response(JSON.stringify(user), {

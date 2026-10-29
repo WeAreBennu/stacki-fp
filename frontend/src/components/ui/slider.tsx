@@ -48,7 +48,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(
           className="absolute inset-0 w-full cursor-pointer opacity-0"
         />
         <div
-          className="absolute h-4 w-4 rounded-full border-2 border-primary bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+          className="absolute h-4 w-4 rounded-full border-2 border-primary bg-card shadow-xs transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
           style={{ left: `calc(${percentage}% - 8px)` }}
         />
       </div>

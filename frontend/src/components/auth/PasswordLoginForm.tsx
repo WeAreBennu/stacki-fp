@@ -1,6 +1,7 @@
 // Password sign-in (staff accounts, and any client given a password)
 
 import { useState } from 'react';
+import { CircleAlert, CircleCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,7 +16,7 @@ export function PasswordLoginForm() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -46,7 +47,11 @@ export function PasswordLoginForm() {
           );
           return;
         }
-        setSuccess(true);
+        setSuccess(
+          result.destination.startsWith('/forms')
+            ? 'Signed in. Opening your build sheets...'
+            : 'Signed in. Opening the portal...'
+        );
         window.location.href = result.destination;
       }
     } catch (err) {
@@ -57,20 +62,22 @@ export function PasswordLoginForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" aria-describedby={error ? ERROR_ID : undefined}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5" aria-describedby={error ? ERROR_ID : undefined}>
       {error && (
-        <Alert id={ERROR_ID} className="bg-red-50 border-red-200 text-red-900">
+        <Alert id={ERROR_ID} variant="destructive">
+          <CircleAlert aria-hidden="true" className="size-4" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       {success && (
-        <Alert className="bg-green-50 border-green-200 text-green-900">
-          <AlertDescription>Login successful! Redirecting...</AlertDescription>
+        <Alert variant="success">
+          <CircleCheck aria-hidden="true" className="size-4" />
+          <AlertDescription>{success}</AlertDescription>
         </Alert>
       )}
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
@@ -83,7 +90,7 @@ export function PasswordLoginForm() {
         />
       </div>
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
@@ -96,8 +103,8 @@ export function PasswordLoginForm() {
         />
       </div>
 
-      <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? 'Signing in...' : 'Sign In'}
+      <Button type="submit" size="lg" className="w-full" disabled={loading}>
+        {loading ? 'Signing in...' : 'Sign in'}
       </Button>
     </form>
   );

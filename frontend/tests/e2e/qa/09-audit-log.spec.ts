@@ -21,11 +21,11 @@ test.afterAll(async () => removeForms([ids.form]));
 async function openAudit(page: Page) {
   await page.goto('/admin/audit');
   await waitForAccessCheck(page);
-  await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Audit log', level: 1 })).toBeVisible();
 }
 
 const entryRows = (page: Page) =>
-  page.locator('tbody').getByRole('row').filter({ hasText: `${ids.sub.slice(0, 8)}...` });
+  page.locator('tbody').getByRole('row').filter({ hasText: ids.sub.slice(0, 8) });
 
 test.describe('9. Audit log (`/admin/audit`)', () => {
   test('Each edit from sections 7-8 has an entry with the right actor (admin1 vs admin2), action, old/new data', async ({ as, api }) => {
@@ -45,8 +45,8 @@ test.describe('9. Audit log (`/admin/audit`)', () => {
     await expect(rows.filter({ hasText: 'admin1@qp.local' })).toContainText('UPDATE');
     await expect(rows.filter({ hasText: 'admin2@qp.local' })).toContainText('UPDATE');
 
-    await rows.filter({ hasText: 'admin2@qp.local' }).getByRole('button', { name: 'View Details' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Audit Log Details' });
+    await rows.filter({ hasText: 'admin2@qp.local' }).getByRole('button', { name: 'View details' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Audit log details' });
     await expect(dialog.getByText('admin2@qp.local')).toBeVisible();
     await expect(dialog.getByText('review_notes', { exact: true })).toBeVisible();
     // exact: the form_data diff below also contains this text inside its JSON
@@ -74,10 +74,10 @@ test.describe('9. Audit log (`/admin/audit`)', () => {
       expect(text).toContain('submission');
     }
 
-    await entryRows(page).first().getByRole('button', { name: 'View Details' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Audit Log Details' });
-    await expect(dialog.getByText('Old Value').first()).toBeVisible();
-    await expect(dialog.getByText('New Value').first()).toBeVisible();
+    await entryRows(page).first().getByRole('button', { name: 'View details' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Audit log details' });
+    await expect(dialog.getByRole('columnheader', { name: 'Before' }).first()).toBeVisible();
+    await expect(dialog.getByRole('columnheader', { name: 'After' }).first()).toBeVisible();
     await expect(dialog.getByText('approved', { exact: true })).toBeVisible();
   });
 });

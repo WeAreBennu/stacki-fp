@@ -1,6 +1,11 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
+
+// QP paging: page numbers in Fira Mono; Previous/Next are outline sm
+// buttons with arrow icons. The current page takes the accent wash and a
+// primary border.
 
 const Pagination = ({ className, ...props }: React.ComponentProps<"nav">) => (
   <nav
@@ -42,8 +47,8 @@ const PaginationLink = ({
   <a
     aria-current={isActive ? "page" : undefined}
     className={cn(
-      "inline-flex h-9 min-w-9 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-      isActive && "bg-accent text-accent-foreground",
+      "inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-transparent px-2.5 font-mono text-xs text-foreground tabular-nums transition-colors duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:opacity-50",
+      isActive && "border-primary bg-accent font-medium text-accent-foreground",
       className
     )}
     {...props}
@@ -57,12 +62,10 @@ const PaginationPrevious = ({
 }: React.ComponentProps<typeof PaginationLink>) => (
   <PaginationLink
     aria-label="Go to previous page"
-    className={cn("gap-1 pl-2.5", className)}
+    className={cn("gap-1.5 border-input bg-card pl-2 font-sans text-sm font-semibold shadow-xs hover:border-primary", className)}
     {...props}
   >
-    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-    </svg>
+    <ArrowLeftIcon className="size-4" aria-hidden="true" />
     <span>Previous</span>
   </PaginationLink>
 )
@@ -74,13 +77,11 @@ const PaginationNext = ({
 }: React.ComponentProps<typeof PaginationLink>) => (
   <PaginationLink
     aria-label="Go to next page"
-    className={cn("gap-1 pr-2.5", className)}
+    className={cn("gap-1.5 border-input bg-card pr-2 font-sans text-sm font-semibold shadow-xs hover:border-primary", className)}
     {...props}
   >
     <span>Next</span>
-    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-    </svg>
+    <ArrowRightIcon className="size-4" aria-hidden="true" />
   </PaginationLink>
 )
 PaginationNext.displayName = "PaginationNext"
@@ -91,7 +92,7 @@ const PaginationEllipsis = ({
 }: React.ComponentProps<"span">) => (
   <span
     aria-hidden
-    className={cn("flex h-9 w-9 items-center justify-center", className)}
+    className={cn("flex size-8 items-center justify-center font-mono", className)}
     {...props}
   >
     <span className="text-muted-foreground">...</span>

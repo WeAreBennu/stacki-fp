@@ -5,14 +5,6 @@ import { UserManagementPage } from '@/components/admin/UserManagementPage';
 export const prerender = false;
 ---
 
-<BaseLayout title="User Management">
-  <div class="container mx-auto py-8">
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold">User Management</h1>
-      <p class="text-muted-foreground mt-2">
-        Manage users, roles, and permissions
-      </p>
-    </div>
-    <UserManagementPage client:load />
-  </div>
+<BaseLayout title="Users">
+  <UserManagementPage client:load currentUserId={Astro.locals.user?.id} />
 </BaseLayout>

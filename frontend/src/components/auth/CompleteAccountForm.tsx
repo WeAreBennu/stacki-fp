@@ -3,6 +3,7 @@
 // is no public signup. Saves first/last name, company and job title.
 
 import { useEffect, useState } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FormInput } from '@/components/forms/FormInput';
@@ -28,7 +29,7 @@ export function CompleteAccountForm() {
 
   useEffect(() => {
     authFetch('/api/profile').then(async (response) => {
-      if (!response.ok) return setFormError('Could not load your account. Please refresh the page.');
+      if (!response.ok) return setFormError('Could not load your account. Refresh the page to try again.');
       const data = await response.json();
       setEmail(data.email);
       setValues((current) => {
@@ -62,39 +63,44 @@ export function CompleteAccountForm() {
     }
     const body = await response.json();
     if (body.details) setErrors(body.details);
-    else setFormError('Could not save your account. Please try again.');
+    else setFormError('Could not save your account. Try again.');
     setSaving(false);
   };
 
+  const renderField = (field: (typeof FIELDS)[number]) => (
+    <FormInput
+      key={field.name}
+      name={field.name}
+      label={field.label}
+      required={field.required}
+      autoComplete={field.autoComplete}
+      value={values[field.name]}
+      error={errors[field.name]}
+      onChange={(value) => setValues({ ...values, [field.name]: String(value) })}
+    />
+  );
+
   if (email === null && !formError) {
-    return <p className="text-center text-muted-foreground">Loading your account...</p>;
+    return <p className="text-sm text-muted-foreground">Loading your account...</p>;
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       {formError && (
-        <Alert role="alert" className="bg-red-50 border-red-200 text-red-900">
+        <Alert role="alert" variant="destructive">
+          <CircleAlert aria-hidden="true" className="size-4" />
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       )}
       {email && (
         <p className="text-sm">
-          Signed in as <span className="font-medium">{email}</span>
+          Signed in as <span className="font-mono">{email}</span>
         </p>
       )}
-      {FIELDS.map((field) => (
-        <FormInput
-          key={field.name}
-          name={field.name}
-          label={field.label}
-          required={field.required}
-          autoComplete={field.autoComplete}
-          value={values[field.name]}
-          error={errors[field.name]}
-          onChange={(value) => setValues({ ...values, [field.name]: String(value) })}
-        />
-      ))}
-      <Button type="submit" className="w-full" disabled={saving}>
+      {/* First and last name side by side from sm, then company and job title. */}
+      <div className="grid gap-4 sm:grid-cols-2">{FIELDS.slice(0, 2).map(renderField)}</div>
+      {FIELDS.slice(2).map(renderField)}
+      <Button type="submit" size="lg" className="mt-2 w-full" disabled={saving}>
         {saving ? 'Saving...' : 'Save and continue'}
       </Button>
     </form>

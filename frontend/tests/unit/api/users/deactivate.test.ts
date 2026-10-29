@@ -29,3 +29,14 @@ describe('POST /api/users/[id]/deactivate', () => {
     expect(response.status).toBe(200);
   });
 });
+
+describe('POST /api/users/[id]/deactivate on your own account', () => {
+  it('refuses with 400 and does not deactivate', async () => {
+    vi.mocked(deactivateUser).mockClear();
+    const self = { id: '123e4567-e89b-12d3-a456-426614174000', email: 'a@b.com', role: 'admin' };
+    const response = await POST(ctx(self));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "You can't deactivate your own account" });
+    expect(deactivateUser).not.toHaveBeenCalled();
+  });
+});

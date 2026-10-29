@@ -3,6 +3,7 @@
 // renders the recursive AND/OR rule builder
 
 import { Label } from '@/components/ui/label';
+import { eyebrow } from '@/components/ui/traveler';
 import type { ConditionGroup, FormStep, ShowIfCondition } from '@/lib/forms/types';
 import { getAvailableFields } from './conditionalLogicShared';
 import { ConditionGroupEditor } from './ConditionGroupEditor';
@@ -31,9 +32,9 @@ export function ConditionalLogicEditor({
   if (availableFields.length === 0) {
     return (
       <div className="space-y-2">
-        <Label className="text-xs font-semibold">Conditional Logic</Label>
-        <div className="text-sm text-gray-500 italic bg-gray-50 p-3 rounded border">
-          Add fields to previous steps to create conditional logic
+        <Label className={eyebrow}>Conditional logic</Label>
+        <div className="rounded-lg border border-dashed border-input p-3 text-sm text-muted-foreground">
+          Add fields to previous steps to create conditional logic.
         </div>
       </div>
     );
@@ -43,11 +44,11 @@ export function ConditionalLogicEditor({
 
   return (
     <div className="space-y-3">
-      <Label className="text-xs font-semibold">Show this field when</Label>
+      <Label className={eyebrow}>Show this field if</Label>
 
       {group.rules.length === 0 && (
-        <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded border border-blue-200">
-          Always visible • Click "Add Rule" to add conditions
+        <div className="rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground">
+          Always visible. Add a rule to show this only when another answer matches.
         </div>
       )}
 

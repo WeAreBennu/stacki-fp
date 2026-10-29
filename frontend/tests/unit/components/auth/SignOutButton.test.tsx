@@ -6,7 +6,6 @@ import { SignOutButton } from '@/components/auth/SignOutButton';
 vi.mock('@/lib/db/supabase', () => ({
   supabase: {
     auth: {
-      getSession: vi.fn(),
       signOut: vi.fn(),
     },
   },
@@ -23,38 +22,33 @@ describe('SignOutButton', () => {
     window.location.href = '';
   });
 
-  it('renders nothing when there is no active session', async () => {
-    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: null } } as any);
-
-    const { container } = render(<SignOutButton />);
-
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
-  });
-
-  it('renders a Sign out button when a session exists', async () => {
-    vi.mocked(supabase.auth.getSession).mockResolvedValue({
-      data: { session: { access_token: 'x' } },
-    } as any);
-
+  it('renders a Sign out button', () => {
     render(<SignOutButton />);
 
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
   });
 
   it('signs out and redirects to /auth/login when clicked', async () => {
     const user = userEvent.setup();
-    vi.mocked(supabase.auth.getSession).mockResolvedValue({
-      data: { session: { access_token: 'x' } },
-    } as any);
     vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as any);
 
     render(<SignOutButton />);
-
-    await user.click(await screen.findByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => {
       expect(supabase.auth.signOut).toHaveBeenCalled();
       expect(window.location.href).toBe('/auth/login');
     });
+  });
+
+  it('shows that it is signing out and cannot be clicked twice', async () => {
+    const user = userEvent.setup();
+    vi.mocked(supabase.auth.signOut).mockReturnValue(new Promise(() => {}) as any);
+
+    render(<SignOutButton />);
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(screen.getByRole('button', { name: 'Signing out...' })).toBeDisabled();
+    expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
   });
 });

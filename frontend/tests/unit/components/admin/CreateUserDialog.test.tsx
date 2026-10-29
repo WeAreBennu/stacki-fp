@@ -26,7 +26,7 @@ describe('CreateUserDialog', () => {
 
   it('should render dialog when open is true', () => {
     render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
-    expect(screen.getByText(/create new user/i)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Create user' })).toBeInTheDocument();
   });
 
   it('should render all form fields', () => {

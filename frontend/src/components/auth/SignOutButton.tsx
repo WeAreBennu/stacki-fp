@@ -1,29 +1,33 @@
-// Minimal sign-out control, shown wherever a session is active.
-// Rendered from BaseLayout so it's available on every page without a full nav.
+// Sign-out control in the app header. The header only renders it for a
+// signed-in user (it knows from Astro.locals.user), so it needs no session
+// check of its own.
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
 import { supabase } from '@/lib/db/supabase';
+import { cn } from '@/lib/utils';
 
-export function SignOutButton() {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setVisible(!!session);
-    });
-  }, []);
+export function SignOutButton({ className }: { className?: string }) {
+  const [signingOut, setSigningOut] = useState(false);
 
   const handleSignOut = async () => {
+    setSigningOut(true);
     await supabase.auth.signOut();
     window.location.href = '/auth/login';
   };
 
-  if (!visible) return null;
-
   return (
-    <Button variant="outline" size="sm" onClick={handleSignOut}>
-      Sign out
-    </Button>
+    <button
+      type="button"
+      onClick={handleSignOut}
+      disabled={signingOut}
+      className={cn(
+        'h-8 rounded-md border border-band-muted/60 px-2.5 text-sm font-semibold text-band-foreground',
+        'transition-colors duration-150 hover:border-band-foreground hover:bg-band-foreground/10 disabled:opacity-50',
+        'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-band-foreground',
+        className,
+      )}
+    >
+      {signingOut ? 'Signing out...' : 'Sign out'}
+    </button>
   );
 }
