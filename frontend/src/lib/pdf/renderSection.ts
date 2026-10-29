@@ -4,6 +4,7 @@
 import { PDF_COLORS, PDF_PAGE, PDF_TEXT } from './theme';
 import { ensureSpace } from './pdfContext';
 import { renderField } from './renderField';
+import { sanitizeForFont } from './sanitizeForFont';
 import type { PdfContext } from './pdfContext';
 import type { PdfSection } from './types';
 
@@ -14,7 +15,10 @@ export function renderSection(ctx: PdfContext, section: PdfSection): void {
 
   ensureSpace(ctx, PDF_TEXT.sectionHeading + 14);
 
-  const heading = section.group ? `${section.group}: ${section.title}` : section.title;
+  const heading = sanitizeForFont(
+    section.group ? `${section.group}: ${section.title}` : section.title,
+    ctx.fontBold,
+  );
   ctx.page.drawText(heading, {
     x: PDF_PAGE.margin,
     y: ctx.y,

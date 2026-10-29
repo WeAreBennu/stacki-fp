@@ -3,6 +3,7 @@
 // guide: mono "data" styling, approximated here with the base font since
 // no custom fonts are embedded yet - see the PR for the follow-up).
 import { PDF_COLORS, PDF_PAGE, PDF_TEXT } from './theme';
+import { sanitizeForFont } from './sanitizeForFont';
 import type { PdfContext } from './pdfContext';
 import type { PdfSubmissionInput } from './types';
 
@@ -38,7 +39,7 @@ export function renderHeader(ctx: PdfContext, input: PdfSubmissionInput): void {
     .filter(Boolean)
     .join('  -  ');
 
-  page.drawText(docLine, {
+  page.drawText(sanitizeForFont(docLine, font), {
     x: PDF_PAGE.margin,
     y: top - 48,
     size: PDF_TEXT.small,

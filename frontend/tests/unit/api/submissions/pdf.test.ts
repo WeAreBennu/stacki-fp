@@ -2,9 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/submissions/submissionService', () => ({ getSubmission: vi.fn() }));
 vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('@/lib/logging/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@sentry/astro', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/pdf', () => ({
-  buildPdfInput: vi.fn((submission, sections, copy) => ({ submission, sections, copy })),
+  buildPdfInput: vi.fn((submission, sections, copy, reviewedByEmail) => ({
+    submission,
+    sections,
+    copy,
+    reviewedByEmail,
+  })),
   loadSubmissionSections: vi.fn().mockResolvedValue([]),
+  lookupReviewerEmail: vi.fn().mockResolvedValue(null),
   pdfFilename: vi.fn(() => 'build-sheet-customer.pdf'),
   renderSubmissionPdf: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
 }));
@@ -12,7 +20,9 @@ vi.mock('@/lib/pdf', () => ({
 import { GET } from '@/pages/api/submissions/[id]/pdf';
 import { getSubmission } from '@/lib/submissions/submissionService';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
-import { loadSubmissionSections, renderSubmissionPdf } from '@/lib/pdf';
+import { logger } from '@/lib/logging/logger';
+import * as Sentry from '@sentry/astro';
+import { loadSubmissionSections, lookupReviewerEmail, renderSubmissionPdf } from '@/lib/pdf';
 
 const SUBMISSION_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -30,6 +40,7 @@ const submission = {
   status: 'submitted',
   document_number: 'QP-F-0412',
   created_at: '2026-10-27T09:14:00.000Z',
+  reviewed_by: 'reviewer-1',
 };
 
 describe('GET /api/submissions/[id]/pdf', () => {
@@ -39,6 +50,7 @@ describe('GET /api/submissions/[id]/pdf', () => {
     vi.mocked(loadSubmissionSections).mockResolvedValue([]);
     vi.mocked(renderSubmissionPdf).mockResolvedValue(new Uint8Array([1, 2, 3]));
     vi.mocked(createAuditLogEntry).mockResolvedValue(undefined);
+    vi.mocked(lookupReviewerEmail).mockResolvedValue(null);
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -87,6 +99,20 @@ describe('GET /api/submissions/[id]/pdf', () => {
     expect(asStaff).toHaveBeenLastCalledWith(expect.objectContaining({ copy: 'customer' }));
   });
 
+  it('resolves the reviewer email for the internal copy only', async () => {
+    vi.mocked(lookupReviewerEmail).mockResolvedValue('reviewer@qp.example');
+
+    await GET(ctx({ id: 'admin-1', role: 'admin' }, '?copy=internal'));
+    expect(lookupReviewerEmail).toHaveBeenCalledWith('reviewer-1');
+    expect(renderSubmissionPdf).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reviewedByEmail: 'reviewer@qp.example' }),
+    );
+
+    vi.mocked(lookupReviewerEmail).mockClear();
+    await GET(ctx({ id: 'owner-1', role: 'client' }));
+    expect(lookupReviewerEmail).not.toHaveBeenCalled();
+  });
+
   it('returns 400 for a malformed submission id', async () => {
     const response = await GET({ ...ctx({ id: 'owner-1', role: 'client' }), params: { id: 'not-a-uuid' } });
     expect(response.status).toBe(400);
@@ -101,6 +127,11 @@ describe('GET /api/submissions/[id]/pdf', () => {
     expect(response.status).toBe(500);
     expect(body.error).toMatch(/still available/);
     expect(createAuditLogEntry).not.toHaveBeenCalled();
+    expect(logger.error).toHaveBeenCalledWith(
+      'PDF generation failed',
+      expect.objectContaining({ submissionId: SUBMISSION_ID, error: 'pdf-lib exploded' }),
+    );
+    expect(Sentry.captureException).toHaveBeenCalled();
   });
 
   it('returns a clear 500 when the flow sections cannot be resolved', async () => {

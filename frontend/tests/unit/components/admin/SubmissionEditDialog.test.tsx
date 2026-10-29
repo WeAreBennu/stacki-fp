@@ -49,17 +49,36 @@ describe('SubmissionEditDialog', () => {
     expect(screen.getByText('Document')).toBeInTheDocument();
   });
 
-  it('links to the customer and internal copy PDF downloads', () => {
+  it('downloads the customer and internal copy PDFs through authFetch', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-disposition': 'attachment; filename="build-sheet.pdf"' }),
+      blob: async () => new Blob(['%PDF-']),
+    } as any);
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
 
-    expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
-      'href',
-      '/api/submissions/sub-1/pdf',
-    );
-    expect(screen.getByRole('link', { name: 'Download PDF (internal copy)' })).toHaveAttribute(
-      'href',
-      '/api/submissions/sub-1/pdf?copy=internal',
-    );
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
+    expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf');
+
+    await user.click(screen.getByRole('button', { name: 'Download PDF (internal copy)' }));
+    expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf?copy=internal');
+  });
+
+  it('shows the route error instead of opening a new tab when the PDF download fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'Could not generate the PDF for this submission.' }),
+    } as any);
+
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
+
+    expect(await screen.findByText('Could not generate the PDF for this submission.')).toBeInTheDocument();
   });
 
   it('requires an edit reason before saving', async () => {

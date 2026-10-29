@@ -4,7 +4,7 @@
 
 import { useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { CircleAlert, Download } from 'lucide-react';
 import { eyebrow } from '@/components/ui/traveler';
 import { alertDestructive, dialogFooter, dialogHeader, dialogTitle } from './adminStyles';
@@ -17,6 +17,7 @@ import { SubmissionEditFields } from '@/components/admin/SubmissionEditFields';
 import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPanel';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
+import { useSubmissionPdfDownload } from '@/components/admin/useSubmissionPdfDownload';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 
@@ -30,6 +31,7 @@ interface SubmissionEditDialogProps {
 export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflict }: SubmissionEditDialogProps) {
   const edit = useSubmissionEdit(submission, onUpdated, onConflict);
   const { detail } = useSubmissionDetail(submission);
+  const pdf = useSubmissionPdfDownload(submission.id);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
 
   // Save sits at the bottom of a long, scrolling dialog: take the user to the
@@ -54,6 +56,13 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             <div role="alert" className={alertDestructive}>
               <CircleAlert aria-hidden="true" />
               <span className="min-w-0 flex-1">{edit.error}</span>
+            </div>
+          )}
+
+          {pdf.error && (
+            <div role="alert" className={alertDestructive}>
+              <CircleAlert aria-hidden="true" />
+              <span className="min-w-0 flex-1">{pdf.error}</span>
             </div>
           )}
 
@@ -103,24 +112,24 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
         </div>
 
         <DialogFooter className={dialogFooter}>
-          <a
-            href={`/api/submissions/${submission.id}/pdf`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => pdf.download('customer')}
+            disabled={pdf.downloading !== null}
           >
             <Download aria-hidden="true" />
-            Download PDF
-          </a>
-          <a
-            href={`/api/submissions/${submission.id}/pdf?copy=internal`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            {pdf.downloading === 'customer' ? 'Downloading...' : 'Download PDF'}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => pdf.download('internal')}
+            disabled={pdf.downloading !== null}
           >
             <Download aria-hidden="true" />
-            Download PDF (internal copy)
-          </a>
+            {pdf.downloading === 'internal' ? 'Downloading...' : 'Download PDF (internal copy)'}
+          </Button>
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>

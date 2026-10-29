@@ -91,13 +91,16 @@ describe('AuditLogViewer (coverage)', () => {
         log({ id: 'a', action: 'UPDATE' }),
         log({ id: 'b', action: 'DELETE' }),
         log({ id: 'c', action: 'MYSTERY', user_email: null, user_role: null, resource_id: null }),
-      ], { total: 3 })
+        log({ id: 'd', action: 'VIEW' }),
+      ], { total: 4 })
     );
     render(<AuditLogViewer />);
-    expect(await screen.findByText('3 total entries')).toBeInTheDocument();
+    expect(await screen.findByText('4 total entries')).toBeInTheDocument();
     expect(screen.getByText('UPDATE', { selector: 'span' }).className).toContain('text-info');
     expect(screen.getByText('DELETE', { selector: 'span' }).className).toContain('text-destructive');
     expect(screen.getByText('MYSTERY', { selector: 'span' }).className).toContain('text-muted-foreground');
+    expect(screen.getByText('VIEW', { selector: 'span' }).className).toContain('text-muted-foreground');
+    expect(screen.getByRole('button', { name: 'VIEW' })).toBeInTheDocument();
     expect(screen.getByText('System')).toBeInTheDocument();
   });
 

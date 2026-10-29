@@ -4,11 +4,19 @@
 // found and not permitted both read as 404, so a guessed id never
 // confirms a submission exists.
 import type { APIRoute } from 'astro';
+import * as Sentry from '@sentry/astro';
 import { getSubmission } from '@/lib/submissions/submissionService';
 import { submissionIdSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
-import { buildPdfInput, loadSubmissionSections, pdfFilename, renderSubmissionPdf } from '@/lib/pdf';
+import { logger } from '@/lib/logging/logger';
+import {
+  buildPdfInput,
+  loadSubmissionSections,
+  lookupReviewerEmail,
+  pdfFilename,
+  renderSubmissionPdf,
+} from '@/lib/pdf';
 import { ZodError } from 'zod';
 
 export const prerender = false;
@@ -35,7 +43,8 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
     const copy = isStaff && url.searchParams.get('copy') === 'internal' ? 'internal' : 'customer';
 
     const sections = await loadSubmissionSections(submission);
-    const pdfInput = buildPdfInput(submission, sections, copy);
+    const reviewedByEmail = copy === 'internal' ? await lookupReviewerEmail(submission.reviewed_by) : null;
+    const pdfInput = buildPdfInput(submission, sections, copy, reviewedByEmail);
     const bytes = await renderSubmissionPdf(pdfInput);
 
     await createAuditLogEntry({
@@ -61,7 +70,13 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
     }
     // Covers both PdfGenerationError and an unresolved flow (missing
     // module/revision): the raw submission stays reachable from the admin
-    // submission view even when the PDF cannot be built.
+    // submission view even when the PDF cannot be built. Logged (never
+    // confidential form data) so a real failure is still visible in
+    // production, same as safeApiErrorResponse elsewhere.
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error('PDF generation failed', { submissionId: params.id, error: message });
+    Sentry.captureException(error);
+
     return json(
       { error: 'Could not generate the PDF for this submission. The submission data is still available.' },
       500,

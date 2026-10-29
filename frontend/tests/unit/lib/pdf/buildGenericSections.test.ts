@@ -32,17 +32,11 @@ describe('buildGenericSections', () => {
     expect(buildGenericSections({ empty_step: { a: '', b: null } })).toEqual([]);
   });
 
-  it('describes a repeatable group (array of row objects) as readable text per row', () => {
-    const sections = buildGenericSections({
-      dies: { items: [{ width: '1mm', qty: 2 }, { width: '2mm', qty: 1 }] },
-    });
+  it('passes a repeatable group (array of row objects) through unchanged for the renderer to format', () => {
+    const rows = [{ width: '1mm', qty: 2 }, { width: '2mm', qty: 1 }];
+    const sections = buildGenericSections({ dies: { items: rows } });
 
-    expect(sections).toEqual([
-      {
-        title: 'Dies',
-        fields: [{ label: 'Items', value: 'Width: 1mm, Qty: 2; Width: 2mm, Qty: 1' }],
-      },
-    ]);
+    expect(sections).toEqual([{ title: 'Dies', fields: [{ label: 'Items', value: rows }] }]);
   });
 
   it('keeps a non-object step value as its own single-field section', () => {

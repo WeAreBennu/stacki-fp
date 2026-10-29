@@ -67,6 +67,29 @@ describe('renderSubmissionPdf', () => {
     expect(text.replace(/\s+/g, ' ')).toContain('wrap across');
   });
 
+  it('never crashes on characters outside WinAnsi (Greek letters, comparison operators, arrows, emoji, CJK)', async () => {
+    const input: PdfSubmissionInput = {
+      ...baseInput,
+      sections: [
+        {
+          title: 'Wire bond spec',
+          fields: [
+            { label: 'Resistance', value: 'R = 10 Ω, tolerance ≤ 5%' },
+            { label: 'Travel', value: 'left → right, Δx ≥ 0' },
+            { label: 'Notes', value: 'rush 🔥 order, drawing 漢字' },
+          ],
+        },
+      ],
+    };
+
+    const bytes = await renderSubmissionPdf(input);
+    const text = await textOf(bytes);
+
+    expect(text).toContain('R = 10 ohm, tolerance <= 5%');
+    expect(text).toContain('left -> right, deltax >= 0');
+    expect(text).toContain('rush ? order, drawing ??');
+  });
+
   it('omits internal fields from the customer copy', async () => {
     const input: PdfSubmissionInput = { ...baseInput, reviewNotes: 'Secret note', reviewedByEmail: 'reviewer@qp.example' };
     const text = await textOf(await renderSubmissionPdf(input));
@@ -90,13 +113,21 @@ describe('renderSubmissionPdf', () => {
     expect(text).toContain('reviewer@qp.example');
   });
 
-  it('skips the internal review section when there is nothing to show beyond status', async () => {
+  it('falls back to the raw status string for one the label map does not know', async () => {
+    const input: PdfSubmissionInput = { ...baseInput, copy: 'internal', status: 'archived' };
+    const text = await textOf(await renderSubmissionPdf(input));
+
+    expect(text).toContain('archived');
+  });
+
+  it('always includes the internal review section with at least the status, by its label not its raw value', async () => {
     const input: PdfSubmissionInput = { ...baseInput, copy: 'internal' };
     const bytes = await renderSubmissionPdf(input);
     const text = await textOf(bytes);
 
     expect(text).toContain('Internal review');
-    expect(text).toContain('under_review');
+    expect(text).toContain('Under review');
+    expect(text).not.toContain('under_review');
   });
 
   it('flows onto a second page when a submission has many filled fields', async () => {

@@ -5,11 +5,17 @@ import { createPdfContext } from './pdfContext';
 import { renderHeader } from './renderHeader';
 import { renderSection } from './renderSection';
 import { PdfGenerationError } from './errors';
+import { STATUS_LABELS } from '@/lib/submissions/statusLabels';
+import type { SubmissionStatus } from '@/lib/submissions/types';
 import type { PdfSubmissionInput } from './types';
+
+function statusLabel(status: string): string {
+  return STATUS_LABELS[status as SubmissionStatus] ?? status;
+}
 
 function internalReviewSection(input: PdfSubmissionInput) {
   const fields = [
-    { label: 'Status', value: input.status },
+    { label: 'Status', value: statusLabel(input.status) },
     ...(input.reviewedByEmail ? [{ label: 'Reviewed by', value: input.reviewedByEmail }] : []),
     ...(input.reviewNotes ? [{ label: 'Review notes', value: input.reviewNotes }] : []),
   ];

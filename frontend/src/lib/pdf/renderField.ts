@@ -4,6 +4,7 @@ import { PDF_COLORS, PDF_PAGE, PDF_TEXT } from './theme';
 import { contentWidth, ensureSpace } from './pdfContext';
 import { stringifyFieldValue } from './fieldValue';
 import { wrapText } from './wrapText';
+import { sanitizeForFont } from './sanitizeForFont';
 import type { PdfContext } from './pdfContext';
 
 const LINE_GAP = 2;
@@ -13,7 +14,7 @@ export function renderField(ctx: PdfContext, label: string, value: unknown): voi
   const width = contentWidth();
 
   ensureSpace(ctx, PDF_TEXT.label + LINE_GAP);
-  ctx.page.drawText(label, {
+  ctx.page.drawText(sanitizeForFont(label, ctx.fontBold), {
     x: PDF_PAGE.margin,
     y: ctx.y,
     size: PDF_TEXT.label,
@@ -22,7 +23,8 @@ export function renderField(ctx: PdfContext, label: string, value: unknown): voi
   });
   ctx.y -= PDF_TEXT.label + LINE_GAP;
 
-  const lines = wrapText(stringifyFieldValue(value), ctx.font, PDF_TEXT.body, width);
+  const safeValue = sanitizeForFont(stringifyFieldValue(value), ctx.font);
+  const lines = wrapText(safeValue, ctx.font, PDF_TEXT.body, width);
   for (const line of lines) {
     ensureSpace(ctx, PDF_TEXT.body + LINE_GAP);
     ctx.page.drawText(line, {
