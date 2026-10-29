@@ -10,10 +10,13 @@ import { flowSectionsView } from '@/lib/flows/flowSectionsView';
 describe('loadSubmissionSections', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('returns no sections for a submission with no module revisions', async () => {
-    const sections = await loadSubmissionSections({ module_revisions: null, form_data: {} });
+  it('reads a plain (non-flow) submission directly off its form_data', async () => {
+    const sections = await loadSubmissionSections({
+      module_revisions: null,
+      form_data: { contact_info: { company_name: 'Acme' } },
+    });
 
-    expect(sections).toEqual([]);
+    expect(sections).toEqual([{ title: 'Contact info', fields: [{ label: 'Company name', value: 'Acme' }] }]);
     expect(loadPinnedModules).not.toHaveBeenCalled();
   });
 
