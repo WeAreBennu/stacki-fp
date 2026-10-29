@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildGenericSections } from '@/lib/pdf/buildGenericSections';
 
 describe('buildGenericSections', () => {
-  it('turns each step into its own section with humanized field labels', () => {
+  it('turns each nested step into its own section with humanized field labels', () => {
     const sections = buildGenericSections({
       contact_info: { company_name: 'Acme', purchase_order_number: 'PO-42' },
       shipping: { ship_method: 'Ground' },
@@ -39,13 +39,31 @@ describe('buildGenericSections', () => {
     expect(sections).toEqual([{ title: 'Dies', fields: [{ label: 'Items', value: rows }] }]);
   });
 
-  it('keeps a non-object step value as its own single-field section', () => {
-    const sections = buildGenericSections({ notes: 'Rush order' });
+  it('collects flat (non-nested) top-level fields into one shared "Submission details" section', () => {
+    const sections = buildGenericSections({ company_name: 'Acme', priority: 'high', notes: '' });
 
-    expect(sections).toEqual([{ title: 'Notes', fields: [{ label: 'Notes', value: 'Rush order' }] }]);
+    expect(sections).toEqual([
+      {
+        title: 'Submission details',
+        fields: [
+          { label: 'Company name', value: 'Acme' },
+          { label: 'Priority', value: 'high' },
+        ],
+      },
+    ]);
   });
 
-  it('drops a non-object step value that is empty', () => {
-    expect(buildGenericSections({ notes: null, other: '' })).toEqual([]);
+  it('puts the flat-fields section first, ahead of any nested step sections', () => {
+    const sections = buildGenericSections({
+      company_name: 'Acme',
+      shipping: { ship_method: 'Ground' },
+    });
+
+    expect(sections.map((s) => s.title)).toEqual(['Submission details', 'Shipping']);
+  });
+
+  it('omits the "Submission details" section entirely when there are no flat fields', () => {
+    const sections = buildGenericSections({ shipping: { ship_method: 'Ground' } });
+    expect(sections.some((s) => s.title === 'Submission details')).toBe(false);
   });
 });

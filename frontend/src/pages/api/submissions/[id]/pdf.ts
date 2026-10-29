@@ -12,6 +12,7 @@ import { createAuditLogEntry } from '@/lib/audit/auditService';
 import { logger } from '@/lib/logging/logger';
 import {
   buildPdfInput,
+  loadBrandAssets,
   loadSubmissionSections,
   lookupReviewerEmail,
   pdfFilename,
@@ -45,7 +46,8 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
     const sections = await loadSubmissionSections(submission);
     const reviewedByEmail = copy === 'internal' ? await lookupReviewerEmail(submission.reviewed_by) : null;
     const pdfInput = buildPdfInput(submission, sections, copy, reviewedByEmail);
-    const bytes = await renderSubmissionPdf(pdfInput);
+    const assets = await loadBrandAssets(url.origin);
+    const bytes = await renderSubmissionPdf(pdfInput, assets);
 
     await createAuditLogEntry({
       user_id: authResult.id,

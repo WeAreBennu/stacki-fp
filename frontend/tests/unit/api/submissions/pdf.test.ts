@@ -13,6 +13,7 @@ vi.mock('@/lib/pdf', () => ({
   })),
   loadSubmissionSections: vi.fn().mockResolvedValue([]),
   lookupReviewerEmail: vi.fn().mockResolvedValue(null),
+  loadBrandAssets: vi.fn().mockResolvedValue({ logo: 'logo', fontRegular: 'r', fontSemiBold: 'b', fontMono: 'm' }),
   pdfFilename: vi.fn(() => 'build-sheet-customer.pdf'),
   renderSubmissionPdf: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
 }));
@@ -22,7 +23,7 @@ import { getSubmission } from '@/lib/submissions/submissionService';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
 import { logger } from '@/lib/logging/logger';
 import * as Sentry from '@sentry/astro';
-import { loadSubmissionSections, lookupReviewerEmail, renderSubmissionPdf } from '@/lib/pdf';
+import { loadBrandAssets, loadSubmissionSections, lookupReviewerEmail, renderSubmissionPdf } from '@/lib/pdf';
 
 const SUBMISSION_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -51,6 +52,17 @@ describe('GET /api/submissions/[id]/pdf', () => {
     vi.mocked(renderSubmissionPdf).mockResolvedValue(new Uint8Array([1, 2, 3]));
     vi.mocked(createAuditLogEntry).mockResolvedValue(undefined);
     vi.mocked(lookupReviewerEmail).mockResolvedValue(null);
+    vi.mocked(loadBrandAssets).mockResolvedValue({
+      logo: new Uint8Array(),
+      fontRegular: new Uint8Array(),
+      fontSemiBold: new Uint8Array(),
+      fontMono: new Uint8Array(),
+    });
+  });
+
+  it('loads the brand assets from the request origin and passes them to the renderer', async () => {
+    await GET(ctx({ id: 'owner-1', role: 'client' }));
+    expect(loadBrandAssets).toHaveBeenCalledWith('https://portal.test');
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -93,10 +105,10 @@ describe('GET /api/submissions/[id]/pdf', () => {
     const asStaff = vi.mocked(renderSubmissionPdf);
 
     await GET(ctx({ id: 'admin-1', role: 'admin' }, '?copy=internal'));
-    expect(asStaff).toHaveBeenLastCalledWith(expect.objectContaining({ copy: 'internal' }));
+    expect(asStaff).toHaveBeenLastCalledWith(expect.objectContaining({ copy: 'internal' }), expect.anything());
 
     await GET(ctx({ id: 'owner-1', role: 'client' }, '?copy=internal'));
-    expect(asStaff).toHaveBeenLastCalledWith(expect.objectContaining({ copy: 'customer' }));
+    expect(asStaff).toHaveBeenLastCalledWith(expect.objectContaining({ copy: 'customer' }), expect.anything());
   });
 
   it('resolves the reviewer email for the internal copy only', async () => {
@@ -106,6 +118,7 @@ describe('GET /api/submissions/[id]/pdf', () => {
     expect(lookupReviewerEmail).toHaveBeenCalledWith('reviewer-1');
     expect(renderSubmissionPdf).toHaveBeenLastCalledWith(
       expect.objectContaining({ reviewedByEmail: 'reviewer@qp.example' }),
+      expect.anything(),
     );
 
     vi.mocked(lookupReviewerEmail).mockClear();

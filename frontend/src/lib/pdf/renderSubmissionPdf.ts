@@ -7,6 +7,7 @@ import { renderSection } from './renderSection';
 import { PdfGenerationError } from './errors';
 import { STATUS_LABELS } from '@/lib/submissions/statusLabels';
 import type { SubmissionStatus } from '@/lib/submissions/types';
+import type { BrandAssets } from './brandAssets';
 import type { PdfSubmissionInput } from './types';
 
 function statusLabel(status: string): string {
@@ -22,9 +23,9 @@ function internalReviewSection(input: PdfSubmissionInput) {
   return { title: 'Internal review', fields };
 }
 
-export async function renderSubmissionPdf(input: PdfSubmissionInput): Promise<Uint8Array> {
+export async function renderSubmissionPdf(input: PdfSubmissionInput, assets: BrandAssets): Promise<Uint8Array> {
   try {
-    const ctx = await createPdfContext();
+    const ctx = await createPdfContext(assets);
     renderHeader(ctx, input);
 
     for (const section of input.sections) {

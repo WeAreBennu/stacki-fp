@@ -1,8 +1,11 @@
-// Standard PDF fonts (Helvetica) only encode WinAnsi. A character outside
-// it (Greek letters, comparison operators, arrows, emoji, CJK) throws from
-// pdf-lib and would otherwise turn the whole download into a 500. Known
-// technical symbols get a readable substitute; anything else still
-// unencodable falls back to "?" rather than crashing.
+// Standard PDF fonts (Helvetica) only encode WinAnsi: a character outside
+// it throws from pdf-lib and would otherwise turn the whole download into
+// a 500. Known technical symbols (Greek letters, comparison operators,
+// arrows) get a readable substitute regardless of font; anything else
+// still unencodable falls back to "?". The PDF now embeds Fira Sans/Mono
+// (TrueType, via @pdf-lib/fontkit), which does not throw per-character at
+// all - so with that font, unknown characters (emoji, CJK) pass through
+// unchanged rather than falling back to "?"; either way nothing throws.
 import type { PDFFont } from 'pdf-lib';
 
 const REPLACEMENTS: Record<string, string> = {

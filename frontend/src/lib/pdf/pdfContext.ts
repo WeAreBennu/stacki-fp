@@ -1,23 +1,33 @@
 // Mutable drawing state shared by the section/field renderers: the current
-// page and vertical cursor, plus the two embedded fonts. Kept as a plain
-// object (not a class) so callers can read/replace fields directly.
-import { PDFDocument, PDFFont, PDFPage, StandardFonts } from 'pdf-lib';
+// page and vertical cursor, the three embedded QP brand fonts (Fira Sans
+// Regular/SemiBold, Fira Mono for document numbers and dates), and the
+// embedded logo image.
+import { PDFDocument, PDFFont, PDFImage, PDFPage } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
 import { PDF_PAGE } from './theme';
+import type { BrandAssets } from './brandAssets';
 
 export interface PdfContext {
   doc: PDFDocument;
   font: PDFFont;
   fontBold: PDFFont;
+  fontMono: PDFFont;
+  logo: PDFImage;
   page: PDFPage;
   y: number;
 }
 
-export async function createPdfContext(): Promise<PdfContext> {
+export async function createPdfContext(assets: BrandAssets): Promise<PdfContext> {
   const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.registerFontkit(fontkit);
+
+  const font = await doc.embedFont(assets.fontRegular);
+  const fontBold = await doc.embedFont(assets.fontSemiBold);
+  const fontMono = await doc.embedFont(assets.fontMono);
+  const logo = await doc.embedPng(assets.logo);
   const page = doc.addPage([PDF_PAGE.width, PDF_PAGE.height]);
-  return { doc, font, fontBold, page, y: PDF_PAGE.height - PDF_PAGE.margin };
+
+  return { doc, font, fontBold, fontMono, logo, page, y: PDF_PAGE.height - PDF_PAGE.margin };
 }
 
 export function contentWidth(): number {

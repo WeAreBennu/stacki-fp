@@ -1,9 +1,13 @@
 // Generic (non-flow) submissions store form_data as step -> field -> value,
 // with no schema needed to print it (SubmissionFormData.tsx renders the
-// admin view the same way). Each step becomes a section; group-row toggle
-// fields and empty values are skipped, same as the admin view. Field
-// values are passed through as-is - stringifyFieldValue (fieldValue.ts)
-// formats units, files and repeatable groups at render time.
+// admin view the same way). A nested step object becomes its own section;
+// flat top-level fields (no step grouping) are collected into one shared
+// "Submission details" section instead of one section per field - a
+// one-field section repeats its field name as both heading and label,
+// and a heavy rule per field reads as noise rather than structure.
+// Group-row toggle fields and empty values are skipped, same as the admin
+// view. Field values are passed through as-is - stringifyFieldValue
+// (fieldValue.ts) formats units, files and repeatable groups at render time.
 import { TOGGLES_SUFFIX } from '@/lib/forms/groupToggles';
 import { humanize } from './humanize';
 import type { PdfSection } from './types';
@@ -17,11 +21,17 @@ function stepFields(stepData: Record<string, unknown>): PdfSection['fields'] {
 }
 
 export function buildGenericSections(formData: Record<string, unknown>): PdfSection[] {
-  return Object.entries(formData).flatMap(([stepId, stepData]) => {
-    if (stepData && typeof stepData === 'object' && !Array.isArray(stepData)) {
-      const fields = stepFields(stepData as Record<string, unknown>);
-      return fields.length > 0 ? [{ title: humanize(stepId), fields }] : [];
+  const sections: PdfSection[] = [];
+  const flatFields: PdfSection['fields'] = [];
+
+  for (const [key, value] of Object.entries(formData)) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const fields = stepFields(value as Record<string, unknown>);
+      if (fields.length > 0) sections.push({ title: humanize(key), fields });
+    } else if (hasValue(value)) {
+      flatFields.push({ label: humanize(key), value });
     }
-    return hasValue(stepData) ? [{ title: humanize(stepId), fields: [{ label: humanize(stepId), value: stepData }] }] : [];
-  });
+  }
+
+  return flatFields.length > 0 ? [{ title: 'Submission details', fields: flatFields }, ...sections] : sections;
 }
