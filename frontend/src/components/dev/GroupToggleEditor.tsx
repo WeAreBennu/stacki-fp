@@ -28,13 +28,13 @@ export function GroupToggleEditor({ field, onUpdate }: { field: FormField; onUpd
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-gray-600">Row toggles</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Row toggles</span>
         <Button type="button" size="sm" variant="outline" onClick={add} disabled={children.length === 0}>
           Add row toggle
         </Button>
       </div>
       {toggles.map((toggle, index) => (
-        <div key={toggle.id} className="bg-white border rounded-lg p-3 space-y-2">
+        <div key={toggle.id} className="rounded-lg border border-border bg-card p-3 space-y-2">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Toggle label</Label>
@@ -42,13 +42,13 @@ export function GroupToggleEditor({ field, onUpdate }: { field: FormField; onUpd
                 aria-label="Toggle label"
                 value={toggle.label}
                 onChange={(e) => patch(index, { label: e.target.value })}
-                className="bg-white"
+                className="bg-card"
               />
             </div>
             <div>
               <Label className="text-xs">Toggle child</Label>
               <Select value={toggle.childId} onValueChange={(childId) => patch(index, { childId: childId ?? '' })}>
-                <SelectTrigger aria-label="Toggle child" className="bg-white">
+                <SelectTrigger aria-label="Toggle child" className="bg-card">
                   <SelectValue placeholder="Choose a child field" />
                 </SelectTrigger>
                 <SelectContent>
@@ -65,7 +65,7 @@ export function GroupToggleEditor({ field, onUpdate }: { field: FormField; onUpd
             <div className="flex-1">
               <Label className="text-xs">Toggle mode</Label>
               <Select value={toggle.mode} onValueChange={(mode) => patch(index, { mode: mode as RowToggle['mode'] })}>
-                <SelectTrigger aria-label="Toggle mode" className="bg-white">
+                <SelectTrigger aria-label="Toggle mode" className="bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

@@ -238,7 +238,7 @@ describe('Tabs', () => {
     expect(screen.getByRole('tablist')).toBeInTheDocument();
   });
 
-  it('spaces the tabs apart by the same amount as the list padding', () => {
+  it('sits the tabs on a hairline for the underline style', () => {
     render(
       <Tabs defaultValue="a">
         <TabsList data-testid="list">
@@ -248,7 +248,7 @@ describe('Tabs', () => {
       </Tabs>
     );
     const list = screen.getByTestId('list');
-    expect(list).toHaveClass('p-1');
-    expect(list).toHaveClass('gap-1');
+    expect(list).toHaveClass('border-b');
+    expect(list).toHaveClass('border-border');
   });
 });

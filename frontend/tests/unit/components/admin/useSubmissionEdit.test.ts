@@ -32,8 +32,24 @@ describe('useSubmissionEdit', () => {
       await result.current.handleSave();
     });
 
-    expect(result.current.error).toBe('Edit reason is required');
+    expect(result.current.reasonError).toBe('Edit reason is required');
+    expect(result.current.error).toBeNull();
     expect(requestSubmissionUpdate).not.toHaveBeenCalled();
+  });
+
+  it('moves a submission to under review without an edit reason (QA-MAP:reason-not-required)', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'saved', submission: latest });
+    const onUpdated = vi.fn();
+    const { result } = renderHook(() => useSubmissionEdit(submission, onUpdated));
+
+    act(() => result.current.setStatus('under_review'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(requestSubmissionUpdate).toHaveBeenCalledWith('sub-1', { status: 'under_review', expected_version: 3 });
+    expect(onUpdated).toHaveBeenCalledWith(latest);
+    expect(result.current.error).toBeNull();
   });
 
   it('sends only the fields that changed when saving', async () => {

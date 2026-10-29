@@ -19,15 +19,15 @@ export function FormStep({ step, stepData, errors, onFieldChange, context }: For
   const visibleFields = step.fields.filter(field => shouldShowField(field, context));
 
   return (
-    <Card>
+    <Card className="rounded-lg border-border shadow-none">
       <CardHeader>
-        <CardTitle>{step.title}</CardTitle>
+        <CardTitle className="text-title-4">{step.title}</CardTitle>
         {step.description && (
           <p className="text-sm text-muted-foreground">{step.description}</p>
         )}
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="flex flex-col gap-6">
         {visibleFields.map(field => (
           <FieldRenderer
             key={field.id}

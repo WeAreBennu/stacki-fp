@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
+import { Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { FieldError } from './FieldError';
+import { fieldLabel, fieldStack, requiredMark } from './fieldStyles';
 
 interface FormFieldProps {
   label: string;
@@ -12,31 +15,18 @@ interface FormFieldProps {
 
 export default function FormField({ label, name, required, helpText, error, children }: FormFieldProps) {
   return (
-    <div className="space-y-2">
+    <div className={fieldStack}>
       <div className="flex items-center gap-2">
-        <label htmlFor={name} className="text-sm font-medium">
-          {label} {required && <span aria-label="required">*</span>}
+        <label htmlFor={name} className={fieldLabel}>
+          {label} {required && <span aria-label="required" className={requiredMark}>*</span>}
         </label>
         {helpText && (
           <Tooltip>
             <TooltipTrigger
               aria-label="Help"
-              className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-muted text-muted-foreground hover:bg-muted-foreground hover:text-muted transition-colors"
+              className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+              <Info className="size-4" aria-hidden="true" />
             </TooltipTrigger>
             <TooltipContent>
               <p className="max-w-xs">{helpText}</p>
@@ -46,9 +36,9 @@ export default function FormField({ label, name, required, helpText, error, chil
       </div>
       {children}
       {error && (
-        <p id={`${name}-error`} role="alert" className="text-sm text-destructive">
+        <FieldError id={`${name}-error`} role="alert">
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

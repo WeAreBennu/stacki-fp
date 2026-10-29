@@ -16,20 +16,28 @@ export const submissionStatusSchema = z.enum([
 // UUID validation
 const uuidSchema = z.string().uuid('Invalid submission ID format');
 
-// Update submission input schema. edit_reason and expected_version are
-// always required (issue #45: edit reason required for every edit; #10:
+// Update submission input schema. expected_version is always required (#10:
 // optimistic concurrency - the caller must supply the version it read so a
 // stale edit is rejected instead of silently overwriting someone else's).
+// edit_reason is required for every edit (#45) except picking a submission up
+// for review: a status-only move to under_review (QA Map: reason-not-required).
 export const updateSubmissionSchema = z.object({
   status: submissionStatusSchema.optional(),
   review_notes: z.string().max(2000, 'Notes must be less than 2000 characters').optional(),
   form_data: z.record(z.string(), z.any()).optional(),
-  edit_reason: z.string().min(1, 'Edit reason is required'),
+  edit_reason: z.string().min(1, 'Edit reason is required').optional(),
   expected_version: z.number().int().nonnegative(),
 }).refine(
   (data) => data.status !== undefined || data.review_notes !== undefined || data.form_data !== undefined,
   { message: 'At least one field must be provided for update' }
+).refine(
+  (data) => data.edit_reason !== undefined || isStartingReview(data),
+  { message: 'Edit reason is required', path: ['edit_reason'] }
 );
+
+function isStartingReview(data: { status?: string; review_notes?: string; form_data?: unknown }) {
+  return data.status === 'under_review' && data.review_notes === undefined && data.form_data === undefined;
+}
 
 // Bulk update schema
 export const bulkUpdateSchema = z.object({

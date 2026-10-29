@@ -68,3 +68,13 @@ describe('DELETE /api/users/[id]', () => {
     expect(response.status).toBe(204);
   });
 });
+
+describe('DELETE /api/users/[id] on your own account', () => {
+  it('refuses with 400 and does not delete', async () => {
+    vi.mocked(deleteUser).mockClear();
+    const response = await DELETE(ctx({ id: USER_ID, email: 'a@b.com', role: 'developer' }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "You can't delete your own account" });
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+});

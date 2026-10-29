@@ -58,7 +58,7 @@ describe('FieldEditorBasic field ids', () => {
     await userEvent.clear(idBox());
     await userEvent.type(idBox(), 'email');
     expect(idBox()).toHaveAttribute('aria-invalid', 'true');
-    expect(idBox()).toHaveAccessibleDescription('Another field in this form already uses this ID');
+    expect(idBox()).toHaveAccessibleDescription('Another field in this form already uses this ID.');
   });
 
   it('does not flag a unique id', () => {
@@ -72,12 +72,12 @@ describe('FieldEditorBasic accessible names', () => {
     render(<Harness initial={fresh} />);
     expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Placeholder' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Help Text' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Help text' })).toBeInTheDocument();
   });
 });
 
 describe('FieldEditorBasic visible labels (#102)', () => {
-  it.each(['Type', 'Placeholder', 'Help Text'])('ties the visible "%s" label to its control', (text) => {
+  it.each(['Type', 'Placeholder', 'Help text'])('ties the visible "%s" label to its control', (text) => {
     const { container } = render(<Harness initial={fresh} />);
     const label = Array.from(container.querySelectorAll('label')).find(el => el.textContent === text);
     expect(label).toBeDefined();

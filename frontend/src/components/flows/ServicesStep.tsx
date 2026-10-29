@@ -1,4 +1,5 @@
 // Services step: wafer prep and build types, then the builds of each ticked type.
+import { CircleAlert } from 'lucide-react';
 import { BuildTypeGroup } from '@/components/flows/BuildTypeGroup';
 import { ServiceCheck } from '@/components/flows/ServiceCheck';
 import {
@@ -9,6 +10,7 @@ import {
 } from '@/components/flows/serviceChanges';
 import { BUILD_TYPE_LABELS } from '@/lib/flows/buildSheet';
 import type { Build, BuildType, FlowAnswers } from '@/lib/flows/types';
+import { FIELD_ERROR, FIELDSET, LEGEND } from './flowStyles';
 
 const TYPES = Object.keys(BUILD_TYPE_LABELS) as BuildType[];
 
@@ -28,9 +30,9 @@ export function ServicesStep({ answers, errors, onChange, confirm }: ServicesSte
   const ticked = TYPES.filter((type) => answers.builds.some((b) => b.type === type));
 
   return (
-    <div className="space-y-6">
-      <fieldset className="space-y-3">
-        <legend className="text-base font-semibold">Services</legend>
+    <div className="flex flex-col gap-6">
+      <fieldset className={FIELDSET}>
+        <legend className={LEGEND}>Services</legend>
         <ServiceCheck
           id="services-wafer-prep"
           label="Wafer prep"
@@ -58,7 +60,8 @@ export function ServicesStep({ answers, errors, onChange, confirm }: ServicesSte
         />
       ))}
       {errors['services.order'] && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className={FIELD_ERROR}>
+          <CircleAlert aria-hidden="true" className="size-3 shrink-0" />
           {errors['services.order']}
         </p>
       )}

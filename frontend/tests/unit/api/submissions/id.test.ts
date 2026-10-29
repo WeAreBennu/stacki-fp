@@ -68,6 +68,20 @@ describe('PATCH /api/submissions/[id]', () => {
     expect(updateSubmission).not.toHaveBeenCalled();
   });
 
+  it('moves a submission to under review without an edit reason (QA-MAP:reason-not-required)', async () => {
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+    const response = await PATCH(
+      ctx({ id: 'admin-1', email: 'a@b.com', role: 'admin' }, { status: 'under_review', expected_version: 3 })
+    );
+
+    expect(response.status).toBe(200);
+    expect(updateSubmission).toHaveBeenCalledWith(
+      SUBMISSION_ID,
+      { status: 'under_review' },
+      { editedBy: 'admin-1', editReason: undefined, expectedVersion: 3 }
+    );
+  });
+
   it('updates the submission for a developer, passing editor/reason/version through', async () => {
     vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
     const response = await PATCH(

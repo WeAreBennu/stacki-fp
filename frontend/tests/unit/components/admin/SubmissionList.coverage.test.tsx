@@ -20,11 +20,6 @@ vi.mock('@/components/admin/SubmissionEditDialog', () => ({
     editDialogProps.push(props);
     return <div role="dialog" aria-label="Edit dialog">editing {props.submission.id}</div>;
   },
-  getStatusColor: () => 'bg-test',
-}));
-
-vi.mock('@/components/admin/AdminNav', () => ({
-  AdminNav: () => <nav aria-label="admin nav" />,
 }));
 
 const sub = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -66,7 +61,7 @@ describe('SubmissionList (coverage)', () => {
   it('shows the empty state and plural total for zero results', async () => {
     authFetchMock.mockResolvedValueOnce(page([], { total: 0 }));
     render(<SubmissionList />);
-    expect(await screen.findByText('No submissions found')).toBeInTheDocument();
+    expect(await screen.findByText(/^No submissions (yet|match)$/)).toBeInTheDocument();
     expect(screen.getByText('0 total submissions')).toBeInTheDocument();
   });
 
@@ -76,7 +71,7 @@ describe('SubmissionList (coverage)', () => {
     );
     render(<SubmissionList />);
     expect((await screen.findAllByText('under review')).length).toBeGreaterThan(0);
-    expect(screen.getByText(`${ID1.slice(0, 8)}...`)).toBeInTheDocument();
+    expect(screen.getByText(`${ID1.slice(0, 8)}`)).toBeInTheDocument();
   });
 
   it('searches on button click and on Enter, sending the search term and resetting the page', async () => {
@@ -108,7 +103,7 @@ describe('SubmissionList (coverage)', () => {
     await waitFor(() =>
       expect(authFetchMock).toHaveBeenLastCalledWith('/api/submissions?page=1&limit=50&status=submitted')
     );
-    expect(screen.getByRole('button', { name: 'submitted' }).className).toContain('bg-test');
+    expect(screen.getByRole('button', { name: 'submitted' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: 'approved' }));
     await waitFor(() =>
@@ -121,7 +116,7 @@ describe('SubmissionList (coverage)', () => {
     await waitFor(() =>
       expect(authFetchMock).toHaveBeenLastCalledWith('/api/submissions?page=1&limit=50&status=approved')
     );
-    expect(screen.getByRole('button', { name: 'submitted' }).className).toContain('bg-gray-100');
+    expect(screen.getByRole('button', { name: 'submitted' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('shows the list error with retry, and a generic message for non-Error failures', async () => {
@@ -149,12 +144,12 @@ describe('SubmissionList (coverage)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByText(`${ID2.slice(0, 8)}...`)).toBeInTheDocument();
+    expect(await screen.findByText(`${ID2.slice(0, 8)}`)).toBeInTheDocument();
 
     resolveFirst(page([sub(ID1), sub(ID2)], { total: 2 }));
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.getByText('1 total submission')).toBeInTheDocument();
-    expect(screen.queryByText(`${ID1.slice(0, 8)}...`)).toBeNull();
+    expect(screen.queryByText(`${ID1.slice(0, 8)}`)).toBeNull();
   });
 
   it('ignores a stale failure when a newer request has been issued', async () => {
@@ -168,7 +163,7 @@ describe('SubmissionList (coverage)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByText(`${ID2.slice(0, 8)}...`)).toBeInTheDocument();
+    expect(await screen.findByText(`${ID2.slice(0, 8)}`)).toBeInTheDocument();
 
     rejectFirst(new Error('late failure'));
     await new Promise((r) => setTimeout(r, 0));
@@ -208,7 +203,7 @@ describe('SubmissionList (coverage)', () => {
     await user.click(screen.getAllByRole('checkbox')[1]);
     await user.selectOptions(screen.getByRole('combobox'), 'approved');
     authFetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
 
     expect(authFetchMock).toHaveBeenCalledWith('/api/submissions/bulk', expect.objectContaining({
       method: 'POST',
@@ -225,11 +220,11 @@ describe('SubmissionList (coverage)', () => {
 
     await user.click(screen.getAllByRole('checkbox')[1]);
     authFetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
     expect(await screen.findByText('Failed to update submissions')).toBeInTheDocument();
 
     authFetchMock.mockRejectedValueOnce('nope');
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
     expect(await screen.findByText('Failed to update submissions')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -240,7 +235,7 @@ describe('SubmissionList (coverage)', () => {
     authFetchMock.mockResolvedValue(page([sub(ID1)]));
     render(<SubmissionList />);
     await screen.findByText('1 total submission');
-    expect(screen.queryByRole('button', { name: 'Update Status' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Update status' })).toBeNull();
   });
 
   it('exports the current rows as CSV with a dated filename', async () => {

@@ -105,24 +105,8 @@ describe('RLS: deactivated users lose direct database access', () => {
     await supabaseAdmin.from('profiles').update({ is_active: true }).eq('id', userId);
   });
 
-  it('allows an active user to insert their own build sheet', async () => {
-    const { error, data } = await userClient
-      .from('build_sheets')
-      .insert({
-        user_id: userId,
-        form_id: 'test-form',
-        form_data: { test: 'data' },
-        status: 'draft',
-      })
-      .select()
-      .single();
-
-    expect(error).toBeNull();
-
-    if (data?.id) {
-      await supabaseAdmin.from('build_sheets').delete().eq('id', data.id);
-    }
-  });
+  // Active users no longer insert build sheets directly either (#88): see
+  // rls-client-writes.test.ts.
 });
 
 describe('RLS: audit_log insert cannot be forged', () => {

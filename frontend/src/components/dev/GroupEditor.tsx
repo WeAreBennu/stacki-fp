@@ -3,6 +3,7 @@
 // row validation rules.
 
 import { Button } from '@/components/ui/button';
+import { eyebrow } from '@/components/ui/traveler';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { FormField, FormStep } from '@/lib/forms/types';
@@ -49,7 +50,7 @@ export function GroupEditor({ field, allSteps, currentStepId, onUpdate }: GroupE
             min={0}
             value={field.minRows ?? ''}
             onChange={(e) => onUpdate({ ...field, minRows: numberOrUndefined(e.target.value) })}
-            className="bg-white"
+            className="bg-card"
           />
         </div>
         <div>
@@ -62,9 +63,9 @@ export function GroupEditor({ field, allSteps, currentStepId, onUpdate }: GroupE
             value={field.maxRows ?? ''}
             onChange={(e) => onUpdate({ ...field, maxRows: numberOrUndefined(e.target.value) })}
             aria-describedby={`${field.id}-max-rows-hint`}
-            className="bg-white"
+            className="bg-card"
           />
-          <p id={`${field.id}-max-rows-hint`} className="text-xs text-gray-500 mt-1">
+          <p id={`${field.id}-max-rows-hint`} className="text-xs text-muted-foreground mt-1">
             Up to {DEFAULT_MAX_ROWS} rows
           </p>
         </div>
@@ -72,7 +73,7 @@ export function GroupEditor({ field, allSteps, currentStepId, onUpdate }: GroupE
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-gray-600">Child fields</span>
+          <span className={eyebrow}>Child fields</span>
           <Button type="button" size="sm" variant="outline" onClick={addChild}>
             Add child field
           </Button>

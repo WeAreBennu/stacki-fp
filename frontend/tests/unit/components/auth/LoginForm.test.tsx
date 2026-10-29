@@ -111,6 +111,7 @@ describe('LoginForm', () => {
     await waitFor(() => {
       expect(window.location.href).toBe('/admin/users');
     });
+    expect(screen.getByRole('status')).toHaveTextContent('Signed in. Opening the portal...');
   });
 
   it('should display error message on login failure', async () => {
@@ -145,7 +146,7 @@ describe('LoginForm', () => {
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/login successful/i)).toBeInTheDocument();
+      expect(screen.getByText(/^Signed in. Opening/)).toBeInTheDocument();
     });
   });
 
@@ -204,6 +205,7 @@ describe('LoginForm', () => {
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => expect(window.location.href).toBe('/forms'));
+    expect(screen.getByRole('status')).toHaveTextContent('Signed in. Opening your build sheets...');
   });
 
   it('signs out and explains when the account is deactivated, without redirecting', async () => {
@@ -218,7 +220,7 @@ describe('LoginForm', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('This account is deactivated');
-    expect(screen.queryByText(/login successful/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Signed in. Opening/)).not.toBeInTheDocument();
     expect(supabase.auth.signOut).toHaveBeenCalled();
     expect(window.location.href).toBe('');
   });

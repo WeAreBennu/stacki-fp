@@ -8,10 +8,6 @@ vi.mock('@/lib/db/authFetch', () => ({
   authFetch: (...args: unknown[]) => authFetchMock(...args),
 }));
 
-vi.mock('@/components/admin/AdminNav', () => ({
-  AdminNav: () => <nav aria-label="admin nav" />,
-}));
-
 const log = (overrides: Record<string, unknown> = {}) => ({
   id: 'log-1',
   user_id: 'u1',
@@ -62,11 +58,11 @@ describe('AuditLogViewer (coverage)', () => {
 
     await user.click(screen.getByRole('button', { name: 'INSERT' }));
     await waitFor(() => expect(authFetchMock).toHaveBeenLastCalledWith(expect.stringContaining('action=INSERT')));
-    expect(screen.getByRole('button', { name: 'INSERT' }).className).toContain('bg-green-100');
+    expect(screen.getByRole('button', { name: 'INSERT' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: 'INSERT' }));
     await waitFor(() => expect(authFetchMock.mock.calls[authFetchMock.mock.calls.length - 1][0]).not.toContain('action='));
-    expect(screen.getByRole('button', { name: 'INSERT' }).className).toContain('bg-gray-100');
+    expect(screen.getByRole('button', { name: 'INSERT' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('adds and then removes a resource filter', async () => {
@@ -77,7 +73,7 @@ describe('AuditLogViewer (coverage)', () => {
 
     await user.click(screen.getByRole('button', { name: 'submission' }));
     await waitFor(() => expect(authFetchMock).toHaveBeenLastCalledWith(expect.stringContaining('resource_type=submission')));
-    expect(screen.getByRole('button', { name: 'submission' }).className).toContain('bg-purple-100');
+    expect(screen.getByRole('button', { name: 'submission' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: 'submission' }));
     await waitFor(() => expect(authFetchMock.mock.calls[authFetchMock.mock.calls.length - 1][0]).not.toContain('resource_type='));
@@ -99,9 +95,9 @@ describe('AuditLogViewer (coverage)', () => {
     );
     render(<AuditLogViewer />);
     expect(await screen.findByText('3 total entries')).toBeInTheDocument();
-    expect(screen.getByText('UPDATE', { selector: 'span' }).className).toContain('bg-blue-100');
-    expect(screen.getByText('DELETE', { selector: 'span' }).className).toContain('bg-red-100');
-    expect(screen.getByText('MYSTERY', { selector: 'span' }).className).toContain('bg-gray-100');
+    expect(screen.getByText('UPDATE', { selector: 'span' }).className).toContain('text-info');
+    expect(screen.getByText('DELETE', { selector: 'span' }).className).toContain('text-destructive');
+    expect(screen.getByText('MYSTERY', { selector: 'span' }).className).toContain('text-muted-foreground');
     expect(screen.getByText('System')).toBeInTheDocument();
   });
 
@@ -170,8 +166,8 @@ describe('AuditLogViewer (coverage)', () => {
     render(<AuditLogViewer />);
     await screen.findByText('1 total entry');
 
-    await user.click(screen.getByRole('button', { name: 'View Details' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Audit Log Details' });
+    await user.click(screen.getByRole('button', { name: 'View details' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Audit log details' });
     expect(dialog).toHaveTextContent('abcdef12-0000');
     expect(dialog).toHaveTextContent('System');
     expect(dialog.querySelector('pre')).not.toBeNull();
@@ -188,11 +184,11 @@ describe('AuditLogViewer (coverage)', () => {
     render(<AuditLogViewer />);
     await screen.findByText('1 total entry');
 
-    await user.click(screen.getByRole('button', { name: 'View Details' }));
+    await user.click(screen.getByRole('button', { name: 'View details' }));
     expect(await screen.findByText('No changes to display')).toBeInTheDocument();
     expect(screen.getAllByText('client').length).toBeGreaterThan(0);
 
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Audit Log Details' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Audit log details' })).toBeNull());
   });
 });

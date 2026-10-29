@@ -2,7 +2,7 @@
 // table; other objects (uploaded file refs) as JSON. Flow submissions render
 // by section instead.
 
-import { Label } from '@/components/ui/label';
+import { eyebrow } from '@/components/ui/traveler';
 import { GroupRowsTable } from './GroupRowsTable';
 import { FlowSubmissionData } from './FlowSubmissionData';
 import { Value, isGroupRows } from './submissionValue';
@@ -31,10 +31,10 @@ export function SubmissionFormData({ submission }: { submission: SubmissionWithU
   );
 
   return (
-    <div className="bg-gray-50 rounded-lg p-4 space-y-3">
+    <div className="divide-y divide-border border-y-2 border-border-strong">
       {rows.map(({ key, label, value }) => (
-        <div key={key} className="border-b border-gray-200 pb-2 last:border-0">
-          <Label className="text-xs uppercase text-gray-600">{label.replace(/_/g, ' ')}</Label>
+        <div key={key} className="py-2.5">
+          <p className={eyebrow}>{label.replace(/_/g, ' ')}</p>
           <div className="mt-1">
             {isGroupRows(value) ? (
               <GroupRowsTable

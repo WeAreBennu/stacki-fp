@@ -1,0 +1,43 @@
+// What the app header shows for a signed-in user: the main nav links for
+// their role, which one is current, and how their role reads.
+
+import type { RouteUser } from '@/lib/auth/routeAccess';
+import type { UserRole } from '@/lib/users/types';
+
+export interface NavLink {
+  href: string;
+  label: string;
+}
+
+const CLIENT_LINKS: NavLink[] = [{ href: '/forms', label: 'Build sheets' }];
+
+// Admins open the form list too: it is where Assign Access and module
+// editing live (routeAccess keeps creating and editing forms developer-only).
+const STAFF_LINKS: NavLink[] = [
+  { href: '/admin', label: 'Dashboard' },
+  { href: '/admin/submissions', label: 'Submissions' },
+  { href: '/admin/users', label: 'Users' },
+  { href: '/admin/audit', label: 'Audit log' },
+  { href: '/dev/forms', label: 'Forms' },
+];
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  client: 'Client',
+  admin: 'Admin',
+  developer: 'Developer',
+};
+
+// A client who has not completed their account can only reach the account
+// page, so they get no links to pages that would bounce them back.
+export function navFor(user: RouteUser): NavLink[] {
+  if (user.role === 'client') return user.profileComplete ? CLIENT_LINKS : [];
+  return STAFF_LINKS;
+}
+
+// "/admin" is current only on the dashboard itself; every other link also
+// covers the pages under it (e.g. /dev/forms/<slug>/edit is under Forms).
+export function isCurrent(href: string, pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (href === '/admin') return path === '/admin';
+  return path === href || path.startsWith(`${href}/`);
+}

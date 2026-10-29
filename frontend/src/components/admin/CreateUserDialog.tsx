@@ -2,9 +2,10 @@
 // Part of Milestone 2: Admin & Permissions
 
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { CircleAlert } from 'lucide-react';
+import { eyebrow } from '@/components/ui/traveler';
+import { alertDestructive, dialogFooter, dialogHeader, dialogTitle, outlineButton, primaryButton } from './adminStyles';
 import type { CreateUserInput } from '@/lib/users/types';
 import { useUserMutation } from './useUserMutation';
 import { CreateUserFields } from './CreateUserFields';
@@ -12,7 +13,7 @@ import { CreateUserFields } from './CreateUserFields';
 interface CreateUserDialogProps {
   open: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (email: string) => void;
 }
 
 export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogProps) {
@@ -28,7 +29,7 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
     e.preventDefault();
     try {
       await createUser(formData);
-      onSuccess();
+      onSuccess(formData.email);
     } catch {
       // error already captured in mutation state
     }
@@ -37,26 +38,28 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Create New User</DialogTitle>
+        <DialogHeader className={dialogHeader}>
+          <p className={eyebrow}>Users · New account</p>
+          <DialogTitle className={dialogTitle}>Create user</DialogTitle>
         </DialogHeader>
 
         {error && (
-          <Alert className="bg-red-50 border-red-200 text-red-900">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <div role="alert" className={alertDestructive}>
+            <CircleAlert aria-hidden="true" />
+            <span className="min-w-0 flex-1">{error}</span>
+          </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-6">
           <CreateUserFields formData={formData} onChange={setFormData} loading={loading} />
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
+          <DialogFooter className={dialogFooter}>
+            <button type="button" className={outlineButton} onClick={onClose} disabled={loading}>
               Cancel
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create User'}
-            </Button>
+            </button>
+            <button type="submit" className={primaryButton} disabled={loading}>
+              {loading ? 'Creating...' : 'Create user'}
+            </button>
           </DialogFooter>
         </form>
       </DialogContent>

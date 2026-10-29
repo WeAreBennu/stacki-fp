@@ -15,17 +15,17 @@ interface GroupTogglesProps {
 export function GroupToggles({ groupId, toggles, checked, onToggle }: GroupTogglesProps) {
   if (toggles.length === 0) return null;
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3">
       {toggles.map((toggle) => {
         const id = `${groupId}-toggle-${toggle.id}`;
         return (
-          <div key={toggle.id} className="flex items-center space-x-2">
+          <div key={toggle.id} className="flex items-center gap-2">
             <Checkbox
               id={id}
               checked={!!checked[toggle.id]}
               onCheckedChange={(on) => onToggle(toggle, on === true)}
             />
-            <Label htmlFor={id}>{toggle.label}</Label>
+            <Label htmlFor={id} className="font-normal">{toggle.label}</Label>
           </div>
         );
       })}

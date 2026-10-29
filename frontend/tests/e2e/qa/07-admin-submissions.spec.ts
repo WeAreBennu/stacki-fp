@@ -83,8 +83,8 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
     await expect(page.getByText('2 submissions selected')).toBeVisible();
     await page.getByRole('combobox').selectOption('under_review');
     await page.getByRole('button', { name: 'Update Status' }).click();
-    await expect(row(page, ids.c1a)).toContainText('under review');
-    await expect(row(page, ids.c1b)).toContainText('under review');
+    await expect(row(page, ids.c1a)).toContainText('Under review');
+    await expect(row(page, ids.c1b)).toContainText('Under review');
     expect((await submission(ids.c1a)).status).toBe('under_review');
     expect((await submission(ids.c1b)).status).toBe('under_review');
   });
@@ -107,7 +107,7 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
     await dialog.getByLabel('Reason for this edit').fill(`${MARK} approve`);
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();
-    await expect(row(page, ids.c1a)).toContainText('approved');
+    await expect(row(page, ids.c1a)).toContainText('Approved');
     expect((await submission(ids.c1a)).status).toBe('approved');
   });
 

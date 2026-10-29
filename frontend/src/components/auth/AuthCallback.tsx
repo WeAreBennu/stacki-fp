@@ -4,6 +4,7 @@
 // PKCE means the link only completes in the browser that requested it.
 
 import { useState, useEffect } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/lib/db/supabase';
 import { redirectAfterSignIn } from '@/lib/auth/redirectAfterSignIn';
@@ -26,7 +27,7 @@ export function AuthCallback() {
 
       const result = await redirectAfterSignIn();
       if (!result.ok) {
-        setError('Could not verify your account.');
+        setError('Could not verify your account. Contact QP if this continues.');
         return;
       }
 
@@ -36,11 +37,12 @@ export function AuthCallback() {
 
   if (error) {
     return (
-      <Alert className="bg-red-50 border-red-200 text-red-900">
+      <Alert variant="destructive">
+        <CircleAlert aria-hidden="true" className="size-4" />
         <AlertDescription>{error}</AlertDescription>
       </Alert>
     );
   }
 
-  return <div className="text-center text-muted-foreground">Signing you in...</div>;
+  return <p role="status" className="text-sm text-muted-foreground">Signing you in...</p>;
 }

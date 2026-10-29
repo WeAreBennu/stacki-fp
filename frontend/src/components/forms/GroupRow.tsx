@@ -41,8 +41,13 @@ export function GroupRow({
   );
 
   return (
-    <fieldset className="space-y-3 rounded-md border p-3" id={rowId(field.id, index)}>
-      <legend className="px-1 text-sm font-medium">{`${field.label} ${index + 1} of ${count}`}</legend>
+    <fieldset
+      className="m-0 flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card px-4 pt-3 pb-4"
+      id={rowId(field.id, index)}
+    >
+      <legend className="px-1 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+        {`${field.label} ${index + 1} of ${count}`}
+      </legend>
       {visible.map((child) => (
         <FieldRenderer
           key={child.id}
@@ -54,7 +59,7 @@ export function GroupRow({
         />
       ))}
       {canRemove && (
-        <Button type="button" variant="outline" size="sm" onClick={() => onRemove(index)}>
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onRemove(index)}>
           {`Remove row ${index + 1}`}
         </Button>
       )}

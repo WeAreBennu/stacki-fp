@@ -48,7 +48,7 @@ describe('SubmissionList refetching', () => {
       .mockReturnValueOnce(pending.promise);
 
     render(<SubmissionList />);
-    expect(await screen.findByText('No submissions found')).toBeInTheDocument();
+    expect(await screen.findByText(/^No submissions (yet|match)$/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'submitted' }));
 

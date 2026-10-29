@@ -6,19 +6,21 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { FormFillPage } from '../../components/forms/FormFillPage';
 import { resolveFormRoute } from '../../lib/forms/resolveFormRoute';
+import { eyebrow } from '../../components/ui/traveler';
 
 const route = await resolveFormRoute(Astro.params.slug ?? '');
 if (route.kind === 'redirect') return Astro.redirect(`/forms/${route.slug}`, 301);
 if (route.kind === 'not-found' || (route.kind === 'found' && route.formKind === 'module')) Astro.response.status = 404;
 ---
 
-<BaseLayout title="Fill Out Form">
+<BaseLayout title="Fill out form">
   {route.kind === 'found' && route.formKind !== 'module' ? (
     <FormFillPage formId={route.id} formKind={route.formKind} client:load />
   ) : (
-    <main class="p-8 text-center">
-      <h1 class="text-2xl font-bold">Form not found</h1>
-      <p class="mt-2"><a href="/forms" class="underline">Back to your forms</a></p>
+    <main class="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-4 py-12 sm:px-8">
+      <p class={eyebrow}>Not found</p>
+      <h1 class="text-title-2">Form not found</h1>
+      <p class="text-sm"><a href="/forms" class="text-primary underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">Back to your forms</a></p>
     </main>
   )}
 </BaseLayout>

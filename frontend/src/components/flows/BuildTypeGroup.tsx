@@ -1,9 +1,11 @@
 // The builds of one type inside the services step, with its add button.
+import { Plus } from 'lucide-react';
 import { BuildRow } from '@/components/flows/BuildRow';
 import { Button } from '@/components/ui/button';
 import { BUILD_TYPE_LABELS, MAX_BUILDS } from '@/lib/flows/buildSheet';
 import { addBuild, buildNameError } from '@/lib/flows/builds';
 import type { Build, BuildType, FlowAnswers } from '@/lib/flows/types';
+import { FIELDSET, LEGEND } from './flowStyles';
 
 interface BuildTypeGroupProps {
   type: BuildType;
@@ -19,8 +21,8 @@ export function BuildTypeGroup({ type, answers, errors, onChange, onRemove }: Bu
   const atMax = answers.builds.length >= MAX_BUILDS;
 
   return (
-    <fieldset className="space-y-4">
-      <legend className="text-base font-semibold">{`${label} builds`}</legend>
+    <fieldset className={`${FIELDSET} gap-4`}>
+      <legend className={LEGEND}>{`${label} builds`}</legend>
       {builds.map((build) => (
         <BuildRow
           key={build.id}
@@ -38,11 +40,13 @@ export function BuildTypeGroup({ type, answers, errors, onChange, onRemove }: Bu
         type="button"
         variant="outline"
         disabled={atMax}
+        className="self-start"
         onClick={() => onChange(addBuild(answers, type))}
       >
+        <Plus aria-hidden="true" />
         {`Add another ${label} build`}
       </Button>
-      {atMax && <p className="text-sm text-muted-foreground">{`At most ${MAX_BUILDS} builds per order`}</p>}
+      {atMax && <p className="text-xs leading-4 text-muted-foreground">{`At most ${MAX_BUILDS} builds per order`}</p>}
     </fieldset>
   );
 }

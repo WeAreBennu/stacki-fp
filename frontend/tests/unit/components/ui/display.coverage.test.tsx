@@ -34,7 +34,27 @@ describe('display primitives (coverage)', () => {
 
   it('Alert defaults to the default variant', () => {
     render(<Alert>plain</Alert>);
-    expect(screen.getByRole('alert').className).toContain('bg-background');
+    expect(screen.getByRole('alert').className).toContain('bg-card');
+  });
+
+  it('Alert success is a polite status with the success border', () => {
+    render(<Alert variant="success">Form saved.</Alert>);
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Form saved.');
+    expect(status.className).toContain('border-success');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('Alert caution puts the leading icon in a highlight tile', () => {
+    render(
+      <Alert variant="caution">
+        <svg aria-hidden="true" />
+        <div>Do not enter ITAR-controlled data in this form.</div>
+      </Alert>
+    );
+    const alert = screen.getByRole('alert');
+    expect(alert.className).toContain('[&>svg]:bg-highlight');
+    expect(alert.className).toContain('[&>svg]:text-highlight-foreground');
   });
 
   it('AlertTitle and AlertDescription forward refs and classes', () => {
@@ -74,6 +94,31 @@ describe('display primitives (coverage)', () => {
     expect(screen.getByText('Tag').className).toContain('text-foreground');
     rerender(<Badge>Default</Badge>);
     expect(screen.getByText('Default').className).toContain('bg-primary');
+  });
+
+  it('Badge is a mono caps mark with status and highlight variants', () => {
+    const { rerender } = render(<Badge>Tag</Badge>);
+    const tag = screen.getByText('Tag');
+    expect(tag.className).toContain('font-mono');
+    expect(tag.className).toContain('uppercase');
+    expect(tag.className).toContain('rounded-sm');
+    expect(tag.className).toContain('text-[0.7rem]/4');
+    const cases = [
+      ['success', 'text-success'],
+      ['warning', 'text-warning'],
+      ['info', 'text-info'],
+      ['danger', 'text-destructive'],
+      ['muted', 'text-muted-foreground'],
+    ] as const;
+    for (const [variant, cls] of cases) {
+      rerender(<Badge variant={variant}>{variant}</Badge>);
+      const el = screen.getByText(variant);
+      expect(el.className).toContain(cls);
+      expect(el.className).toContain('bg-transparent');
+    }
+    rerender(<Badge variant="highlight">Caution</Badge>);
+    expect(screen.getByText('Caution').className).toContain('bg-highlight');
+    expect(screen.getByText('Caution').className).toContain('text-highlight-foreground');
   });
 
   it('Badge can render as another element through render prop', () => {

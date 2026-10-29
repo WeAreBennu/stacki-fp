@@ -29,7 +29,7 @@ export function UnitConverter({ field, value, onChange, error, disabled }: UnitC
   const conversions = useUnitConversion(numericValue, current.unit, units);
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-1.5">
       <div className="flex gap-2">
         <Input
           type="number"
@@ -38,7 +38,7 @@ export function UnitConverter({ field, value, onChange, error, disabled }: UnitC
           placeholder="Value"
           aria-label={`${field.label} value`}
           disabled={disabled}
-          className="flex-1"
+          className="flex-1 font-mono tabular-nums"
           aria-invalid={!!error}
         />
         <UnitSelect

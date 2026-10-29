@@ -3,7 +3,7 @@
 // the admin view. Tests run in order and share the form built by the first.
 
 import type { Locator, Page } from '@playwright/test';
-import { addField, builderPanel, saveForm, startForm } from './support/builder';
+import { addField, builderPanel, fieldCardsIn, saveForm, startForm } from './support/builder';
 import { removeForms } from './support/cleanup';
 import { grant, submissionsFor } from './support/data';
 import { rest } from './support/db';
@@ -33,11 +33,11 @@ test.describe('Repeatable row groups (#115)', () => {
     const page = await as('dev1');
     await startForm(page, NAME);
     await addField(page, 0, { id: 'wafers', label: 'Wafers', type: 'Repeatable Rows (Group)' });
-    const card = builderPanel(page).locator('.bg-white.border-2').first();
+    const card = fieldCardsIn(builderPanel(page)).first();
     await card.getByRole('spinbutton', { name: 'Minimum rows' }).fill('2');
     await card.getByRole('spinbutton', { name: 'Maximum rows' }).fill('6');
 
-    const children = card.locator('.bg-white.border-2');
+    const children = fieldCardsIn(card);
     for (const [index, [label, type, required]] of ([
       ['Lot', 'Text', true],
       ['Quantity', 'Number', false],

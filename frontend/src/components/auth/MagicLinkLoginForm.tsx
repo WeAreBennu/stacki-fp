@@ -3,6 +3,7 @@
 // provisioned (see CreateUserDialog), it does not self-register a new one.
 
 import { useState } from 'react';
+import { CircleAlert, CircleCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,21 +45,23 @@ export function MagicLinkLoginForm() {
 
   if (sent) {
     return (
-      <Alert className="bg-green-50 border-green-200 text-green-900">
+      <Alert variant="success">
+        <CircleCheck aria-hidden="true" className="size-4" />
         <AlertDescription>Check your email for a sign-in link.</AlertDescription>
       </Alert>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       {error && (
-        <Alert className="bg-red-50 border-red-200 text-red-900">
+        <Alert variant="destructive">
+          <CircleAlert aria-hidden="true" className="size-4" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor="magic-link-email">Email</Label>
         <Input
           id="magic-link-email"
@@ -71,8 +74,8 @@ export function MagicLinkLoginForm() {
         />
       </div>
 
-      <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? 'Sending...' : 'Send Magic Link'}
+      <Button type="submit" size="lg" className="w-full" disabled={loading}>
+        {loading ? 'Sending...' : 'Send magic link'}
       </Button>
     </form>
   );
