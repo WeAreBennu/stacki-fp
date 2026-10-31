@@ -2,11 +2,26 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-const Popover = ({ children }: { children: React.ReactNode }) => {
-  const [open, setOpen] = React.useState(false)
+const Popover = ({
+  children,
+  className,
+  open: openProp,
+  onOpenChange,
+}: {
+  children: React.ReactNode
+  className?: string
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) => {
+  const [uncontrolled, setUncontrolled] = React.useState(false)
+  const open = openProp ?? uncontrolled
+  const setOpen = (next: boolean) => {
+    onOpenChange?.(next)
+    if (openProp === undefined) setUncontrolled(next)
+  }
 
   return (
-    <div className="relative inline-block">
+    <div className={cn("relative inline-block", className)}>
       {React.Children.map(children, (child) => {
         if (React.isValidElement(child)) {
           return React.cloneElement(child, { open, setOpen } as any)

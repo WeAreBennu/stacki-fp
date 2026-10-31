@@ -1,10 +1,13 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { UserManagementPage } from '@/components/admin/UserManagementPage';
+import UserManagementIsland from '@/components/admin/UserManagementIsland.astro';
+import PageSkeleton from '@/components/layout/PageSkeleton.astro';
 
 export const prerender = false;
 ---
 
 <BaseLayout title="Users">
-  <UserManagementPage client:load currentUserId={Astro.locals.user?.id} />
+  <UserManagementIsland server:defer currentUserId={Astro.locals.user?.id}>
+    <PageSkeleton slot="fallback" label="Loading users..." kind="table" />
+  </UserManagementIsland>
 </BaseLayout>

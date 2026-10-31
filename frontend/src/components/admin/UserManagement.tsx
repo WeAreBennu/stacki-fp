@@ -10,6 +10,7 @@ import { DeleteUserDialog } from './DeleteUserDialog';
 import { useUsers } from './useUsers';
 import { useUserMutation } from './useUserMutation';
 import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { alertDestructive, pageFacts, pageMain, primaryButton } from './adminStyles';
 import type { User } from '@/lib/users/types';
@@ -88,7 +89,7 @@ export function UserManagement({ currentUserId }: { currentUserId?: string }) {
       )}
 
       {loading && users.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Loading users...</p>
+        <PageSkeleton label="Loading users..." kind="table" />
       ) : (
         <div aria-busy={loading}>
           <UserTable

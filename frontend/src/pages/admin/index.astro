@@ -3,9 +3,12 @@
 // Part of Issue #14 - Create Admin Dashboard
 
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { AdminDashboardPage } from '@/components/admin/AdminDashboardPage';
+import DashboardIsland from '@/components/admin/DashboardIsland.astro';
+import PageSkeleton from '@/components/layout/PageSkeleton.astro';
 ---
 
 <BaseLayout title="Dashboard - Admin">
-  <AdminDashboardPage client:load />
+  <DashboardIsland server:defer>
+    <PageSkeleton slot="fallback" label="Loading dashboard..." kind="dashboard" />
+  </DashboardIsland>
 </BaseLayout>

@@ -123,7 +123,7 @@ describe('RequireAuth', () => {
     // guard clause in the effect is what's under test here.
   });
 
-  it('shows a checking indicator before the check resolves', () => {
+  it('keeps the page on screen while the access check is still running', () => {
     vi.mocked(supabase.auth.getSession).mockReturnValue(new Promise(() => {}));
 
     render(
@@ -132,6 +132,7 @@ describe('RequireAuth', () => {
       </RequireAuth>
     );
 
-    expect(screen.getByText(/checking access/i)).toBeInTheDocument();
+    expect(screen.getByText('Secret')).toBeInTheDocument();
+    expect(screen.queryByText(/checking access/i)).not.toBeInTheDocument();
   });
 });

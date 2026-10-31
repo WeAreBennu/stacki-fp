@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
+import { syncNav } from '@/lib/layout/syncNav';
 
 const hrefs = (links: { href: string }[]) => links.map((l) => l.href);
 
@@ -39,6 +40,28 @@ describe('isCurrent', () => {
 
   it('treats the root path as itself', () => {
     expect(isCurrent('/forms', '/')).toBe(false);
+  });
+});
+
+describe('syncNav', () => {
+  it('moves the current mark onto the link for this path and leaves the others idle', () => {
+    document.body.innerHTML = `
+      <a href="/admin">QP</a>
+      <nav aria-label="Site">
+        <a href="/admin" class="border-band-foreground font-semibold text-band-foreground" aria-current="page">Dashboard</a>
+        <a href="/admin/users" class="border-transparent text-band-muted">Users</a>
+      </nav>`;
+
+    syncNav(document.body, '/admin/users');
+
+    const nav = document.querySelector('nav')!;
+    const dashboard = nav.querySelector<HTMLAnchorElement>('a[href="/admin"]')!;
+    const users = nav.querySelector<HTMLAnchorElement>('a[href="/admin/users"]')!;
+    expect(dashboard.hasAttribute('aria-current')).toBe(false);
+    expect(dashboard.className).toBe('border-transparent text-band-muted');
+    expect(users.getAttribute('aria-current')).toBe('page');
+    expect(users.className).toBe('border-band-foreground font-semibold text-band-foreground');
+    expect(document.querySelector('body > a')?.getAttribute('aria-current')).toBeNull();
   });
 });
 

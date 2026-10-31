@@ -192,6 +192,48 @@
   }
 }
 
+/* The header is persisted, so only the page body fades. Kept unlayered so
+   this duration wins over the router's own animation. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 120ms;
+}
+
+/* Shown the moment a tab is clicked, before the next document arrives. */
+html.is-navigating {
+  cursor: progress;
+}
+
+/* A cached page already has its data. Hide the shell skeleton so the
+   swap does not flash bars before React draws the saved rows. */
+html[data-cached-page] [data-page-skeleton] {
+  display: none;
+}
+
+html.is-navigating::before {
+  content: "";
+  position: fixed;
+  z-index: 80;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 35%;
+  background: var(--band-foreground);
+  animation: nav-loading 0.9s ease-in-out infinite;
+}
+
+@keyframes nav-loading {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(340%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-navigating::before {
+    animation: none;
+    width: 100%;
+  }
+}
+
 @layer components {
   /* Brand gradient with the white pattern at 10%: sign-in panel, 404 and
      other brand moments only. Text on it is 24px and up. */

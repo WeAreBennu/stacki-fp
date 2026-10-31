@@ -25,7 +25,9 @@ import {
 } from './adminStyles';
 import { ArrowLeft, ArrowRight, Download } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { eyebrow, fieldClass, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
+import { DateField } from '@/components/ui/DateField';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { isoDateTime } from '@/lib/format/isoDate';
 import { cn } from '@/lib/utils';
 import type { AuditLogWithUser, AuditAction, ResourceType } from '@/lib/audit/types';
@@ -177,7 +179,7 @@ export function AuditLogViewer() {
   if (loading && !hasLoaded) {
     return (
       <main className={pageMain}>
-        <p role="status" className="text-sm text-muted-foreground">Loading audit logs...</p>
+        <PageSkeleton label="Loading audit logs..." kind="table" heading />
       </main>
     );
   }
@@ -216,22 +218,18 @@ export function AuditLogViewer() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[200px_200px]">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="date-from" className={eyebrow}>From</label>
-            <input
+            <DateField
               id="date-from"
-              type="date"
               value={dateFrom}
-              onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-              className={cn(fieldClass, 'w-full font-mono')}
+              onChange={(value) => { setDateFrom(value); setPage(1); }}
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="date-to" className={eyebrow}>To</label>
-            <input
+            <DateField
               id="date-to"
-              type="date"
               value={dateTo}
-              onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-              className={cn(fieldClass, 'w-full font-mono')}
+              onChange={(value) => { setDateTo(value); setPage(1); }}
             />
           </div>
         </div>

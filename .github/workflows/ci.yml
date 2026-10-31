@@ -239,13 +239,10 @@ jobs:
           retention-days: 30
 
       # Blocking. astro.config.mjs sets output: 'server' (needed for the API
-      # routes), which requires a deployment adapter to produce a real build.
-      # None is installed yet (#18, Cloudflare Pages), so this step fails
-      # until that adapter is configured.
+      # routes) and builds with @astrojs/cloudflare.
       #
-      # SENTRY_AUTH_TOKEN (issue #17) is wired in ahead of time so source-map
-      # upload works the moment #18 lands - it's a no-op today since the
-      # build fails on the missing adapter before Sentry's plugin ever runs.
+      # SENTRY_AUTH_TOKEN (issue #17) uploads source maps when the secret is
+      # set. Without it the Sentry plugin skips the upload.
       # Requires a repo secret named SENTRY_AUTH_TOKEN (Settings > Secrets
       # and variables > Actions), scope: project:releases.
       - name: Build

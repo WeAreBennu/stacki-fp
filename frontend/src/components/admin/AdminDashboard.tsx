@@ -7,6 +7,7 @@ import { StatusMark } from '@/components/admin/StatusMark';
 import { CircleAlert } from 'lucide-react';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { alertDestructive, emptyBlock, linkButton, mono, outlineButton, smallButton, table, td, th, tr } from './adminStyles';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { loadDashboard, QUEUE_STATUSES, type DashboardData, type HealthStatus } from '@/lib/admin/dashboard';
 import { isoDate } from '@/lib/format/isoDate';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
@@ -63,7 +64,7 @@ export function AdminDashboard() {
           </button>
         </div>
       ) : !data ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading dashboard...</p>
+        <PageSkeleton label="Loading dashboard..." kind="dashboard" />
       ) : (
         <>
           <section aria-labelledby="queue-heading" className="space-y-3">

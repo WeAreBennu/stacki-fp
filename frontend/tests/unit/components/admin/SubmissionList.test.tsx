@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SubmissionList, statusFromUrl } from '@/components/admin/SubmissionList';
+import { clearPageCache } from '@/lib/layout/pageCache';
 
 // Mock fetch
 global.fetch = vi.fn();
@@ -29,6 +30,7 @@ const mockSubmissions = [
 describe('SubmissionList', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearPageCache();
   });
 
   it('should render loading state initially', () => {
@@ -406,6 +408,7 @@ describe('SubmissionList', () => {
 describe('SubmissionList status from the URL', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearPageCache();
     window.history.replaceState(null, '', '/admin/submissions');
   });
 
@@ -438,6 +441,7 @@ describe('SubmissionList search, empty states and paging', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    clearPageCache();
     window.history.replaceState(null, '', '/admin/submissions');
   });
 

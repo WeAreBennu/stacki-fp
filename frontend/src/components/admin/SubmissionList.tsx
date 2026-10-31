@@ -2,11 +2,12 @@
 // CSV export of the current page, paging, and the edit dialog.
 // Part of Issue #15 - Implement Admin Submission Management
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ListFetchError } from './ListFetchError';
 import { StatusMark } from './StatusMark';
 import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
 import { ArrowLeft, ArrowRight, Download, Search } from 'lucide-react';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { eyebrow, fieldClass, pageHeader, pageTitle } from '@/components/ui/traveler';
 import {
   chip,
@@ -30,6 +31,7 @@ import { authFetch } from '@/lib/db/authFetch';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 import { STATUS_LABELS } from '@/lib/submissions/statusLabels';
 import { isoDate } from '@/lib/format/isoDate';
+import { isDefaultListView, readSubmissionList, writeSubmissionList } from '@/lib/submissions/listCache';
 import { cn } from '@/lib/utils';
 
 const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
@@ -59,8 +61,10 @@ export function SubmissionList() {
   const [search, setSearch] = useState('');
   // The search that was last run; `run` makes searching the same text again refetch.
   const [query, setQuery] = useState({ text: '', run: 0 });
-  // Only ever rendered in the browser: RequireAuth renders its children after the client-side access check.
-  const [statusFilter, setStatusFilter] = useState<SubmissionStatus[]>(() => statusFromUrl(window.location.search));
+  // Empty until the browser reads the URL. The server has no window, and the
+  // first client render must match the server so hydration does not mismatch.
+  const [statusFilter, setStatusFilter] = useState<SubmissionStatus[]>([]);
+  const [filterReady, setFilterReady] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -68,18 +72,42 @@ export function SubmissionList() {
   const [bulkStatus, setBulkStatus] = useState<SubmissionStatus>('under_review');
   const [viewingSubmission, setViewingSubmission] = useState<SubmissionWithUser | null>(null);
 
+  useLayoutEffect(() => {
+    const search = window.location.search;
+    const status = statusFromUrl(search);
+    setStatusFilter(status);
+    const saved = readSubmissionList(window.location.pathname, search);
+    if (saved && isDefaultListView(1, '', status, status)) {
+      setSubmissions(saved.submissions);
+      setTotal(saved.total);
+      setTotalPages(saved.totalPages);
+      setHasLoaded(true);
+      setLoading(false);
+    }
+    setFilterReady(true);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (hasLoaded) document.documentElement.removeAttribute('data-cached-page');
+  }, [hasLoaded]);
+
   // A new search, filter or page shows different rows, so a selection made
   // on the old ones is dropped: bulk updates only ever touch visible rows.
+  // Wait until the URL filter is known, or the first request drops it.
   useEffect(() => {
+    if (!filterReady) return;
     setSelectedIds([]);
     fetchSubmissions();
-  }, [page, statusFilter, query]);
+  }, [page, statusFilter, query, filterReady]);
 
   const fetchSubmissions = async () => {
     // Filters can change faster than responses arrive; only the latest wins
     const requestId = ++latestRequest.current;
+    const search = window.location.search;
+    const cacheable = isDefaultListView(page, query.text, statusFilter, statusFromUrl(search));
+    const saved = cacheable ? readSubmissionList(window.location.pathname, search) : undefined;
     try {
-      setLoading(true);
+      if (!saved) setLoading(true);
 
       const params = new URLSearchParams({
         page: page.toString(),
@@ -103,6 +131,13 @@ export function SubmissionList() {
       setSubmissions(data.submissions);
       setTotal(data.total);
       setTotalPages(data.totalPages);
+      if (cacheable) {
+        writeSubmissionList(window.location.pathname, search, {
+          submissions: data.submissions,
+          total: data.total,
+          totalPages: data.totalPages,
+        });
+      }
     } catch (err) {
       if (requestId !== latestRequest.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load submissions');
@@ -302,7 +337,7 @@ export function SubmissionList() {
       {error && <ListFetchError message={error} onRetry={fetchSubmissions} />}
 
       {!hasLoaded ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading submissions...</p>
+        <PageSkeleton label="Loading submissions..." kind="table" />
       ) : (
         <div aria-busy={loading} className={cn('transition-opacity', loading && 'opacity-60')}>
           {submissions.length === 0 ? (

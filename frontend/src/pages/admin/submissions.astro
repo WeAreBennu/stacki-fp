@@ -3,9 +3,12 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { SubmissionListPage } from '@/components/admin/SubmissionListPage';
+import SubmissionListIsland from '@/components/admin/SubmissionListIsland.astro';
+import PageSkeleton from '@/components/layout/PageSkeleton.astro';
 ---
 
 <BaseLayout title="Submissions - Admin">
-  <SubmissionListPage client:load />
+  <SubmissionListIsland server:defer>
+    <PageSkeleton slot="fallback" label="Loading submissions..." kind="table" />
+  </SubmissionListIsland>
 </BaseLayout>

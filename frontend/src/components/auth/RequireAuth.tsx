@@ -1,6 +1,6 @@
 // Client-side route guard, kept as defense in depth. The primary guard is
-// now server-side (src/middleware.ts + routeAccess, reading the session
-// cookie); this still redirects after hydration if the session is gone.
+// server-side (src/middleware.ts + routeAccess, reading the session cookie).
+// The page stays on screen while this check runs. A failed check redirects.
 
 import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
@@ -14,12 +14,13 @@ interface RequireAuthProps {
 }
 
 export function RequireAuth({ allowedRoles, children }: RequireAuthProps) {
-  const [authorized, setAuthorized] = useState(false);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     const redirect = () => {
+      if (!cancelled) setBlocked(true);
       window.location.href = '/auth/login';
     };
 
@@ -42,10 +43,7 @@ export function RequireAuth({ allowedRoles, children }: RequireAuthProps) {
       const me = await response.json();
       if (allowedRoles && !allowedRoles.includes(me.role)) {
         redirect();
-        return;
       }
-
-      if (!cancelled) setAuthorized(true);
     })();
 
     return () => {
@@ -53,9 +51,7 @@ export function RequireAuth({ allowedRoles, children }: RequireAuthProps) {
     };
   }, []);
 
-  if (!authorized) {
-    return <div className="p-8 text-center text-sm text-muted-foreground">Checking access...</div>;
-  }
+  if (blocked) return null;
 
   return <>{children}</>;
 }
