@@ -82,6 +82,50 @@ describe('flowSectionsView', () => {
     ]);
   });
 
+  it('shows a select/checkbox field by its option label, not its stored value', () => {
+    const answers = answersWith({
+      builds: [build('b1', 'Alpha', 'bgaFcCob', 'tape', { package: { package: { assembly_type: ['wire_bond'] } } })],
+    });
+    const sections = flowSectionsView(BUILD_SHEET_FLOW, testModules(), answers);
+    const bgaPackage = sections.find((s) => s.path === 'build:b1:package');
+    expect(bgaPackage?.fields).toEqual([
+      { key: 'build:b1:package.package.assembly_type', label: 'Assembly type', value: ['Wire bond'] },
+    ]);
+  });
+
+  it('falls back to the raw value for an option the field no longer lists', () => {
+    const answers = answersWith({
+      builds: [build('b1', 'Alpha', 'bgaFcCob', 'tape', { package: { package: { assembly_type: ['retired_option'] } } })],
+    });
+    const sections = flowSectionsView(BUILD_SHEET_FLOW, testModules(), answers);
+    const bgaPackage = sections.find((s) => s.path === 'build:b1:package');
+    expect(bgaPackage?.fields).toEqual([
+      { key: 'build:b1:package.package.assembly_type', label: 'Assembly type', value: ['retired_option'] },
+    ]);
+  });
+
+  it('maps a scalar (non-array) option value to its label too', () => {
+    const answers = answersWith({
+      builds: [build('b1', 'Alpha', 'bgaFcCob', 'tape', { package: { package: { assembly_type: 'wire_bond' as any } } })],
+    });
+    const sections = flowSectionsView(BUILD_SHEET_FLOW, testModules(), answers);
+    const bgaPackage = sections.find((s) => s.path === 'build:b1:package');
+    expect(bgaPackage?.fields).toEqual([
+      { key: 'build:b1:package.package.assembly_type', label: 'Assembly type', value: 'Wire bond' },
+    ]);
+  });
+
+  it('falls back to the raw scalar value when it is not one of the field options', () => {
+    const answers = answersWith({
+      builds: [build('b1', 'Alpha', 'bgaFcCob', 'tape', { package: { package: { assembly_type: 'retired' as any } } })],
+    });
+    const sections = flowSectionsView(BUILD_SHEET_FLOW, testModules(), answers);
+    const bgaPackage = sections.find((s) => s.path === 'build:b1:package');
+    expect(bgaPackage?.fields).toEqual([
+      { key: 'build:b1:package.package.assembly_type', label: 'Assembly type', value: 'retired' },
+    ]);
+  });
+
   it('skips null, empty and undefined values', () => {
     const answers = answersWith({
       start: { main: { note: '' } },

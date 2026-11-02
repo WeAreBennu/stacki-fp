@@ -154,7 +154,8 @@ export function AuditLogViewer() {
     URL.revokeObjectURL(url);
   };
 
-  // Actions read as status marks: Insert success, Update info, Delete danger.
+  // Actions read as status marks: Insert success, Update info, Delete
+  // danger, View muted (a read, not a change).
   const getActionColor = (action: AuditAction) => {
     switch (action) {
       case 'INSERT':
@@ -163,6 +164,7 @@ export function AuditLogViewer() {
         return 'text-info';
       case 'DELETE':
         return 'text-destructive';
+      case 'VIEW':
       default:
         return 'text-muted-foreground';
     }
@@ -237,7 +239,7 @@ export function AuditLogViewer() {
         <div className="flex flex-wrap gap-x-8 gap-y-4">
           <fieldset className="flex flex-wrap items-center gap-2">
             <legend className={cn(eyebrow, 'mb-1.5 w-full')}>Action</legend>
-            {(['INSERT', 'UPDATE', 'DELETE'] as AuditAction[]).map(action => (
+            {(['INSERT', 'UPDATE', 'DELETE', 'VIEW'] as AuditAction[]).map(action => (
               <button
                 key={action}
                 type="button"
