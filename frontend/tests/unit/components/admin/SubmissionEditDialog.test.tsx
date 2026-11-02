@@ -49,7 +49,7 @@ describe('SubmissionEditDialog', () => {
     expect(screen.getByText('Document')).toBeInTheDocument();
   });
 
-  it('downloads the customer and internal copy PDFs through authFetch', async () => {
+  it('opens the customer and internal copy PDFs in a new tab through authFetch, with an ARIA label naming each copy', async () => {
     const user = userEvent.setup();
     vi.mocked(authFetch).mockResolvedValue({
       ok: true,
@@ -57,14 +57,14 @@ describe('SubmissionEditDialog', () => {
       blob: async () => new Blob(['%PDF-']),
     } as any);
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() }));
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(window, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as unknown as Window);
 
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
 
-    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Download PDF for this submission (customer copy)' }));
     expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf');
 
-    await user.click(screen.getByRole('button', { name: 'Download PDF (internal copy)' }));
+    await user.click(screen.getByRole('button', { name: 'Download PDF for this submission (internal copy)' }));
     expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf?copy=internal');
   });
 
@@ -74,9 +74,10 @@ describe('SubmissionEditDialog', () => {
       ok: false,
       json: async () => ({ error: 'Could not generate the PDF for this submission.' }),
     } as any);
+    vi.spyOn(window, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as unknown as Window);
 
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Download PDF for this submission (customer copy)' }));
 
     expect(await screen.findByText('Could not generate the PDF for this submission.')).toBeInTheDocument();
   });

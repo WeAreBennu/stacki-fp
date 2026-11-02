@@ -117,6 +117,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             size="sm"
             onClick={() => pdf.download('customer')}
             disabled={pdf.downloading !== null}
+            aria-label="Download PDF for this submission (customer copy)"
           >
             <Download aria-hidden="true" />
             {pdf.downloading === 'customer' ? 'Downloading...' : 'Download PDF'}
@@ -126,6 +127,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             size="sm"
             onClick={() => pdf.download('internal')}
             disabled={pdf.downloading !== null}
+            aria-label="Download PDF for this submission (internal copy)"
           >
             <Download aria-hidden="true" />
             {pdf.downloading === 'internal' ? 'Downloading...' : 'Download PDF (internal copy)'}

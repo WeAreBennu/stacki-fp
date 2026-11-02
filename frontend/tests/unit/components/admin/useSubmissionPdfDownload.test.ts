@@ -14,35 +14,72 @@ function okPdfResponse(filename: string) {
   } as unknown as Response;
 }
 
+function fakeTab() {
+  return { location: { href: '' }, close: vi.fn() };
+}
+
 describe('useSubmissionPdfDownload', () => {
   let createObjectURL: ReturnType<typeof vi.fn>;
   let revokeObjectURL: ReturnType<typeof vi.fn>;
-  let clickSpy: ReturnType<typeof vi.spyOn>;
+  let windowOpen: ReturnType<typeof vi.fn>;
+  let tab: ReturnType<typeof fakeTab>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     createObjectURL = vi.fn(() => 'blob:mock');
     revokeObjectURL = vi.fn();
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
-    clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    tab = fakeTab();
+    windowOpen = vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window);
   });
 
-  it('downloads the customer copy by default and the internal copy on request', async () => {
+  it('opens a blank tab before fetching (preserves the click as a user gesture) and points it at the PDF', async () => {
     vi.mocked(authFetch).mockResolvedValue(okPdfResponse('QP-F-0412-customer.pdf'));
     const { result } = renderHook(() => useSubmissionPdfDownload('sub-1'));
 
     await act(() => result.current.download('customer'));
 
+    expect(windowOpen).toHaveBeenCalledWith('', '_blank');
     expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf');
     expect(createObjectURL).toHaveBeenCalledTimes(1);
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock');
+    expect(tab.location.href).toBe('blob:mock');
     expect(result.current.error).toBeNull();
     expect(result.current.downloading).toBeNull();
 
     vi.mocked(authFetch).mockResolvedValue(okPdfResponse('QP-F-0412-internal.pdf'));
     await act(() => result.current.download('internal'));
     expect(authFetch).toHaveBeenLastCalledWith('/api/submissions/sub-1/pdf?copy=internal');
+  });
+
+  it('revokes the blob URL after a delay, once the tab has had time to load it', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(authFetch).mockResolvedValue(okPdfResponse('build-sheet.pdf'));
+      const { result } = renderHook(() => useSubmissionPdfDownload('sub-1'));
+
+      await act(() => result.current.download('customer'));
+      expect(revokeObjectURL).not.toHaveBeenCalled();
+
+      await act(() => vi.runAllTimersAsync());
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('falls back to a normal file download when the tab could not be opened (popup blocked)', async () => {
+    windowOpen.mockReturnValue(null);
+    vi.mocked(authFetch).mockResolvedValue(okPdfResponse('build-sheet-customer.pdf'));
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      expect(this.download).toBe('build-sheet-customer.pdf');
+    });
+
+    const { result } = renderHook(() => useSubmissionPdfDownload('sub-1'));
+    await act(() => result.current.download('customer'));
+
+    expect(clickSpy).toHaveBeenCalledTimes(1);
   });
 
   it('sets downloading while the request is in flight', async () => {
@@ -61,7 +98,7 @@ describe('useSubmissionPdfDownload', () => {
     expect(result.current.downloading).toBeNull();
   });
 
-  it('shows the route error and skips the download when the response is not ok', async () => {
+  it('closes the opened tab and shows the route error when the response is not ok', async () => {
     vi.mocked(authFetch).mockResolvedValue({
       ok: false,
       json: async () => ({ error: 'Could not generate the PDF for this submission.' }),
@@ -70,6 +107,7 @@ describe('useSubmissionPdfDownload', () => {
     const { result } = renderHook(() => useSubmissionPdfDownload('sub-1'));
     await act(() => result.current.download('customer'));
 
+    expect(tab.close).toHaveBeenCalledTimes(1);
     expect(result.current.error).toBe('Could not generate the PDF for this submission.');
     expect(createObjectURL).not.toHaveBeenCalled();
   });
@@ -83,20 +121,22 @@ describe('useSubmissionPdfDownload', () => {
     const { result } = renderHook(() => useSubmissionPdfDownload('sub-1'));
     await act(() => result.current.download('customer'));
 
-    expect(result.current.error).toBe('Could not download the PDF. Try again.');
+    expect(result.current.error).toBe('Could not open the PDF. Try again.');
   });
 
-  it('shows a generic error when the request itself throws', async () => {
+  it('closes the opened tab and shows a generic error when the request itself throws', async () => {
     vi.mocked(authFetch).mockRejectedValue(new Error('network down'));
 
     const { result } = renderHook(() => useSubmissionPdfDownload('sub-1'));
     await act(() => result.current.download('customer'));
 
-    expect(result.current.error).toBe('Could not download the PDF. Try again.');
+    expect(tab.close).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBe('Could not open the PDF. Try again.');
     expect(result.current.downloading).toBeNull();
   });
 
-  it('falls back to a default filename when Content-Disposition has none', async () => {
+  it('falls back to a default filename when Content-Disposition has none, in the popup-blocked path', async () => {
+    windowOpen.mockReturnValue(null);
     vi.mocked(authFetch).mockResolvedValue({
       ok: true,
       headers: new Headers(),
@@ -105,11 +145,29 @@ describe('useSubmissionPdfDownload', () => {
 
     const { result } = renderHook(() => useSubmissionPdfDownload('sub-1'));
     let downloadedName = '';
-    clickSpy.mockImplementation(function (this: HTMLAnchorElement) {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       downloadedName = this.download;
     });
 
     await act(() => result.current.download('internal'));
     expect(downloadedName).toBe('internal.pdf');
+  });
+
+  it('falls back to a default filename when Content-Disposition does not carry one', async () => {
+    windowOpen.mockReturnValue(null);
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-disposition': 'inline' }),
+      blob: async () => new Blob(['%PDF-']),
+    } as unknown as Response);
+
+    const { result } = renderHook(() => useSubmissionPdfDownload('sub-1'));
+    let downloadedName = '';
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloadedName = this.download;
+    });
+
+    await act(() => result.current.download('customer'));
+    expect(downloadedName).toBe('customer.pdf');
   });
 });
