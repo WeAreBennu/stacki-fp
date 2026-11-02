@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { PDFParse } from 'pdf-parse';
 import { renderSubmissionPdf } from '@/lib/pdf/renderSubmissionPdf';
 import { PdfGenerationError } from '@/lib/pdf/errors';
-import { testBrandAssets } from './testBrandAssets';
+import { loadBrandAssets } from '@/lib/pdf/brandAssets';
 import type { PdfSubmissionInput } from '@/lib/pdf/types';
 
-const assets = testBrandAssets();
+const assets = await loadBrandAssets();
 
 async function textOf(bytes: Uint8Array): Promise<string> {
   const parser = new PDFParse({ data: Buffer.from(bytes) });
@@ -80,7 +80,7 @@ describe('renderSubmissionPdf', () => {
     expect(text.replace(/\s+/g, ' ')).toContain('wrap across');
   });
 
-  it('never crashes on characters outside WinAnsi, and substitutes known technical symbols with readable text', async () => {
+  it('prints Greek letters, comparison signs and arrows as themselves in Fira', async () => {
     const input: PdfSubmissionInput = {
       ...baseInput,
       sections: [
@@ -97,18 +97,18 @@ describe('renderSubmissionPdf', () => {
     const bytes = await renderSubmissionPdf(input, assets);
     const text = await textOf(bytes);
 
-    expect(text).toContain('R = 10 ohm, tolerance <= 5%');
-    expect(text).toContain('left -> right, deltax >= 0');
+    expect(text).toContain('R = 10 Ω, tolerance ≤ 5%');
+    expect(text).toContain('left → right, Δx ≥ 0');
   });
 
-  it('never crashes on emoji or CJK, even though the embedded font passes them through rather than falling back to ?', async () => {
+  it('prints ? for emoji or CJK that Fira lacks, rather than an empty box', async () => {
     const input: PdfSubmissionInput = {
       ...baseInput,
-      sections: [{ title: 'Notes', fields: [{ label: 'Notes', value: 'rush order, drawing 漢字' }] }],
+      sections: [{ title: 'Notes', fields: [{ label: 'Notes', value: 'rush order 🔥, drawing 漢字' }] }],
     };
 
-    const bytes = await renderSubmissionPdf(input, assets);
-    expect(bytes.byteLength).toBeGreaterThan(0);
+    const text = await textOf(await renderSubmissionPdf(input, assets));
+    expect(text).toContain('rush order ?, drawing ??');
   });
 
   it('omits internal fields from the customer copy', async () => {

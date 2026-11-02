@@ -1,11 +1,9 @@
-// Standard PDF fonts (Helvetica) only encode WinAnsi: a character outside
-// it throws from pdf-lib and would otherwise turn the whole download into
-// a 500. Known technical symbols (Greek letters, comparison operators,
-// arrows) get a readable substitute regardless of font; anything else
-// still unencodable falls back to "?". The PDF now embeds Fira Sans/Mono
-// (TrueType, via @pdf-lib/fontkit), which does not throw per-character at
-// all - so with that font, unknown characters (emoji, CJK) pass through
-// unchanged rather than falling back to "?"; either way nothing throws.
+// Keeps text printable in the font it is drawn with. An embedded font
+// (Fira) never throws for a character it lacks; it silently draws an empty
+// box. A standard font (Helvetica) throws instead, which would turn the
+// whole download into a 500. So each character is checked against the
+// font's own character set: missing technical symbols get a readable
+// substitute, anything else missing becomes "?".
 import type { PDFFont } from 'pdf-lib';
 
 const REPLACEMENTS: Record<string, string> = {
@@ -16,20 +14,27 @@ const REPLACEMENTS: Record<string, string> = {
   '→': '->',
 };
 
-function canEncode(char: string, font: PDFFont): boolean {
-  try {
-    font.widthOfTextAtSize(char, 1);
-    return true;
-  } catch {
-    return false;
+// Line breaks and tabs are never in a font's character set; wrapText
+// handles them before anything is drawn.
+const LAYOUT_CHARS = new Set(['\n', '\r', '\t']);
+
+const charsets = new WeakMap<PDFFont, Set<number>>();
+
+function charsetOf(font: PDFFont): Set<number> {
+  let charset = charsets.get(font);
+  if (!charset) {
+    charset = new Set(font.getCharacterSet());
+    charsets.set(font, charset);
   }
+  return charset;
 }
 
 export function sanitizeForFont(text: string, font: PDFFont): string {
+  const charset = charsetOf(font);
   return Array.from(text)
     .map((char) => {
-      if (char in REPLACEMENTS) return REPLACEMENTS[char];
-      return canEncode(char, font) ? char : '?';
+      if (LAYOUT_CHARS.has(char) || charset.has(char.codePointAt(0) as number)) return char;
+      return REPLACEMENTS[char] ?? '?';
     })
     .join('');
 }

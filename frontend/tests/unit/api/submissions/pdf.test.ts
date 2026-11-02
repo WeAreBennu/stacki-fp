@@ -60,9 +60,9 @@ describe('GET /api/submissions/[id]/pdf', () => {
     });
   });
 
-  it('loads the brand assets from the request origin and passes them to the renderer', async () => {
+  it('loads the bundled brand assets and passes them to the renderer', async () => {
     await GET(ctx({ id: 'owner-1', role: 'client' }));
-    expect(loadBrandAssets).toHaveBeenCalledWith('https://portal.test');
+    expect(loadBrandAssets).toHaveBeenCalledWith();
   });
 
   it('returns 401 when unauthenticated', async () => {

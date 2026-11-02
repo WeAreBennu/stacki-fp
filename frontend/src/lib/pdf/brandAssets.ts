@@ -1,7 +1,7 @@
-// Loads the QP brand assets (logo, Fira fonts) the PDF embeds, as static
-// files served over HTTP rather than read from disk - this keeps the PDF
-// module portable to Cloudflare's edge runtime, which has no filesystem
-// access to the public/ folder at request time.
+// Loads the QP brand assets (logo, Fira fonts) the PDF embeds. They are
+// bundled with the server code (see brandAssetData.ts) rather than fetched
+// from the site at request time, so a PDF never depends on the worker
+// reaching its own origin.
 export interface BrandAssets {
   logo: Uint8Array;
   fontRegular: Uint8Array;
@@ -9,18 +9,25 @@ export interface BrandAssets {
   fontMono: Uint8Array;
 }
 
-async function fetchAsset(origin: string, path: string): Promise<Uint8Array> {
-  const response = await fetch(new URL(path, origin));
-  if (!response.ok) throw new Error(`Could not load brand asset: ${path}`);
-  return new Uint8Array(await response.arrayBuffer());
+function dataUrlBytes(dataUrl: string): Uint8Array {
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 }
 
-export async function loadBrandAssets(origin: string): Promise<BrandAssets> {
-  const [logo, fontRegular, fontSemiBold, fontMono] = await Promise.all([
-    fetchAsset(origin, '/brand/qp-logo-horizontal-white.png'),
-    fetchAsset(origin, '/fonts/FiraSans-Regular.woff2'),
-    fetchAsset(origin, '/fonts/FiraSans-SemiBold.woff2'),
-    fetchAsset(origin, '/fonts/FiraMono-Regular.woff2'),
-  ]);
-  return { logo, fontRegular, fontSemiBold, fontMono };
+let cached: Promise<BrandAssets> | null = null;
+
+async function decode(): Promise<BrandAssets> {
+  const { BRAND_ASSET_DATA_URLS: urls } = await import('./brandAssetData');
+  return {
+    logo: dataUrlBytes(urls.logo),
+    fontRegular: dataUrlBytes(urls.fontRegular),
+    fontSemiBold: dataUrlBytes(urls.fontSemiBold),
+    fontMono: dataUrlBytes(urls.fontMono),
+  };
+}
+
+// Decoded once per worker instance and reused by every later download.
+export function loadBrandAssets(): Promise<BrandAssets> {
+  cached ??= decode();
+  return cached;
 }

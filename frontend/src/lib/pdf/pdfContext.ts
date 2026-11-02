@@ -21,6 +21,8 @@ export async function createPdfContext(assets: BrandAssets): Promise<PdfContext>
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
 
+  // Embedded whole, not subset: pdf-lib's subsetter drops glyphs from
+  // Google's Fira builds (a subset "Die 5 µm" renders as just "5").
   const font = await doc.embedFont(assets.fontRegular);
   const fontBold = await doc.embedFont(assets.fontSemiBold);
   const fontMono = await doc.embedFont(assets.fontMono);
