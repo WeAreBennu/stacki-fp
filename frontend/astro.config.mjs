@@ -31,5 +31,27 @@ export default defineConfig({
     css: {
       transformer: 'postcss',
     },
+    // Server deps the Cloudflare adapter's own prebundle list leaves out and
+    // the dep scanner cannot see (they are imported by virtual modules). On a
+    // cold dep cache the optimizer discovers each one only after workerd has
+    // started importing the first bundle, re-bundles under new hashes, and
+    // the in-flight import of an old chunk fails, so `astro dev` exits (CI
+    // E2E webServer). Listing them lets the first optimize pass cover them.
+    // Scoped to the ssr environment (the worker) so the client prebundle
+    // stays free of server code.
+    // - noop: the passthrough image service
+    // - logger/console: Astro's default dev logger
+    // - @sentry/astro/middleware: injected by the Sentry integration
+    environments: {
+      ssr: {
+        optimizeDeps: {
+          include: [
+            'astro/assets/services/noop',
+            'astro/logger/console',
+            '@sentry/astro/middleware',
+          ],
+        },
+      },
+    },
   },
 });
