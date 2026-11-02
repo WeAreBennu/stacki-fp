@@ -61,10 +61,10 @@ describe('SubmissionEditDialog', () => {
 
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
 
-    await user.click(screen.getByRole('button', { name: 'Download PDF for this submission (customer copy)' }));
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
     expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf');
 
-    await user.click(screen.getByRole('button', { name: 'Download PDF for this submission (internal copy)' }));
+    await user.click(screen.getByRole('button', { name: 'Download PDF (internal copy)' }));
     expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf?copy=internal');
   });
 
@@ -77,7 +77,7 @@ describe('SubmissionEditDialog', () => {
     vi.spyOn(window, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as unknown as Window);
 
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: 'Download PDF for this submission (customer copy)' }));
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
 
     expect(await screen.findByText('Could not generate the PDF for this submission.')).toBeInTheDocument();
   });
