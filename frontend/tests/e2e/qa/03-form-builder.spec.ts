@@ -47,7 +47,7 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     created.push(await saveForm(page));
     await expect(page.getByLabel('Form Name')).toHaveValue(name);
     await clickSave(page);
-    await expect(page.getByText('Form saved successfully!')).toBeVisible();
+    await expect(page.getByText('Form saved.')).toBeVisible();
     expect(await formsNamed(name)).toHaveLength(1);
     await page.goto('/dev/forms');
     await expect(page.getByText(name, { exact: true })).toHaveCount(1);
@@ -61,7 +61,7 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     await expect(page.getByLabel('Form Name')).toHaveValue(`${RUN_ID} reload`);
     await page.getByLabel('Description', { exact: true }).first().fill('changed by e2e');
     await clickSave(page);
-    await expect(page.getByText('Form saved successfully!')).toBeVisible();
+    await expect(page.getByText('Form saved.')).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Description', { exact: true }).first()).toHaveValue('changed by e2e');
   });

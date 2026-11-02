@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { CircleAlert } from 'lucide-react';
 import type { FormSchema, FormDraft, EvaluationContext } from '@/lib/forms/types';
 import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
 import { validateGroupFields } from '@/lib/forms/groupRules';
@@ -64,7 +65,8 @@ export function FormRenderer({
   
   if (!currentStepData) {
     return (
-      <Alert className="bg-red-50 border-red-200">
+      <Alert variant="destructive" className="rounded-md border-destructive bg-accent">
+        <CircleAlert className="size-4" aria-hidden="true" />
         <AlertDescription>Invalid step</AlertDescription>
       </Alert>
     );
@@ -178,30 +180,30 @@ export function FormRenderer({
   const progress = ((currentStep + 1) / visibleSteps.length) * 100;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
       {/* Progress bar */}
-      <div className="w-full bg-gray-200 rounded-full h-2">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
         <div
-          className="bg-blue-600 h-2 rounded-full transition-all"
+          className="h-2 bg-primary transition-[width] duration-150"
           style={{ width: `${progress}%` }}
         />
       </div>
 
       {/* Step indicator */}
-      <div className="text-center text-sm text-gray-600">
+      <div className="text-xs text-muted-foreground">
         Step {currentStep + 1} of {visibleSteps.length}
       </div>
 
       {/* Form card */}
-      <Card>
+      <Card className="rounded-lg border-border shadow-none">
         <CardHeader>
-          <CardTitle>{currentStepData.title}</CardTitle>
+          <CardTitle className="text-title-4">{currentStepData.title}</CardTitle>
           {currentStepData.description && (
-            <p className="text-sm text-gray-600">{currentStepData.description}</p>
+            <p className="text-sm text-muted-foreground">{currentStepData.description}</p>
           )}
         </CardHeader>
 
-        <CardContent className="space-y-6">
+        <CardContent className="flex flex-col gap-6">
           {visibleFields.map(field => (
             <FieldRenderer
               key={field.id}
@@ -217,7 +219,7 @@ export function FormRenderer({
           ))}
         </CardContent>
 
-        <CardFooter className="flex justify-between">
+        <CardFooter className="flex justify-between border-t border-border pt-4">
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -252,7 +254,7 @@ export function FormRenderer({
 
       {/* Auto-save indicator */}
       {saving && (
-        <div className="text-center text-sm text-gray-500">
+        <div className="text-xs text-muted-foreground">
           Auto-saving...
         </div>
       )}

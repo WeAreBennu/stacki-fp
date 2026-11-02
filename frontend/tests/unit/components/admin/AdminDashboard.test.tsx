@@ -1,291 +1,137 @@
-// Unit tests for AdminDashboard component
-// Part of Issue #14 - Create Admin Dashboard
+// Unit tests for the admin dashboard: the queue, latest submissions,
+// totals, health line, and the loading and error states.
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
+import type { DashboardData } from '@/lib/admin/dashboard';
 
-// Mock fetch
-global.fetch = vi.fn();
+const loadDashboardMock = vi.fn();
+vi.mock('@/lib/admin/dashboard', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/admin/dashboard')>()),
+  loadDashboard: () => loadDashboardMock(),
+}));
 
-const mockUsers = [
-  { id: '1', email: 'user1@example.com', is_active: true },
-  { id: '2', email: 'user2@example.com', is_active: true },
-  { id: '3', email: 'user3@example.com', is_active: false },
-];
+const submission = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  user_email: `${id}@acme.example.com`,
+  status: 'submitted',
+  document_number: null,
+  document_revision: null,
+  created_at: '2026-10-21T15:00:00Z',
+  ...extra,
+});
+
+const data = (overrides: Partial<DashboardData> = {}): DashboardData => ({
+  users: { total: 13, active: 12 },
+  submissions: {
+    total: 9,
+    byStatus: { submitted: 3, under_review: 1, approved: 2, rejected: 1, draft: 2 },
+  },
+  recent: [
+    submission('11abd89a-0000', { document_number: 'FM-046', document_revision: 'B' }),
+    submission('66e142a5-0000', { status: 'approved' }),
+  ] as DashboardData['recent'],
+  health: 'healthy',
+  ...overrides,
+});
 
 describe('AdminDashboard', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    loadDashboardMock.mockReset();
   });
 
-  it('should render loading state initially', () => {
-    (global.fetch as any).mockImplementation(
-      () => new Promise(() => {}) // Never resolves
-    );
-
+  it('shows a loading status until the numbers arrive', () => {
+    loadDashboardMock.mockReturnValue(new Promise(() => {}));
     render(<AdminDashboard />);
-    expect(screen.getByText(/loading dashboard/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading dashboard...');
+    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
   });
 
-  it('should fetch and display dashboard stats', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'healthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
+  it('links each queue count to the submission list filtered by that status', async () => {
+    loadDashboardMock.mockResolvedValue(data());
     render(<AdminDashboard />);
 
-    await waitFor(() => {
-      expect(screen.getByText('Admin Dashboard')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('3')).toBeInTheDocument(); // Total users
-    expect(screen.getByText('2')).toBeInTheDocument(); // Active users
+    const queue = await screen.findByRole('region', { name: 'Submission queue' });
+    const links = within(queue).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      '/admin/submissions?status=submitted',
+      '/admin/submissions?status=under_review',
+      '/admin/submissions?status=approved',
+      '/admin/submissions?status=rejected',
+      '/admin/submissions?status=draft',
+    ]);
+    expect(links[0]).toHaveTextContent(/^3SubmittedWaiting for review$/);
+    expect(links[1]).toHaveTextContent(/^1Under review$/);
   });
 
-  it('should display health status as healthy', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'healthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
+  it('does not flag the submitted queue when nothing is waiting', async () => {
+    loadDashboardMock.mockResolvedValue(data({
+      submissions: { total: 0, byStatus: { submitted: 0, under_review: 0, approved: 0, rejected: 0, draft: 0 } },
+    }));
     render(<AdminDashboard />);
-
-    await waitFor(() => {
-      expect(screen.getByText(/system: healthy/i)).toBeInTheDocument();
-    });
+    await screen.findByRole('region', { name: 'Submission queue' });
+    expect(screen.queryByText('Waiting for review')).not.toBeInTheDocument();
   });
 
-  it('should display health status as degraded', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'degraded' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
+  it('lists the latest submissions with short ID, client, document, status and date', async () => {
+    loadDashboardMock.mockResolvedValue(data());
     render(<AdminDashboard />);
 
-    await waitFor(() => {
-      expect(screen.getByText(/system: degraded/i)).toBeInTheDocument();
-    });
+    const recent = await screen.findByRole('region', { name: 'Latest submissions' });
+    const rows = within(recent).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    const cells = within(rows[0]).getAllByRole('cell').map((c) => c.textContent);
+    expect(cells).toEqual(['11abd89a', '11abd89a-0000@acme.example.com', 'FM-046 Rev B', 'Submitted', '2026-10-21']);
+    expect(within(rows[1]).getAllByRole('cell')[2]).toHaveTextContent('-');
+    expect(within(recent).getByRole('link', { name: 'All submissions' })).toHaveAttribute('href', '/admin/submissions');
   });
 
-  it('should display health status as unhealthy', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'unhealthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
+  it('says so when there are no submissions yet', async () => {
+    loadDashboardMock.mockResolvedValue(data({ recent: [] }));
     render(<AdminDashboard />);
-
-    await waitFor(() => {
-      expect(screen.getByText(/system: unhealthy/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText('No submissions yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('should display navigation links', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'healthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
+  it('shows submission and account totals, including deactivated accounts', async () => {
+    loadDashboardMock.mockResolvedValue(data());
     render(<AdminDashboard />);
 
-    await waitFor(() => {
-      expect(screen.getByText('Dashboard')).toBeInTheDocument();
-      expect(screen.getAllByText('Users').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Submissions').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Audit Log').length).toBeGreaterThan(0);
-    });
+    const totals = await screen.findByRole('region', { name: 'Totals' });
+    const value = (label: string) => within(totals).getByText(label).closest('div')!.querySelector('dd');
+    expect(value('Submissions')).toHaveTextContent('9');
+    expect(value('User accounts')).toHaveTextContent('13');
+    expect(value('Active accounts')).toHaveTextContent('12');
+    expect(value('Deactivated accounts')).toHaveTextContent('1');
+    expect(within(totals).getByRole('link', { name: 'User accounts' })).toHaveAttribute('href', '/admin/users');
   });
 
-  it('should display quick actions', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'healthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
+  it.each([
+    ['healthy', 'System healthy'],
+    ['degraded', 'System degraded'],
+    ['unhealthy', 'System unhealthy'],
+  ] as const)('states %s system health in words', async (health, text) => {
+    loadDashboardMock.mockResolvedValue(data({ health }));
     render(<AdminDashboard />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Quick Actions')).toBeInTheDocument();
-      expect(screen.getByText('Manage Users')).toBeInTheDocument();
-      expect(screen.getByText('View Submissions')).toBeInTheDocument();
-    });
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
-  it('should display error when fetch fails', async () => {
-    (global.fetch as any).mockRejectedValue(new Error('Network error'));
-
+  it('shows the error with a Try again button that reloads', async () => {
+    const user = userEvent.setup();
+    loadDashboardMock.mockRejectedValueOnce(new Error('Failed to load users')).mockResolvedValueOnce(data());
     render(<AdminDashboard />);
 
-    await waitFor(() => {
-      expect(screen.getByText(/network error/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load users');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('region', { name: 'Submission queue' })).toBeInTheDocument();
+    expect(loadDashboardMock).toHaveBeenCalledTimes(2);
   });
 
-  it('should display error when users API fails', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: false,
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
+  it('falls back to a generic message for a non-Error failure', async () => {
+    loadDashboardMock.mockRejectedValue('boom');
     render(<AdminDashboard />);
-
-    await waitFor(() => {
-      expect(screen.getByText(/failed to fetch users/i)).toBeInTheDocument();
-    });
-  });
-
-  it('should count active users correctly', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'healthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
-    render(<AdminDashboard />);
-
-    await waitFor(() => {
-      // Find the "2" text which is the active users count
-      expect(screen.getByText('2')).toBeInTheDocument();
-      expect(screen.getByText('Currently active accounts')).toBeInTheDocument();
-    });
-  });
-
-  it('should display zero submissions initially', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'healthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
-    render(<AdminDashboard />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Total Submissions')).toBeInTheDocument();
-      expect(screen.getByText('All form submissions')).toBeInTheDocument();
-    });
-  });
-
-  it('should have links to admin pages', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
-      if (url === '/api/users') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => mockUsers,
-        });
-      }
-      if (url === '/api/health') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ status: 'healthy' }),
-        });
-      }
-      return Promise.reject(new Error('Unknown URL'));
-    });
-
-    render(<AdminDashboard />);
-
-    await waitFor(() => {
-      const usersLink = screen.getAllByText('Users')[0].closest('a');
-      expect(usersLink).toHaveAttribute('href', '/admin/users');
-
-      const submissionsLink = screen.getAllByText('Submissions')[0].closest('a');
-      expect(submissionsLink).toHaveAttribute('href', '/admin/submissions');
-
-      const auditLink = screen.getAllByText('Audit Log')[0].closest('a');
-      expect(auditLink).toHaveAttribute('href', '/admin/audit');
-    });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load the dashboard');
   });
 });

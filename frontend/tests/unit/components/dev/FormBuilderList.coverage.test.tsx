@@ -59,7 +59,7 @@ describe('FormBuilderList (coverage)', () => {
     authFetchMock.mockResolvedValue(okJson({ schemas: [] }));
     render(<FormBuilderList />);
     expect(screen.getByText('Loading forms...')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText('No forms yet')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('No forms yet.')).toBeInTheDocument());
     expect(authFetchMock).toHaveBeenCalledWith('/api/forms');
   });
 
@@ -68,9 +68,9 @@ describe('FormBuilderList (coverage)', () => {
     render(<FormBuilderList />);
     expect(await screen.findByText('Intake')).toBeInTheDocument();
     expect(screen.getByText('Client intake')).toBeInTheDocument();
-    expect(screen.getByText('Fields:').parentElement).toHaveTextContent('Fields: 3');
-    expect(screen.getByText('Steps:').parentElement).toHaveTextContent('Steps: 2');
-    expect(screen.getByText('Version:').parentElement).toHaveTextContent('Version: 3');
+    expect(screen.getByText('Fields').nextElementSibling).toHaveTextContent('3');
+    expect(screen.getByText('Steps').nextElementSibling).toHaveTextContent('2');
+    expect(screen.getByText('Version').nextElementSibling).toHaveTextContent('3');
   });
 
   it('omits the description when a form has none', async () => {
@@ -83,7 +83,7 @@ describe('FormBuilderList (coverage)', () => {
   it('treats a response with no schemas key as an empty list', async () => {
     authFetchMock.mockResolvedValue(okJson({}));
     render(<FormBuilderList />);
-    expect(await screen.findByText('No forms yet')).toBeInTheDocument();
+    expect(await screen.findByText('No forms yet.')).toBeInTheDocument();
   });
 
   it('shows the fetch error when the response is not ok', async () => {
@@ -102,11 +102,11 @@ describe('FormBuilderList (coverage)', () => {
     const user = userEvent.setup();
     authFetchMock.mockResolvedValue(okJson({ schemas: [] }));
     render(<FormBuilderList />);
-    await screen.findByText('No forms yet');
-    await user.click(screen.getByRole('button', { name: 'Create Your First Form' }));
+    await screen.findByText('No forms yet.');
+    await user.click(screen.getByRole('button', { name: 'Create your first form' }));
     expect(window.location.href).toBe('/dev/forms/new');
     window.location.href = 'http://localhost/dev/forms';
-    await user.click(screen.getByRole('button', { name: 'Create New Form' }));
+    await user.click(screen.getByRole('button', { name: 'New form' }));
     expect(window.location.href).toBe('/dev/forms/new');
   });
 
@@ -126,7 +126,7 @@ describe('FormBuilderList (coverage)', () => {
     authFetchMock.mockResolvedValue(okJson({ schemas: [schema()] }));
     render(<FormBuilderList />);
     await screen.findByText('Intake');
-    await user.click(screen.getByRole('button', { name: 'Assign Access' }));
+    await user.click(screen.getByRole('button', { name: 'Assign access' }));
     expect(permissionsDialogProps[permissionsDialogProps.length - 1]).toMatchObject({
       formId: 'f1',
       formName: 'Intake',

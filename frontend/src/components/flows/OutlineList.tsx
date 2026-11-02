@@ -16,6 +16,20 @@ export const STATUS_TEXT: Record<SectionStatus, string> = {
   needs_attention: 'Needs attention',
 };
 
+// The section-status diamond, drawn from the QP mark's square-on-point geometry, so
+// state never rests on colour alone: hollow, half, solid red, ringed crimson.
+const DIAMOND = 'mt-[3px] size-3.5 rotate-45 scale-[0.78] rounded-sm border-[1.5px]';
+const DIAMOND_CLASSES: Record<SectionStatus, string> = {
+  not_started: 'border-input',
+  in_progress: 'border-primary bg-[linear-gradient(135deg,var(--primary)_50%,transparent_50%)]',
+  complete: 'border-primary bg-primary',
+  needs_attention:
+    'border-destructive bg-card shadow-[inset_0_0_0_3px_var(--card),inset_0_0_0_7px_var(--destructive)]',
+};
+
+const ITEM =
+  'grid w-full min-h-11 grid-cols-[16px_1fr] items-start gap-x-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors duration-150 hover:bg-accent aria-[current=step]:bg-card aria-[current=step]:font-semibold aria-[current=step]:shadow-[inset_0_0_0_1px_var(--primary)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent';
+
 interface OutlineListProps {
   items: OutlineItem[];
   current: PositionSection;
@@ -43,12 +57,12 @@ const ALWAYS_OPEN: SectionPath[] = ['start', 'services'];
 export function OutlineList({ items, current, canJump, onJump }: OutlineListProps) {
   const complete = items.filter((item) => item.status === 'complete').length;
   return (
-    <>
-      <p className="text-sm text-muted-foreground">{`${complete} of ${items.length} sections complete`}</p>
+    <div className="flex flex-col gap-1">
+      <p className="mb-2 text-xs leading-4 text-muted-foreground">{`${complete} of ${items.length} sections complete`}</p>
       {groupRuns(items).map((run, index) => (
         <div key={index}>
-          {run.group && <h3 className="mt-3 text-sm font-semibold">{run.group}</h3>}
-          <ol className="mt-1 flex flex-col gap-1">
+          {run.group && <h3 className="mt-3 mb-1 text-xs leading-4 font-semibold tracking-[0.08em] text-muted-foreground uppercase">{run.group}</h3>}
+          <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
             {run.items.map((item) => {
               const enabled = canJump || ALWAYS_OPEN.includes(item.path);
               return (
@@ -59,10 +73,13 @@ export function OutlineList({ items, current, canJump, onJump }: OutlineListProp
                     aria-current={item.path === current ? 'step' : undefined}
                     disabled={!enabled}
                     onClick={() => onJump(item.path)}
-                    className="flex w-full min-h-11 flex-col items-start rounded-md px-3 py-2 text-left hover:bg-accent disabled:opacity-50"
+                    className={ITEM}
                   >
+                    <span aria-hidden="true" className={`${DIAMOND} ${DIAMOND_CLASSES[item.status]}`} />
                     <span>{item.title}</span>
-                    <span className="text-xs text-muted-foreground">{STATUS_TEXT[item.status]}</span>
+                    <span className="col-start-2 text-xs leading-4 font-normal text-muted-foreground">
+                      {STATUS_TEXT[item.status]}
+                    </span>
                   </button>
                 </li>
               );
@@ -70,6 +87,6 @@ export function OutlineList({ items, current, canJump, onJump }: OutlineListProp
           </ol>
         </div>
       ))}
-    </>
+    </div>
   );
 }

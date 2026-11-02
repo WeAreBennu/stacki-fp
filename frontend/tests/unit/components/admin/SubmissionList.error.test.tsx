@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SubmissionList } from '@/components/admin/SubmissionList';
+import { clearPageCache } from '@/lib/layout/pageCache';
 
 const submission = (id: string) => ({
   id: `${id}-0000-0000-0000-000000000000`,
@@ -32,6 +33,7 @@ const failed = { ok: false, json: async () => ({}) };
 describe('SubmissionList fetch errors', () => {
   beforeEach(() => {
     global.fetch = vi.fn();
+    clearPageCache();
   });
 
   it('keeps the filters on screen when a refetch fails', async () => {
@@ -53,7 +55,7 @@ describe('SubmissionList fetch errors', () => {
       .mockResolvedValueOnce(page([submission('b')]));
 
     render(<SubmissionList />);
-    expect(await screen.findByText('No submissions found')).toBeInTheDocument();
+    expect(await screen.findByText(/^No submissions (yet|match)$/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'approved' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
 

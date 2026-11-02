@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SubmissionList } from '@/components/admin/SubmissionList';
+import { clearPageCache } from '@/lib/layout/pageCache';
 
 const submission = (id: string, status: string) => ({
   id: `${id}-0000-0000-0000-000000000000`,
@@ -39,6 +40,8 @@ const flush = () => new Promise(r => setTimeout(r, 0));
 describe('SubmissionList refetching', () => {
   beforeEach(() => {
     global.fetch = vi.fn();
+    clearPageCache();
+    window.history.replaceState(null, '', '/admin/submissions');
   });
 
   it('keeps the filters on screen while refetching after an empty result', async () => {
@@ -48,7 +51,7 @@ describe('SubmissionList refetching', () => {
       .mockReturnValueOnce(pending.promise);
 
     render(<SubmissionList />);
-    expect(await screen.findByText('No submissions found')).toBeInTheDocument();
+    expect(await screen.findByText(/^No submissions (yet|match)$/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'submitted' }));
 
@@ -99,5 +102,18 @@ describe('SubmissionList refetching', () => {
 
     expect(screen.queryByText('Network down')).not.toBeInTheDocument();
     expect(screen.getByText('newer@example.com')).toBeInTheDocument();
+  });
+
+  it('shows a previously loaded list immediately, with no skeleton', async () => {
+    (global.fetch as any).mockResolvedValueOnce(page([submission('cached', 'submitted')]));
+    const first = render(<SubmissionList />);
+    expect(await screen.findByText('cached@example.com')).toBeInTheDocument();
+    first.unmount();
+
+    (global.fetch as any).mockImplementation(() => new Promise(() => {}));
+    render(<SubmissionList />);
+
+    expect(screen.getByText('cached@example.com')).toBeInTheDocument();
+    expect(screen.queryByText(/loading submissions/i)).not.toBeInTheDocument();
   });
 });

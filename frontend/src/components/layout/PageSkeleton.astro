@@ -1,0 +1,38 @@
+---
+// Static copy of PageSkeleton, for a server island fallback. It is in the
+// first HTML response, so the transition can finish before the data island.
+
+interface Props {
+  label: string;
+  kind?: 'dashboard' | 'table' | 'cards';
+}
+
+const { label, kind = 'table' } = Astro.props;
+const pulse = 'animate-pulse rounded-md bg-muted motion-reduce:animate-none';
+---
+
+<div role="status" aria-busy="true" data-page-skeleton class="space-y-8 px-4 py-8 sm:px-8">
+  <span class="sr-only">{label}</span>
+  <div class="space-y-2 border-b-2 border-border-strong pb-4">
+    <div class:list={[pulse, 'h-3 w-32']}></div>
+    <div class:list={[pulse, 'h-8 w-56']}></div>
+  </div>
+  {kind === 'dashboard' && (
+    <>
+      <div class="grid grid-cols-2 gap-px sm:grid-cols-5">
+        {Array.from({ length: 5 }, () => <div class:list={[pulse, 'h-20']} />)}
+      </div>
+      <div class:list={[pulse, 'h-40']}></div>
+    </>
+  )}
+  {kind === 'table' && (
+    <div class="space-y-2">
+      {Array.from({ length: 8 }, () => <div class:list={[pulse, 'h-10']} />)}
+    </div>
+  )}
+  {kind === 'cards' && (
+    <div class="grid gap-4 sm:grid-cols-2">
+      {Array.from({ length: 4 }, () => <div class:list={[pulse, 'h-28']} />)}
+    </div>
+  )}
+</div>

@@ -1,18 +1,13 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { UserManagementPage } from '@/components/admin/UserManagementPage';
+import UserManagementIsland from '@/components/admin/UserManagementIsland.astro';
+import PageSkeleton from '@/components/layout/PageSkeleton.astro';
 
 export const prerender = false;
 ---
 
-<BaseLayout title="User Management">
-  <div class="container mx-auto py-8">
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold">User Management</h1>
-      <p class="text-muted-foreground mt-2">
-        Manage users, roles, and permissions
-      </p>
-    </div>
-    <UserManagementPage client:load />
-  </div>
+<BaseLayout title="Users">
+  <UserManagementIsland server:defer currentUserId={Astro.locals.user?.id}>
+    <PageSkeleton slot="fallback" label="Loading users..." kind="table" />
+  </UserManagementIsland>
 </BaseLayout>

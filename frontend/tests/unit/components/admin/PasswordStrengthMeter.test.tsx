@@ -13,9 +13,9 @@ describe('PasswordStrengthMeter', () => {
     expect(screen.getByText('Weak')).toBeInTheDocument();
   });
 
-  it('labels a moderately strong password as Medium', () => {
+  it('labels a moderately strong password as Fair', () => {
     render(<PasswordStrengthMeter password="abcdefgh1234" />);
-    expect(screen.getByText('Medium')).toBeInTheDocument();
+    expect(screen.getByText('Fair')).toBeInTheDocument();
   });
 
   it('labels a fully strong password as Strong', () => {

@@ -54,7 +54,7 @@ export function GroupSumEditor({
         </Label>
       </div>
       {!canSum && (
-        <p id={`${id}-hint`} className="text-xs text-gray-600">
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
           Needs a number child field and a number field in this step.
         </p>
       )}

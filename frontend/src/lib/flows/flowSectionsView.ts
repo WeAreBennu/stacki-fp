@@ -3,6 +3,7 @@
 import { resolveFlow } from '@/lib/flows/resolveFlow';
 import { sectionData } from '@/lib/flows/answers';
 import { BUILD_TYPE_LABELS, DIE_ARRIVAL_LABELS } from '@/lib/flows/buildSheet';
+import type { FormField } from '@/lib/forms/types';
 import type {
   FlowAnswers,
   FlowDefinition,
@@ -19,6 +20,16 @@ export interface FlowSectionView {
 }
 
 const hasValue = (value: unknown) => value !== undefined && value !== null && value !== '';
+
+// A select/radio/checkbox field stores its option value(s); the view shows
+// the option label instead, e.g. "waffle_pack" -> "Waffle pack".
+function optionLabelOf(field: FormField, value: unknown): unknown {
+  if (!field.options) return value;
+  const labels = new Map(field.options.map((option) => [option.value, option.label]));
+  return Array.isArray(value)
+    ? value.map((item) => labels.get(String(item)) ?? item)
+    : (labels.get(String(value)) ?? value);
+}
 
 function servicesFields(answers: FlowAnswers): FlowSectionView['fields'] {
   const fields: FlowSectionView['fields'] = [
@@ -45,7 +56,7 @@ function stepFields(section: Section, answers: FlowAnswers): FlowSectionView['fi
       .map((field) => ({
         key: `${section.path}.${step.id}.${field.id}`,
         label: field.label,
-        value: data[step.id][field.id],
+        value: optionLabelOf(field, data[step.id][field.id]),
       })),
   );
 }

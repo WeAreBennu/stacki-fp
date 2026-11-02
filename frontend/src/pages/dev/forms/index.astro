@@ -3,9 +3,12 @@
 // Only accessible to developers
 
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import { FormBuilderList } from '../../../components/dev/FormBuilderList';
+import FormListIsland from '../../../components/dev/FormListIsland.astro';
+import PageSkeleton from '../../../components/layout/PageSkeleton.astro';
 ---
 
-<BaseLayout title="Form Builder - Developer">
-  <FormBuilderList role={Astro.locals.user?.role} client:load />
+<BaseLayout title="Form builder - Developer">
+  <FormListIsland server:defer role={Astro.locals.user?.role}>
+    <PageSkeleton slot="fallback" label="Loading forms..." kind="cards" />
+  </FormListIsland>
 </BaseLayout>

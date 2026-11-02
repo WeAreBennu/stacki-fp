@@ -1,6 +1,8 @@
 import { FormField } from './FormField';
 import { useState, useRef } from 'react';
+import { Paperclip, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface FormFileUploadProps {
   label: string;
@@ -111,13 +113,12 @@ export function FormFileUpload({
 
   return (
     <FormField label={label} name={name} required={required} helpText={helpText} error={displayError}>
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <div
-          className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
-            dragActive
-              ? 'border-primary bg-primary/5'
-              : 'border-input hover:border-primary/50'
-          }`}
+          className={cn(
+            'relative rounded-lg border border-dashed p-6 transition-colors duration-150',
+            dragActive ? 'border-primary bg-accent' : 'border-input hover:border-primary'
+          )}
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
           onDragOver={handleDrag}
@@ -134,39 +135,21 @@ export function FormFileUpload({
             aria-label={`${label} file input`}
             aria-describedby={displayError ? `${name}-error` : undefined}
           />
-          <div className="text-center">
-            <svg
-              className="mx-auto h-12 w-12 text-muted-foreground"
-              stroke="currentColor"
-              fill="none"
-              viewBox="0 0 48 48"
-              aria-hidden="true"
-            >
-              <path
-                d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <div className="mt-4 flex text-sm leading-6 text-muted-foreground">
-              <Button
-                type="button"
-                variant="link"
-                onClick={handleClick}
-                className="relative cursor-pointer font-semibold text-primary focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 hover:text-primary/80"
-              >
+          <div className="flex flex-col items-center gap-1 text-center text-muted-foreground">
+            <Upload className="size-4" aria-hidden="true" />
+            <div className="flex flex-wrap items-center justify-center gap-1 text-sm">
+              <Button type="button" variant="link" onClick={handleClick} className="h-auto p-0 font-semibold">
                 Upload {multiple ? 'files' : 'a file'}
               </Button>
-              <p className="pl-1">or drag and drop</p>
+              <p>or drag and drop</p>
             </div>
             {accept && (
-              <p className="text-xs leading-5 text-muted-foreground">
+              <p className="font-mono text-xs">
                 {accept.split(',').join(', ')}
               </p>
             )}
             {maxSize && (
-              <p className="text-xs leading-5 text-muted-foreground">
+              <p className="text-xs">
                 Max size: {formatFileSize(maxSize)}
               </p>
             )}
@@ -174,30 +157,19 @@ export function FormFileUpload({
         </div>
 
         {value.length > 0 && (
-          <ul className="space-y-2" role="list" aria-label="Uploaded files">
+          <ul className="flex flex-col gap-1" role="list" aria-label="Uploaded files">
             {value.map((file, index) => (
               <li
                 key={`${file.name}-${index}`}
-                className="flex items-center justify-between rounded-md border border-input bg-background px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-md border border-border bg-card py-1 pr-1 pl-3"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <svg
-                    className="h-5 w-5 flex-shrink-0 text-muted-foreground"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M15.621 4.379a3 3 0 00-4.242 0l-7 7a3 3 0 004.241 4.243h.001l.497-.5a.75.75 0 011.064 1.057l-.498.501-.002.002a4.5 4.5 0 01-6.364-6.364l7-7a4.5 4.5 0 016.368 6.36l-3.455 3.553A2.625 2.625 0 119.52 9.52l3.45-3.451a.75.75 0 111.061 1.06l-3.45 3.451a1.125 1.125 0 001.587 1.595l3.454-3.553a3 3 0 000-4.242z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
+                <div className="flex min-w-0 items-center gap-2">
+                  <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-foreground truncate">
+                    <p className="truncate font-mono text-xs text-foreground">
                       {file.name}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="font-mono text-xs text-muted-foreground">
                       {formatFileSize(file.size)}
                     </p>
                   </div>
@@ -205,25 +177,12 @@ export function FormFileUpload({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => handleRemove(index)}
                   aria-label={`Remove ${file.name}`}
-                  className="ml-2 flex-shrink-0"
+                  className="shrink-0"
                 >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
+                  <X className="size-4" aria-hidden="true" />
                 </Button>
               </li>
             ))}

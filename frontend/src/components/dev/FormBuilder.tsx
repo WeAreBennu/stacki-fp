@@ -2,8 +2,10 @@
 // Visual form schema editor for developers
 // Split view: builder on left, live preview on right
 
+import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { eyebrow } from '@/components/ui/traveler';
 import type { FormStep } from '@/lib/forms/types';
 import { FormBuilderHeader } from './FormBuilderHeader';
 import { FormMetadata } from './FormMetadata';
@@ -21,12 +23,16 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
   const {
     name,
     description,
+    documentNumber,
+    documentRevision,
     steps,
     saving,
     error,
     success,
     setName,
     setDescription,
+    setDocumentNumber,
+    setDocumentRevision,
     setSteps,
     setError,
     saveForm,
@@ -67,27 +73,28 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      {/* Header */}
-      <div className="border-b bg-white px-6 py-4">
+      {/* Header. No rule of its own: the page header inside closes with one. */}
+      <div className="bg-card px-6 py-4 lg:px-8">
         <FormBuilderHeader
           isEdit={!!formId}
           saving={saving}
           onSave={saveForm}
           onCancel={() => window.history.back()}
+          deleteForm={formId ? { id: formId, name } : undefined}
         />
 
         {/* Messages */}
         {success && (
-          <Alert className="bg-green-50 border-green-200 mt-4">
-            <AlertDescription className="text-green-900">
-              Form saved successfully!
-            </AlertDescription>
+          <Alert variant="success" className="mt-4">
+            <CircleCheck className="size-4" aria-hidden="true" />
+            <AlertDescription>Form saved.</AlertDescription>
           </Alert>
         )}
 
         {error && (
-          <Alert className="bg-red-50 border-red-200 mt-4">
-            <AlertDescription className="text-red-900">{error}</AlertDescription>
+          <Alert variant="destructive" className="mt-4">
+            <CircleAlert className="size-4" aria-hidden="true" />
+            <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
       </div>
@@ -95,18 +102,25 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
       {/* Split View */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left: Builder */}
-        <div className="w-1/2 overflow-y-auto border-r bg-gray-50 p-6 space-y-6">
+        <div className="w-1/2 min-w-0 overflow-y-auto bg-background p-6 space-y-6">
           <FormMetadata
             name={name}
             description={description}
+            documentNumber={documentNumber}
+            documentRevision={documentRevision}
             onNameChange={setName}
             onDescriptionChange={setDescription}
+            onDocumentNumberChange={setDocumentNumber}
+            onDocumentRevisionChange={setDocumentRevision}
           />
 
-          <div className="space-y-4">
+          <section className="space-y-4" aria-labelledby="form-steps-heading">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold">Form Steps</h2>
-              <Button onClick={addStep}>Add Step</Button>
+              <h2 id="form-steps-heading" className={eyebrow}>Steps</h2>
+              <Button size="sm" onClick={addStep}>
+                <Plus className="size-4" aria-hidden="true" />
+                Add step
+              </Button>
             </div>
 
             {steps.map((step, index) => (
@@ -122,16 +136,14 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
                 onMoveDown={() => moveStep(index, 'down')}
               />
             ))}
-          </div>
+          </section>
         </div>
 
         {/* Right: Live Preview */}
-        <div className="w-1/2 overflow-y-auto bg-white p-6">
-          <div className="sticky top-0 bg-white pb-4 mb-4 border-b z-10">
-            <h2 className="text-2xl font-bold">Live Preview</h2>
-            <p className="text-sm text-gray-600">
-              Changes update in real-time
-            </p>
+        <div className="w-1/2 min-w-0 overflow-y-auto border-l border-border bg-card p-6">
+          <div className="sticky top-0 z-10 mb-4 border-b border-border bg-card pb-3">
+            <h2 className={eyebrow}>Live preview</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">Changes update as you type.</p>
           </div>
 
           <FormPreview

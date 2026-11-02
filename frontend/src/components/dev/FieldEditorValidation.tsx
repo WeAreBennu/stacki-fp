@@ -2,6 +2,7 @@
 // Configure validation rules with custom error messages
 
 import { Label } from '@/components/ui/label';
+import { eyebrow } from '@/components/ui/traveler';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { FieldValidation, FormField } from '@/lib/forms/types';
@@ -47,7 +48,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
 
   return (
     <div className="space-y-4">
-      <Label className="text-xs font-semibold">Validation</Label>
+      <Label className={eyebrow}>Validation</Label>
 
       {/* Required */}
       <div className="space-y-2">
@@ -67,7 +68,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
         
         {field.validation?.required && (
           <div className="ml-6 space-y-1">
-            <Label className="text-xs text-gray-600">Custom error message</Label>
+            <Label className="text-xs text-muted-foreground">Custom error message</Label>
             <Input
               value={field.validation?.requiredMessage || ''}
               onChange={(e) => updateValidation('requiredMessage', e.target.value)}
@@ -75,8 +76,8 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
               aria-label="Custom error message"
               className="text-sm"
             />
-            <p className="text-xs text-gray-500">
-              Leave blank to use default: "{getDefaultMessage('required')}"
+            <p className="text-xs text-muted-foreground">
+              Leave blank to use the default: "{getDefaultMessage('required')}"
             </p>
           </div>
         )}
@@ -97,14 +98,14 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
               aria-label="Pattern (regex)"
               className="text-sm font-mono"
             />
-            <p className="text-xs text-gray-500 mt-1">
-              Regular expression to validate input format
+            <p className="mt-1 text-xs text-muted-foreground">
+              A regular expression the answer must match.
             </p>
           </div>
           
           {field.validation?.pattern && (
             <div className="space-y-1">
-              <Label className="text-xs text-gray-600">Pattern error message</Label>
+              <Label className="text-xs text-muted-foreground">Pattern error message</Label>
               <Input
                 value={field.validation?.patternMessage || ''}
                 onChange={(e) => updateValidation('patternMessage', e.target.value)}
@@ -120,7 +121,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
       {/* Common validation patterns */}
       {isTextField && (
         <div className="space-y-2">
-          <Label className="text-xs text-gray-600">Quick patterns</Label>
+          <Label className="text-xs text-muted-foreground">Quick patterns</Label>
           <div className="grid grid-cols-2 gap-2">
             {QUICK_TEXT_PATTERNS.map(preset => (
               <button
@@ -130,7 +131,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
                   updateValidation('pattern', preset.pattern);
                   updateValidation('patternMessage', preset.message);
                 }}
-                className="text-xs px-2 py-1 border rounded hover:bg-gray-50 text-left"
+                className="rounded-sm border border-input bg-card px-2 py-1 text-left text-xs shadow-xs transition-colors hover:bg-accent"
               >
                 {preset.label}
               </button>
@@ -144,20 +145,20 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
         field.validation?.min !== undefined || 
         field.validation?.max !== undefined || 
         field.validation?.pattern) && (
-        <div className="bg-blue-50 border border-blue-200 rounded p-3 space-y-1">
-          <p className="text-xs font-semibold text-blue-900">Validation Rules:</p>
-          <ul className="text-xs text-blue-800 space-y-1">
+        <div className="space-y-1 rounded-md border border-border bg-muted p-3">
+          <p className={eyebrow}>Validation rules</p>
+          <ul className="list-disc space-y-1 pl-4 text-xs text-foreground">
             {field.validation?.required && (
-              <li>• Required: {field.validation?.requiredMessage || getDefaultMessage('required')}</li>
+              <li>Required: {field.validation?.requiredMessage || getDefaultMessage('required')}</li>
             )}
             {field.validation?.min !== undefined && (
-              <li>• Min {field.validation.min}{limitSuffix('min')}: {field.validation?.minMessage || getDefaultMessage('min')}</li>
+              <li>Min {field.validation.min}{limitSuffix('min')}: {field.validation?.minMessage || getDefaultMessage('min')}</li>
             )}
             {field.validation?.max !== undefined && (
-              <li>• Max {field.validation.max}{limitSuffix('max')}: {field.validation?.maxMessage || getDefaultMessage('max')}</li>
+              <li>Max {field.validation.max}{limitSuffix('max')}: {field.validation?.maxMessage || getDefaultMessage('max')}</li>
             )}
             {field.validation?.pattern && (
-              <li>• Pattern: {field.validation?.patternMessage || getDefaultMessage('pattern')}</li>
+              <li>Pattern: {field.validation?.patternMessage || getDefaultMessage('pattern')}</li>
             )}
           </ul>
         </div>

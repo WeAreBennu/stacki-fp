@@ -56,7 +56,7 @@ export function GroupRulesEditor({
     >
       <h4
         id={`${field.id}-rules-heading`}
-        className="text-xs font-semibold text-gray-600"
+        className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
       >
         Row validation
       </h4>

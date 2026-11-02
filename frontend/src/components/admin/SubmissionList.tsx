@@ -1,18 +1,48 @@
-// Submission List Component
+// Admin submission list: search, status filters, bulk status changes,
+// CSV export of the current page, paging, and the edit dialog.
 // Part of Issue #15 - Implement Admin Submission Management
 
-import { useState, useEffect, useRef } from 'react';
-import { AdminNav } from './AdminNav';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ListFetchError } from './ListFetchError';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { SubmissionEditDialog, getStatusColor } from '@/components/admin/SubmissionEditDialog';
+import { StatusMark } from './StatusMark';
+import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
+import { ArrowLeft, ArrowRight, Download, Search } from 'lucide-react';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
+import { eyebrow, fieldClass, pageHeader, pageTitle } from '@/components/ui/traveler';
+import {
+  chip,
+  emptyBlock,
+  linkButton,
+  mono,
+  outlineButton,
+  pageFacts,
+  pageMain,
+  pagerCount,
+  pagerPage,
+  primaryButton,
+  smallButton,
+  table,
+  td,
+  th,
+  tr,
+} from './adminStyles';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
 import { authFetch } from '@/lib/db/authFetch';
+import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
+import { STATUS_LABELS } from '@/lib/submissions/statusLabels';
+import { isoDate } from '@/lib/format/isoDate';
+import { isDefaultListView, readSubmissionList, writeSubmissionList } from '@/lib/submissions/listCache';
+import { cn } from '@/lib/utils';
 
 const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 const BULK_STATUS_OPTIONS: SubmissionStatus[] = ['under_review', 'approved', 'rejected'];
+export const PAGE_SIZE = 50;
+
+// The dashboard's queue links here as ?status=<status>; unknown values are ignored.
+export function statusFromUrl(search: string): SubmissionStatus[] {
+  const status = new URLSearchParams(search).get('status');
+  return STATUS_FILTER_OPTIONS.filter((option) => option === status);
+}
 
 interface SubmissionListResponse {
   submissions: SubmissionWithUser[];
@@ -29,7 +59,12 @@ export function SubmissionList() {
   const latestRequest = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  // The search that was last run; `run` makes searching the same text again refetch.
+  const [query, setQuery] = useState({ text: '', run: 0 });
+  // Empty until the browser reads the URL. The server has no window, and the
+  // first client render must match the server so hydration does not mismatch.
   const [statusFilter, setStatusFilter] = useState<SubmissionStatus[]>([]);
+  const [filterReady, setFilterReady] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -37,23 +72,50 @@ export function SubmissionList() {
   const [bulkStatus, setBulkStatus] = useState<SubmissionStatus>('under_review');
   const [viewingSubmission, setViewingSubmission] = useState<SubmissionWithUser | null>(null);
 
+  useLayoutEffect(() => {
+    const search = window.location.search;
+    const status = statusFromUrl(search);
+    setStatusFilter(status);
+    const saved = readSubmissionList(window.location.pathname, search);
+    if (saved && isDefaultListView(1, '', status, status)) {
+      setSubmissions(saved.submissions);
+      setTotal(saved.total);
+      setTotalPages(saved.totalPages);
+      setHasLoaded(true);
+      setLoading(false);
+    }
+    setFilterReady(true);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (hasLoaded) document.documentElement.removeAttribute('data-cached-page');
+  }, [hasLoaded]);
+
+  // A new search, filter or page shows different rows, so a selection made
+  // on the old ones is dropped: bulk updates only ever touch visible rows.
+  // Wait until the URL filter is known, or the first request drops it.
   useEffect(() => {
+    if (!filterReady) return;
+    setSelectedIds([]);
     fetchSubmissions();
-  }, [page, statusFilter]);
+  }, [page, statusFilter, query, filterReady]);
 
   const fetchSubmissions = async () => {
     // Filters can change faster than responses arrive; only the latest wins
     const requestId = ++latestRequest.current;
+    const search = window.location.search;
+    const cacheable = isDefaultListView(page, query.text, statusFilter, statusFromUrl(search));
+    const saved = cacheable ? readSubmissionList(window.location.pathname, search) : undefined;
     try {
-      setLoading(true);
-      
+      if (!saved) setLoading(true);
+
       const params = new URLSearchParams({
         page: page.toString(),
-        limit: '50',
+        limit: String(PAGE_SIZE),
       });
 
-      if (search) {
-        params.append('search', search);
+      if (query.text) {
+        params.append('search', query.text);
       }
 
       if (statusFilter.length > 0) {
@@ -69,6 +131,13 @@ export function SubmissionList() {
       setSubmissions(data.submissions);
       setTotal(data.total);
       setTotalPages(data.totalPages);
+      if (cacheable) {
+        writeSubmissionList(window.location.pathname, search, {
+          submissions: data.submissions,
+          total: data.total,
+          totalPages: data.totalPages,
+        });
+      }
     } catch (err) {
       if (requestId !== latestRequest.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load submissions');
@@ -82,11 +151,18 @@ export function SubmissionList() {
 
   const handleSearch = () => {
     setPage(1);
-    fetchSubmissions();
+    setQuery((q) => ({ text: search, run: q.run + 1 }));
+  };
+
+  const clearSearchAndFilters = () => {
+    setSearch('');
+    setStatusFilter([]);
+    setPage(1);
+    setQuery((q) => ({ text: '', run: q.run + 1 }));
   };
 
   const handleStatusChange = (status: SubmissionStatus) => {
-    setStatusFilter(prev => 
+    setStatusFilter(prev =>
       prev.includes(status)
         ? prev.filter(s => s !== status)
         : [...prev, status]
@@ -154,193 +230,226 @@ export function SubmissionList() {
     URL.revokeObjectURL(url);
   };
 
-  // Full-page loader only on first load; refetches keep the filters mounted
-  if (loading && !hasLoaded) {
-    return (
-      <div className="p-8">
-        <div className="text-center text-muted-foreground">Loading submissions...</div>
-      </div>
-    );
-  }
-
+  const filtered = query.text !== '' || statusFilter.length > 0;
+  const first = (page - 1) * PAGE_SIZE + 1;
+  const last = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="p-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold">Submissions</h1>
-        <div className="text-sm text-gray-600">
-          {total} total submission{total !== 1 ? 's' : ''}
+    <main className={pageMain}>
+      <header className={pageHeader}>
+        <div>
+          <p className={eyebrow}>Admin · Submissions</p>
+          <h1 className={pageTitle}>Submissions</h1>
         </div>
-      </div>
+        <div className="flex flex-wrap items-center gap-4">
+          {hasLoaded && (
+            <p className={pageFacts}>
+              {total} {filtered ? 'matching' : 'total'} submission{total !== 1 ? 's' : ''}
+            </p>
+          )}
+          <button type="button" onClick={handleExportCSV} className={outlineButton} disabled={!hasLoaded}>
+            <Download aria-hidden="true" />
+            Export CSV
+          </button>
+        </div>
+      </header>
 
-      <AdminNav current="submissions" />
-
-      {selectedIds.length > 0 && (
-        <Card className="bg-blue-50 border-blue-200">
-          <CardContent className="py-4">
-            <div className="flex items-center justify-between">
-              <span className="font-medium">
-                {selectedIds.length} submission{selectedIds.length !== 1 ? 's' : ''} selected
-              </span>
-              <div className="flex gap-2 items-center">
-                <select
-                  value={bulkStatus}
-                  onChange={(e) => setBulkStatus(e.target.value as SubmissionStatus)}
-                  className="border rounded px-3 py-1 text-sm"
-                >
-                  {BULK_STATUS_OPTIONS.map(option => (
-                    <option key={option} value={option}>
-                      {option.replace(/_/g, ' ')}
-                    </option>
-                  ))}
-                </select>
-                <Button onClick={handleBulkUpdate} size="sm">
-                  Update Status
-                </Button>
-                <Button onClick={() => setSelectedIds([])} variant="outline" size="sm">
-                  Clear
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Search and Filter</CardTitle>
-            <Button onClick={handleExportCSV} variant="outline" size="sm">
-              Export CSV
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <section aria-label="Search and filter" className="space-y-4">
+        <form
+          role="search"
+          className="flex max-w-2xl flex-col gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch();
+          }}
+        >
+          <label htmlFor="submission-search" className={eyebrow}>Search</label>
           <div className="flex gap-2">
-            <Input
+            <input
+              id="submission-search"
+              type="search"
               placeholder="Search submissions..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+              className={cn(fieldClass, 'min-w-0 flex-1')}
             />
-            <Button onClick={handleSearch}>Search</Button>
+            <button type="submit" className={primaryButton}>
+              <Search aria-hidden="true" />
+              Search
+            </button>
           </div>
+        </form>
 
-          <div className="flex gap-2 flex-wrap">
-            <span className="text-sm font-medium py-2">Status:</span>
-            {STATUS_FILTER_OPTIONS.map(status => (
-              <button
-                key={status}
-                onClick={() => handleStatusChange(status)}
-                className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
-                  statusFilter.includes(status)
-                    ? getStatusColor(status)
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {status.replace(/_/g, ' ')}
-              </button>
-            ))}
+        <fieldset className="flex flex-wrap items-center gap-2">
+          <legend className={cn(eyebrow, 'mb-1.5 w-full')}>Status</legend>
+          {STATUS_FILTER_OPTIONS.map(status => (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={statusFilter.includes(status)}
+              onClick={() => handleStatusChange(status)}
+              className={chip}
+            >
+              {status.replace(/_/g, ' ')}
+            </button>
+          ))}
+          {filtered && (
+            <button
+              type="button"
+              onClick={clearSearchAndFilters}
+              className={cn(linkButton, 'ml-1')}
+            >
+              Clear search and filters
+            </button>
+          )}
+        </fieldset>
+      </section>
+
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary bg-accent px-4 py-3">
+          <span className="text-sm font-semibold">
+            {selectedIds.length} submission{selectedIds.length !== 1 ? 's' : ''} selected
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="bulk-status" className="text-sm">New status</label>
+            <select
+              id="bulk-status"
+              value={bulkStatus}
+              onChange={(e) => setBulkStatus(e.target.value as SubmissionStatus)}
+              className={cn(fieldClass, 'w-auto')}
+            >
+              {BULK_STATUS_OPTIONS.map(option => (
+                <option key={option} value={option}>
+                  {STATUS_LABELS[option]}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={handleBulkUpdate} className={primaryButton}>
+              Update status
+            </button>
+            <button type="button" onClick={() => setSelectedIds([])} className={outlineButton}>
+              Clear
+            </button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      )}
 
       {error && <ListFetchError message={error} onRetry={fetchSubmissions} />}
 
-      <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-      {submissions.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-gray-500">
-            No submissions found
-          </CardContent>
-        </Card>
+      {!hasLoaded ? (
+        <PageSkeleton label="Loading submissions..." kind="table" />
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b">
+        <div aria-busy={loading} className={cn('transition-opacity', loading && 'opacity-60')}>
+          {submissions.length === 0 ? (
+            <div className={cn(emptyBlock, 'space-y-3')}>
+              {filtered ? (
+                <>
+                  <p className="font-semibold text-foreground">No submissions match</p>
+                  <p className="text-sm">
+                    {query.text && <>Search “{query.text}”</>}
+                    {query.text && statusFilter.length > 0 && ' · '}
+                    {statusFilter.length > 0 && `Status: ${statusFilter.map((s) => STATUS_LABELS[s]).join(', ')}`}
+                  </p>
+                  <button type="button" onClick={clearSearchAndFilters} className={outlineButton}>
+                    Clear search and filters
+                  </button>
+                </>
+              ) : (
+                <p>No submissions yet</p>
+              )}
+            </div>
+          ) : (
+            // relative: keeps the sr-only header text inside the scroll box, or it widens the page on phones.
+            <div className="relative overflow-x-auto">
+              <table className={table}>
+                <thead>
                   <tr>
-                    <th className="px-6 py-3 text-left">
+                    <th scope="col" className={cn(th, 'w-10')}>
                       <input
                         type="checkbox"
+                        aria-label="Select all on this page"
                         checked={selectedIds.length === submissions.length && submissions.length > 0}
                         onChange={handleSelectAll}
-                        className="rounded"
+                        className="size-4 accent-primary"
                       />
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Submitted</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    {['ID', 'Document', 'Client', 'Status', 'Received'].map((label) => (
+                      <th key={label} scope="col" className={th}>{label}</th>
+                    ))}
+                    <th scope="col" className={th}><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
-                  {submissions.map((submission) => (
-                    <tr key={submission.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.includes(submission.id)}
-                          onChange={() => handleSelectOne(submission.id)}
-                          className="rounded"
-                        />
-                      </td>
-                      <td className="px-6 py-4 text-sm font-mono text-gray-900">
-                        {submission.id.slice(0, 8)}...
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <div className="font-medium text-gray-900">{submission.user_email}</div>
-                        <div className="text-gray-500">{submission.user_role}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
-                          {submission.status.replace(/_/g, ' ')}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        {new Date(submission.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => setViewingSubmission(submission)}
-                        >
-                          View
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                <tbody>
+                  {submissions.map((submission) => {
+                    const shortId = submission.id.slice(0, 8);
+                    return (
+                      <tr
+                        key={submission.id}
+                        data-state={selectedIds.includes(submission.id) ? 'selected' : undefined}
+                        className={cn(tr, 'data-[state=selected]:bg-accent')}
+                      >
+                        <td className={td}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select submission ${shortId}`}
+                            checked={selectedIds.includes(submission.id)}
+                            onChange={() => handleSelectOne(submission.id)}
+                            className="size-4 accent-primary"
+                          />
+                        </td>
+                        <td className={cn(td, mono)} title={submission.id}>{shortId}</td>
+                        <td className={cn(td, mono)}>{formatDocumentReference(submission)}</td>
+                        <td className={cn(td, 'max-w-64 truncate font-mono text-xs')}>{submission.user_email}</td>
+                        <td className={td}><StatusMark status={submission.status} /></td>
+                        <td className={cn(td, mono)}>{isoDate(submission.created_at)}</td>
+                        <td className={cn(td, 'text-right')}>
+                          <button
+                            type="button"
+                            onClick={() => setViewingSubmission(submission)}
+                            className={cn(outlineButton, smallButton)}
+                          >
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </div>
       )}
-      </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
-          >
-            Previous
-          </Button>
-          <span className="text-sm text-gray-600">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-          >
-            Next
-          </Button>
-        </div>
+        <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3">
+          <p className={pagerCount}>
+            Showing {first}–{last} of {total}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className={outlineButton}
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+            >
+              <ArrowLeft aria-hidden="true" />
+              Previous
+            </button>
+            <span className={pagerPage}>
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              className={outlineButton}
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+            >
+              Next
+              <ArrowRight aria-hidden="true" />
+            </button>
+          </div>
+        </nav>
       )}
 
       {viewingSubmission && (
@@ -351,8 +460,11 @@ export function SubmissionList() {
             setViewingSubmission(null);
             fetchSubmissions();
           }}
+          onConflict={(latest) =>
+            setSubmissions(prev => prev.map(s => (s.id === latest.id ? latest : s)))
+          }
         />
       )}
-    </div>
+    </main>
   );
 }

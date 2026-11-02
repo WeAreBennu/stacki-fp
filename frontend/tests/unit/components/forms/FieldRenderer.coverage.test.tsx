@@ -34,11 +34,16 @@ describe('FieldRenderer inputs', () => {
     expect(stored()).toBeNull();
   });
 
-  it('edits a date', async () => {
+  it('edits a date from the calendar', async () => {
+    const user = userEvent.setup();
     render(<Harness field={{ id: 'due', type: 'date', label: 'Due' }} />);
-    const due = screen.getByLabelText('Due');
-    await userEvent.type(due, '2026-10-20');
-    expect(due).toHaveValue('2026-10-20');
+    await user.click(screen.getByLabelText('Due'));
+    const day = screen.getByRole('gridcell', { name: '20' }).querySelector('button') as HTMLButtonElement;
+    await user.click(day);
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    expect(stored()).toBe(`${today.getFullYear()}-${month}-20`);
+    expect(screen.getByLabelText('Due')).toHaveTextContent(`${month} / 20 / ${today.getFullYear()}`);
   });
 
   it('edits a text area', async () => {
@@ -58,7 +63,7 @@ describe('FieldRenderer inputs', () => {
       ],
     };
     render(<Harness field={field} />);
-    expect(screen.getByRole('combobox', { name: 'Package' })).toHaveTextContent('Select an option');
+    expect(screen.getByRole('combobox', { name: 'Package' })).toHaveTextContent('Choose...');
     await userEvent.click(screen.getByRole('combobox', { name: 'Package' }));
     await userEvent.click(await screen.findByRole('option', { name: 'BGA' }));
     expect(stored()).toBe('bga');
@@ -107,6 +112,26 @@ describe('FieldRenderer calculated fields', () => {
     label: 'Total',
     calculate: { formula: 's.a * 2', dependencies: ['s.a'] },
   };
+
+  it('greys out a calculated text field', () => {
+    const label: FormField = {
+      id: 'label', type: 'text', label: 'Label',
+      calculate: { formula: 's.a * 2', dependencies: ['s.a'] },
+    };
+    render(<Harness field={label} ctx={{ formData: { s: { a: 4 } }, currentStep: 0 }} />);
+    expect(screen.getByRole('textbox', { name: 'Label' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Label' })).toHaveClass('bg-muted');
+  });
+
+  it('greys out a calculated date field', () => {
+    const due: FormField = {
+      id: 'due', type: 'date', label: 'Due',
+      calculate: { formula: 's.a * 2', dependencies: ['s.a'] },
+    };
+    render(<Harness field={due} ctx={{ formData: { s: { a: 4 } }, currentStep: 0 }} />);
+    expect(screen.getByLabelText('Due')).toBeDisabled();
+    expect(screen.getByLabelText('Due')).toHaveClass('bg-muted');
+  });
 
   it('shows and stores the calculated value in a read-only input', () => {
     render(<Harness field={total} ctx={{ formData: { s: { a: 4 } }, currentStep: 0 }} />);

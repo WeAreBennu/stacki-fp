@@ -113,4 +113,22 @@ describe('PUT /api/forms/[id]/update', () => {
     expect(response.status).toBe(404);
     expect(updateFormSchema).not.toHaveBeenCalled();
   });
+
+  it('forwards documentNumber and documentRevision to formService', async () => {
+    const updated = { id: 'form_1', ...validInput, created_at: 't', updated_at: 't2', created_by: 'u1' };
+    vi.mocked(updateFormSchema).mockResolvedValue(updated as any);
+
+    await PUT(
+      ctx(
+        { id: 'u1', role: 'developer' },
+        { ...validInput, documentNumber: 'FM-1234', documentRevision: 'B' }
+      )
+    );
+
+    expect(updateFormSchema).toHaveBeenCalledWith(
+      'form_1',
+      expect.objectContaining({ documentNumber: 'FM-1234', documentRevision: 'B' }),
+      expect.anything()
+    );
+  });
 });

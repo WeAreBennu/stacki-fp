@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { CircleAlert } from 'lucide-react';
 import type { FormSchema, FormDraft, EvaluationContext } from '@/lib/forms/types';
 import { validateStepFields } from '@/lib/forms/stepValidation';
 import { validateGroupFields } from '@/lib/forms/groupRules';
@@ -79,7 +80,7 @@ export function MultiStepForm({ schema, draft, onSubmit, autoSaveInterval = 3000
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <FormProgress currentStep={multiStep.currentStep} totalSteps={multiStep.visibleSteps.length} />
 
       <FormStep
@@ -91,12 +92,13 @@ export function MultiStepForm({ schema, draft, onSubmit, autoSaveInterval = 3000
       />
 
       {submitError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="rounded-md border-destructive bg-accent">
+          <CircleAlert className="size-4" aria-hidden="true" />
           <AlertDescription>{submitError}</AlertDescription>
         </Alert>
       )}
 
-      <CardFooter className="flex justify-between px-0">
+      <CardFooter className="flex justify-between border-t border-border px-0 pt-4 pb-0">
         <Button variant="outline" onClick={handlePrevious} disabled={multiStep.isFirstStep}>
           Previous
         </Button>

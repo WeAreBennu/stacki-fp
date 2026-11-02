@@ -5,6 +5,7 @@ import { ServicesStep } from '@/components/flows/ServicesStep';
 import type { Confirm } from '@/components/flows/serviceChanges';
 import type { FlowAnswers } from '@/lib/flows/types';
 import { servicesErrors } from '@/lib/flows/validateSection';
+import { FLOW_NAV } from './flowStyles';
 
 interface FlowServicesViewProps {
   answers: FlowAnswers;
@@ -23,14 +24,16 @@ export function FlowServicesView({ answers, onChange, confirm, onBack, onNext }:
   };
 
   return (
-    <div className="space-y-6">
-      <ServicesStep
-        answers={answers}
-        errors={tried ? found : {}}
-        onChange={onChange}
-        confirm={confirm}
-      />
-      <div className="flex justify-between">
+    <div className="flex flex-col gap-6">
+      <div className="rounded-lg border border-border bg-card p-6">
+        <ServicesStep
+          answers={answers}
+          errors={tried ? found : {}}
+          onChange={onChange}
+          confirm={confirm}
+        />
+      </div>
+      <div className={FLOW_NAV}>
         <Button variant="outline" onClick={onBack}>Back</Button>
         <Button onClick={next}>Next</Button>
       </div>

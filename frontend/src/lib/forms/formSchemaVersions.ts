@@ -15,6 +15,8 @@ export interface FormSchemaVersion {
   version: number;
   schema: { steps: FormStep[] };
   steps: FormStep[];
+  document_number: string | null;
+  document_revision: string | null;
   edited_by: string;
   edit_reason: string;
   created_at: string;

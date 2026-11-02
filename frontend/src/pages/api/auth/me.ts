@@ -7,6 +7,13 @@ import { requireRole } from '@/lib/auth/requireRole';
 export const prerender = false;
 
 export const GET: APIRoute = async ({ locals }) => {
+  if (locals.accountInactive) {
+    return new Response(JSON.stringify({ error: 'Account is deactivated', code: 'account_deactivated' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   const authResult = requireRole(locals);
   if (authResult instanceof Response) return authResult;
 

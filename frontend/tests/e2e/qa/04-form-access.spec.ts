@@ -45,8 +45,13 @@ async function grantInDialog(page: Page, formName: string, emails: string[]) {
 async function expectBlocked(page: Page, formId: string, formName: string) {
   await page.goto(await formPath(formId));
   await waitForAccessCheck(page);
-  await expect(page.getByRole('alert')).toBeVisible();
+  const alert = page.getByRole('alert');
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveText('You do not have access to this form Back to your forms');
   await expect(page.getByRole('heading', { name: formName })).toHaveCount(0);
+
+  await alert.getByRole('link', { name: 'Back to your forms' }).click();
+  await expect(page).toHaveURL(/\/forms$/);
 }
 
 test.describe('4. Form access (#82)', () => {
@@ -64,7 +69,7 @@ test.describe('4. Form access (#82)', () => {
     const listFor = async (key: 'client1' | 'client2' | 'client3') => {
       const page = await as(key);
       await page.goto('/forms');
-      await expect(page.getByRole('heading', { name: 'Available Forms' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
       return page;
     };
     const p1 = await listFor('client1');
@@ -74,7 +79,7 @@ test.describe('4. Form access (#82)', () => {
     await expect(p2.getByText(A, { exact: true })).toBeVisible();
     await expect(p2.getByText(B, { exact: true })).toHaveCount(0);
     const p3 = await listFor('client3');
-    await expect(p3.getByText('No forms available yet. Check back soon.')).toBeVisible();
+    await expect(p3.getByText('No build sheets yet. QP will add yours when your account is set up.')).toBeVisible();
   });
 
   test("client2 opens Form B's direct URL `/forms/{B-id}` - blocked (403 message), not just hidden", async ({ as, api }) => {
@@ -99,7 +104,7 @@ test.describe('4. Form access (#82)', () => {
 
     const page = await as('client2');
     await page.goto('/forms');
-    await expect(page.getByRole('heading', { name: 'Available Forms' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
     await expect(page.getByText(A, { exact: true })).toHaveCount(0);
     await expectBlocked(page, ids.A, A);
     await revoke(ids.A, client2.email);

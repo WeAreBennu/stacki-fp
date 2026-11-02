@@ -91,6 +91,67 @@ describe('FormMetadata', () => {
     expect(onNameChange).toHaveBeenCalledWith('N');
   });
 
+  it('renders document number and revision inputs', () => {
+    render(
+      <FormMetadata
+        name=""
+        description=""
+        documentNumber=""
+        documentRevision=""
+        onNameChange={vi.fn()}
+        onDescriptionChange={vi.fn()}
+        onDocumentNumberChange={vi.fn()}
+        onDocumentRevisionChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(/document number/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/revision/i)).toBeInTheDocument();
+  });
+
+  it('displays current document number and revision values', () => {
+    render(
+      <FormMetadata
+        name=""
+        description=""
+        documentNumber="FM-1234"
+        documentRevision="A"
+        onNameChange={vi.fn()}
+        onDescriptionChange={vi.fn()}
+        onDocumentNumberChange={vi.fn()}
+        onDocumentRevisionChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByDisplayValue('FM-1234')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('A')).toBeInTheDocument();
+  });
+
+  it('calls onDocumentNumberChange and onDocumentRevisionChange when edited', async () => {
+    const user = userEvent.setup();
+    const onDocumentNumberChange = vi.fn();
+    const onDocumentRevisionChange = vi.fn();
+
+    render(
+      <FormMetadata
+        name=""
+        description=""
+        documentNumber=""
+        documentRevision=""
+        onNameChange={vi.fn()}
+        onDescriptionChange={vi.fn()}
+        onDocumentNumberChange={onDocumentNumberChange}
+        onDocumentRevisionChange={onDocumentRevisionChange}
+      />
+    );
+
+    await user.type(screen.getByLabelText(/document number/i), 'F');
+    await user.type(screen.getByLabelText(/^revision/i), 'A');
+
+    expect(onDocumentNumberChange).toHaveBeenCalledWith('F');
+    expect(onDocumentRevisionChange).toHaveBeenCalledWith('A');
+  });
+
   it('calls onDescriptionChange when description is edited', async () => {
     const user = userEvent.setup();
     const onNameChange = vi.fn();

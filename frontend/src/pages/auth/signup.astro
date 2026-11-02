@@ -4,22 +4,21 @@
 // src/middleware.ts (routeAccess) redirects everyone else away before this
 // renders - signed-out visitors to /auth/login, completed accounts home.
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { CompleteAccountForm } from '@/components/auth/CompleteAccountForm';
+import { eyebrow } from '@/components/ui/traveler';
 ---
 
-<BaseLayout title="Complete your account">
-  <main class="min-h-screen flex items-center justify-center bg-muted/30 px-4">
-    <Card client:load className="w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <CardTitle as="h1" className="text-2xl font-bold">Complete your account</CardTitle>
-        <CardDescription>
-          Tell us who you are before you start your first build sheet.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <CompleteAccountForm client:load />
-      </CardContent>
-    </Card>
+<BaseLayout title="Complete your account - QP Build Sheet Portal">
+  <main class="grid min-h-full place-items-center bg-background px-4 py-12 sm:px-6">
+    <div class="flex w-full max-w-[460px] flex-col gap-4 rounded-xl border border-border bg-card p-6 sm:p-8">
+      <div>
+        <p class={eyebrow}>Account</p>
+        <h1 class="mt-1 text-title-2">Complete your account</h1>
+        <p class="mt-1.5 text-sm text-muted-foreground">
+          Add your name and company before you start your first build sheet.
+        </p>
+      </div>
+      <CompleteAccountForm client:load />
+    </div>
   </main>
 </BaseLayout>

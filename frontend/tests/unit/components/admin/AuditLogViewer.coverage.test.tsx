@@ -8,10 +8,6 @@ vi.mock('@/lib/db/authFetch', () => ({
   authFetch: (...args: unknown[]) => authFetchMock(...args),
 }));
 
-vi.mock('@/components/admin/AdminNav', () => ({
-  AdminNav: () => <nav aria-label="admin nav" />,
-}));
-
 const log = (overrides: Record<string, unknown> = {}) => ({
   id: 'log-1',
   user_id: 'u1',
@@ -46,10 +42,16 @@ describe('AuditLogViewer (coverage)', () => {
     render(<AuditLogViewer />);
     await screen.findByText('1 total entry');
 
-    fireEvent.change(document.getElementById('date-to') as HTMLInputElement, { target: { value: '2026-09-30' } });
+    fireEvent.click(document.getElementById('date-to') as HTMLButtonElement);
+    const day = (await screen.findByRole('gridcell', { name: '15' })).querySelector('button') as HTMLButtonElement;
+    fireEvent.click(day);
+
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const picked = `${today.getFullYear()}-${month}-15`;
     await waitFor(() =>
       expect(authFetchMock).toHaveBeenLastCalledWith(
-        expect.stringContaining(`date_to=${encodeURIComponent(new Date('2026-09-30').toISOString())}`)
+        expect.stringContaining(`date_to=${encodeURIComponent(new Date(picked).toISOString())}`)
       )
     );
   });
@@ -62,11 +64,11 @@ describe('AuditLogViewer (coverage)', () => {
 
     await user.click(screen.getByRole('button', { name: 'INSERT' }));
     await waitFor(() => expect(authFetchMock).toHaveBeenLastCalledWith(expect.stringContaining('action=INSERT')));
-    expect(screen.getByRole('button', { name: 'INSERT' }).className).toContain('bg-green-100');
+    expect(screen.getByRole('button', { name: 'INSERT' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: 'INSERT' }));
     await waitFor(() => expect(authFetchMock.mock.calls[authFetchMock.mock.calls.length - 1][0]).not.toContain('action='));
-    expect(screen.getByRole('button', { name: 'INSERT' }).className).toContain('bg-gray-100');
+    expect(screen.getByRole('button', { name: 'INSERT' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('adds and then removes a resource filter', async () => {
@@ -77,7 +79,7 @@ describe('AuditLogViewer (coverage)', () => {
 
     await user.click(screen.getByRole('button', { name: 'submission' }));
     await waitFor(() => expect(authFetchMock).toHaveBeenLastCalledWith(expect.stringContaining('resource_type=submission')));
-    expect(screen.getByRole('button', { name: 'submission' }).className).toContain('bg-purple-100');
+    expect(screen.getByRole('button', { name: 'submission' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: 'submission' }));
     await waitFor(() => expect(authFetchMock.mock.calls[authFetchMock.mock.calls.length - 1][0]).not.toContain('resource_type='));
@@ -95,13 +97,16 @@ describe('AuditLogViewer (coverage)', () => {
         log({ id: 'a', action: 'UPDATE' }),
         log({ id: 'b', action: 'DELETE' }),
         log({ id: 'c', action: 'MYSTERY', user_email: null, user_role: null, resource_id: null }),
-      ], { total: 3 })
+        log({ id: 'd', action: 'VIEW' }),
+      ], { total: 4 })
     );
     render(<AuditLogViewer />);
-    expect(await screen.findByText('3 total entries')).toBeInTheDocument();
-    expect(screen.getByText('UPDATE', { selector: 'span' }).className).toContain('bg-blue-100');
-    expect(screen.getByText('DELETE', { selector: 'span' }).className).toContain('bg-red-100');
-    expect(screen.getByText('MYSTERY', { selector: 'span' }).className).toContain('bg-gray-100');
+    expect(await screen.findByText('4 total entries')).toBeInTheDocument();
+    expect(screen.getByText('UPDATE', { selector: 'span' }).className).toContain('text-info');
+    expect(screen.getByText('DELETE', { selector: 'span' }).className).toContain('text-destructive');
+    expect(screen.getByText('MYSTERY', { selector: 'span' }).className).toContain('text-muted-foreground');
+    expect(screen.getByText('VIEW', { selector: 'span' }).className).toContain('text-muted-foreground');
+    expect(screen.getByRole('button', { name: 'VIEW' })).toBeInTheDocument();
     expect(screen.getByText('System')).toBeInTheDocument();
   });
 
@@ -170,8 +175,8 @@ describe('AuditLogViewer (coverage)', () => {
     render(<AuditLogViewer />);
     await screen.findByText('1 total entry');
 
-    await user.click(screen.getByRole('button', { name: 'View Details' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Audit Log Details' });
+    await user.click(screen.getByRole('button', { name: 'View details' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Audit log details' });
     expect(dialog).toHaveTextContent('abcdef12-0000');
     expect(dialog).toHaveTextContent('System');
     expect(dialog.querySelector('pre')).not.toBeNull();
@@ -188,11 +193,11 @@ describe('AuditLogViewer (coverage)', () => {
     render(<AuditLogViewer />);
     await screen.findByText('1 total entry');
 
-    await user.click(screen.getByRole('button', { name: 'View Details' }));
+    await user.click(screen.getByRole('button', { name: 'View details' }));
     expect(await screen.findByText('No changes to display')).toBeInTheDocument();
     expect(screen.getAllByText('client').length).toBeGreaterThan(0);
 
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Audit Log Details' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Audit log details' })).toBeNull());
   });
 });

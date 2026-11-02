@@ -1,0 +1,11 @@
+---
+import { UserManagementPage } from './UserManagementPage';
+
+interface Props {
+  currentUserId?: string;
+}
+
+const { currentUserId } = Astro.props;
+---
+
+<UserManagementPage client:load currentUserId={currentUserId} />

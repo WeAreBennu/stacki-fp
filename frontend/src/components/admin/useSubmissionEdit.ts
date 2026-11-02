@@ -8,13 +8,16 @@ import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/typ
 
 export function useSubmissionEdit(
   submission: SubmissionWithUser,
-  onUpdated: (updated: SubmissionWithUser) => void
+  onUpdated: (updated: SubmissionWithUser) => void,
+  onConflict?: (latest: SubmissionWithUser) => void
 ) {
   const [status, setStatus] = useState<SubmissionStatus>(submission.status);
   const [reviewNotes, setReviewNotes] = useState(submission.review_notes || '');
   const [editReason, setEditReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Shown next to the reason field rather than in the dialog-wide alert.
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<SubmissionWithUser | null>(null);
   // The version the form was loaded from. Moves forward when the user reloads.
   const [base, setBase] = useState<SubmissionWithUser>(submission);
@@ -36,18 +39,27 @@ export function useSubmissionEdit(
       return;
     }
     setError(result.message);
-    if (result.kind === 'conflict') setConflict(result.current);
+    if (result.kind === 'conflict') {
+      setConflict(result.current);
+      onConflict?.(result.current);
+    }
   };
 
+  // Picking a submission up for review needs no reason; every other edit does
+  // (same rule as updateSubmissionSchema).
+  const startingReview = statusChanged && status === 'under_review' && !reviewNotesChanged;
+  const needsReason = !editReason.trim() && !startingReview;
+
   const handleSave = () => {
-    if (!editReason.trim()) {
-      setError('Edit reason is required');
+    if (needsReason) {
+      setReasonError('Edit reason is required');
       return;
     }
+    setReasonError(null);
     return submit({
       ...(statusChanged ? { status } : {}),
       ...(reviewNotesChanged ? { review_notes: reviewNotes } : {}),
-      edit_reason: editReason,
+      ...(editReason.trim() ? { edit_reason: editReason } : {}),
       expected_version: base.version,
     });
   };
@@ -86,6 +98,8 @@ export function useSubmissionEdit(
     setEditReason,
     saving,
     error,
+    reasonError,
+    needsReason,
     conflict,
     base,
     handleSave,

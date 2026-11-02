@@ -15,6 +15,10 @@ import { UnitConverter } from './UnitConverter';
 import { FileUploadField } from './FileUploadField';
 import { GroupField } from './GroupField';
 import type { ToggleState } from '@/lib/forms/groupToggles';
+import { cn } from '@/lib/utils';
+import { DateField } from '@/components/ui/DateField';
+import { FieldError } from './FieldError';
+import { fieldHelp, fieldLabel, fieldsetClass, fieldStack, monoInput, requiredMark } from './fieldStyles';
 
 interface FieldRendererProps {
   field: FormField;
@@ -81,39 +85,37 @@ export function FieldRenderer({
   const labelContent = (
     <>
       {field.label}
-      {field.validation?.required && <span className="text-red-500 ml-1">*</span>}
+      {field.validation?.required && <span className={requiredMark}>*</span>}
     </>
   );
 
   return (
-    <div className="space-y-2">
+    <div className={fieldStack}>
       {isGroup ? (
-        <fieldset className="space-y-2">
-          <legend className="flex items-center gap-2 text-sm leading-none font-medium">
+        <fieldset className={fieldsetClass}>
+          <legend className={cn('mb-0 p-0', fieldLabel)}>
             {labelContent}
           </legend>
 
           {field.helpText && (
-            <p className="text-sm text-gray-500">{field.helpText}</p>
+            <p className={fieldHelp}>{field.helpText}</p>
           )}
 
           {renderField()}
         </fieldset>
       ) : (
         <>
-          <Label htmlFor={field.id}>{labelContent}</Label>
+          <Label htmlFor={field.id} className={cn('gap-0', fieldLabel)}>{labelContent}</Label>
 
           {field.helpText && (
-            <p className="text-sm text-gray-500">{field.helpText}</p>
+            <p className={fieldHelp}>{field.helpText}</p>
           )}
 
           {renderField()}
         </>
       )}
 
-      {error && (
-        <p className="text-sm text-red-600">{error}</p>
-      )}
+      {error && <FieldError>{error}</FieldError>}
     </div>
   );
 
@@ -130,6 +132,7 @@ export function FieldRenderer({
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.placeholder}
             disabled={isCalculated}
+            className={cn(isCalculated && 'bg-muted')}
             aria-invalid={!!error}
           />
         );
@@ -143,6 +146,7 @@ export function FieldRenderer({
             onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
             placeholder={field.placeholder}
             disabled={isCalculated}
+            className={cn(monoInput, isCalculated && 'bg-muted')}
             min={field.validation?.min}
             max={field.validation?.max}
             aria-invalid={!!error}
@@ -151,12 +155,12 @@ export function FieldRenderer({
 
       case 'date':
         return (
-          <Input
+          <DateField
             id={field.id}
-            type="date"
-            value={displayValue || ''}
-            onChange={(e) => onChange(e.target.value)}
+            value={displayValue ? String(displayValue) : ''}
+            onChange={onChange}
             disabled={isCalculated}
+            className={cn(isCalculated && 'bg-muted')}
             aria-invalid={!!error}
           />
         );
@@ -177,7 +181,7 @@ export function FieldRenderer({
         return (
           <Select value={displayValue || ''} onValueChange={onChange} disabled={isCalculated}>
             <SelectTrigger id={field.id} aria-invalid={!!error}>
-              <SelectValue placeholder={field.placeholder || 'Select an option'} />
+              <SelectValue placeholder={field.placeholder || 'Choose...'} />
             </SelectTrigger>
             <SelectContent>
               {field.options?.map((option) => (
@@ -193,9 +197,9 @@ export function FieldRenderer({
         return (
           <RadioGroup value={displayValue || ''} onValueChange={onChange} disabled={isCalculated}>
             {field.options?.map((option) => (
-              <div key={option.value} className="flex items-center space-x-2">
+              <div key={option.value} className="flex items-center gap-2">
                 <RadioGroupItem value={option.value} id={`${field.id}-${option.value}`} />
-                <Label htmlFor={`${field.id}-${option.value}`}>{option.label}</Label>
+                <Label htmlFor={`${field.id}-${option.value}`} className="font-normal">{option.label}</Label>
               </div>
             ))}
           </RadioGroup>
@@ -207,9 +211,9 @@ export function FieldRenderer({
           const selectedValues = Array.isArray(displayValue) ? displayValue : [];
           
           return (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-3">
               {field.options.map((option) => (
-                <div key={option.value} className="flex items-center space-x-2">
+                <div key={option.value} className="flex items-center gap-2">
                   <Checkbox
                     id={`${field.id}-${option.value}`}
                     checked={selectedValues.includes(option.value)}
@@ -222,7 +226,7 @@ export function FieldRenderer({
                     }}
                     disabled={isCalculated}
                   />
-                  <Label htmlFor={`${field.id}-${option.value}`}>{option.label}</Label>
+                  <Label htmlFor={`${field.id}-${option.value}`} className="font-normal">{option.label}</Label>
                 </div>
               ))}
             </div>
@@ -230,14 +234,14 @@ export function FieldRenderer({
         } else {
           // Single checkbox
           return (
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-2">
               <Checkbox
                 id={field.id}
                 checked={!!displayValue}
                 onCheckedChange={onChange}
                 disabled={isCalculated}
               />
-              <Label htmlFor={field.id}>{field.label}</Label>
+              <Label htmlFor={field.id} className="font-normal">{field.label}</Label>
             </div>
           );
         }
@@ -266,7 +270,7 @@ export function FieldRenderer({
 
       default:
         return (
-          <div className="text-red-500">
+          <div className="text-sm font-semibold text-destructive">
             Unsupported field type: {field.type}
           </div>
         );

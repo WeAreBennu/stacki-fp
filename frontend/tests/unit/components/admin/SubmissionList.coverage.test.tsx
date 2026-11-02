@@ -2,23 +2,25 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SubmissionList } from '@/components/admin/SubmissionList';
+import { clearPageCache } from '@/lib/layout/pageCache';
 
 const authFetchMock = vi.fn();
 vi.mock('@/lib/db/authFetch', () => ({
   authFetch: (...args: unknown[]) => authFetchMock(...args),
 }));
 
-const editDialogProps: Array<{ submission: { id: string }; onClose: () => void; onUpdated: () => void }> = [];
+type EditDialogProps = {
+  submission: { id: string; user_email?: string };
+  onClose: () => void;
+  onUpdated: () => void;
+  onConflict?: (latest: unknown) => void;
+};
+const editDialogProps: EditDialogProps[] = [];
 vi.mock('@/components/admin/SubmissionEditDialog', () => ({
-  SubmissionEditDialog: (props: { submission: { id: string }; onClose: () => void; onUpdated: () => void }) => {
+  SubmissionEditDialog: (props: EditDialogProps) => {
     editDialogProps.push(props);
     return <div role="dialog" aria-label="Edit dialog">editing {props.submission.id}</div>;
   },
-  getStatusColor: () => 'bg-test',
-}));
-
-vi.mock('@/components/admin/AdminNav', () => ({
-  AdminNav: () => <nav aria-label="admin nav" />,
 }));
 
 const sub = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -43,6 +45,7 @@ describe('SubmissionList (coverage)', () => {
   beforeEach(() => {
     authFetchMock.mockReset();
     editDialogProps.length = 0;
+    clearPageCache();
   });
 
   afterEach(() => {
@@ -60,7 +63,7 @@ describe('SubmissionList (coverage)', () => {
   it('shows the empty state and plural total for zero results', async () => {
     authFetchMock.mockResolvedValueOnce(page([], { total: 0 }));
     render(<SubmissionList />);
-    expect(await screen.findByText('No submissions found')).toBeInTheDocument();
+    expect(await screen.findByText(/^No submissions (yet|match)$/)).toBeInTheDocument();
     expect(screen.getByText('0 total submissions')).toBeInTheDocument();
   });
 
@@ -70,7 +73,7 @@ describe('SubmissionList (coverage)', () => {
     );
     render(<SubmissionList />);
     expect((await screen.findAllByText('under review')).length).toBeGreaterThan(0);
-    expect(screen.getByText(`${ID1.slice(0, 8)}...`)).toBeInTheDocument();
+    expect(screen.getByText(`${ID1.slice(0, 8)}`)).toBeInTheDocument();
   });
 
   it('searches on button click and on Enter, sending the search term and resetting the page', async () => {
@@ -102,7 +105,7 @@ describe('SubmissionList (coverage)', () => {
     await waitFor(() =>
       expect(authFetchMock).toHaveBeenLastCalledWith('/api/submissions?page=1&limit=50&status=submitted')
     );
-    expect(screen.getByRole('button', { name: 'submitted' }).className).toContain('bg-test');
+    expect(screen.getByRole('button', { name: 'submitted' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: 'approved' }));
     await waitFor(() =>
@@ -115,7 +118,7 @@ describe('SubmissionList (coverage)', () => {
     await waitFor(() =>
       expect(authFetchMock).toHaveBeenLastCalledWith('/api/submissions?page=1&limit=50&status=approved')
     );
-    expect(screen.getByRole('button', { name: 'submitted' }).className).toContain('bg-gray-100');
+    expect(screen.getByRole('button', { name: 'submitted' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('shows the list error with retry, and a generic message for non-Error failures', async () => {
@@ -143,12 +146,12 @@ describe('SubmissionList (coverage)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByText(`${ID2.slice(0, 8)}...`)).toBeInTheDocument();
+    expect(await screen.findByText(`${ID2.slice(0, 8)}`)).toBeInTheDocument();
 
     resolveFirst(page([sub(ID1), sub(ID2)], { total: 2 }));
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.getByText('1 total submission')).toBeInTheDocument();
-    expect(screen.queryByText(`${ID1.slice(0, 8)}...`)).toBeNull();
+    expect(screen.queryByText(`${ID1.slice(0, 8)}`)).toBeNull();
   });
 
   it('ignores a stale failure when a newer request has been issued', async () => {
@@ -162,7 +165,7 @@ describe('SubmissionList (coverage)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByText(`${ID2.slice(0, 8)}...`)).toBeInTheDocument();
+    expect(await screen.findByText(`${ID2.slice(0, 8)}`)).toBeInTheDocument();
 
     rejectFirst(new Error('late failure'));
     await new Promise((r) => setTimeout(r, 0));
@@ -202,7 +205,7 @@ describe('SubmissionList (coverage)', () => {
     await user.click(screen.getAllByRole('checkbox')[1]);
     await user.selectOptions(screen.getByRole('combobox'), 'approved');
     authFetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
 
     expect(authFetchMock).toHaveBeenCalledWith('/api/submissions/bulk', expect.objectContaining({
       method: 'POST',
@@ -219,11 +222,11 @@ describe('SubmissionList (coverage)', () => {
 
     await user.click(screen.getAllByRole('checkbox')[1]);
     authFetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
     expect(await screen.findByText('Failed to update submissions')).toBeInTheDocument();
 
     authFetchMock.mockRejectedValueOnce('nope');
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
     expect(await screen.findByText('Failed to update submissions')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -234,7 +237,7 @@ describe('SubmissionList (coverage)', () => {
     authFetchMock.mockResolvedValue(page([sub(ID1)]));
     render(<SubmissionList />);
     await screen.findByText('1 total submission');
-    expect(screen.queryByRole('button', { name: 'Update Status' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Update status' })).toBeNull();
   });
 
   it('exports the current rows as CSV with a dated filename', async () => {
@@ -303,6 +306,31 @@ describe('SubmissionList (coverage)', () => {
     props.onUpdated();
     await waitFor(() => expect(authFetchMock.mock.calls.length).toBe(before + 1));
     expect(screen.queryByRole('dialog', { name: 'Edit dialog' })).toBeNull();
+  });
+
+  it('updates the row in place on conflict so reopening the dialog shows the latest data', async () => {
+    const user = userEvent.setup();
+    authFetchMock.mockResolvedValue(page([sub(ID1), sub(ID2)], { total: 2 }));
+    render(<SubmissionList />);
+    await screen.findByText('2 total submissions');
+
+    const viewButtons = screen.getAllByRole('button', { name: 'View' });
+    await user.click(viewButtons[0]);
+    const before = authFetchMock.mock.calls.length;
+    const latest = sub(ID1, { review_notes: 'Updated elsewhere', version: 2 });
+    editDialogProps[editDialogProps.length - 1].onConflict!(latest);
+
+    // No refetch: the fresh row came from the 409 response itself.
+    expect(authFetchMock.mock.calls.length).toBe(before);
+
+    editDialogProps[editDialogProps.length - 1].onClose();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit dialog' })).toBeNull());
+
+    // The updated row reflects the conflict; the other row is untouched.
+    await user.click(screen.getAllByRole('button', { name: 'View' })[0]);
+    expect(editDialogProps[editDialogProps.length - 1].submission).toEqual(latest);
+    await user.click(screen.getAllByRole('button', { name: 'View' })[1]);
+    expect(editDialogProps[editDialogProps.length - 1].submission).toEqual(sub(ID2));
   });
 
   it('closes the edit dialog without refetching when it is dismissed', async () => {

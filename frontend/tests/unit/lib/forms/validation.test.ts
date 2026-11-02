@@ -13,6 +13,109 @@ const validStep = {
   ],
 };
 
+describe('createFormSchemaInput document number and revision', () => {
+  it('accepts documentNumber and documentRevision when present', () => {
+    const result = createFormSchemaInput.parse({
+      name: 'Test form',
+      documentNumber: 'FM-1234',
+      documentRevision: 'A',
+      steps: [validStep],
+    });
+
+    expect(result.documentNumber).toBe('FM-1234');
+    expect(result.documentRevision).toBe('A');
+  });
+
+  it('accepts a form that omits documentNumber and documentRevision', () => {
+    const result = createFormSchemaInput.parse({
+      name: 'Test form',
+      steps: [validStep],
+    });
+
+    expect(result.documentNumber).toBeUndefined();
+    expect(result.documentRevision).toBeUndefined();
+  });
+
+  it('rejects an empty string documentNumber', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', documentNumber: '', steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects an empty string documentRevision', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', documentNumber: 'FM-1234', documentRevision: '', steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects a whitespace-only documentNumber', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', documentNumber: '   ', steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects a whitespace-only documentRevision', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', documentNumber: 'FM-1234', documentRevision: '   ', steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects a documentNumber longer than 50 characters', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', documentNumber: 'F'.repeat(51), steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects a documentRevision longer than 10 characters', () => {
+    expect(() =>
+      createFormSchemaInput.parse({
+        name: 'Test form',
+        documentNumber: 'FM-1234',
+        documentRevision: 'A'.repeat(11),
+        steps: [validStep],
+      })
+    ).toThrow();
+  });
+
+  it('rejects documentRevision set without documentNumber', () => {
+    expect(() =>
+      createFormSchemaInput.parse({ name: 'Test form', documentRevision: 'A', steps: [validStep] })
+    ).toThrow();
+  });
+});
+
+describe('updateFormSchemaInput document number and revision', () => {
+  it('accepts documentNumber and documentRevision when present', () => {
+    const result = updateFormSchemaInput.parse({
+      name: 'Test form',
+      documentNumber: 'FM-1234',
+      documentRevision: 'A',
+      steps: [validStep],
+    });
+
+    expect(result.documentNumber).toBe('FM-1234');
+    expect(result.documentRevision).toBe('A');
+  });
+
+  it('rejects an empty string documentNumber', () => {
+    expect(() =>
+      updateFormSchemaInput.parse({ name: 'Test form', documentNumber: '', steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects an empty string documentRevision', () => {
+    expect(() =>
+      updateFormSchemaInput.parse({ name: 'Test form', documentNumber: 'FM-1234', documentRevision: '', steps: [validStep] })
+    ).toThrow();
+  });
+
+  it('rejects documentRevision set without documentNumber', () => {
+    expect(() =>
+      updateFormSchemaInput.parse({ name: 'Test form', documentRevision: 'A', steps: [validStep] })
+    ).toThrow();
+  });
+});
+
 describe('createFormSchemaInput', () => {
   it('accepts a valid minimal form', () => {
     const result = createFormSchemaInput.parse({

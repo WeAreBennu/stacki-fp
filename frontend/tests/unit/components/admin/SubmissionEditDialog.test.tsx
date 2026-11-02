@@ -31,6 +31,57 @@ describe('SubmissionEditDialog', () => {
     vi.clearAllMocks();
   });
 
+  it('shows the document number and revision when present', () => {
+    render(
+      <SubmissionEditDialog
+        submission={{ ...submission, document_number: 'FM-1234', document_revision: 'B' }}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('FM-1234 Rev B')).toBeInTheDocument();
+  });
+
+  it('shows a dash for the document when absent', () => {
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    expect(screen.getByText('Document')).toBeInTheDocument();
+  });
+
+  it('opens the customer and internal copy PDFs in a new tab through authFetch, with an ARIA label naming each copy', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-disposition': 'attachment; filename="build-sheet.pdf"' }),
+      blob: async () => new Blob(['%PDF-']),
+    } as any);
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() }));
+    vi.spyOn(window, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as unknown as Window);
+
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
+    expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf');
+
+    await user.click(screen.getByRole('button', { name: 'Download PDF (internal copy)' }));
+    expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/pdf?copy=internal');
+  });
+
+  it('shows the route error instead of opening a new tab when the PDF download fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'Could not generate the PDF for this submission.' }),
+    } as any);
+    vi.spyOn(window, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as unknown as Window);
+
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
+
+    expect(await screen.findByText('Could not generate the PDF for this submission.')).toBeInTheDocument();
+  });
+
   it('requires an edit reason before saving', async () => {
     const user = userEvent.setup();
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
@@ -39,6 +90,28 @@ describe('SubmissionEditDialog', () => {
 
     expect(screen.getByText(/edit reason is required/i)).toBeInTheDocument();
     expect(authFetch).not.toHaveBeenCalled();
+  });
+
+  it('marks the reason field in error and names the problem next to it (QA-MAP:submission-errors)', async () => {
+    const user = userEvent.setup();
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'approved');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    const reason = screen.getByLabelText('Reason for this edit');
+    expect(reason).toHaveAttribute('aria-invalid', 'true');
+    expect(reason).toHaveAccessibleDescription(/required/i);
+  });
+
+  it('moves focus to the reason field when a save is blocked on it (QA-MAP:scroll-to-required)', async () => {
+    const user = userEvent.setup();
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'approved');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(screen.getByLabelText('Reason for this edit')).toHaveFocus();
   });
 
   it('sends the changed fields plus edit reason and the version it read', async () => {

@@ -130,9 +130,8 @@ insert submissions directly through RLS) as `test.fail` (known bug).
 ## 7. Admin submissions and edit dialog (#84)
 
 Automated: all items, `07-admin-submissions.spec.ts` (admin1 and admin2 in
-separate browser contexts for the conflict). Search is `test.fail` (known bug) (new bug: every
-search returns 500), and so is reopening after a conflict (new bug: the dialog
-reopens with stale data until the page is reloaded).
+separate browser contexts for the conflict). Search is `test.fail` (known bug)
+(new bug: every search returns 500).
 
 - [ ] admin1 `/admin/submissions` lists both clients' submissions with correct emails
 - [ ] Search and status filters work, and combine

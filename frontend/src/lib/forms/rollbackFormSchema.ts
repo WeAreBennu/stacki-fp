@@ -21,6 +21,8 @@ export async function rollbackFormSchema(
     {
       name: target.name,
       description: target.description ?? undefined,
+      documentNumber: target.document_number ?? undefined,
+      documentRevision: target.document_revision ?? undefined,
       version: target.version,
       steps: target.steps,
     },

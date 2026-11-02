@@ -95,7 +95,8 @@ test.describe('13. Build sheet flow', () => {
 
     await page.getByRole('button', { name: 'Remove Standard assembly 2' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('Remove Standard assembly 2? Its answers will be deleted.');
+    await expect(dialog.getByRole('heading', { name: 'Remove Standard assembly 2?' })).toBeVisible();
+    await expect(dialog).toContainText('Its answers will be deleted.');
     expect(await axeViolations(page)).toEqual([]);
     await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(outline(page).getByRole('heading', { name: 'Standard assembly 2' })).toHaveCount(0);

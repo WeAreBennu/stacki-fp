@@ -61,37 +61,46 @@ test.describe('10. User management and deactivation (#73)', () => {
     await openUsers(other);
     const admin = await as('admin1');
     await openUsers(admin);
-    await userRow(admin, admin3.email).getByRole('button', { name: 'Deactivate' }).click();
-    await expect(userRow(admin, admin3.email)).toContainText('Inactive');
+    try {
+      await userRow(admin, admin3.email).getByRole('button', { name: 'Deactivate' }).click();
+      await expect(userRow(admin, admin3.email)).toContainText('Inactive');
 
-    // The server-side guard sees the deactivated profile on the next page load.
-    await other.reload();
-    await expect(other).toHaveURL(/\/auth\/login$/);
+      // The server-side guard sees the deactivated profile on the next page load.
+      await other.reload();
+      await expect(other).toHaveURL(/\/auth\/login$/);
 
-    // GoTrue still issues a token; the app refuses it on every request.
-    expect(await meStatus(admin3.email, admin3.password)).toBe(401);
-    const bounced = other.waitForResponse(r => r.url().endsWith('/api/auth/me'));
-    await loginWithPassword(other, admin3);
-    expect((await bounced).status()).toBe(401);
-    await expect(other).toHaveURL(/\/auth\/login$/);
-    await updateProfile(admin3.email, { is_active: true });
+      // GoTrue still issues a token; the app refuses it on every request,
+      // distinguishing deactivation (403) from any other auth failure (401).
+      expect(await meStatus(admin3.email, admin3.password)).toBe(403);
+      const bounced = other.waitForResponse(r => r.url().endsWith('/api/auth/me'));
+      await loginWithPassword(other, admin3);
+      expect((await bounced).status()).toBe(403);
+      await expect(other.getByRole('alert')).toHaveText('This account is deactivated');
+      await expect(other.getByText('Signed in.')).toHaveCount(0);
+      await expect(other).toHaveURL(/\/auth\/login$/);
+    } finally {
+      await updateProfile(admin3.email, { is_active: true });
+    }
   });
 
   test('Deactivate client3 - magic link / login blocked', async ({ as, page }) => {
     const admin = await as('admin1');
     await openUsers(admin);
-    await userRow(admin, client3.email).getByRole('button', { name: 'Deactivate' }).click();
-    await expect(userRow(admin, client3.email)).toContainText('Inactive');
-    expect(await meStatus(client3.email, client3.password)).toBe(401);
+    try {
+      await userRow(admin, client3.email).getByRole('button', { name: 'Deactivate' }).click();
+      await expect(userRow(admin, client3.email)).toContainText('Inactive');
+      expect(await meStatus(client3.email, client3.password)).toBe(403);
 
-    test.slow(); // may wait out GoTrue's 60s per-address email limit
-    const since = new Date(Date.now() - 5_000);
-    await requestMagicLink(page, client3.email);
-    const { id, link } = await waitForMagicLink(client3.email, since);
-    await deleteMessage(id);
-    await page.goto(link);
-    await expect(page.getByText('Could not verify your account.')).toBeVisible();
-    await expectLoginRedirect(page, '/forms');
-    await updateProfile(client3.email, { is_active: true });
+      test.slow(); // may wait out GoTrue's 60s per-address email limit
+      const since = new Date(Date.now() - 5_000);
+      await requestMagicLink(page, client3.email);
+      const { id, link } = await waitForMagicLink(client3.email, since);
+      await deleteMessage(id);
+      await page.goto(link);
+      await expect(page.getByText('Could not verify your account.')).toBeVisible();
+      await expectLoginRedirect(page, '/forms');
+    } finally {
+      await updateProfile(client3.email, { is_active: true });
+    }
   });
 });

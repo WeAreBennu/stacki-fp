@@ -21,6 +21,11 @@ const UNIT_COLUMNS = [
   { key: 'conversionFactor', label: 'Factor', type: 'number' as const, placeholder: '1' },
 ];
 
+// True if this field type has options or units to edit.
+export function hasOptionsEditor(field: FormField): boolean {
+  return ['select', 'radio', 'checkbox', 'unit'].includes(field.type);
+}
+
 export function FieldEditorOptions({ field, onUpdate }: FieldEditorOptionsProps) {
   const needsOptions = ['select', 'radio', 'checkbox'].includes(field.type);
   const needsUnits = field.type === 'unit';
@@ -50,7 +55,7 @@ export function FieldEditorOptions({ field, onUpdate }: FieldEditorOptionsProps)
       )}
 
       {mixed.length > 0 && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-destructive">
           These units mix {mixed.join(' and ')}. All units of a field must measure the same thing.
         </p>
       )}

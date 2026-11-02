@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
+import { syncNav } from '@/lib/layout/syncNav';
+
+const hrefs = (links: { href: string }[]) => links.map((l) => l.href);
+
+describe('navFor', () => {
+  it('gives a client with a complete account their build sheets', () => {
+    expect(hrefs(navFor({ role: 'client', profileComplete: true }))).toEqual(['/forms']);
+  });
+
+  it('gives a client who has not completed their account no links', () => {
+    expect(navFor({ role: 'client', profileComplete: false })).toEqual([]);
+  });
+
+  it.each(['admin', 'developer'] as const)('gives %s the staff pages, ending with the form list', (role) => {
+    expect(hrefs(navFor({ role, profileComplete: true }))).toEqual([
+      '/admin', '/admin/submissions', '/admin/users', '/admin/audit', '/dev/forms',
+    ]);
+  });
+});
+
+describe('isCurrent', () => {
+  it('marks the dashboard current only on /admin itself', () => {
+    expect(isCurrent('/admin', '/admin')).toBe(true);
+    expect(isCurrent('/admin', '/admin/')).toBe(true);
+    expect(isCurrent('/admin', '/admin/users')).toBe(false);
+  });
+
+  it('marks a section current on its own page and the pages under it', () => {
+    expect(isCurrent('/admin/users', '/admin/users')).toBe(true);
+    expect(isCurrent('/dev/forms', '/dev/forms/all-field-types/edit')).toBe(true);
+    expect(isCurrent('/forms', '/forms/build-sheet')).toBe(true);
+  });
+
+  it('does not match a path that only shares a prefix', () => {
+    expect(isCurrent('/forms', '/formsx')).toBe(false);
+    expect(isCurrent('/forms', '/dev/forms')).toBe(false);
+  });
+
+  it('treats the root path as itself', () => {
+    expect(isCurrent('/forms', '/')).toBe(false);
+  });
+});
+
+describe('syncNav', () => {
+  it('moves the current mark onto the link for this path and leaves the others idle', () => {
+    document.body.innerHTML = `
+      <a href="/admin">QP</a>
+      <nav aria-label="Site">
+        <a href="/admin" class="border-band-foreground font-semibold text-band-foreground" aria-current="page">Dashboard</a>
+        <a href="/admin/users" class="border-transparent text-band-muted">Users</a>
+      </nav>`;
+
+    syncNav(document.body, '/admin/users');
+
+    const nav = document.querySelector('nav')!;
+    const dashboard = nav.querySelector<HTMLAnchorElement>('a[href="/admin"]')!;
+    const users = nav.querySelector<HTMLAnchorElement>('a[href="/admin/users"]')!;
+    expect(dashboard.hasAttribute('aria-current')).toBe(false);
+    expect(dashboard.className).toBe('border-transparent text-band-muted');
+    expect(users.getAttribute('aria-current')).toBe('page');
+    expect(users.className).toBe('border-band-foreground font-semibold text-band-foreground');
+    expect(document.querySelector('body > a')?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('does nothing on a page without the site nav', () => {
+    document.body.innerHTML = '<a href="/admin" aria-current="page">QP</a>';
+    syncNav(document.body, '/admin/users');
+    expect(document.querySelector('a')?.getAttribute('aria-current')).toBe('page');
+  });
+});
+
+describe('ROLE_LABELS', () => {
+  it('names every role', () => {
+    expect(ROLE_LABELS).toEqual({ client: 'Client', admin: 'Admin', developer: 'Developer' });
+  });
+});

@@ -35,6 +35,21 @@ describe('RequireAuth', () => {
     expect(screen.queryByText('Secret')).not.toBeInTheDocument();
   });
 
+  it('still redirects, without updating state, when it unmounts before the session check finishes', async () => {
+    let resolveSession: (value: unknown) => void = () => {};
+    vi.mocked(supabase.auth.getSession).mockReturnValue(new Promise((resolve) => { resolveSession = resolve; }) as any);
+
+    const { unmount } = render(
+      <RequireAuth>
+        <div>Secret</div>
+      </RequireAuth>
+    );
+    unmount();
+
+    await act(async () => resolveSession({ data: { session: null } }));
+    expect(window.location.href).toBe('/auth/login');
+  });
+
   it('redirects when the session exists but /api/auth/me fails', async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: { access_token: 'x' } },
@@ -123,7 +138,7 @@ describe('RequireAuth', () => {
     // guard clause in the effect is what's under test here.
   });
 
-  it('shows a checking indicator before the check resolves', () => {
+  it('keeps the page on screen while the access check is still running', () => {
     vi.mocked(supabase.auth.getSession).mockReturnValue(new Promise(() => {}));
 
     render(
@@ -132,6 +147,7 @@ describe('RequireAuth', () => {
       </RequireAuth>
     );
 
-    expect(screen.getByText(/checking access/i)).toBeInTheDocument();
+    expect(screen.getByText('Secret')).toBeInTheDocument();
+    expect(screen.queryByText(/checking access/i)).not.toBeInTheDocument();
   });
 });

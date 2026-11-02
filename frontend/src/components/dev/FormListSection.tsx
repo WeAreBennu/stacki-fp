@@ -19,14 +19,15 @@ interface FormListSectionProps {
   canCreate: boolean;
   role?: UserRole;
   onAssign: (schema: FormSchema) => void;
+  flowModules?: FormSchema[];
 }
 
-export function FormListSection({ items, empty, canCreate, role, onAssign }: FormListSectionProps) {
+export function FormListSection({ items, empty, canCreate, role, onAssign, flowModules }: FormListSectionProps) {
   if (items.length === 0) {
     return (
-      <Card>
+      <Card className="border-dashed border-input shadow-none">
         <CardContent className="py-12 text-center">
-          <p className="text-gray-600 mb-4">{empty.text}</p>
+          <p className="mb-4 text-sm text-muted-foreground">{empty.text}</p>
           {canCreate && (
             <Button onClick={() => window.location.href = empty.href}>{empty.label}</Button>
           )}
@@ -38,7 +39,7 @@ export function FormListSection({ items, empty, canCreate, role, onAssign }: For
   return (
     <div className="grid gap-4">
       {items.map((schema) => (
-        <FormListCard key={schema.id} schema={schema} role={role} onAssign={onAssign} />
+        <FormListCard key={schema.id} schema={schema} role={role} onAssign={onAssign} flowModules={flowModules} />
       ))}
     </div>
   );

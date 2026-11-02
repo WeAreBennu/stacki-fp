@@ -28,15 +28,16 @@ describe('resolveUser', () => {
 
   it('verifies a Bearer token with the service client', async () => {
     bearerGetUser.mockResolvedValue(authUser);
-    const user = await resolveUser(bearer('tok'), cookies);
+    const { user, accountInactive } = await resolveUser(bearer('tok'), cookies);
     expect(bearerGetUser).toHaveBeenCalledWith('tok');
     expect(sessionGetUser).not.toHaveBeenCalled();
     expect(user).toEqual({ id: 'u1', email: 'c@example.com', role: 'client', profileComplete: true });
+    expect(accountInactive).toBe(false);
   });
 
   it('falls back to the session cookie when there is no Bearer header', async () => {
     sessionGetUser.mockResolvedValue(authUser);
-    const user = await resolveUser(new Request('http://localhost/forms'), cookies);
+    const { user } = await resolveUser(new Request('http://localhost/forms'), cookies);
     expect(sessionGetUser).toHaveBeenCalled();
     expect(user?.id).toBe('u1');
   });
@@ -44,31 +45,35 @@ describe('resolveUser', () => {
   it('flags a client whose account page is not filled in yet', async () => {
     sessionGetUser.mockResolvedValue(authUser);
     getProfile.mockResolvedValue({ ...profile, first_name: null });
-    const user = await resolveUser(new Request('http://localhost/forms'), cookies);
+    const { user } = await resolveUser(new Request('http://localhost/forms'), cookies);
     expect(user?.profileComplete).toBe(false);
   });
 
-  it('returns null when there is no valid session', async () => {
+  it('returns no user and accountInactive false when there is no valid session', async () => {
     sessionGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'no session' } });
-    expect(await resolveUser(new Request('http://localhost/'), cookies)).toBeNull();
+    expect(await resolveUser(new Request('http://localhost/'), cookies)).toEqual({ user: null, accountInactive: false });
   });
 
   it('does not fall back to the cookie when a Bearer token is invalid', async () => {
     bearerGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'bad jwt' } });
-    expect(await resolveUser(bearer('bad'), cookies)).toBeNull();
+    expect((await resolveUser(bearer('bad'), cookies)).user).toBeNull();
     expect(sessionGetUser).not.toHaveBeenCalled();
   });
 
-  it('returns null for a deactivated or missing profile', async () => {
+  it('returns no user and flags accountInactive for a deactivated profile', async () => {
     bearerGetUser.mockResolvedValue(authUser);
     getProfile.mockResolvedValueOnce({ ...profile, is_active: false });
-    expect(await resolveUser(bearer('tok'), cookies)).toBeNull();
-    getProfile.mockResolvedValueOnce(null);
-    expect(await resolveUser(bearer('tok'), cookies)).toBeNull();
+    expect(await resolveUser(bearer('tok'), cookies)).toEqual({ user: null, accountInactive: true });
   });
 
-  it('returns null instead of throwing when verification fails', async () => {
+  it('returns no user without flagging accountInactive for a missing profile', async () => {
+    bearerGetUser.mockResolvedValue(authUser);
+    getProfile.mockResolvedValueOnce(null);
+    expect(await resolveUser(bearer('tok'), cookies)).toEqual({ user: null, accountInactive: false });
+  });
+
+  it('returns no user and accountInactive false instead of throwing when verification fails', async () => {
     bearerGetUser.mockRejectedValue(new Error('network'));
-    expect(await resolveUser(bearer('tok'), cookies)).toBeNull();
+    expect(await resolveUser(bearer('tok'), cookies)).toEqual({ user: null, accountInactive: false });
   });
 });

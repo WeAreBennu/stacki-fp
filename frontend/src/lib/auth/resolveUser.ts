@@ -15,17 +15,30 @@ async function authUserId(request: Request, cookies: CookieWriter): Promise<stri
   return !error && data.user ? data.user.id : null;
 }
 
-export async function resolveUser(request: Request, cookies: CookieWriter): Promise<App.Locals['user']> {
+export interface ResolvedUser {
+  user: App.Locals['user'];
+  // True only when the profile row exists but is deactivated, so callers
+  // (e.g. /api/auth/me) can tell that apart from "no profile" or "auth
+  // outage" and avoid telling an unrelated failure "This account is
+  // deactivated".
+  accountInactive: boolean;
+}
+
+export async function resolveUser(request: Request, cookies: CookieWriter): Promise<ResolvedUser> {
   try {
     const id = await authUserId(request, cookies);
-    if (!id) return null;
+    if (!id) return { user: null, accountInactive: false };
 
     const profile = await getUser(id);
-    if (!profile || !profile.is_active) return null;
+    if (!profile) return { user: null, accountInactive: false };
+    if (!profile.is_active) return { user: null, accountInactive: true };
 
-    return { id: profile.id, email: profile.email, role: profile.role, profileComplete: isProfileComplete(profile) };
+    return {
+      user: { id: profile.id, email: profile.email, role: profile.role, profileComplete: isProfileComplete(profile) },
+      accountInactive: false,
+    };
   } catch {
     // Invalid/expired token or auth outage: treat as signed out.
-    return null;
+    return { user: null, accountInactive: false };
   }
 }

@@ -1,71 +1,144 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
 
-@theme {
-  /* Border Width */
-  --default-border-width: 1px;
-  /* Typography */
-  --font-sans: 'Inter Variable', sans-serif;
-  
-  /* Catppuccin Latte Color Palette */
-  --color-background: oklch(0.958 0.006 264.532); /* Base */
-  --color-foreground: oklch(0.435 0.043 279.325); /* Text */
-  --color-card: oklch(0.933 0.009 264.521); /* Mantle */
-  --color-card-foreground: oklch(0.435 0.043 279.325); /* Text */
-  --color-popover: oklch(0.933 0.009 264.521); /* Mantle */
-  --color-popover-foreground: oklch(0.435 0.043 279.325); /* Text */
-  --color-primary: oklch(0.53 0.226 262.087); /* Blue, darkened from 0.559 to meet WCAG AA 4.5:1 against Base and Mantle */
-  --color-primary-foreground: oklch(0.958 0.006 264.532); /* Base */
-  --color-secondary: oklch(0.664 0.175 273.135); /* Lavender */
-  --color-secondary-foreground: oklch(0.435 0.043 279.325); /* Text */
-  --color-muted: oklch(0.857 0.014 268.476); /* Surface 0 */
-  --color-muted-foreground: oklch(0.496 0.038 279.4); /* Subtext 1: Subtext 0 fails WCAG AA (4.36:1) on Base */
-  --color-accent: oklch(0.726 0.174 338.433); /* Pink */
-  --color-accent-foreground: oklch(0.435 0.043 279.325); /* Text */
-  --color-destructive: oklch(0.550 0.216 19.809); /* Red */
-  --color-destructive-foreground: oklch(0.958 0.006 264.532); /* Base */
-  --color-border: oklch(0.808 0.017 271.198); /* Surface 1 */
-  --color-input: oklch(0.808 0.017 271.198); /* Surface 1 */
-  --color-ring: oklch(0.53 0.226 262.087); /* Blue */
-  
-  /* Additional Catppuccin Colors */
-  --color-success: oklch(0.625 0.177 140.445); /* Green */
-  --color-warning: oklch(0.714 0.149 67.777); /* Yellow */
-  --color-info: oklch(0.682 0.145 235.382); /* Sky */
-  --color-teal: oklch(0.602 0.098 201.105); /* Teal */
-  --color-sapphire: oklch(0.648 0.107 212.889); /* Sapphire */
-  --color-mauve: oklch(0.555 0.250 297.016); /* Mauve */
-  --color-peach: oklch(0.692 0.204 42.429); /* Peach */
-  
-  /* Border Radius */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.875rem;
-  --radius-2xl: 1.125rem;
+/* QP Technologies brand (QP Style Guide, August 2020) applied to the Build
+   Sheet Portal. White sheets on a light grey floor, charcoal ink, hairline
+   and heavy rules, data in Fira Mono, and QP Red for one thing at a time.
+   Every text token holds 4.5:1 on background, card and accent; input
+   borders and the focus ring hold 3:1+. */
+
+@font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans-LightItalic.woff2") format("woff2"); font-weight: 300; font-style: italic; font-display: swap; }
+@font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans-RegularItalic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans-SemiBoldItalic.woff2") format("woff2"); font-weight: 600; font-style: italic; font-display: swap; }
+@font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fira Sans"; src: url("/fonts/FiraSans-BoldItalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Fira Mono"; src: url("/fonts/FiraMono-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fira Mono"; src: url("/fonts/FiraMono-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+
+:root {
+  /* Brand palette, exactly as the guide gives it */
+  --qp-red-700: #991a2f; /* QP Crimson, PMS 7427 */
+  --qp-red-600: #c22c31; /* QP Red: the one action colour */
+  --qp-red-500: #ee3031; /* QP Bright Red: gradient start only */
+  --qp-yellow: #ffdb00; /* caution marks only, never text */
+  --k-100: #000000;
+  --k-80: #333333; /* charcoal: all UI ink */
+  --k-50: #808080; /* control borders, never small text */
+  --k-20: #cccccc; /* hairlines */
+
+  /* Tints added for the app */
+  --k-65: #595959;
+  --k-8: #ebebeb;
+  --k-4: #f5f5f5;
+  --white: #ffffff;
+  --qp-red-50: #f9eaea; /* QP Red at 10% on white */
+
+  /* Semantic roles: build with these, never the raw brand tokens */
+  --background: var(--k-4);
+  --foreground: var(--k-80);
+  --card: var(--white);
+  --card-foreground: var(--k-80);
+  --popover: var(--white);
+  --popover-foreground: var(--k-80);
+  --primary: var(--qp-red-600);
+  --primary-hover: var(--qp-red-700);
+  --primary-foreground: var(--white);
+  --secondary: var(--k-8);
+  --secondary-foreground: var(--k-80);
+  --muted: var(--k-8);
+  --muted-foreground: var(--k-65);
+  --accent: var(--qp-red-50);
+  --accent-foreground: var(--k-80);
+  --destructive: var(--qp-red-700);
+  --destructive-foreground: var(--white);
+  --border: var(--k-20);
+  --border-strong: var(--k-80);
+  --input: var(--k-50);
+  --ring: var(--qp-red-700);
+  --success: oklch(0.5 0.12 152);
+  --warning: oklch(0.52 0.12 65);
+  --info: oklch(0.5 0.12 240);
+  --highlight: var(--qp-yellow);
+  --highlight-foreground: var(--k-100);
+  --band: var(--qp-red-700);
+  --band-foreground: var(--white);
+  --band-muted: #f2c4c9;
+  --gradient-start: var(--qp-red-500);
+  --gradient-end: var(--qp-red-700);
+
+  --pattern-overlay: 0.1;
+  --pattern-on-light: 0.2;
 }
 
-.dark {
-  /* Catppuccin Mocha (Dark Mode) - placeholder for future */
-  --color-background: oklch(0.145 0 0);
-  --color-foreground: oklch(0.985 0 0);
-  --color-card: oklch(0.205 0 0);
-  --color-card-foreground: oklch(0.985 0 0);
-  --color-popover: oklch(0.205 0 0);
-  --color-popover-foreground: oklch(0.985 0 0);
-  --color-primary: oklch(0.559 0.226 262.087);
-  --color-primary-foreground: oklch(0.985 0 0);
-  --color-secondary: oklch(0.664 0.175 273.135);
-  --color-secondary-foreground: oklch(0.985 0 0);
-  --color-muted: oklch(0.269 0 0);
-  --color-muted-foreground: oklch(0.708 0 0);
-  --color-accent: oklch(0.726 0.174 338.433);
-  --color-accent-foreground: oklch(0.985 0 0);
-  --color-destructive: oklch(0.550 0.216 19.809);
-  --color-destructive-foreground: oklch(0.985 0 0);
-  --color-border: oklch(1 0 0 / 10%);
-  --color-input: oklch(1 0 0 / 15%);
-  --color-ring: oklch(0.559 0.226 262.087);
+@theme inline {
+  --default-border-width: 1px;
+
+  --font-sans: "Fira Sans", Corbel, system-ui, sans-serif;
+  --font-mono: "Fira Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-gradient-start: var(--gradient-start);
+  --color-gradient-end: var(--gradient-end);
+
+  /* Type scale (text-display, text-title-1 ... text-mark) */
+  --text-display: 40px;
+  --text-display--line-height: 44px;
+  --text-display--letter-spacing: -0.01em;
+  --text-display--font-weight: 300;
+  --text-title-1: 30px;
+  --text-title-1--line-height: 36px;
+  --text-title-1--letter-spacing: -0.01em;
+  --text-title-1--font-weight: 600;
+  --text-title-2: 24px;
+  --text-title-2--line-height: 32px;
+  --text-title-2--letter-spacing: -0.005em;
+  --text-title-2--font-weight: 600;
+  --text-title-3: 20px;
+  --text-title-3--line-height: 28px;
+  --text-title-3--font-weight: 600;
+  --text-title-4: 18px;
+  --text-title-4--line-height: 24px;
+  --text-title-4--font-weight: 600;
+  --text-mark: 0.7rem;
+  --text-mark--line-height: 16px;
+  --text-mark--letter-spacing: 0.05em;
+
+  /* Radii: squared off, like a printed traveler */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
 }
 
 @layer base {
@@ -74,35 +147,132 @@
   *::after {
     border-width: 0;
   }
-  
+
   /* Override default border classes to use 1px */
   .border {
     border-width: 1px !important;
   }
-  
+
   .border-t {
     border-top-width: 1px !important;
   }
-  
+
   .border-r {
     border-right-width: 1px !important;
   }
-  
+
   .border-b {
     border-bottom-width: 1px !important;
   }
-  
+
   .border-l {
     border-left-width: 1px !important;
   }
-  
+
   .border-x {
     border-left-width: 1px !important;
     border-right-width: 1px !important;
   }
-  
+
   .border-y {
     border-top-width: 1px !important;
     border-bottom-width: 1px !important;
+  }
+
+  /* Focus: a 2px solid Crimson outline with a 2px gap on every
+     interactive element. The band overrides it to white. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+
+/* The header is persisted, so only the page body fades. Kept unlayered so
+   this duration wins over the router's own animation. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 120ms;
+}
+
+/* Shown the moment a tab is clicked, before the next document arrives. */
+html.is-navigating {
+  cursor: progress;
+}
+
+/* A cached page already has its data. Hide the shell skeleton so the
+   swap does not flash bars before React draws the saved rows. */
+html[data-cached-page] [data-page-skeleton] {
+  display: none;
+}
+
+html.is-navigating::before {
+  content: "";
+  position: fixed;
+  z-index: 80;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 35%;
+  background: var(--band-foreground);
+  animation: nav-loading 0.9s ease-in-out infinite;
+}
+
+@keyframes nav-loading {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(340%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-navigating::before {
+    animation: none;
+    width: 100%;
+  }
+}
+
+@layer components {
+  /* Brand gradient with the white pattern at 10%: sign-in panel, 404 and
+     other brand moments only. Text on it is 24px and up. */
+  .qp-gradient {
+    position: relative;
+    isolation: isolate;
+    color: var(--white);
+    background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  }
+  .qp-gradient::before,
+  .qp-band-pattern::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("/brand/qp-pattern-white.png") center / 400px repeat;
+    opacity: var(--pattern-overlay);
+  }
+
+  /* The header band: solid Crimson with the white pattern on top. */
+  .qp-band-pattern {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Black pattern on white at 20%, feathered: empty states and print. */
+  .qp-pattern-light {
+    position: relative;
+    isolation: isolate;
+  }
+  .qp-pattern-light::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("/brand/qp-pattern-black.png") center / 400px repeat;
+    opacity: var(--pattern-on-light);
+    mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
   }
 }

@@ -38,7 +38,7 @@ describe('FormPermissionsDialog (coverage)', () => {
     const { rerender } = render(
       <FormPermissionsDialog formId="f1" formName="Intake" open onClose={() => {}} />
     );
-    expect(screen.getByText('Manage Access: Intake')).toBeInTheDocument();
+    expect(screen.getByText('Manage access: Intake')).toBeInTheDocument();
     expect(screen.getByText('Loading...')).toBeInTheDocument();
 
     mockUseFormPermissions.mockReturnValue(hook());

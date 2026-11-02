@@ -17,14 +17,14 @@ export function ConditionQuickAdd({ availableFields, onAddField, onAddRegex }: C
   return (
     <div className="space-y-2">
       <div>
-        <Label className="text-xs text-gray-600">Quick add field</Label>
+        <Label className="text-xs text-muted-foreground">Quick add field</Label>
         <div className="flex flex-wrap gap-2 mt-1">
           {availableFields.map(field => (
             <button
               key={fieldPath(field)}
               type="button"
               onClick={() => onAddField(field)}
-              className="text-xs px-2 py-1 border rounded hover:bg-gray-50"
+              className="rounded-sm border border-input bg-card px-2 py-1 text-xs shadow-xs transition-colors hover:bg-accent"
             >
               {field.fieldLabel}
             </button>
@@ -33,14 +33,14 @@ export function ConditionQuickAdd({ availableFields, onAddField, onAddRegex }: C
       </div>
 
       <div>
-        <Label className="text-xs text-gray-600">Quick add regex</Label>
+        <Label className="text-xs text-muted-foreground">Quick add regex</Label>
         <div className="flex flex-wrap gap-2 mt-1">
           {QUICK_TEXT_PATTERNS.map(preset => (
             <button
               key={preset.label}
               type="button"
               onClick={() => onAddRegex(preset)}
-              className="text-xs px-2 py-1 border rounded hover:bg-gray-50 font-mono"
+              className="rounded-sm border border-input bg-card px-2 py-1 font-mono text-xs shadow-xs transition-colors hover:bg-accent"
             >
               {preset.label}
             </button>

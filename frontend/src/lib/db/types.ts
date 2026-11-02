@@ -65,7 +65,7 @@ export interface Database {
           id: string;
           table_name: string;
           record_id: string;
-          action: 'INSERT' | 'UPDATE' | 'DELETE';
+          action: 'INSERT' | 'UPDATE' | 'DELETE' | 'VIEW';
           old_data: Record<string, any> | null;
           new_data: Record<string, any> | null;
           user_id: string | null;
@@ -75,7 +75,7 @@ export interface Database {
           id?: string;
           table_name: string;
           record_id: string;
-          action: 'INSERT' | 'UPDATE' | 'DELETE';
+          action: 'INSERT' | 'UPDATE' | 'DELETE' | 'VIEW';
           old_data?: Record<string, any> | null;
           new_data?: Record<string, any> | null;
           user_id?: string | null;

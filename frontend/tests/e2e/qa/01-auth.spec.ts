@@ -16,7 +16,7 @@ test.describe('1. Auth (#67)', () => {
       await loginWithPassword(page, ACCOUNTS[key]);
       await expect(page).toHaveURL(/\/admin\/users$/);
       await waitForAccessCheck(page);
-      await expect(page.getByRole('heading', { name: 'User Management' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
       await ctx.close();
     }
   });
@@ -31,7 +31,7 @@ test.describe('1. Auth (#67)', () => {
     await deleteMessage(id);
     await page.goto(link);
     await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Available Forms' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
   });
 
   test('Magic link for an email with no account (e.g. nobody@example.com) does NOT create an account', async ({ page }) => {
@@ -44,11 +44,11 @@ test.describe('1. Auth (#67)', () => {
   test('Refresh mid-session stays logged in', async ({ as }) => {
     const page = await as('admin1');
     await page.goto('/admin/users');
-    await expect(page.getByRole('heading', { name: 'User Management' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
     await page.reload();
     await waitForAccessCheck(page);
     await expect(page).toHaveURL(/\/admin\/users$/);
-    await expect(page.getByRole('heading', { name: 'User Management' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
 
@@ -66,12 +66,12 @@ test.describe('1. Auth (#67)', () => {
   test('Logged out: `/admin`, `/admin/users`, `/forms` redirect to login, not a blank page', async ({ page }) => {
     for (const path of ['/admin', '/admin/users', '/forms']) {
       await expectLoginRedirect(page, path);
-      await expect(page.getByRole('heading', { name: 'Sign in to QP Portal' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Sign in to the portal' })).toBeVisible();
     }
   });
 
   test('`/auth/signup` is not a public signup: signed-out visitors are redirected to login', async ({ page }) => {
     await expectLoginRedirect(page, '/auth/signup');
-    await expect(page.getByRole('heading', { name: 'Sign in to QP Portal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in to the portal' })).toBeVisible();
   });
 });

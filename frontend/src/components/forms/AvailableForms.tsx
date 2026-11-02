@@ -3,16 +3,23 @@
 // gets back forms they've been granted access to; admin/developer see all.
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { authFetch } from '@/lib/db/authFetch';
+import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 
 interface AvailableForm {
   id: string;
   slug: string;
   name: string;
   description?: string;
+  documentNumber?: string;
+  documentRevision?: string;
 }
+
+const page = 'mx-auto flex max-w-[880px] flex-col gap-8 px-4 py-8 sm:px-8';
 
 export function AvailableForms() {
   const [schemas, setSchemas] = useState<AvailableForm[]>([]);
@@ -35,39 +42,57 @@ export function AvailableForms() {
   }, []);
 
   if (loading) {
-    return <div className="p-8 text-center text-muted-foreground">Loading forms...</div>;
+    return (
+      <PageSkeleton label="Loading build sheets..." kind="cards" heading />
+    );
   }
 
   if (error) {
     return (
-      <div className="max-w-2xl mx-auto p-8">
-        <Alert className="bg-red-50 border-red-200">
-          <AlertDescription className="text-red-900">{error}</AlertDescription>
+      <div className={page}>
+        <Alert variant="destructive" className="rounded-md border-destructive bg-accent">
+          <CircleAlert className="size-4" aria-hidden="true" />
+          <AlertDescription>{error}</AlertDescription>
         </Alert>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4 space-y-6">
-      <h1 className="text-2xl font-bold">Available Forms</h1>
+    <div className={page}>
+      <div className={pageHeader}>
+        <div>
+          <p className={eyebrow}>Client</p>
+          <h1 className={pageTitle}>Build sheets</h1>
+        </div>
+      </div>
 
       {schemas.length === 0 ? (
-        <p className="text-muted-foreground">No forms available yet. Check back soon.</p>
+        <p className="border-y-2 border-border-strong px-4 py-10 text-center text-sm text-muted-foreground">
+          No build sheets yet. QP will add yours when your account is set up.
+        </p>
       ) : (
-        <div className="grid gap-4">
+        <div className="flex flex-col gap-3">
           {schemas.map(schema => (
-            <a key={schema.id} href={`/forms/${schema.slug}`} className="block">
-              <Card className="hover:bg-accent transition-colors">
-                <CardHeader>
-                  <CardTitle>{schema.name}</CardTitle>
-                </CardHeader>
+            <a
+              key={schema.id}
+              href={`/forms/${schema.slug}`}
+              className="block rounded-lg border border-border bg-card text-card-foreground transition-colors duration-150 hover:border-primary hover:bg-accent"
+            >
+              <div className="flex flex-col gap-1.5 p-6">
+                <div className="text-title-4">{schema.name}</div>
                 {schema.description && (
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground">{schema.description}</p>
-                  </CardContent>
+                  <p className="text-sm text-muted-foreground">{schema.description}</p>
                 )}
-              </Card>
+              </div>
+              {schema.documentNumber && (
+                <p className="-mt-2 px-6 pb-6 font-mono text-xs text-muted-foreground">
+                  {formatDocumentReference({
+                    document_number: schema.documentNumber,
+                    document_revision: schema.documentRevision ?? null,
+                  })}
+                </p>
+              )}
             </a>
           ))}
         </div>

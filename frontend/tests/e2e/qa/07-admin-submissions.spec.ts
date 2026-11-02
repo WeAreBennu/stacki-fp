@@ -83,8 +83,8 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
     await expect(page.getByText('2 submissions selected')).toBeVisible();
     await page.getByRole('combobox').selectOption('under_review');
     await page.getByRole('button', { name: 'Update Status' }).click();
-    await expect(row(page, ids.c1a)).toContainText('under review');
-    await expect(row(page, ids.c1b)).toContainText('under review');
+    await expect(row(page, ids.c1a)).toContainText('Under review');
+    await expect(row(page, ids.c1b)).toContainText('Under review');
     expect((await submission(ids.c1a)).status).toBe('under_review');
     expect((await submission(ids.c1b)).status).toBe('under_review');
   });
@@ -107,7 +107,7 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
     await dialog.getByLabel('Reason for this edit').fill(`${MARK} approve`);
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();
-    await expect(row(page, ids.c1a)).toContainText('approved');
+    await expect(row(page, ids.c1a)).toContainText('Approved');
     expect((await submission(ids.c1a)).status).toBe('approved');
   });
 
@@ -135,12 +135,10 @@ test.describe('7. Admin submissions and edit dialog (#84)', () => {
     expect(latest.review_notes).toBeNull();
   });
 
-  // NEW bug (no issue yet): after a 409 the list is not refetched, so
-  // closing and reopening the dialog shows the stale row (old notes, old
-  // version) and the next save conflicts again; only a page reload helps.
-  // The 409 body carries `current`, but it is only rendered in the alert.
-  // Remove .fail (plain test()) once fixed.
-  test.fail('After the conflict, reopening shows the latest state (known bug #97)', async ({ as, api }) => {
+  // #97: after a 409 the dialog reports the latest row (from the response
+  // body) to the list, which updates its copy in place, so closing and
+  // reopening the dialog shows the latest state without a page reload.
+  test('After the conflict, reopening shows the latest state', async ({ as, api }) => {
     const page = await as('admin2');
     await openSubmissions(page);
     let dialog = await openDialog(page, ids.c2);

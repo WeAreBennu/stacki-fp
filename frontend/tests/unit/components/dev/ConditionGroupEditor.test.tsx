@@ -36,14 +36,14 @@ describe('ConditionGroupEditor', () => {
     expect(onChange).toHaveBeenCalledWith({ ...group, logic: 'OR' });
   });
 
-  it('adds a rule via + Add Rule', async () => {
+  it('adds a rule via Add rule', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const group: ConditionGroup = { logic: 'AND', rules: [] };
 
     render(<ConditionGroupEditor group={group} availableFields={availableFields} onChange={onChange} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Rule' }));
+    await user.click(screen.getByRole('button', { name: 'Add rule' }));
 
     expect(onChange).toHaveBeenCalledWith({
       logic: 'AND',
@@ -51,14 +51,14 @@ describe('ConditionGroupEditor', () => {
     });
   });
 
-  it('adds a nested group via + Add Group', async () => {
+  it('adds a nested group via Add group', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const group: ConditionGroup = { logic: 'AND', rules: [] };
 
     render(<ConditionGroupEditor group={group} availableFields={availableFields} onChange={onChange} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Group' }));
+    await user.click(screen.getByRole('button', { name: 'Add group' }));
 
     expect(onChange).toHaveBeenCalledWith({
       logic: 'AND',
@@ -115,7 +115,7 @@ describe('ConditionGroupEditor', () => {
 
     render(<ConditionGroupEditor group={group} availableFields={checkboxFields} onChange={onChange} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Rule' }));
+    await user.click(screen.getByRole('button', { name: 'Add rule' }));
 
     expect(onChange).toHaveBeenCalledWith({
       logic: 'AND',
@@ -140,7 +140,7 @@ describe('ConditionGroupEditor', () => {
 
     render(<ConditionGroupEditor group={group} availableFields={checkboxGroupFields} onChange={onChange} />);
 
-    await user.click(screen.getByRole('button', { name: '+ Add Rule' }));
+    await user.click(screen.getByRole('button', { name: 'Add rule' }));
 
     expect(onChange).toHaveBeenCalledWith({
       logic: 'AND',

@@ -48,7 +48,11 @@ services:
       - ./supabase/migrations/20260926120000_build_sheets_search_text.sql:/docker-entrypoint-initdb.d/migrations/20260926120000_build_sheets_search_text.sql
       - ./supabase/migrations/20260927120000_create_form_schema_versions.sql:/docker-entrypoint-initdb.d/migrations/20260927120000_create_form_schema_versions.sql
       - ./supabase/migrations/20261021120000_remove_itar_controls.sql:/docker-entrypoint-initdb.d/migrations/20261021120000_remove_itar_controls.sql
+      - ./supabase/migrations/20261021165437_add_document_number_revision_to_form_schemas.sql:/docker-entrypoint-initdb.d/migrations/20261021165437_add_document_number_revision_to_form_schemas.sql
+      - ./supabase/migrations/20261021165438_add_document_number_revision_to_build_sheets.sql:/docker-entrypoint-initdb.d/migrations/20261021165438_add_document_number_revision_to_build_sheets.sql
       - ./supabase/migrations/20261022120000_build_sheet_flow.sql:/docker-entrypoint-initdb.d/migrations/20261022120000_build_sheet_flow.sql
+      - ./supabase/migrations/20261022130000_snapshot_document_fields_on_submit.sql:/docker-entrypoint-initdb.d/migrations/20261022130000_snapshot_document_fields_on_submit.sql
+      - ./supabase/migrations/20261029120000_build_sheets_no_direct_client_writes.sql:/docker-entrypoint-initdb.d/migrations/20261029120000_build_sheets_no_direct_client_writes.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

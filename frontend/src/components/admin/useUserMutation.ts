@@ -21,7 +21,8 @@ export function useUserMutation() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to create user');
+        // Validation failures name the field rule that failed ("Password must be at least 12 characters").
+        throw new Error(data.details?.[0]?.message || data.error || 'Failed to create user');
       }
 
       return await response.json();
@@ -34,27 +35,26 @@ export function useUserMutation() {
     }
   };
 
-  const deleteUser = async (id: string): Promise<void> => {
+  // Uses the server's message when it sends one (e.g. "You can't delete
+  // your own account"), otherwise the fallback.
+  const request = async (url: string, method: string, fallback: string): Promise<void> => {
     setError(null);
     try {
-      const response = await authFetch(`/api/users/${id}`, { method: 'DELETE' });
-      if (!response.ok) throw new Error('Failed to delete user');
+      const response = await authFetch(url, { method });
+      if (!response.ok) {
+        // A body that is missing or not JSON falls back to the generic message.
+        const data = await Promise.resolve().then(() => response.json()).catch(() => ({}));
+        throw new Error(data.error || fallback);
+      }
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to delete user'));
+      setError(getErrorMessage(err, fallback));
       throw err;
     }
   };
 
-  const deactivateUser = async (id: string): Promise<void> => {
-    setError(null);
-    try {
-      const response = await authFetch(`/api/users/${id}/deactivate`, { method: 'POST' });
-      if (!response.ok) throw new Error('Failed to deactivate user');
-    } catch (err) {
-      setError(getErrorMessage(err, 'Failed to deactivate user'));
-      throw err;
-    }
-  };
+  const deleteUser = (id: string) => request(`/api/users/${id}`, 'DELETE', 'Failed to delete user');
+
+  const deactivateUser = (id: string) => request(`/api/users/${id}/deactivate`, 'POST', 'Failed to deactivate user');
 
   return { loading, error, createUser, deleteUser, deactivateUser };
 }

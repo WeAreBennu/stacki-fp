@@ -1,6 +1,8 @@
 // A single condition (field/operator/value) within a conditional logic rule group.
 // A group field gets row controls instead: any row, every row, or a sum.
 
+import { X } from 'lucide-react';
+import { eyebrow } from '@/components/ui/traveler';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -55,23 +57,23 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
   };
 
   return (
-    <div className="bg-white border rounded-lg p-3 space-y-2">
+    <div className="space-y-2 rounded-lg border border-border bg-card p-3">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-gray-500">Condition {index + 1}</span>
+        <span className={eyebrow}>Condition {index + 1}</span>
         <Button
-          size="sm"
+          size="icon-sm"
           variant="ghost"
           onClick={onDelete}
           aria-label={`Delete condition ${index + 1}`}
-          className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+          className="text-muted-foreground hover:text-destructive"
         >
-          ×
+          <X className="size-4" aria-hidden="true" />
         </Button>
       </div>
 
-      <div className="space-y-2">
+      <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr_1fr] sm:items-start">
         <div>
-          <Label className="text-xs text-gray-600">Field</Label>
+          <Label className="text-xs text-muted-foreground">Field</Label>
           <Select
             value={condition.field}
             onValueChange={value => {
@@ -79,13 +81,13 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
               pickField(value);
             }}
           >
-            <SelectTrigger className="bg-white text-sm" aria-label="Field">
+            <SelectTrigger className="w-full bg-card text-sm" aria-label="Field">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {availableFields.map(field => (
                 <SelectItem key={fieldPath(field)} value={fieldPath(field)}>
-                  <span className="text-xs text-gray-500">{field.stepTitle}</span>
+                  <span className="text-xs text-muted-foreground">{field.stepTitle}</span>
                   {' › '}
                   <span className="font-medium">{field.fieldLabel}</span>
                 </SelectItem>
@@ -103,14 +105,14 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
         ) : (
           <>
             <div>
-              <Label className="text-xs text-gray-600">Condition</Label>
+              <Label className="text-xs text-muted-foreground">Condition</Label>
               <Select
                 value={plain.operator}
                 onValueChange={value =>
                   onUpdate({ ...plain, operator: value as ComparisonOperator, value: '' })
                 }
               >
-                <SelectTrigger className="bg-white text-sm" aria-label="Condition">
+                <SelectTrigger className="w-full bg-card text-sm" aria-label="Condition">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -122,7 +124,7 @@ export function ConditionRow({ index, condition, availableFields, onUpdate, onDe
                 </SelectContent>
               </Select>
               {hasInvalidOperator && (
-                <p aria-live="polite" className="text-xs text-red-600 mt-1">
+                <p aria-live="polite" className="mt-1 text-xs font-semibold text-destructive">
                   Saved operator is not valid for this field type. Choose a condition above.
                 </p>
               )}

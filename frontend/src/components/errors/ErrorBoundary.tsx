@@ -1,5 +1,7 @@
 import React, { Component, type ReactNode } from 'react';
 import * as Sentry from '@sentry/astro';
+import { CircleAlert } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { handleError, formatError } from '@/lib/errors/errorHandler';
 
 interface Props {
@@ -37,35 +39,25 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div
           role="alert"
-          style={{
-            padding: '2rem',
-            textAlign: 'center',
-            maxWidth: '600px',
-            margin: '2rem auto',
-          }}
+          className="mx-auto my-8 flex max-w-[600px] flex-col gap-4 rounded-lg border border-destructive bg-accent px-6 py-6 text-foreground"
         >
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-            Something went wrong
-          </h1>
-          <p style={{ marginBottom: '1rem', color: '#666' }}>
-            We apologize for the inconvenience. Please try again.
-          </p>
-          <p style={{ fontSize: '0.875rem', color: '#999', marginBottom: '1.5rem' }}>
-            Error code: {formatted.code}
-          </p>
-          <button
-            onClick={this.handleReset}
-            style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: '#3b82f6',
-              color: 'white',
-              border: 'none',
-              borderRadius: '0.375rem',
-              cursor: 'pointer',
-            }}
-          >
-            Try again
-          </button>
+          <div className="flex items-start gap-3">
+            <CircleAlert aria-hidden="true" className="mt-1 size-4 shrink-0 text-destructive" />
+            <div className="flex flex-col gap-1">
+              <h1 className="text-title-4 text-destructive">Something went wrong</h1>
+              <p className="text-sm">
+                This part of the page could not load. Try again, and if it keeps happening, send QP the error code.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Error code: <span className="font-mono">{formatted.code}</span>
+              </p>
+            </div>
+          </div>
+          <div className="pl-7">
+            <Button type="button" variant="outline" onClick={this.handleReset}>
+              Try again
+            </Button>
+          </div>
         </div>
       );
     }

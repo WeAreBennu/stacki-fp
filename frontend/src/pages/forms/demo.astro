@@ -4,15 +4,19 @@
 
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { FormDemo } from '@/components/forms/FormDemo';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 ---
 
-<BaseLayout title="Form Builder Demo">
-  <div class="container mx-auto py-8">
-    <div class="mb-8 text-center">
-      <h1 class="text-4xl font-bold mb-2">Form Builder Demo</h1>
-      <p class="text-gray-600">
-        Multi-step form with conditional logic and auto-calculation
-      </p>
+<BaseLayout title="Form builder demo">
+  <div class="mx-auto flex w-full max-w-[1152px] flex-col gap-8 px-4 py-8 sm:px-8">
+    <div class={pageHeader}>
+      <div>
+        <p class={eyebrow}>Forms · Demo</p>
+        <h1 class={pageTitle}>Form builder demo</h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Multi-step form with conditional logic and auto-calculation
+        </p>
+      </div>
     </div>
 
     <FormDemo client:load />
