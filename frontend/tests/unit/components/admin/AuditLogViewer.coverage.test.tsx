@@ -42,10 +42,16 @@ describe('AuditLogViewer (coverage)', () => {
     render(<AuditLogViewer />);
     await screen.findByText('1 total entry');
 
-    fireEvent.change(document.getElementById('date-to') as HTMLInputElement, { target: { value: '2026-09-30' } });
+    fireEvent.click(document.getElementById('date-to') as HTMLButtonElement);
+    const day = (await screen.findByRole('gridcell', { name: '15' })).querySelector('button') as HTMLButtonElement;
+    fireEvent.click(day);
+
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const picked = `${today.getFullYear()}-${month}-15`;
     await waitFor(() =>
       expect(authFetchMock).toHaveBeenLastCalledWith(
-        expect.stringContaining(`date_to=${encodeURIComponent(new Date('2026-09-30').toISOString())}`)
+        expect.stringContaining(`date_to=${encodeURIComponent(new Date(picked).toISOString())}`)
       )
     );
   });

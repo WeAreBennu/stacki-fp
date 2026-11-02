@@ -282,7 +282,12 @@ jobs:
         # GHSA-gcqx-w48m-w2h4 (deepmerge, low): no patched release exists.
         # Reached only through the shadcn CLI, never at runtime. Remove this
         # ignore once deepmerge ships a fix.
-        run: bun audit --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-gcqx-w48m-w2h4
+        # GHSA-3g3m-2fjr-6pw4 (glob, moderate) and GHSA-g3hv-75wg-m249
+        # (minimatch, moderate): the fixed majors are outside the ranges
+        # @sentry/bundler-plugins, eslint, stryker and the shadcn CLI accept.
+        # Build and dev tooling only, never at runtime. Remove these ignores
+        # once those packages move to glob >= 14.0.2 and minimatch >= 11.0.1.
+        run: bun audit --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-gcqx-w48m-w2h4 --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-g3hv-75wg-m249
 
       - name: Check for outdated dependencies
         working-directory: ./frontend
