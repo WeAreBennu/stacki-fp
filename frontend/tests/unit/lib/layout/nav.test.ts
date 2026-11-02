@@ -63,6 +63,12 @@ describe('syncNav', () => {
     expect(users.className).toBe('border-band-foreground font-semibold text-band-foreground');
     expect(document.querySelector('body > a')?.getAttribute('aria-current')).toBeNull();
   });
+
+  it('does nothing on a page without the site nav', () => {
+    document.body.innerHTML = '<a href="/admin" aria-current="page">QP</a>';
+    syncNav(document.body, '/admin/users');
+    expect(document.querySelector('a')?.getAttribute('aria-current')).toBe('page');
+  });
 });
 
 describe('ROLE_LABELS', () => {

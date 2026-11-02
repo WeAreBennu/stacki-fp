@@ -35,6 +35,21 @@ describe('RequireAuth', () => {
     expect(screen.queryByText('Secret')).not.toBeInTheDocument();
   });
 
+  it('still redirects, without updating state, when it unmounts before the session check finishes', async () => {
+    let resolveSession: (value: unknown) => void = () => {};
+    vi.mocked(supabase.auth.getSession).mockReturnValue(new Promise((resolve) => { resolveSession = resolve; }) as any);
+
+    const { unmount } = render(
+      <RequireAuth>
+        <div>Secret</div>
+      </RequireAuth>
+    );
+    unmount();
+
+    await act(async () => resolveSession({ data: { session: null } }));
+    expect(window.location.href).toBe('/auth/login');
+  });
+
   it('redirects when the session exists but /api/auth/me fails', async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: { access_token: 'x' } },
