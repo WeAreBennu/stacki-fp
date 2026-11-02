@@ -2,7 +2,7 @@
 // attach choices depend on the package's decapsulation answer, read through
 // build.package.package.*; overmold packages never need decapsulation.
 import type { ModuleSeed } from '../types';
-import { anyOf, longText, opt, optional, radio, text, upload, when, yesNo } from './fields';
+import { anyOf, length, longText, opt, optional, radio, text, upload, when } from './fields';
 
 const PACKAGE = 'build.package.package';
 
@@ -10,12 +10,15 @@ export const wireBond: ModuleSeed = {
   slug: 'wire-bond',
   name: 'Wire bond',
   description:
-    'Bonding diagram, die attach and wire. Left out for now: wire types filtered by pad opening and the Atrox 800HT2V backside check (lookup data and rules layer).',
+    'Bond pads, bonding diagram, die attach and wire. Left out for now: wire sizes too large for the pad opening greyed out and the Atrox 800HT2V backside check (lookup data and rules layer).',
   steps: [
     {
       id: 'bonding',
       title: 'Wire bond',
       fields: [
+        // Bond pad metal lives here, not in die info, so flip-chip-only builds skip it.
+        text('bond_pad_metal', 'Bond pad metal'),
+        length('bond_pad_thickness', 'Bond pad thickness'),
         radio('select_die_from', 'Select die from', [
           opt('center', 'Center of wafer'), opt('wafer_map', 'Wafer map'), opt('reticle_map', 'Reticle map'),
         ]),
@@ -36,8 +39,8 @@ export const wireBond: ModuleSeed = {
             when('build.meta.type', 'overmold'),
           ),
         }),
-        text('wire_type', 'Wire type'),
-        yesNo('multiple_wire_sizes', 'More than one wire size in this build?'),
+        radio('wire_type', 'Wire type', [opt('gold', 'Gold'), opt('aluminum', 'Aluminum')]),
+        length('wire_size', 'Wire size'),
         longText('special_requests', 'Special requests', optional),
       ],
     },

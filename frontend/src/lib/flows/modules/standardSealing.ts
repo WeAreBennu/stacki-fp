@@ -40,7 +40,7 @@ export const standardSealing: ModuleSeed = {
       title: 'Lead trim',
       fields: [
         radio('lead_trim', 'Lead trim?', [
-          opt('no', 'No'), opt('custom', 'Yes, custom length'), opt('standard', 'Yes, QP standard length'),
+          opt('no', 'No'), opt('custom', 'Yes, custom length'), opt('standard', 'Yes, let QP determine the length'),
         ]),
         count('lead_length', 'Lead length (mil)', { showIf: when('leads.lead_trim', 'custom') }),
         upload('outline_drawing', 'Package outline drawing', { showIf: when('leads.lead_trim', 'custom') }),

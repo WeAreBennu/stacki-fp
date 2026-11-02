@@ -90,7 +90,7 @@ test.describe('13. Build sheet flow', () => {
     // Builds keep the order they were added in: Standard 1, Overmold 1, Standard 2.
     await outline(page).getByRole('button', { name: /^Die info,/ }).nth(2).click();
     await expect(page.getByRole('heading', { name: 'Standard assembly 2: Die info' })).toBeVisible();
-    await page.getByLabel('Bond pad metal').fill('Au');
+    await page.getByLabel('Pad opening value').fill('80');
     await outline(page).getByRole('button', { name: /^Services and builds,/ }).click();
 
     await page.getByRole('button', { name: 'Remove Standard assembly 2' }).click();

@@ -36,19 +36,21 @@ export const bgaSmt: ModuleSeed = {
       id: 'smt',
       title: 'SMT',
       fields: [
-        upload('bill_of_materials', 'Bill of materials'),
         radio('components_provider', 'Components provided by', [opt('qp', 'QP'), opt('customer', 'Customer')]),
+        upload('bill_of_materials', 'Bill of materials'),
       ],
     },
   ],
 };
 
-const overmolded = [{
+const anySeal = (value: string | string[]) => [{
   field: 'sealing.seals',
   aggregate: { kind: 'anyRow' as const, child: 'seal_method' },
-  operator: 'eq' as const,
-  value: 'overmolded',
+  operator: Array.isArray(value) ? 'in' as const : 'eq' as const,
+  value,
 }];
+const framed = anySeal(['frame_and_fill', 'frame_and_lid']);
+const overmolded = anySeal('overmolded');
 
 export const bgaSealing: ModuleSeed = {
   slug: 'bga-sealing',
@@ -68,8 +70,8 @@ export const bgaSealing: ModuleSeed = {
           count('seal_quantity', 'Quantity'),
           text('seal_other', 'Describe "Other"', optional),
         ]),
-        length('frame_od', 'Frame OD', { showIf: overmolded }),
-        length('moldcap_thickness', 'Moldcap thickness', { showIf: overmolded }),
+        length('frame_od', 'Frame OD', { showIf: framed }),
+        length('moldcap_thickness', 'Mold cap thickness', { showIf: overmolded }),
       ],
     },
   ],
