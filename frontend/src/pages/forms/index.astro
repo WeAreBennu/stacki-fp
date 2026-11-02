@@ -1,9 +1,12 @@
 ---
 // Forms the signed-in user can open and fill out.
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { AvailableFormsPage } from '../../components/forms/AvailableFormsPage';
+import AvailableFormsIsland from '../../components/forms/AvailableFormsIsland.astro';
+import PageSkeleton from '../../components/layout/PageSkeleton.astro';
 ---
 
 <BaseLayout title="Build sheets">
-  <AvailableFormsPage client:load />
+  <AvailableFormsIsland server:defer>
+    <PageSkeleton slot="fallback" label="Loading build sheets..." kind="cards" />
+  </AvailableFormsIsland>
 </BaseLayout>

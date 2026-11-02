@@ -68,7 +68,8 @@ export async function waitForHydration(page: Page): Promise<void> {
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0, { timeout: 20_000 });
 }
 
-// RequireAuth renders "Checking access..." until /api/auth/me resolves.
+// The access check no longer replaces the page. If a gate screen is still
+// in the document, wait until it is gone before the spec continues.
 export async function waitForAccessCheck(page: Page): Promise<void> {
   await expect(page.getByText('Checking access...')).toHaveCount(0, { timeout: 20_000 });
 }

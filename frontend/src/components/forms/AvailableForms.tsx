@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { authFetch } from '@/lib/db/authFetch';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 
@@ -42,7 +43,7 @@ export function AvailableForms() {
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-sm text-muted-foreground">Loading build sheets...</div>
+      <PageSkeleton label="Loading build sheets..." kind="cards" heading />
     );
   }
 

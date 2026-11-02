@@ -53,7 +53,7 @@ If the `storage` container exits on a cold start (it can race Postgres), run `do
 - **Frontend**: Astro (Server Islands) + React + Tailwind + shadcn/ui
 - **Database**: Supabase (PostgreSQL with Row Level Security)
 - **Auth**: Supabase Auth - hybrid password (staff) / magic-link (customer accounts, admin-provisioned)
-- **Hosting**: Cloudflare Pages (deployment adapter not yet configured - issue #18)
+- **Hosting**: Cloudflare Workers via `@astrojs/cloudflare` (Pages builds on this adapter)
 - **Testing**: Vitest + Playwright + axe-core
 - **Monitoring**: Sentry (error tracking and performance)
 
@@ -66,7 +66,7 @@ If the `storage` container exits on a cold start (it can race Postgres), run `do
 - **ITAR-controlled data is out of scope** (2026-10-21). The portal never holds it: a client with ITAR-controlled information sends it to QP separately, outside the app, and the fill-out page says so. The confidential-field encryption, US person access and ITAR marking from #114 were removed.
 - **SharePoint integration**: dropped from Phase 1 (2026-09-25).
 - **QA**: the manual checklist is automated in Playwright (`cd frontend && bun run test:e2e:qa`, opt-in, needs the local stack). Known bugs run on every pass as `test.fail` and are tracked as #88 and #95-#108.
-- **CI**: failures now fail the build (no `continue-on-error` or `|| true`). E2E, accessibility and build run on push to `main` and are red until #61, #62 and #18 are fixed.
+- **CI**: failures now fail the build (no `continue-on-error` or `|| true`). E2E and accessibility run on push to `main` and are red until #61 and #62 are fixed. The production build uses the Cloudflare adapter.
 - **1058 unit and integration tests** pass locally with the Docker stack running.
 
 See the [wiki](https://github.com/WeAreBennu/stacki-fp/wiki) for full architecture, schema, and history.

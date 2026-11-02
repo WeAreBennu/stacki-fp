@@ -16,6 +16,7 @@ import { FileUploadField } from './FileUploadField';
 import { GroupField } from './GroupField';
 import type { ToggleState } from '@/lib/forms/groupToggles';
 import { cn } from '@/lib/utils';
+import { DateField } from '@/components/ui/DateField';
 import { FieldError } from './FieldError';
 import { fieldHelp, fieldLabel, fieldsetClass, fieldStack, monoInput, requiredMark } from './fieldStyles';
 
@@ -154,13 +155,12 @@ export function FieldRenderer({
 
       case 'date':
         return (
-          <Input
+          <DateField
             id={field.id}
-            type="date"
-            value={displayValue || ''}
-            onChange={(e) => onChange(e.target.value)}
+            value={displayValue ? String(displayValue) : ''}
+            onChange={onChange}
             disabled={isCalculated}
-            className={cn(monoInput, isCalculated && 'bg-muted')}
+            className={cn(isCalculated && 'bg-muted')}
             aria-invalid={!!error}
           />
         );

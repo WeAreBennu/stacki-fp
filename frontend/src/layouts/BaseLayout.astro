@@ -1,6 +1,8 @@
 ---
 import '@/styles/globals.css';
+import { ClientRouter } from 'astro:transitions';
 import AppHeader from '@/components/layout/AppHeader.astro';
+import PageSkeletonTemplates from '@/components/layout/PageSkeletonTemplates.astro';
 
 interface Props {
   title?: string;
@@ -19,11 +21,47 @@ const { title = 'QP Build Sheet Portal' } = Astro.props;
     <link rel="preload" href="/fonts/FiraSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/FiraSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
+    <ClientRouter />
   </head>
   <body class="flex h-screen flex-col bg-background font-sans text-foreground">
     <AppHeader />
-    <div class="min-h-0 flex-1 overflow-y-auto">
+    <div id="page-outlet" class="min-h-0 flex-1 overflow-y-auto">
       <slot />
     </div>
+    <PageSkeletonTemplates />
+    <script>
+      import { syncNav } from '@/lib/layout/syncNav';
+      import { markCachedPage, paintSkeleton, restoreOutlet } from '@/lib/layout/navigationLoading';
+
+      const root = document.documentElement;
+
+      document.addEventListener('astro:before-preparation', (event) => {
+        root.classList.add('is-navigating');
+        const nav = event as Event & { to: URL; loader: () => Promise<void> };
+        const outlet = document.getElementById('page-outlet');
+        const previous = paintSkeleton(document, nav.to);
+        const start = nav.loader;
+        nav.loader = async () => {
+          try {
+            await start();
+          } catch (err) {
+            root.classList.remove('is-navigating');
+            if (previous != null && outlet) restoreOutlet(outlet, previous);
+            throw err;
+          }
+        };
+      });
+
+      document.addEventListener('astro:before-swap', (event) => {
+        const swap = event as Event & { to: URL; newDocument: Document };
+        markCachedPage(swap.newDocument, swap.to);
+      });
+
+      document.addEventListener('astro:page-load', () => {
+        root.classList.remove('is-navigating');
+        const header = document.getElementById('app-header');
+        if (header) syncNav(header, window.location.pathname);
+      });
+    </script>
   </body>
 </html>

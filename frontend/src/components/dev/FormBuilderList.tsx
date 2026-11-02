@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import type { FormSchema } from '@/lib/forms/types';
 import type { UserRole } from '@/lib/users/types';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { authFetch } from '@/lib/db/authFetch';
 import { FormPermissionsDialog } from './FormPermissionsDialog';
 import { FormListSection } from './FormListSection';
@@ -49,9 +50,7 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
   if (loading) {
     return (
       <div className="container mx-auto py-8">
-        <div className="text-center py-12">
-          <p className="text-sm text-muted-foreground" role="status">Loading forms...</p>
-        </div>
+        <PageSkeleton label="Loading forms..." kind="cards" heading />
       </div>
     );
   }

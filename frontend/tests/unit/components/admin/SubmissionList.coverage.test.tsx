@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SubmissionList } from '@/components/admin/SubmissionList';
+import { clearPageCache } from '@/lib/layout/pageCache';
 
 const authFetchMock = vi.fn();
 vi.mock('@/lib/db/authFetch', () => ({
@@ -44,6 +45,7 @@ describe('SubmissionList (coverage)', () => {
   beforeEach(() => {
     authFetchMock.mockReset();
     editDialogProps.length = 0;
+    clearPageCache();
   });
 
   afterEach(() => {

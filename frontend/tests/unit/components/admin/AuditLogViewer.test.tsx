@@ -147,12 +147,15 @@ describe('AuditLogViewer', () => {
       expect(screen.getAllByText('admin@example.com')).toHaveLength(2);
     });
 
-    const dateFromInput = screen.getByLabelText('From');
-    await user.type(dateFromInput, '2024-01-01');
+    await user.click(screen.getByLabelText('From'));
+    const day = screen.getByRole('gridcell', { name: '15' }).querySelector('button') as HTMLButtonElement;
+    await user.click(day);
 
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('date_from='),
+        expect.stringContaining(`date_from=${today.getFullYear()}-${month}-15`),
         expect.anything()
       );
     });

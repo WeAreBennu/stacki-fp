@@ -34,11 +34,16 @@ describe('FieldRenderer inputs', () => {
     expect(stored()).toBeNull();
   });
 
-  it('edits a date', async () => {
+  it('edits a date from the calendar', async () => {
+    const user = userEvent.setup();
     render(<Harness field={{ id: 'due', type: 'date', label: 'Due' }} />);
-    const due = screen.getByLabelText('Due');
-    await userEvent.type(due, '2026-10-20');
-    expect(due).toHaveValue('2026-10-20');
+    await user.click(screen.getByLabelText('Due'));
+    const day = screen.getByRole('gridcell', { name: '20' }).querySelector('button') as HTMLButtonElement;
+    await user.click(day);
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    expect(stored()).toBe(`${today.getFullYear()}-${month}-20`);
+    expect(screen.getByLabelText('Due')).toHaveTextContent(`${month} / 20 / ${today.getFullYear()}`);
   });
 
   it('edits a text area', async () => {

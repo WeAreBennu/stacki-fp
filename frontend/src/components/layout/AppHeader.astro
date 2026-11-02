@@ -14,9 +14,12 @@ const links = user ? navFor(user) : [];
 const home = user ? homeFor(user) : '/';
 const onLogin = path.startsWith('/auth/login');
 const bandFocus = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-band-foreground';
+// Same person keeps this header node. Signing in or out changes the key,
+// so the band is rebuilt instead of keeping the previous person's links.
+const headerKey = user ? user.email : 'signed-out';
 ---
 
-<header class="qp-band-pattern shrink-0 bg-band text-band-foreground">
+<header id="app-header" transition:persist={headerKey} class="qp-band-pattern shrink-0 bg-band text-band-foreground">
   <div class="flex flex-wrap items-center gap-x-8 gap-y-1 px-4 sm:px-8">
     <a href={home} class:list={['flex items-center gap-3 py-3', bandFocus]}>
       <img src="/brand/qp-logo-horizontal-white.png" alt="QP Technologies" class="h-[22px] w-auto" />
