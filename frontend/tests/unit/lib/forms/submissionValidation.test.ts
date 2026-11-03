@@ -50,7 +50,7 @@ const schema: FormSchema = {
           type: 'number',
           label: 'Total Width',
           calculate: {
-            formula: 'step_2_die_width + step_2_street_width',
+            formula: 'step_2.die_width + step_2.street_width',
             dependencies: ['step_2.die_width', 'step_2.street_width'],
           },
         },
@@ -132,6 +132,15 @@ describe('validateSubmission', () => {
 
     expect(result.valid).toBe(true);
     expect(result.data.step_2.total_width).toBe(15);
+  });
+
+  it('drops a submitted calculated value the server cannot compute', () => {
+    const result = validateSubmission(schema, {
+      step_1: { name: 'Ada', service_type: 'back_grinding' },
+      step_2: { die_width: 10, total_width: 999 }, // street_width cleared, stale total posted
+    });
+
+    expect(result.data.step_2).not.toHaveProperty('total_width');
   });
 
   it('applies unit conversion to min/max on unit-typed fields', () => {

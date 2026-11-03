@@ -81,6 +81,8 @@ export function validateSubmission(
         const computed = computeCalculatedField(field, context);
         if (computed !== null) {
           correctedData[step.id][field.id] = computed;
+        } else {
+          delete correctedData[step.id][field.id];
         }
         continue;
       }

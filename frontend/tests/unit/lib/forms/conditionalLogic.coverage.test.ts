@@ -116,7 +116,27 @@ describe('conditionalLogic (coverage)', () => {
 
       expect(calculateFieldValue('s.a; alert(1)', ['s.a'], ctx({ s: { a: 1 } }))).toBeNull();
       expect(error).toHaveBeenCalledWith('Formula evaluation error:', expect.any(Error));
-      expect((error.mock.calls[0][1] as Error).message).toBe('Invalid formula: contains unsafe characters');
+      expect((error.mock.calls[0][1] as Error).message).toBe('Unexpected character ";" at 3');
+    });
+
+    it('supports min, max and round', () => {
+      const context = ctx({ s: { a: 10, b: 3 } });
+
+      expect(calculateFieldValue('round(max(s.a, s.b) / min(s.a, s.b), 2)', ['s.a', 's.b'], context)).toBe(3.33);
+    });
+
+    it('reads references from the flow scope, like conditions do', () => {
+      const context: EvaluationContext = {
+        formData: { dicing: { street: 40 } },
+        currentStep: 0,
+        scope: { build: { meta: {} as any, modules: { wafer: { wafer: { x_index: 500 } } } } } as any,
+      };
+
+      expect(calculateFieldValue('build.wafer.wafer.x_index - dicing.street', [], context)).toBe(460);
+    });
+
+    it('is null when the formula divides by zero', () => {
+      expect(calculateFieldValue('s.a / s.b', ['s.a', 's.b'], ctx({ s: { a: 1, b: 0 } }))).toBeNull();
     });
 
     it('refuses a dependency value that is not a number', () => {

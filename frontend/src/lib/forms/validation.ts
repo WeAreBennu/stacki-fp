@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { checkGroupRefs, checkSumTargets } from './groupSchemaRefs';
 import { checkUnitRefs } from './unitSchemaRefs';
+import { parseFormula } from './formula';
 
 const fieldTypeSchema = z.enum([
   'text',
@@ -108,6 +109,20 @@ const rowToggleSchema = z.object({
   mode: z.enum(['shared', 'waive']),
 });
 
+// A formula that does not parse would leave the field blank for every
+// customer, so it is refused when the schema is saved.
+function checkFormula(formula: string, ctx: z.RefinementCtx) {
+  try {
+    parseFormula(formula);
+  } catch (error) {
+    ctx.addIssue({
+      code: 'custom',
+      message: `Invalid formula: ${(error as Error).message}`,
+      path: ['calculate', 'formula'],
+    });
+  }
+}
+
 // Group children are fields too, but a group cannot be nested in a group.
 // The explicit type breaks the self-reference so zod can infer formFieldSchema.
 const childFieldSchema: z.ZodType<any> = z.lazy(() =>
@@ -143,6 +158,7 @@ const formFieldSchema = z
   rowToggles: z.array(rowToggleSchema).optional(),
   })
   .superRefine((field, ctx) => {
+    if (field.calculate) checkFormula(field.calculate.formula, ctx);
     if (field.type === 'unit') checkUnitRefs(field, ctx);
     if (field.type !== 'group') return;
     if (!field.children || field.children.length === 0) {
