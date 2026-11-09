@@ -280,3 +280,28 @@ describe('field ids are unique within a form', () => {
     expect(createFormSchemaInput.safeParse({ name: 'Form', steps: twoSteps('first_name', 'last_name') }).success).toBe(true);
   });
 });
+
+describe('calculated field formulas', () => {
+  const withFormula = (formula: string) => ({
+    name: 'Form',
+    steps: [
+      {
+        id: 'step_1',
+        title: 'Step 1',
+        fields: [{ id: 'total', type: 'number' as const, label: 'Total', calculate: { formula, dependencies: [] } }],
+      },
+    ],
+  });
+
+  it('accepts a formula the parser understands', () => {
+    expect(createFormSchemaInput.safeParse(withFormula('round(step_1.a - step_1.b, 1)')).success).toBe(true);
+  });
+
+  it('rejects a formula that does not parse, with the parser message', () => {
+    const result = createFormSchemaInput.safeParse(withFormula('step_1.a +'));
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe('Invalid formula: Unexpected end of formula');
+    expect(result.error?.issues[0].path).toEqual(['steps', 0, 'fields', 0, 'calculate', 'formula']);
+  });
+});

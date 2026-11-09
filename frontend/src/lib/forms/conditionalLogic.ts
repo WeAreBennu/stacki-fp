@@ -6,6 +6,7 @@ import { evaluateOperator } from './operators';
 import { evaluateGroupCondition } from './groupConditions';
 import { isUnitValue, numberOf, toBase } from './unitValues';
 import { resolveReference } from '@/lib/flows/scopedRefs';
+import { parseFormula, formulaRefs, evaluateFormula } from './formula';
 
 export { evaluateOperator };
 
@@ -75,68 +76,33 @@ export function shouldShowStep(
   return evaluateConditions(step.showIf, context);
 }
 
-// Calculate field value based on formula
+// Calculate a field's value from its formula. References resolve like
+// condition fields (formData or the flow scope); the result is null while
+// any of them, or any listed dependency, has no number yet.
 export function calculateFieldValue(
   formula: string,
   dependencies: string[],
   context: EvaluationContext
 ): number | null {
   try {
-    // Build a safe evaluation context
-    const values: Record<string, any> = {};
+    const tree = parseFormula(formula);
+    const refs = new Set([...dependencies, ...formulaRefs(tree)]);
+    const values = new Map<string, number>();
 
-    for (const dep of dependencies) {
-      const [stepId, fieldId] = dep.split('.');
-      const value = context.formData[stepId]?.[fieldId];
+    for (const ref of refs) {
+      const value = resolveReference(ref, context);
+      if (value === undefined || value === null) return null;
 
-      if (value === undefined || value === null) {
-        return null; // Missing dependency
-      }
-
-      // Unit fields ({ value, unit }) enter the formula in their family base
-      // unit; a value that is not a number yet makes the result missing.
+      // Unit fields ({ value, unit }) enter the formula in their family base unit.
       const n = isUnitValue(value) ? toBase(value) : numberOf(value);
-      if (n === null) {
-        return null;
-      }
-
-      // Store as safe variable name
-      const varName = dep.replace('.', '_');
-      values[varName] = n;
+      if (n === null) return null;
+      values.set(ref, n);
     }
 
-    // Replace field references in formula with variable names
-    let safeFormula = formula;
-    for (const dep of dependencies) {
-      const varName = dep.replace('.', '_');
-      safeFormula = safeFormula.replace(new RegExp(dep.replace('.', '\\.'), 'g'), varName);
-    }
-
-    // Evaluate formula (basic math operations only)
-    // This is a simplified version - in production, use a proper expression parser
-    const result = evaluateFormula(safeFormula, values);
-
-    return result;
+    // Every reference in the tree was resolved above.
+    return evaluateFormula(tree, ref => values.get(ref) as number);
   } catch (error) {
     console.error('Formula evaluation error:', error);
     return null;
   }
-}
-
-function evaluateFormula(formula: string, values: Record<string, number>): number {
-  // Replace variable names with their values
-  let expression = formula;
-  for (const [key, value] of Object.entries(values)) {
-    expression = expression.replace(new RegExp(`\\b${key}\\b`, 'g'), String(value));
-  }
-
-  // Basic safety check - only allow numbers and operators
-  if (!/^[\d\s+\-*/.()]+$/.test(expression)) {
-    throw new Error('Invalid formula: contains unsafe characters');
-  }
-
-  // Evaluate using Function constructor (safer than eval)
-  // In production, use a proper math expression parser library
-  const func = new Function(`return ${expression}`);
-  return func();
 }
