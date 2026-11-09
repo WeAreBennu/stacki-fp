@@ -1,15 +1,15 @@
 # QP Build Sheet Portal
 
-Manufacturing build-sheet portal for QP Technologies customers and internal staff.
+Manufacturing build-sheet portal for QP Technologies customers and internal staff. It replaces the fillable PDF build sheets with web forms: clients fill in and submit build sheets, and staff review, edit and export them.
 
-## Quick Start
+## Quick start
 
 ```bash
 # Start local Supabase
 cp .env.example .env
 docker compose up -d
 
-# Start frontend
+# Start the frontend
 cd frontend
 bun install
 bun run dev
@@ -19,19 +19,21 @@ bun run dev
 - Supabase Studio: http://localhost:3000
 - MailHog (magic links and other auth email): http://localhost:8025
 
+Use bun for everything (never npm/npx).
+
 ### Test accounts
 
-There is no public signup: accounts are created by an admin. Seed the 10 local QA accounts (3 developers, 3 admins, 4 clients) with:
+There is no public signup: an admin creates accounts. Seed the 10 local QA accounts (3 developers, 3 admins, 4 clients) with:
 
 ```bash
 bun run scripts/seed-qa-users.ts
 ```
 
-Staff sign in with a password; clients sign in with a magic link from MailHog. The accounts and passwords are listed on the wiki's [Manual QA](https://github.com/WeAreBennu/stacki-fp/wiki/Manual-QA) page. Sessions are kept in a cookie until you sign out.
+Staff sign in with a password; clients sign in with a magic link from MailHog. The accounts and passwords are on the wiki's [Manual QA](https://github.com/WeAreBennu/stacki-fp/wiki/Manual-QA) page.
 
 ### After pulling new migrations
 
-Project migrations run only when the database volume is first created, so an existing local database does not pick up new files in `supabase/migrations/`. To rebuild it (deletes all local data):
+Migrations in `supabase/migrations/` run only when the database volume is first created, so an existing local database does not pick up new files. To rebuild it (deletes all local data):
 
 ```bash
 docker compose down -v
@@ -40,33 +42,40 @@ docker compose up -d
 
 If the `storage` container exits on a cold start (it can race Postgres), run `docker compose start storage`.
 
-## Documentation
+## Repository layout
 
-- [Wiki](https://github.com/WeAreBennu/stacki-fp/wiki) - architecture, database schema, auth model, CI/CD, manual QA (most detailed, kept current)
-- [AGENTS.md](AGENTS.md) - Project rules and conventions
-- [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) - Local development setup
-- [frontend/TESTING_README.md](frontend/TESTING_README.md) - Testing guide
-- [frontend/tests/MANUAL_QA_CHECKLIST.md](frontend/tests/MANUAL_QA_CHECKLIST.md) - Manual QA checklist
+| Path | What it holds |
+|------|---------------|
+| `frontend/` | Astro + React app, unit/integration tests (Vitest) and E2E tests (Playwright) |
+| `supabase/` | Migrations, local Supabase config and Kong routes |
+| `scripts/` | Local helpers such as the QA user seeder |
+| `docs/` | Agent guides and the build sheet vs Figma gap analysis |
 
 ## Stack
 
-- **Frontend**: Astro (Server Islands) + React + Tailwind + shadcn/ui
-- **Database**: Supabase (PostgreSQL with Row Level Security)
-- **Auth**: Supabase Auth - hybrid password (staff) / magic-link (customer accounts, admin-provisioned)
-- **Hosting**: Cloudflare Workers via `@astrojs/cloudflare` (Pages builds on this adapter)
-- **Testing**: Vitest + Playwright + axe-core
-- **Monitoring**: Sentry (error tracking and performance)
+- **Frontend**: Astro (Server Islands) + React + Tailwind + shadcn/ui, styled with the QP design system
+- **Database**: Supabase (PostgreSQL with Row Level Security, Storage for uploads)
+- **Auth**: Supabase Auth: password for staff, magic link for admin-provisioned client accounts
+- **Hosting**: Cloudflare Workers via `@astrojs/cloudflare`
+- **Testing**: Vitest (100% coverage enforced) + Playwright + axe-core
+- **Monitoring**: Sentry
 
-## Current Status (2026-10-21)
+## What's built
 
-- **Milestone 1 (Foundation & Infrastructure)**: complete.
-- **Milestone 2 (Admin & Permissions)**: complete. RLS, user management, audit log viewer, Sentry (#17). Auth: password for staff, magic link for clients, with cookie sessions that last until Sign out and server-side page guards on `/forms`, `/admin` and `/dev` (#110).
-- **Account completion**: `/auth/signup` is not a public signup. A client fills in their name, company and job title after their first magic-link sign-in, and `/forms` waits until they do (#110).
-- **Milestone 3 (Multi-Step Forms & Form Builder)**: multi-step framework, visual form builder with conditional logic, unit conversion, server-side submission validation, form access permissions, file uploads to Supabase Storage, and staff submission editing with optimistic concurrency, audit trail and version history. Forms are routed by name (`/forms/<slug>`; page URLs never contain database ids, and old id links redirect), and builder field ids fill in from the label and are unique per form (#111). Remaining: the manufacturing business-logic engines and sheet types (#26-#30, #44), and client submission history (#13).
-- **ITAR-controlled data is out of scope** (2026-10-21). The portal never holds it: a client with ITAR-controlled information sends it to QP separately, outside the app, and the fill-out page says so. The confidential-field encryption, US person access and ITAR marking from #114 were removed.
-- **SharePoint integration**: dropped from Phase 1 (2026-09-25).
-- **QA**: the manual checklist is automated in Playwright (`cd frontend && bun run test:e2e:qa`, opt-in, needs the local stack). Known bugs run on every pass as `test.fail` and are tracked as #88 and #95-#108.
-- **CI**: failures now fail the build (no `continue-on-error` or `|| true`). E2E and accessibility run on push to `main` and are red until #61 and #62 are fixed. The production build uses the Cloudflare adapter.
-- **1058 unit and integration tests** pass locally with the Docker stack running.
+- **Accounts and permissions**: roles enforced by RLS, admin user management, audit log viewer, cookie sessions with server-side guards on `/forms`, `/admin` and `/dev`. A client completes their profile after the first magic-link sign-in.
+- **Forms**: multi-step forms, a visual form builder with conditional logic, unit conversion, server-side validation, per-form access, file uploads and slug URLs (`/forms/<slug>`).
+- **Build sheet**: composed from modules synced with the FigJam board, laid out one page per service as in the Figma file, with calculated fields parsed without `eval`.
+- **Submissions**: staff editing with optimistic concurrency, an audit trail and version history, plus a PDF for each submitted build sheet.
 
-See the [wiki](https://github.com/WeAreBennu/stacki-fp/wiki) for full architecture, schema, and history.
+Still to do: cross-field validation (#26), the remaining calculated-field work (#27), the backgrind/dicing, standard assembly and overmold sections (#28, #29, #44), and client submission history (#13). [docs/BUILD_SHEET_FIGMA_GAP.md](docs/BUILD_SHEET_FIGMA_GAP.md) tracks where the build sheet still differs from Figma.
+
+Out of scope: ITAR-controlled data (clients send it to QP separately, outside the app) and SharePoint integration.
+
+## Documentation
+
+- [Wiki](https://github.com/WeAreBennu/stacki-fp/wiki): architecture, database schema, auth model, CI/CD and manual QA (the most detailed, kept current)
+- [AGENTS.md](AGENTS.md): project rules and conventions
+- [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md): local services, auth and storage testing, writing migrations
+- [frontend/TESTING_README.md](frontend/TESTING_README.md): testing guide
+- [frontend/tests/MANUAL_QA_CHECKLIST.md](frontend/tests/MANUAL_QA_CHECKLIST.md): manual QA checklist (automated as `bun run test:e2e:qa`, opt-in, needs the local stack)
+- [SECURITY.md](SECURITY.md): security policy
