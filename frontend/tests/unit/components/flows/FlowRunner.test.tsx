@@ -94,10 +94,10 @@ describe('FlowRunner', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Overmold' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Choose how the die arrive')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Overmold 1: Die Info' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Overmold 1' })).not.toBeInTheDocument();
   });
 
-  it('walks from services into the first section of a build and saves the draft', async () => {
+  it('walks from services into the page of a build and saves the draft', async () => {
     const user = userEvent.setup();
     renderRunner(answersWith({ start: filled(), furnished: filled(), builds: [overmold] }), { section: 'start', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Next' }));
@@ -105,7 +105,7 @@ describe('FlowRunner', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByRole('heading', { name: 'Furnished Materials' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByRole('heading', { name: 'Overmold 1: Die Info' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Overmold 1' })).toBeInTheDocument();
     expect(mocked.mock.calls.some(([url]) => url === '/api/forms/f1/draft')).toBe(true);
   });
 
@@ -120,7 +120,7 @@ describe('FlowRunner', () => {
     expect(JSON.parse(String(call?.[1]?.body)).data.start.main.note).toBe('Hello');
   });
 
-  it('moves to the second step of a multi-step section on Next', async () => {
+  it('shows every step of a section on one page, then moves on as a whole', async () => {
     const user = userEvent.setup();
     const modules = testModules();
     modules['shared-start'] = {
@@ -131,32 +131,43 @@ describe('FlowRunner', () => {
       ],
     } as (typeof modules)[string];
     renderRunner(answersWith({ start: filled() }), { section: 'start', step: 0 }, modules);
-    await user.click(await screen.findByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('Second')).toBeInTheDocument();
-    expect(screen.queryByText('Note')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 3, name: 'Main' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Second' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('group', { name: 'Services' })).toBeInTheDocument();
+  });
+
+  it('lists one outline entry per build page under Start, Services and Finish', async () => {
+    renderRunner(withBuilds(overmold), { section: 'start', step: 0 });
+    await screen.findByRole('heading', { level: 2, name: 'Shared Start' });
+    const outline = screen.getAllByRole('navigation', { name: 'Build sheet sections' })[0];
+    const groups = [...outline.querySelectorAll('h3')].map((h) => h.textContent);
+    expect(groups).toEqual(['Start', 'Services', 'Finish']);
+    expect(screen.getAllByRole('button', { name: /^Overmold 1,/ })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /^Wire Bond,/ })).not.toBeInTheDocument();
   });
 
   it('resumes at a visible section when the saved position is no longer in the order', async () => {
     renderRunner(answersWith({ start: filled() }), { section: 'build:gone:dieInfo', step: 0 });
     expect(await screen.findByRole('group', { name: 'Services' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Overmold 1: Die Info' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Overmold 1' })).not.toBeInTheDocument();
   });
 
   it('lands on a visible section after the build being viewed is removed', async () => {
     const user = userEvent.setup();
     renderRunner(withBuilds(overmold), { section: 'build:b1:dieInfo', step: 0 });
-    await screen.findByRole('heading', { name: 'Overmold 1: Die Info' });
+    await screen.findByRole('heading', { name: 'Overmold 1' });
     await user.click(screen.getByRole('button', { name: /^Services and builds,/ }));
     await user.click(await screen.findByRole('checkbox', { name: 'Overmold' }));
     expect(await screen.findByRole('group', { name: 'Services' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Overmold 1: Die Info' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Overmold 1' })).not.toBeInTheDocument();
   });
 
-  it('adds a build from the add-another step and opens its first section', async () => {
+  it('adds a build from the add-another step and opens its page', async () => {
     const user = userEvent.setup();
     renderRunner(withBuilds(standard), { section: 'addBuild', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Add a Overmold build' }));
-    expect(await screen.findByRole('heading', { name: 'Overmold 1: Die Info' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Overmold 1' })).toBeInTheDocument();
   });
 
   it('continues from add-another to the ending section', async () => {

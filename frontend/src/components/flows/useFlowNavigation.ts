@@ -9,29 +9,20 @@ import type {
   FlowPosition,
   ModuleSchemas,
   PositionSection,
-  Section,
   SectionPath,
 } from '@/lib/flows/types';
-
-// Last step index of a section; services and addBuild each have a single screen.
-export function lastStepOf(sections: Section[], path: PositionSection): number {
-  if (path === 'services' || path === 'addBuild') return 0;
-  const section = sections.find((s) => s.path === path);
-  return Math.max((section?.steps.length ?? 1) - 1, 0);
-}
 
 interface NavigationArgs {
   modules: ModuleSchemas;
   answers: FlowAnswers;
   setAnswers(next: FlowAnswers): void;
-  sections: Section[];
   order: PositionSection[];
   current: PositionSection;
   setPosition(next: FlowPosition): void;
 }
 
 export function useFlowNavigation({
-  modules, answers, setAnswers, sections, order, current, setPosition,
+  modules, answers, setAnswers, order, current, setPosition,
 }: NavigationArgs) {
   const goNext = () => {
     const next = nextPosition(order, current);
@@ -39,13 +30,13 @@ export function useFlowNavigation({
   };
 
   const goBack = () => {
-    const previous = previousPosition(order, current, (path) => lastStepOf(sections, path));
+    const previous = previousPosition(order, current);
     if (previous) setPosition(previous);
   };
 
   const jump = (path: SectionPath) => setPosition({ section: path, step: 0 });
 
-  // Adds a build of the given type and opens its first visible section.
+  // Adds a build of the given type and opens its page (keyed by its first section).
   const addAndOpen = (type: BuildType) => {
     const next = addBuild(answers, type);
     const build = next.builds[next.builds.length - 1];
