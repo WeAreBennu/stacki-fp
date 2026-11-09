@@ -28,6 +28,14 @@ describe('navOrder', () => {
     expect(navOrder(sectionsFor(answers), answers)).not.toContain('addBuild');
   });
 
+  it('lists one entry per page, so a build appears once by its first section', () => {
+    const answers = answersWith({ builds: builds(1) });
+    const id = builds(1)[0].id;
+    expect(navOrder(sectionsFor(answers), answers)).toEqual([
+      'start', 'services', 'furnished', `build:${id}:dieInfo`, 'addBuild', 'ending',
+    ]);
+  });
+
   it('omits addBuild once the maximum is reached', () => {
     const answers = answersWith({ builds: builds(MAX_BUILDS), services: { waferPrep: true } });
     expect(navOrder(sectionsFor(answers), answers)).not.toContain('addBuild');
@@ -45,13 +53,12 @@ describe('nextPosition and previousPosition', () => {
     expect(nextPosition(order, 'ending')).toBeNull();
   });
 
-  it('moves to the previous entry at its last step', () => {
-    const lastStepOf = (path: PositionSection): number => (path === 'start' ? 2 : 0);
-    expect(previousPosition(order, 'services', lastStepOf)).toEqual({ section: 'start', step: 2 });
+  it('moves to the previous entry at step 0', () => {
+    expect(previousPosition(order, 'services')).toEqual({ section: 'start', step: 0 });
   });
 
   it('returns null before the start', () => {
-    expect(previousPosition(order, 'start', () => 0)).toBeNull();
+    expect(previousPosition(order, 'start')).toBeNull();
   });
 });
 
@@ -59,6 +66,34 @@ describe('resumePosition', () => {
   it('returns the saved position when its section is in navOrder', () => {
     const answers = answersWith({ services: { waferPrep: true } });
     const saved = { section: 'services' as const, step: 0 };
+    expect(resumePosition(sectionsFor(answers), answers, saved)).toEqual(saved);
+  });
+
+  it('maps a saved inner section to the page that holds it, at step 0', () => {
+    const answers = answersWith({ builds: [build('b_aaaaaaaaaa')] });
+    const saved = { section: 'build:b_aaaaaaaaaa:marking' as const, step: 2 };
+    expect(resumePosition(sectionsFor(answers), answers, saved)).toEqual({
+      section: 'build:b_aaaaaaaaaa:dieInfo', step: 0,
+    });
+  });
+
+  it('resumes on the page of the first section needing attention', () => {
+    const answers = answersWith({
+      start: { main: { note: 'x' } },
+      furnished: { main: { note: 'x' } },
+      builds: [{
+        ...build('b_aaaaaaaaaa'),
+        modules: { dieInfo: { main: { note: 'x' } }, package: { main: { note: 'x' } } },
+      }],
+    });
+    expect(resumePosition(sectionsFor(answers), answers, null)).toEqual({
+      section: 'build:b_aaaaaaaaaa:dieInfo', step: 0,
+    });
+  });
+
+  it('keeps addBuild as a saved position while it is in the order', () => {
+    const answers = answersWith({ builds: [build('b_aaaaaaaaaa')] });
+    const saved = { section: 'addBuild' as const, step: 0 };
     expect(resumePosition(sectionsFor(answers), answers, saved)).toEqual(saved);
   });
 
@@ -83,11 +118,18 @@ describe('effectivePosition', () => {
   const modules = testModules();
   const build: Build = { id: 'b1', type: 'overmold', name: 'Overmold 1', dieArrival: 'tape', modules: {} };
 
-  it('returns a visible position unchanged', () => {
+  it('returns a page position unchanged', () => {
     const answers = answersWith({ builds: [build] });
     const sections = resolveFlow(BUILD_SHEET_FLOW, modules, answers);
     const position = { section: 'build:b1:dieInfo' as const, step: 0 };
     expect(effectivePosition(sections, answers, position)).toBe(position);
+  });
+
+  it('moves an inner section position to its page', () => {
+    const answers = answersWith({ builds: [build] });
+    const sections = resolveFlow(BUILD_SHEET_FLOW, modules, answers);
+    const position = { section: 'build:b1:marking' as const, step: 1 };
+    expect(effectivePosition(sections, answers, position)).toEqual({ section: 'build:b1:dieInfo', step: 0 });
   });
 
   it('falls back to resumePosition for a position whose build was removed', () => {

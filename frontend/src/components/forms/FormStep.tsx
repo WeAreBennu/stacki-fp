@@ -2,10 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { FormStep as FormStepType, EvaluationContext } from '@/lib/forms/types';
-import { shouldShowField } from '@/lib/forms/conditionalLogic';
-import { rowErrorsFor } from '@/lib/forms/groupRows';
-import { toggleKeyOf } from '@/lib/forms/groupToggles';
-import { FieldRenderer } from './FieldRenderer';
+import { StepFields } from './StepFields';
 
 interface FormStepProps {
   step: FormStepType;
@@ -16,8 +13,6 @@ interface FormStepProps {
 }
 
 export function FormStep({ step, stepData, errors, onFieldChange, context }: FormStepProps) {
-  const visibleFields = step.fields.filter(field => shouldShowField(field, context));
-
   return (
     <Card className="rounded-lg border-border shadow-none">
       <CardHeader>
@@ -27,20 +22,15 @@ export function FormStep({ step, stepData, errors, onFieldChange, context }: For
         )}
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-6">
-        {visibleFields.map(field => (
-          <FieldRenderer
-            key={field.id}
-            field={field}
-            value={stepData[field.id]}
-            onChange={value => onFieldChange(field.id, value)}
-            error={errors[field.id]}
-            rowErrors={rowErrorsFor(errors, field.id)}
-            toggleState={stepData[toggleKeyOf(field.id)]}
-            onToggleStateChange={(state) => onFieldChange(toggleKeyOf(field.id), state)}
-            context={context}
-          />
-        ))}
+      <CardContent>
+        <StepFields
+          step={step}
+          stepData={stepData}
+          errors={errors}
+          onFieldChange={onFieldChange}
+          context={context}
+          layout="stack"
+        />
       </CardContent>
     </Card>
   );

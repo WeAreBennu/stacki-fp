@@ -1,0 +1,53 @@
+// A step's visible fields, filtered by conditional visibility. "stack" is one
+// column; "columns" is the build sheet's two-column grid from the Figma
+// layout, where repeating groups span the full width.
+
+import { shouldShowField } from '@/lib/forms/conditionalLogic';
+import { rowErrorsFor } from '@/lib/forms/groupRows';
+import { toggleKeyOf } from '@/lib/forms/groupToggles';
+import type { EvaluationContext, FormField, FormStep } from '@/lib/forms/types';
+import { FieldRenderer } from './FieldRenderer';
+
+export type StepFieldsLayout = 'stack' | 'columns';
+
+interface StepFieldsProps {
+  step: FormStep;
+  stepData: Record<string, any>;
+  errors: Record<string, string>;
+  onFieldChange: (fieldId: string, value: any) => void;
+  context: EvaluationContext;
+  layout: StepFieldsLayout;
+}
+
+const LAYOUT_CLASSES: Record<StepFieldsLayout, string> = {
+  stack: 'flex flex-col gap-6',
+  columns: 'grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2',
+};
+
+const FULL_WIDTH_TYPES: ReadonlySet<FormField['type']> = new Set(['group']);
+
+const cellClass = (field: FormField): string | undefined =>
+  FULL_WIDTH_TYPES.has(field.type) ? 'min-w-0 md:col-span-2' : 'min-w-0';
+
+export function StepFields({ step, stepData, errors, onFieldChange, context, layout }: StepFieldsProps) {
+  const visibleFields = step.fields.filter(field => shouldShowField(field, context));
+
+  return (
+    <div className={LAYOUT_CLASSES[layout]}>
+      {visibleFields.map(field => (
+        <div key={field.id} className={cellClass(field)}>
+          <FieldRenderer
+            field={field}
+            value={stepData[field.id]}
+            onChange={value => onFieldChange(field.id, value)}
+            error={errors[field.id]}
+            rowErrors={rowErrorsFor(errors, field.id)}
+            toggleState={stepData[toggleKeyOf(field.id)]}
+            onToggleStateChange={(state) => onFieldChange(toggleKeyOf(field.id), state)}
+            context={context}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}

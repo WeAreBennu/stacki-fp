@@ -1,4 +1,4 @@
-// The loaded build sheet: draft state, section routing, outline and submit.
+// The loaded build sheet: draft state, page routing, outline and submit.
 import { useEffect, useMemo, useRef } from 'react';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -12,7 +12,9 @@ import { useFlowSubmit, type SubmitNotice } from '@/components/flows/useFlowSubm
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { effectivePosition, navOrder } from '@/lib/flows/navigation';
 import { canJump, sectionStatus } from '@/lib/flows/sectionStatus';
+import { groupPages, PAGE_GROUP_LABELS, pageStatus, type FlowPage } from '@/lib/flows/pages';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
+import type { FlowAnswers } from '@/lib/flows/types';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { DESTRUCTIVE_ALERT } from './flowStyles';
 
@@ -27,6 +29,16 @@ function savedTime(iso: string): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// One outline entry per page, under its Start / Services / Finish heading.
+function outlineItems(pages: FlowPage[], answers: FlowAnswers, submitAttempted: boolean): OutlineItem[] {
+  return pages.map((page) => ({
+    path: page.key,
+    title: page.title,
+    group: PAGE_GROUP_LABELS[page.group],
+    status: pageStatus(page.sections.map((s) => sectionStatus(s, answers, submitAttempted))),
+  }));
+}
+
 interface FlowRunnerReadyProps {
   load: FlowLoad;
   onSubmitted(): void;
@@ -39,6 +51,7 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
     () => resolveFlow(BUILD_SHEET_FLOW, load.modules, answers),
     [load.modules, answers],
   );
+  const pages = useMemo(() => groupPages(sections), [sections]);
   const order = navOrder(sections, answers);
   const effective = effectivePosition(sections, answers, position);
   const started = useRef(false);
@@ -56,18 +69,12 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
     modules: load.modules,
     answers,
     setAnswers,
-    sections,
     order,
     current: effective.section,
     setPosition,
   });
-  const submit = useFlowSubmit({ load, answers, order, setPosition, onSubmitted });
-  const items: OutlineItem[] = sections.map((s) => ({
-    path: s.path,
-    title: s.title,
-    group: s.build?.name,
-    status: sectionStatus(s, answers, submit.submitAttempted),
-  }));
+  const submit = useFlowSubmit({ load, answers, pages, setPosition, onSubmitted });
+  const items = outlineItems(pages, answers, submit.submitAttempted);
   const notice = submit.notice;
 
   return (
@@ -111,14 +118,13 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
         <div className="min-w-0">
           <FlowCurrentStep
             formId={load.formId}
-            sections={sections}
+            pages={pages}
             answers={answers}
             position={effective}
             isFirst={order.indexOf(effective.section) === 0}
             submitting={submit.submitting}
             confirm={confirm}
             onChange={setAnswers}
-            onStepChange={(step) => setPosition({ section: effective.section, step })}
             onBack={nav.goBack}
             onNext={nav.goNext}
             onAddBuild={nav.addAndOpen}

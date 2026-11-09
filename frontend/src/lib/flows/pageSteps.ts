@@ -1,0 +1,55 @@
+// The visible steps of a runner page, each with the data and evaluation
+// context it renders and validates against, and the check run on Next.
+// Pure: reads its arguments only.
+import { sectionData } from '@/lib/flows/answers';
+import type { FlowPage } from '@/lib/flows/pages';
+import type { FlowAnswers, Section, StepData } from '@/lib/flows/types';
+import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
+import { validateGroupFields } from '@/lib/forms/groupRules';
+import { validateStepFields } from '@/lib/forms/stepValidation';
+import type { EvaluationContext, FormStep } from '@/lib/forms/types';
+
+export interface PageStep {
+  // "<section path>/<step id>": unique on the page, and the key for its errors.
+  key: string;
+  section: Section;
+  step: FormStep;
+  data: StepData;
+  context: EvaluationContext;
+}
+
+// Errors per page step key, then per field id.
+export type PageErrors = Record<string, Record<string, string>>;
+
+function sectionSteps(section: Section, answers: FlowAnswers, formId: string): PageStep[] {
+  const data = sectionData(answers, section.path);
+  const contextAt = (index: number): EvaluationContext => ({
+    formData: data, currentStep: index, formId, scope: section.scope,
+  });
+  return section.steps
+    .map((step, index) => ({ key: `${section.path}/${step.id}`, section, step, data, context: contextAt(index) }))
+    // A section always shows its first step, as the step-by-step runner did.
+    .filter((entry, index) => index === 0 || shouldShowStep(entry.step, entry.context));
+}
+
+export function pageSteps(page: FlowPage, answers: FlowAnswers, formId: string): PageStep[] {
+  return page.sections.flatMap((section) => sectionSteps(section, answers, formId));
+}
+
+function stepErrors({ step, data, context }: PageStep): Record<string, string> {
+  const fields = step.fields.filter((field) => shouldShowField(field, context));
+  const stepData = data[step.id] ?? {};
+  return {
+    ...validateStepFields(fields, stepData).errors,
+    ...validateGroupFields(fields, stepData, data),
+  };
+}
+
+export function validatePageSteps(steps: readonly PageStep[]): PageErrors {
+  const errors: PageErrors = {};
+  for (const entry of steps) {
+    const found = stepErrors(entry);
+    if (Object.keys(found).length > 0) errors[entry.key] = found;
+  }
+  return errors;
+}
