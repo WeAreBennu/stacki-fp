@@ -36,12 +36,24 @@ describe('SubmissionDetailView', () => {
     expect(screen.queryByText(/review/i)).not.toBeInTheDocument();
   });
 
-  it('links the PDF download at the customer-scoped route', () => {
+  it('opens the PDF in a new tab from the customer-scoped route, instead of forcing a download', async () => {
+    const tab = { location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window);
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-disposition': 'attachment; filename="BS-ABC12345.pdf"' }),
+      blob: async () => new Blob(['%PDF-'], { type: 'application/pdf' }),
+    });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() }));
+
     render(<SubmissionDetailView submission={submission} />);
-    expect(screen.getByRole('link', { name: /download pdf/i })).toHaveAttribute(
-      'href',
-      '/api/submissions/mine/BS-ABC12345/pdf'
+    await userEvent.click(screen.getByRole('button', { name: /download pdf/i }));
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/submissions/mine/BS-ABC12345/pdf',
+      expect.anything()
     );
+    await waitFor(() => expect(tab.location.href).toBe('blob:mock'));
   });
 
   it('reuse posts to the reuse endpoint and navigates to the new draft form', async () => {

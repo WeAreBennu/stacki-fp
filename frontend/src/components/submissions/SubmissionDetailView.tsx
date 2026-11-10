@@ -12,6 +12,7 @@ import type { CustomerSubmission } from '@/lib/submissions/types';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 import { isoDate } from '@/lib/format/isoDate';
 import { authFetch } from '@/lib/db/authFetch';
+import { useSubmissionPdfOpen } from './useSubmissionPdfOpen';
 
 interface Props {
   submission: CustomerSubmission;
@@ -20,6 +21,7 @@ interface Props {
 export function SubmissionDetailView({ submission }: Props) {
   const [reusing, setReusing] = useState(false);
   const [reuseError, setReuseError] = useState<string | null>(null);
+  const { open: openPdf, opening: openingPdf, error: pdfError } = useSubmissionPdfOpen(submission.reference);
 
   const handleReuse = async () => {
     setReusing(true);
@@ -55,19 +57,17 @@ export function SubmissionDetailView({ submission }: Props) {
       </dl>
 
       <div className="flex flex-wrap gap-3">
-        <a
-          href={`/api/submissions/mine/${submission.reference}/pdf`}
-          className={outlineButton}
-        >
+        <button type="button" onClick={openPdf} disabled={openingPdf} className={outlineButton}>
           <Download aria-hidden="true" />
-          Download PDF
-        </a>
+          {openingPdf ? 'Opening PDF...' : 'Download PDF'}
+        </button>
         <button type="button" onClick={handleReuse} disabled={reusing} className={primaryButton}>
           <RefreshCw aria-hidden="true" />
           {reusing ? 'Creating draft...' : 'Reuse'}
         </button>
       </div>
 
+      {pdfError && <p role="alert" className={pageFacts}>{pdfError}</p>}
       {reuseError && <p role="alert" className={pageFacts}>{reuseError}</p>}
 
       <section aria-label="Submitted data" className="space-y-2">
