@@ -13,6 +13,7 @@ import { formatDocumentReference } from '@/lib/submissions/formatDocumentReferen
 import { isoDate } from '@/lib/format/isoDate';
 import { authFetch } from '@/lib/db/authFetch';
 import { useSubmissionPdfOpen } from './useSubmissionPdfOpen';
+import { SubmissionPdfPreview } from './SubmissionPdfPreview';
 
 interface Props {
   submission: CustomerSubmission;
@@ -72,9 +73,7 @@ export function SubmissionDetailView({ submission }: Props) {
 
       <section aria-label="Submitted data" className="space-y-2">
         <h2 className={eyebrow}>Submitted data</h2>
-        <pre className="overflow-x-auto rounded-md border border-border bg-muted p-4 text-xs">
-          {JSON.stringify(submission.form_data, null, 2)}
-        </pre>
+        <SubmissionPdfPreview submission={submission} />
       </section>
     </main>
   );

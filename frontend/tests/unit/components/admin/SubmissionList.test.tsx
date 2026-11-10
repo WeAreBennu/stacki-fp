@@ -62,6 +62,32 @@ describe('SubmissionList', () => {
 
   });
 
+  it('opens the submission dialog when a row is clicked, not just the View button', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({ submissions: mockSubmissions, total: 1, page: 1, limit: 50, totalPages: 1 }),
+    });
+
+    render(<SubmissionList />);
+    await waitFor(() => expect(screen.getByText('user@example.com')).toBeInTheDocument());
+
+    await userEvent.click(screen.getByText('user@example.com'));
+    expect(screen.getByText('Submission details')).toBeInTheDocument();
+  });
+
+  it('does not open the dialog when toggling a row checkbox', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({ submissions: mockSubmissions, total: 1, page: 1, limit: 50, totalPages: 1 }),
+    });
+
+    render(<SubmissionList />);
+    await waitFor(() => expect(screen.getByText('user@example.com')).toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /select submission/i }));
+    expect(screen.queryByText('Submission details')).not.toBeInTheDocument();
+  });
+
   it('should display the document number and revision when present', async () => {
     (global.fetch as any).mockResolvedValue({
       ok: true,

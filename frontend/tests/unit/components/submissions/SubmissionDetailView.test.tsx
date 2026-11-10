@@ -32,8 +32,24 @@ describe('SubmissionDetailView', () => {
 
   it('renders the reference and status, with no review fields anywhere', () => {
     render(<SubmissionDetailView submission={submission} />);
-    expect(screen.getByText('BS-ABC12345')).toBeInTheDocument();
-    expect(screen.queryByText(/review/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText('BS-ABC12345').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/review notes|reviewed by/i)).not.toBeInTheDocument();
+  });
+
+  it('renders a styled CSS preview of the submitted data instead of raw JSON', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        documentNumber: null,
+        documentRevision: null,
+        submittedAt: submission.created_at,
+        sections: [{ title: 'Submitted data', fields: [{ label: 'Field1', value: 'value1' }] }],
+      }),
+    });
+
+    render(<SubmissionDetailView submission={submission} />);
+    await waitFor(() => expect(screen.getByText('Field1')).toBeInTheDocument());
+    expect(screen.getByText('value1')).toBeInTheDocument();
   });
 
   it('opens the PDF in a new tab from the customer-scoped route, instead of forcing a download', async () => {
@@ -56,6 +72,20 @@ describe('SubmissionDetailView', () => {
     await waitFor(() => expect(tab.location.href).toBe('blob:mock'));
   });
 
+  it('shows the route error when the PDF download fails', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'Could not generate the PDF for this submission.' }),
+    });
+
+    render(<SubmissionDetailView submission={submission} />);
+    await userEvent.click(screen.getByRole('button', { name: /download pdf/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Could not generate the PDF for this submission.')).toBeInTheDocument()
+    );
+  });
+
   it('reuse posts to the reuse endpoint and navigates to the new draft form', async () => {
     (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ formSlug: 'back-grinding' }) });
     render(<SubmissionDetailView submission={submission} />);
@@ -67,6 +97,24 @@ describe('SubmissionDetailView', () => {
       expect.objectContaining({ method: 'POST' })
     ));
     await waitFor(() => expect(window.location.href).toBe('/forms/back-grinding'));
+  });
+
+  it('reuse without a returned formSlug falls back to the forms list', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({}) });
+    render(<SubmissionDetailView submission={submission} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /reuse/i }));
+
+    await waitFor(() => expect(window.location.href).toBe('/forms'));
+  });
+
+  it('shows a generic message when reuse throws something other than an Error', async () => {
+    (global.fetch as any).mockRejectedValue('network down');
+    render(<SubmissionDetailView submission={submission} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /reuse/i }));
+
+    await waitFor(() => expect(screen.getByText('Failed to create a new draft')).toBeInTheDocument());
   });
 
   it('shows an error when reuse fails', async () => {

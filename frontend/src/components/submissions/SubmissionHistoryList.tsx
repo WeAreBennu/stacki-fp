@@ -30,6 +30,7 @@ import { formatDocumentReference } from '@/lib/submissions/formatDocumentReferen
 import { isoDate } from '@/lib/format/isoDate';
 import { cn } from '@/lib/utils';
 import { ListFetchError } from '@/components/admin/ListFetchError';
+import { DateField } from '@/components/ui/DateField';
 
 const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['submitted', 'under_review', 'approved', 'rejected'];
 export const PAGE_SIZE = 50;
@@ -172,28 +173,24 @@ export function SubmissionHistoryList() {
         <div className="flex flex-wrap items-end gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="history-date-from" className={eyebrow}>From</label>
-            <input
+            <DateField
               id="history-date-from"
-              type="date"
               value={dateFrom}
-              onChange={(e) => {
-                setDateFrom(e.target.value);
+              onChange={(value) => {
+                setDateFrom(value);
                 setPage(1);
               }}
-              className={fieldClass}
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="history-date-to" className={eyebrow}>To</label>
-            <input
+            <DateField
               id="history-date-to"
-              type="date"
               value={dateTo}
-              onChange={(e) => {
-                setDateTo(e.target.value);
+              onChange={(value) => {
+                setDateTo(value);
                 setPage(1);
               }}
-              className={fieldClass}
             />
           </div>
           {filtered && (
@@ -236,12 +233,20 @@ export function SubmissionHistoryList() {
                 </thead>
                 <tbody>
                   {submissions.map((submission) => (
-                    <tr key={submission.id} className={tr}>
+                    <tr
+                      key={submission.id}
+                      className={cn(tr, 'cursor-pointer')}
+                      onClick={() => { window.location.href = `/submissions/${submission.reference}`; }}
+                    >
                       <td className={cn(td, mono)}>{formatDocumentReference(submission)}</td>
                       <td className={td}><StatusMark status={submission.status} /></td>
                       <td className={cn(td, mono)}>{isoDate(submission.created_at)}</td>
                       <td className={cn(td, 'text-right')}>
-                        <a href={`/submissions/${submission.reference}`} className={cn(outlineButton, 'h-8 px-2.5')}>
+                        <a
+                          href={`/submissions/${submission.reference}`}
+                          className={cn(outlineButton, 'h-8 px-2.5')}
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           View
                         </a>
                       </td>

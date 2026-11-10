@@ -64,6 +64,23 @@ describe('listMySubmissions', () => {
     expect(result.submissions[0].reference).toBe('BS-ABC12345');
   });
 
+  it('falls back to an empty list when the query resolves with no data and no error', async () => {
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      in: vi.fn().mockReturnThis(),
+      gte: vi.fn().mockReturnThis(),
+      lte: vi.fn().mockReturnThis(),
+      ilike: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      range: vi.fn().mockResolvedValue({ data: null, error: null, count: null }),
+    });
+
+    const result = await listMySubmissions(OWNER, {});
+    expect(result.submissions).toEqual([]);
+    expect(result.total).toBe(0);
+  });
+
   it('throws on a database error', async () => {
     mockFrom.mockReturnValue({
       select: vi.fn().mockReturnThis(),
@@ -144,5 +161,16 @@ describe('getMySubmissionByReference', () => {
     });
 
     await expect(getMySubmissionByReference('BS-ABC12345', OWNER)).rejects.toThrow('db down');
+  });
+
+  it('returns null when the query resolves with neither data nor an error', async () => {
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({ data: null, error: null }),
+    });
+
+    const result = await getMySubmissionByReference('BS-ABC12345', OWNER);
+    expect(result).toBeNull();
   });
 });

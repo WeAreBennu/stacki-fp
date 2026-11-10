@@ -33,7 +33,7 @@ export function routeAccess(path: string, user: RouteUser | null): string | null
     return user.role === 'client' && !user.profileComplete ? null : homeFor(user);
   }
 
-  if (under(path, '/forms')) {
+  if (under(path, '/forms') || under(path, '/submissions')) {
     if (!user) return LOGIN;
     return user.role === 'client' && !user.profileComplete ? ACCOUNT : null;
   }

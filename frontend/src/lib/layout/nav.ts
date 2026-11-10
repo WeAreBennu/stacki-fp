@@ -9,7 +9,10 @@ export interface NavLink {
   label: string;
 }
 
-const CLIENT_LINKS: NavLink[] = [{ href: '/forms', label: 'Build sheets' }];
+const CLIENT_LINKS: NavLink[] = [
+  { href: '/forms', label: 'Build sheet' },
+  { href: '/submissions', label: 'Submissions' },
+];
 
 // Admins open the form list too: it is where Assign Access and module
 // editing live (routeAccess keeps creating and editing forms developer-only).
