@@ -14,6 +14,7 @@ const dialogContent = () => document.querySelector('[data-slot="dialog-content"]
 const submission: SubmissionWithUser = {
   id: 'sub-1',
   user_id: 'user-1',
+  reference: 'BS-TEST0001',
   form_id: null,
   form_schema_id: 'form-1',
   status: 'submitted',

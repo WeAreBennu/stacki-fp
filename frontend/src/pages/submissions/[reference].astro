@@ -1,0 +1,33 @@
+---
+// Read-only detail view of one of the signed-in customer's own submissions
+// (issue #13), routed by its human-readable reference. Never the row id
+// (AGENTS.md). Access is scoped server-side: getMySubmissionByReference only
+// ever returns a row that belongs to the signed-in user.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { eyebrow } from '../../components/ui/traveler';
+import SubmissionDetailIsland from '../../components/submissions/SubmissionDetailIsland.astro';
+import { getMySubmissionByReference } from '../../lib/submissions/submissionService';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/auth/sign-in');
+
+const reference = Astro.params.reference ?? '';
+const submission = await getMySubmissionByReference(reference, user.id);
+if (!submission) Astro.response.status = 404;
+---
+
+<BaseLayout title="Submission detail">
+  {submission ? (
+    <SubmissionDetailIsland submission={submission} />
+  ) : (
+    <main class="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-4 py-12 sm:px-8">
+      <p class={eyebrow}>Not found</p>
+      <h1 class="text-title-2">Submission not found</h1>
+      <p class="text-sm">
+        <a href="/submissions" class="text-primary underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">
+          Back to your submissions
+        </a>
+      </p>
+    </main>
+  )}
+</BaseLayout>
