@@ -2,12 +2,20 @@
 // Shows the module being edited as the build sheet renders it: every visible
 // step under its own heading, fields in two columns (the StepFields layer the
 // flow runner uses). Answers stay in this component and are never saved.
+//
+// The runner gives every step the flow scope (start, furnished, wafer prep
+// and the build's meta and modules), which conditions and formulas read via
+// start.*, build.meta.* and build.<module>.*. The builder has no build sheet
+// answers, so the preview uses the scope of an empty build sheet: every
+// scoped reference resolves to "unanswered", as on a fresh build sheet.
 
 import { useState } from 'react';
 import { Info } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { StepFields } from '@/components/forms/StepFields';
 import { shouldShowStep } from '@/lib/forms/conditionalLogic';
+import { emptyAnswers } from '@/lib/flows/answers';
+import { buildScope } from '@/lib/flows/scope';
 import type { EvaluationContext, FormStep } from '@/lib/forms/types';
 
 type PreviewData = Record<string, Record<string, unknown>>;
@@ -23,11 +31,12 @@ interface PreviewStep {
 }
 
 const NO_ERRORS: Record<string, string> = {};
+const PREVIEW_SCOPE = buildScope(emptyAnswers());
 
 // The first step always shows, as in the build sheet runner.
 function visibleSteps(steps: FormStep[], formData: PreviewData, formId: string): PreviewStep[] {
   return steps
-    .map((step, index) => ({ step, context: { formData, currentStep: index, formId } }))
+    .map((step, index) => ({ step, context: { formData, currentStep: index, formId, scope: PREVIEW_SCOPE } }))
     .filter((entry, index) => index === 0 || shouldShowStep(entry.step, entry.context));
 }
 

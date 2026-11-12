@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormPreview } from '@/components/dev/FormPreview';
@@ -54,5 +54,28 @@ describe('FormPreview', () => {
 
     expect(screen.getByLabelText('Bump height')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Wafer' })).toBeInTheDocument();
+  });
+
+  it('reads flow-scoped references as unanswered, without warnings, as on a fresh build sheet', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const scoped: FormStep[] = [{
+      id: 'pkg',
+      title: 'Package',
+      fields: [
+        { id: 'standard_only', type: 'text', label: 'Standard only', showIf: [{ field: 'build.meta.type', operator: 'eq', value: 'standard' }] },
+        { id: 'from_wafer', type: 'text', label: 'From wafer prep', showIf: [{ field: 'build.meta.dieFrom', operator: 'eq', value: 'wafer_prep' }] },
+        { id: 'with_contact', type: 'text', label: 'With contact', showIf: [{ field: 'start.contacts.email', operator: 'eq', value: 'a@b.c' }] },
+        { id: 'with_package', type: 'text', label: 'With package', showIf: [{ field: 'build.package.package.assembly_type', operator: 'eq', value: 'smt' }] },
+        { id: 'always', type: 'text', label: 'Always' },
+      ],
+    }];
+    render(<FormPreview formId="m1" steps={scoped} />);
+
+    expect(screen.getByLabelText('Always')).toBeInTheDocument();
+    for (const label of ['Standard only', 'From wafer prep', 'With contact', 'With package']) {
+      expect(screen.queryByLabelText(label)).toBeNull();
+    }
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
