@@ -59,7 +59,7 @@ Clients sign in with a magic link only. Staff (the `admin` and `developer` roles
 
 This is an exception to the SOW, which specifies only the email link. Staff keep passwords for operational access: they need to sign in to administer the portal without depending on email delivery for every session. Clients get the SOW behaviour in full.
 
-Implementation notes: password sign-in for a client account must be refused on the server, not only hidden. `/auth/signup` is not a public sign-up page; it is the "complete your account" step for admin-provisioned clients (`routeAccess.ts` sends an incomplete client profile there), so removing it needs a replacement for that step rather than a plain delete. Accounts are created by admins (`MagicLinkLoginForm` uses `shouldCreateUser: false`).
+Implementation notes: password sign-in for a client account is refused on the server, not only hidden. `resolveUser` reads the `amr` claim of the verified access token and refuses a client whose sign-in methods include `password`. Admins can no longer set a password on a client account. `/auth/signup` stays: it is not a public sign-up page but the "complete your account" step for admin-provisioned clients (`routeAccess.ts` sends an incomplete client profile there). Accounts are created by admins (`MagicLinkLoginForm` uses `shouldCreateUser: false`). QA E2E helpers sign clients in through an admin-API magic-link session.
 
 ### D4. PDF storage, one email module and one API key layer are missing deliverables
 
