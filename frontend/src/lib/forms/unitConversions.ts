@@ -1,7 +1,6 @@
 // Unit conversion engine
 // conversionFactor on a UnitOption means "how many of the field's base unit
-// equal 1 of this unit" (e.g. um=1, mm=1000, mil=25.4 - matches the
-// convention already used by UnitOption.conversionFactor and exampleSchema)
+// equal 1 of this unit" (e.g. um=1, mm=1000, mil=25.4).
 
 import type { UnitOption } from './types';
 
