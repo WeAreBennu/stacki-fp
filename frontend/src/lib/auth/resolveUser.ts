@@ -3,14 +3,17 @@
 // Bearer header wins and is never silently replaced by the cookie.
 //
 // Clients sign in with the email link only. A client whose verified token
-// was minted by a password sign-in (`amr` includes `password`) is refused.
+// was not minted by an email-link sign-in is refused: a password sign-in
+// (`amr` includes `password`) and an unreadable `amr` alike. Supabase's own
+// access token hook refuses the same sign-ins at the source; this is the
+// app-side check.
 
 import { createServerClient } from '@/lib/db/supabase';
 import { getUser } from '@/lib/users/userService';
 import { isProfileComplete } from '@/lib/users/profileCompletion';
 import { isStaffRole } from '@/lib/users/types';
 import { createSessionClient, type CookieWriter } from './sessionClient';
-import { usedPassword } from './signInMethods';
+import { isEmailLinkSession } from './signInMethods';
 
 interface VerifiedSession {
   id: string;
@@ -52,7 +55,7 @@ export async function resolveUser(request: Request, cookies: CookieWriter): Prom
     const profile = await getUser(session.id);
     if (!profile) return signedOut;
     if (!profile.is_active) return { ...signedOut, accountInactive: true };
-    if (!isStaffRole(profile.role) && session.accessToken && usedPassword(session.accessToken)) {
+    if (!isStaffRole(profile.role) && !isEmailLinkSession(session.accessToken)) {
       return { ...signedOut, passwordBlocked: true };
     }
 

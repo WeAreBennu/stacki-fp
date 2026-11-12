@@ -5,11 +5,13 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { eyebrow } from '@/components/ui/traveler';
-import { loginRefusalMessage } from '@/lib/auth/signInRefusal';
+import { CLIENT_LINK_ONLY_MESSAGE, loginRefusalMessage } from '@/lib/auth/signInRefusal';
 
 export const prerender = false;
 
-const notice = loginRefusalMessage(Astro.url.searchParams.get('reason'));
+// The server's own verdict wins; the query only picks the wording.
+const sessionRefused = Astro.locals.passwordBlocked;
+const notice = sessionRefused ? CLIENT_LINK_ONLY_MESSAGE : loginRefusalMessage(Astro.url.searchParams.get('reason'));
 ---
 
 <BaseLayout title="Sign in - QP Build Sheet Portal">
@@ -31,7 +33,7 @@ const notice = loginRefusalMessage(Astro.url.searchParams.get('reason'));
           <h1 class="mt-1 text-title-2">Sign in to the portal</h1>
           <p class="mt-1.5 text-sm text-muted-foreground">We email you a one-time sign-in link. QP staff can use a password instead.</p>
         </div>
-        <LoginForm client:load notice={notice} />
+        <LoginForm client:load notice={notice} sessionRefused={sessionRefused} />
         <p class="text-center text-xs text-muted-foreground">
           No account? QP sets one up for you. Contact your QP program manager.
         </p>

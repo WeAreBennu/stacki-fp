@@ -11,15 +11,18 @@ import { PasswordLoginForm } from './PasswordLoginForm';
 import { MagicLinkLoginForm } from './MagicLinkLoginForm';
 
 interface LoginFormProps {
-  // Why the server sent the visitor back here (e.g. a client password session).
+  // Why the visitor is back here (e.g. a client password session). Text only.
   notice?: string | null;
+  // True only when the server itself refused this browser's session. The URL
+  // is never trusted for this: a crafted link must not sign anyone out.
+  sessionRefused?: boolean;
 }
 
-export function LoginForm({ notice = null }: LoginFormProps) {
+export function LoginForm({ notice = null, sessionRefused = false }: LoginFormProps) {
   useEffect(() => {
-    // Drop the refused session so it is not left in the browser's cookies.
-    if (notice) void supabase.auth.signOut();
-  }, [notice]);
+    // Drop the refused session from this browser only, not from other devices.
+    if (sessionRefused) void supabase.auth.signOut({ scope: 'local' });
+  }, [sessionRefused]);
 
   return (
     <div className="flex flex-col gap-5">

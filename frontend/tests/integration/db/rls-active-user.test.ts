@@ -3,6 +3,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
+import { signInByEmailLink } from './clientSession';
 
 const SUPABASE_URL = 'http://localhost:8000';
 const ANON_KEY =
@@ -46,11 +47,12 @@ async function createSignedInTestUser() {
     throw new Error(`Failed to create test profile: ${profileError.message}`);
   }
 
-  const client = createClient(SUPABASE_URL, ANON_KEY, NO_SESSION_PERSISTENCE);
-  const { error: signInError } = await client.auth.signInWithPassword({ email, password });
-  if (signInError) {
-    throw new Error(`Failed to sign in test user: ${signInError.message}`);
-  }
+  // Clients sign in with the email link only (see clientSession.ts).
+  const client = await signInByEmailLink(
+    supabaseAdmin,
+    () => createClient(SUPABASE_URL, ANON_KEY, NO_SESSION_PERSISTENCE),
+    email
+  );
 
   return { userId: authData.user.id, client };
 }

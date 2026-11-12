@@ -47,7 +47,7 @@ export function PasswordLoginForm() {
         // deactivated account signs straight back out instead.
         const result = await redirectAfterSignIn();
         if (!result.ok) {
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: 'local' });
           setError(failureMessage(result.reason));
           return;
         }

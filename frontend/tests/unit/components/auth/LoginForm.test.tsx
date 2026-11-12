@@ -49,11 +49,18 @@ describe('LoginForm', () => {
     expect(supabase.auth.signOut).not.toHaveBeenCalled();
   });
 
-  it('shows the notice and drops the refused session', () => {
+  it('shows the notice without signing anyone out when the server did not refuse the session', () => {
     render(<LoginForm notice="Clients sign in with the email link." />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Clients sign in with the email link.');
+    expect(supabase.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('drops a session the server refused, on this browser only', () => {
+    render(<LoginForm notice="Clients sign in with the email link." sessionRefused />);
+
     expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
   beforeEach(() => {
@@ -265,7 +272,7 @@ describe('LoginForm', () => {
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Clients sign in with the email link.');
-    expect(supabase.auth.signOut).toHaveBeenCalled();
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(window.location.href).toBe('');
   });
 

@@ -42,7 +42,7 @@ export function routeAccess(path: string, user: RouteUser | null): string | null
 
   if (under(path, '/dev')) {
     const isList = path.replace(/\/+$/, '') === '/dev/forms';
-    // The edit page is staff-wide (admins edit modules); creating a form is developer-only.
+    // The list and edit pages are staff-wide (admins edit modules); anything else under /dev is developer-only.
     const isEdit = /^\/dev\/forms\/[^/]+\/edit\/?$/.test(path);
     return allowRoles(user, isList || isEdit ? STAFF : ['developer']);
   }

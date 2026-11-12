@@ -5,6 +5,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { signInByEmailLink } from './clientSession';
 
 const SUPABASE_URL = 'http://localhost:8000';
 const ANON_KEY =
@@ -44,9 +45,12 @@ describe('RLS: clients cannot write build_sheets directly (#88)', () => {
     if (draftError) throw new Error(`Failed to create test draft: ${draftError.message}`);
     draftId = draft.id;
 
-    client = createClient(SUPABASE_URL, ANON_KEY, NO_SESSION_PERSISTENCE);
-    const { error: signInError } = await client.auth.signInWithPassword({ email, password });
-    if (signInError) throw new Error(`Failed to sign in test user: ${signInError.message}`);
+    // Clients sign in with the email link only (see clientSession.ts).
+    client = await signInByEmailLink(
+      supabaseAdmin,
+      () => createClient(SUPABASE_URL, ANON_KEY, NO_SESSION_PERSISTENCE),
+      email
+    );
   });
 
   afterAll(async () => {

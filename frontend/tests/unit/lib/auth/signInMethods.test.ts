@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { signInMethods, usedPassword } from '@/lib/auth/signInMethods';
+import { isEmailLinkSession, signInMethods } from '@/lib/auth/signInMethods';
 import { CLIENT_LINK_ONLY_MESSAGE, loginRefusalMessage, PASSWORD_NOT_ALLOWED } from '@/lib/auth/signInRefusal';
 
 const base64url = (value: unknown) =>
@@ -32,11 +32,20 @@ describe('signInMethods', () => {
   });
 });
 
-describe('usedPassword', () => {
-  it('is true only when password is among the methods', () => {
-    expect(usedPassword(token({ amr: [{ method: 'password' }] }))).toBe(true);
-    expect(usedPassword(token({ amr: [{ method: 'otp' }] }))).toBe(false);
-    expect(usedPassword('garbage')).toBe(false);
+describe('isEmailLinkSession', () => {
+  it('is true for an otp session', () => {
+    expect(isEmailLinkSession(token({ amr: [{ method: 'otp' }] }))).toBe(true);
+  });
+
+  it('is false when password is among the methods', () => {
+    expect(isEmailLinkSession(token({ amr: [{ method: 'otp' }, { method: 'password' }] }))).toBe(false);
+  });
+
+  it('fails closed: no token, an unreadable token or no amr is not an email link', () => {
+    expect(isEmailLinkSession(null)).toBe(false);
+    expect(isEmailLinkSession('garbage')).toBe(false);
+    expect(isEmailLinkSession(token({}))).toBe(false);
+    expect(isEmailLinkSession(token({ amr: [] }))).toBe(false);
   });
 });
 

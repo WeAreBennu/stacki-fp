@@ -34,8 +34,8 @@ describe('resolveUser', () => {
 
   it('verifies a Bearer token with the service client', async () => {
     bearerGetUser.mockResolvedValue(authUser);
-    const { user, accountInactive } = await resolveUser(bearer('tok'), cookies);
-    expect(bearerGetUser).toHaveBeenCalledWith('tok');
+    const { user, accountInactive } = await resolveUser(bearer(otpToken), cookies);
+    expect(bearerGetUser).toHaveBeenCalledWith(otpToken);
     expect(sessionGetUser).not.toHaveBeenCalled();
     expect(user).toEqual({ id: 'u1', email: 'c@example.com', role: 'client', profileComplete: true });
     expect(accountInactive).toBe(false);
@@ -69,18 +69,18 @@ describe('resolveUser', () => {
   it('returns no user and flags accountInactive for a deactivated profile', async () => {
     bearerGetUser.mockResolvedValue(authUser);
     getProfile.mockResolvedValueOnce({ ...profile, is_active: false });
-    expect(await resolveUser(bearer('tok'), cookies)).toEqual({ user: null, accountInactive: true, passwordBlocked: false });
+    expect(await resolveUser(bearer(otpToken), cookies)).toEqual({ user: null, accountInactive: true, passwordBlocked: false });
   });
 
   it('returns no user without flagging accountInactive for a missing profile', async () => {
     bearerGetUser.mockResolvedValue(authUser);
     getProfile.mockResolvedValueOnce(null);
-    expect(await resolveUser(bearer('tok'), cookies)).toEqual({ user: null, accountInactive: false, passwordBlocked: false });
+    expect(await resolveUser(bearer(otpToken), cookies)).toEqual({ user: null, accountInactive: false, passwordBlocked: false });
   });
 
   it('returns no user and accountInactive false instead of throwing when verification fails', async () => {
     bearerGetUser.mockRejectedValue(new Error('network'));
-    expect(await resolveUser(bearer('tok'), cookies)).toEqual({ user: null, accountInactive: false, passwordBlocked: false });
+    expect(await resolveUser(bearer(otpToken), cookies)).toEqual({ user: null, accountInactive: false, passwordBlocked: false });
   });
 
   describe('clients sign in with the email link only', () => {
@@ -115,11 +115,23 @@ describe('resolveUser', () => {
       expect(resolved.passwordBlocked).toBe(false);
     });
 
-    it('lets a client through when the cookie session has no readable access token', async () => {
+    it('refuses a client when the cookie session has no readable access token (fails closed)', async () => {
       sessionGetUser.mockResolvedValue(authUser);
       sessionGetSession.mockResolvedValue({ data: { session: null } });
       const resolved = await resolveUser(new Request('http://localhost/forms'), cookies);
-      expect(resolved.user?.id).toBe('u1');
+      expect(resolved).toEqual({ user: null, accountInactive: false, passwordBlocked: true });
+    });
+
+    it('refuses a client whose token has no readable amr claim (fails closed)', async () => {
+      bearerGetUser.mockResolvedValue(authUser);
+      expect((await resolveUser(bearer(tokenWith(undefined)), cookies)).passwordBlocked).toBe(true);
+      expect((await resolveUser(bearer('not-a-jwt'), cookies)).passwordBlocked).toBe(true);
+    });
+
+    it('lets staff through whatever their amr says', async () => {
+      bearerGetUser.mockResolvedValue(authUser);
+      getProfile.mockResolvedValue({ ...profile, role: 'admin' });
+      expect((await resolveUser(bearer('not-a-jwt'), cookies)).user?.role).toBe('admin');
     });
 
     it('reports a deactivated client as inactive, not password-blocked', async () => {

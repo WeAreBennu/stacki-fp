@@ -30,6 +30,10 @@ export function signInMethods(accessToken: string): string[] {
   return amr.map(methodName).filter((method): method is string => method !== null);
 }
 
-export function usedPassword(accessToken: string): boolean {
-  return signInMethods(accessToken).includes('password');
+// The only sign-in a client may use. Fails closed: no token, an unreadable
+// token or a missing claim is not an email-link session.
+export function isEmailLinkSession(accessToken: string | null): boolean {
+  if (!accessToken) return false;
+  const methods = signInMethods(accessToken);
+  return methods.length > 0 && !methods.includes('password');
 }
