@@ -4,22 +4,22 @@ import type { Page } from '@playwright/test';
 import type { AccountKey } from './support/accounts';
 import { builderPanel } from './support/builder';
 import { removeForms } from './support/cleanup';
-import { createForm, createSubmission, grant, formPath } from './support/data';
+import { createForm, createSubmission, formPath } from './support/data';
 import { RUN_ID } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { openForm } from './support/fill';
-import { formAData, FORM_A_STEPS } from './support/schemas';
+import { formAData, FORM_A_STEPS, TINY } from './support/schemas';
 import { openDialog, openSubmissions, row } from './support/submissions';
 
 const NAME = `${RUN_ID} cross`;
-const ids = { form: '', sub: '' };
+const ids = { form: '', module: '', sub: '' };
 
 test.beforeAll(async () => {
   ids.form = await createForm(NAME, FORM_A_STEPS);
-  await grant(ids.form, 'client1@acme.example.com');
+  ids.module = await createForm(`${NAME} module`, TINY, 'module');
   ids.sub = await createSubmission(ids.form, 'client1@acme.example.com', formAData(`${RUN_ID} cross`));
 });
-test.afterAll(async () => removeForms([ids.form]));
+test.afterAll(async () => removeForms([ids.form, ids.module]));
 
 async function consoleErrors(as: (k: AccountKey) => Promise<Page>, key: AccountKey, paths: string[]) {
   const errors: string[] = [];
@@ -50,7 +50,7 @@ test.describe('11. Cross-cutting', () => {
   test('No console errors on any page for dev1, admin1, client1', async ({ as }) => {
     const admin = ['/admin/users', '/admin/submissions', '/admin/audit'];
     const errors = [
-      ...(await consoleErrors(as, 'dev1', ['/dev/forms', '/dev/forms/new', await formPath(ids.form, true), ...admin])),
+      ...(await consoleErrors(as, 'dev1', ['/dev/forms', await formPath(ids.module, true), ...admin])),
       ...(await consoleErrors(as, 'admin1', admin)),
       ...(await consoleErrors(as, 'client1', ['/forms', await formPath(ids.form)])),
     ];
@@ -88,9 +88,8 @@ test.describe('11. Cross-cutting', () => {
     await openDialog(admin, ids.sub);
 
     const dev = await narrow(as, 'dev1');
-    await dev.goto('/dev/forms/new');
+    await dev.goto(await formPath(ids.module, true));
     await waitForHydration(dev);
-    await dev.getByLabel('Form Name').fill(`${RUN_ID} narrow`);
     await builderPanel(dev).getByRole('button', { name: 'Add Field' }).click();
     await expect(dev.getByPlaceholder('Field Label').first()).toBeEditable();
     expect(await noSideScroll(dev), 'form builder scrolls sideways').toBe(true);
@@ -113,13 +112,13 @@ test.describe('11. Cross-cutting', () => {
 
   test('Form builder: the Save Form button is not covered by the Sign out button', async ({ as }) => {
     const page = await as('dev1');
-    await page.goto('/dev/forms/new');
+    await page.goto(await formPath(ids.module, true));
     await page.getByRole('button', { name: 'Save Form' }).click({ trial: true, timeout: 5_000 });
   });
 
   test('Form builder: the Sign out header does not push the page into window-level scroll', async ({ as }) => {
     const page = await as('dev1');
-    await page.goto('/dev/forms/new');
+    await page.goto(await formPath(ids.module, true));
     await waitForHydration(page);
     expect(await noWindowVerticalScroll(page), 'form builder scrolls at the window level').toBe(true);
   });

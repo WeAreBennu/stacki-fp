@@ -1,9 +1,11 @@
-// Guards form-builder writes: staff may edit a form, and an admin may only
-// edit a module. Developers may edit any row (the flow row is refused later).
+// Guards form-builder writes. The builder edits only the build sheet's
+// modules and its flow: admins edit modules, developers also reach the flow
+// row (whose update is refused later: the flow is defined in code).
 import type { APIContext } from 'astro';
 import { requireRole, type AuthorizedUser } from '@/lib/auth/requireRole';
 import { getFormSchema } from '@/lib/forms/formService';
-import type { FormSchema, FormStep } from '@/lib/forms/types';
+import type { FormKind, FormSchema, FormStep } from '@/lib/forms/types';
+import type { UserRole } from '@/lib/users/types';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { checkFlowGuard, formatGuardViolations } from '@/lib/flows/flowGuard';
 
@@ -12,6 +14,17 @@ function jsonResponse(status: number, body: unknown): Response {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+const EDITABLE_KINDS: Record<UserRole, readonly FormKind[]> = {
+  client: [],
+  admin: ['module'],
+  developer: ['module', 'flow'],
+};
+
+// A row without a kind is an ordinary form (see toFormSchema).
+export function canEditForm(role: UserRole, kind: FormKind = 'form'): boolean {
+  return EDITABLE_KINDS[role].includes(kind);
 }
 
 export async function requireFormEditor(
@@ -24,7 +37,7 @@ export async function requireFormEditor(
   const schema = await getFormSchema(formId);
   if (!schema) return jsonResponse(404, { error: 'Form not found' });
 
-  if (authResult.role === 'admin' && schema.kind !== 'module') {
+  if (!canEditForm(authResult.role, schema.kind)) {
     return jsonResponse(403, { error: 'Forbidden: insufficient role' });
   }
 

@@ -1,41 +1,69 @@
 // Form Preview Component
-// Preview the form as users will see it
+// Shows the module being edited as the build sheet renders it: every visible
+// step under its own heading, fields in two columns (the StepFields layer the
+// flow runner uses). Answers stay in this component and are never saved.
 
+import { useState } from 'react';
 import { Info } from 'lucide-react';
-import { FormRenderer } from '@/components/forms/FormRenderer';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import type { FormSchema } from '@/lib/forms/types';
+import { StepFields } from '@/components/forms/StepFields';
+import { shouldShowStep } from '@/lib/forms/conditionalLogic';
+import type { EvaluationContext, FormStep } from '@/lib/forms/types';
+
+type PreviewData = Record<string, Record<string, unknown>>;
 
 interface FormPreviewProps {
-  schema: FormSchema;
+  formId: string;
+  steps: FormStep[];
 }
 
-export function FormPreview({ schema }: FormPreviewProps) {
-  const handleSave = async (data: Record<string, Record<string, any>>, currentStep: number) => {
-    console.log('Preview: Save draft', { data, currentStep });
-  };
+interface PreviewStep {
+  step: FormStep;
+  context: EvaluationContext;
+}
 
-  const handleSubmit = async (data: Record<string, Record<string, any>>) => {
-    console.log('Preview: Submit form', data);
-    alert('Preview submitted. The data is in the browser console.');
-  };
+const NO_ERRORS: Record<string, string> = {};
+
+// The first step always shows, as in the build sheet runner.
+function visibleSteps(steps: FormStep[], formData: PreviewData, formId: string): PreviewStep[] {
+  return steps
+    .map((step, index) => ({ step, context: { formData, currentStep: index, formId } }))
+    .filter((entry, index) => index === 0 || shouldShowStep(entry.step, entry.context));
+}
+
+function withAnswer(data: PreviewData, stepId: string, fieldId: string, value: unknown): PreviewData {
+  return { ...data, [stepId]: { ...data[stepId], [fieldId]: value } };
+}
+
+export function FormPreview({ formId, steps }: FormPreviewProps) {
+  const [formData, setFormData] = useState<PreviewData>({});
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-6">
       <Alert role="note">
         <Info className="size-4" aria-hidden="true" />
         <AlertDescription>
-          <strong className="font-semibold">Preview mode:</strong> this is how users see the form.
-          Submissions here go to the browser console, not the database.
+          <strong className="font-semibold">Preview mode:</strong> this is how the module shows in the build sheet.
+          Answers here are not saved.
         </AlertDescription>
       </Alert>
 
-      <FormRenderer
-        schema={schema}
-        onSave={handleSave}
-        onSubmit={handleSubmit}
-        autoSaveInterval={0} // Disable auto-save in preview
-      />
+      {visibleSteps(steps, formData, formId).map(({ step, context }) => (
+        <section key={step.id} aria-labelledby={`preview-${step.id}-title`} className="flex flex-col gap-4">
+          <div>
+            <h3 id={`preview-${step.id}-title`} className="text-title-4">{step.title}</h3>
+            {step.description && <p className="text-sm text-muted-foreground">{step.description}</p>}
+          </div>
+          <StepFields
+            step={step}
+            stepData={formData[step.id] ?? {}}
+            errors={NO_ERRORS}
+            onFieldChange={(fieldId, value) => setFormData((prev) => withAnswer(prev, step.id, fieldId, value))}
+            context={context}
+            layout="columns"
+          />
+        </section>
+      ))}
     </div>
   );
 }

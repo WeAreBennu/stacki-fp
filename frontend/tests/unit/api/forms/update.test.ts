@@ -8,8 +8,9 @@ vi.mock('@/lib/forms/formService', () => ({
 import { PUT } from '@/pages/api/forms/[id]/update';
 import { updateFormSchema, getFormSchema } from '@/lib/forms/formService';
 
-// Default row: a plain form. Module and flow cases override it per test.
-vi.mocked(getFormSchema).mockResolvedValue({ id: 'form_1', slug: 'my-form', kind: 'form' } as any);
+// Default row: a module the flow does not use. Other cases override it per test.
+vi.mocked(getFormSchema).mockResolvedValue({ id: 'form_1', slug: 'custom-module', kind: 'module' } as any);
+const formRow = { id: 'form_1', slug: 'my-form', kind: 'form' } as any;
 
 function ctx(user: any, body: any) {
   return {
@@ -60,8 +61,9 @@ describe('PUT /api/forms/[id]/update', () => {
     expect(body).toEqual(updated);
   });
 
-  it('returns 403 when an admin edits a form row', async () => {
-    const response = await PUT(ctx({ id: 'a1', role: 'admin' }, validInput));
+  it.each(['admin', 'developer'])('returns 403 when %s edits an ordinary form row', async (role) => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce(formRow);
+    const response = await PUT(ctx({ id: 'a1', role }, validInput));
     expect(response.status).toBe(403);
     expect(updateFormSchema).not.toHaveBeenCalled();
   });

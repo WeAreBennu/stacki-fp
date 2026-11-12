@@ -25,21 +25,15 @@ const created: string[] = [];
 test.beforeAll(async () => {
   ids.fixture = await createForm(`${MARK} fixture`, FORM_A_STEPS);
   ids.sub = await createSubmission(ids.fixture, 'client1@acme.example.com', formAData(`${MARK} sub`));
-  created.push(ids.fixture);
+  // The builder edits modules only (#181), so the revision fixture is one.
+  ids.api = await createForm(`${MARK} revisions`, TINY, 'module');
+  created.push(ids.fixture, ids.api);
 });
 test.afterAll(async () => removeForms(created));
 
 const fieldIds = (steps: FormStep[]) => steps.flatMap((s) => s.fields.map((f) => f.id));
 
 test.describe('21. Form revisions and rollback', () => {
-  test('dev1 creates a form through the API', async ({ api }) => {
-    const res = await api('dev1', 'POST', '/api/forms/create', { name: `${MARK} revisions`, steps: TINY });
-    expect(res.status()).toBe(201);
-    ids.api = (await res.json()).id;
-    expect(ids.api).toBeTruthy();
-    created.push(ids.api);
-  });
-
   test('an update makes a second revision, and both are listed', async ({ api }) => {
     const res = await api('dev1', 'PUT', `/api/forms/${ids.api}/update`, {
       name: `${MARK} revisions`, steps: V2, edit_reason: `${MARK} add a field`,
@@ -67,11 +61,11 @@ test.describe('21. Form revisions and rollback', () => {
     expect(res.status()).toBe(404);
   });
 
-  test('admins and clients may not update, list revisions of, or roll back a form', async ({ api }) => {
-    for (const key of ['admin1', 'client1'] as const) {
-      expect((await api(key, 'PUT', `/api/forms/${ids.api}/update`, { name: 'x', steps: TINY })).status()).toBe(403);
-      expect((await api(key, 'GET', `/api/forms/${ids.api}/versions`)).status()).toBe(403);
-      expect((await api(key, 'POST', `/api/forms/${ids.api}/rollback`, { revision: 1 })).status()).toBe(403);
+  test('clients may not update, list revisions of, or roll back a module; admins may not on an ordinary form', async ({ api }) => {
+    for (const [key, id] of [['client1', ids.api], ['admin1', ids.fixture]] as const) {
+      expect((await api(key, 'PUT', `/api/forms/${id}/update`, { name: 'x', steps: TINY })).status()).toBe(403);
+      expect((await api(key, 'GET', `/api/forms/${id}/versions`)).status()).toBe(403);
+      expect((await api(key, 'POST', `/api/forms/${id}/rollback`, { revision: 1 })).status()).toBe(403);
     }
   });
 });
@@ -101,7 +95,7 @@ test.describe('21. Deleting a form', () => {
   });
 
   test('the form builder offers Delete for an unused form', async ({ as }) => {
-    const id = await createForm(`${MARK} delete in ui`, TINY);
+    const id = await createForm(`${MARK} delete in ui`, TINY, 'module');
     created.push(id);
     const [{ slug }] = await rest<{ slug: string }[]>(`form_schemas?id=eq.${id}&select=slug`);
     const page = await as('dev1');
@@ -123,11 +117,6 @@ test.describe('21. API refuses clients', () => {
       expect((await api('client1', method as 'GET', path)).status()).toBe(403);
     });
   }
-
-  test('client1 cannot read or change who has access to a form', async ({ api }) => {
-    expect((await api('client1', 'GET', `/api/forms/${ids.fixture}/permissions`)).status()).toBe(403);
-    expect((await api('client1', 'POST', `/api/forms/${ids.fixture}/permissions`, { user_id: 'x' })).status()).toBe(403);
-  });
 
   test('client2 cannot read another client\'s submission versions', async ({ api }) => {
     expect([403, 404]).toContain((await api('client2', 'GET', `/api/submissions/${ids.sub}/versions`)).status());

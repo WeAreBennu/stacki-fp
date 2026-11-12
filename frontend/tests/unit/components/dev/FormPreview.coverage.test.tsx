@@ -1,61 +1,58 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { FormPreview } from '@/components/dev/FormPreview';
+import type { FormStep } from '@/lib/forms/types';
 
-type RendererProps = {
-  schema: unknown;
-  onSave: (data: Record<string, Record<string, unknown>>, step: number) => Promise<void>;
-  onSubmit: (data: Record<string, Record<string, unknown>>) => Promise<void>;
-  autoSaveInterval: number;
-};
-
-let captured: RendererProps | null = null;
-
-vi.mock('@/components/forms/FormRenderer', () => ({
-  FormRenderer: (props: RendererProps) => {
-    captured = props;
-    return <div data-testid="renderer">renderer</div>;
+const steps: FormStep[] = [
+  {
+    id: 'die',
+    title: 'Die',
+    description: 'About the die',
+    fields: [
+      {
+        id: 'bumped',
+        type: 'radio',
+        label: 'Bumped?',
+        options: [
+          { value: 'yes', label: 'Yes' },
+          { value: 'no', label: 'No' },
+        ],
+      },
+      {
+        id: 'bump_height',
+        type: 'text',
+        label: 'Bump height',
+        showIf: [{ field: 'die.bumped', operator: 'eq', value: 'yes' }],
+      },
+    ],
   },
-}));
+  {
+    id: 'wafer',
+    title: 'Wafer',
+    fields: [{ id: 'wafer_size', type: 'text', label: 'Wafer size' }],
+    showIf: [{ field: 'die.bumped', operator: 'eq', value: 'yes' }],
+  },
+];
 
-const schema = { id: 'f1', name: 'Demo', steps: [] } as never;
-
-describe('FormPreview (coverage)', () => {
-  beforeEach(() => {
-    captured = null;
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
-  it('explains preview mode and renders the form renderer with auto-save disabled', () => {
-    render(<FormPreview schema={schema} />);
+describe('FormPreview', () => {
+  it('explains preview mode and shows every step heading of a module', () => {
+    render(<FormPreview formId="m1" steps={[steps[0], { ...steps[1], showIf: undefined }]} />);
     expect(screen.getByText('Preview mode:')).toBeInTheDocument();
-    expect(screen.getByTestId('renderer')).toBeInTheDocument();
-    expect(captured?.schema).toBe(schema);
-    expect(captured?.autoSaveInterval).toBe(0);
+    expect(screen.getByRole('heading', { name: 'Die' })).toBeInTheDocument();
+    expect(screen.getByText('About the die')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Wafer' })).toBeInTheDocument();
   });
 
-  it('logs draft saves to the console with the step number', async () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    render(<FormPreview schema={schema} />);
-    const data = { step1: { name: 'Ada' } };
-    await captured!.onSave(data, 2);
-    expect(log).toHaveBeenCalledWith('Preview: Save draft', { data, currentStep: 2 });
-  });
+  it('keeps answers locally so conditional fields and steps react to them', async () => {
+    const user = userEvent.setup();
+    render(<FormPreview formId="m1" steps={steps} />);
+    expect(screen.queryByLabelText('Bump height')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Wafer' })).toBeNull();
 
-  it('logs submissions and tells the user the data is in the console', async () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const alertSpy = vi.fn();
-    vi.stubGlobal('alert', alertSpy);
-    render(<FormPreview schema={schema} />);
-    const data = { step1: { name: 'Lin' } };
-    await captured!.onSubmit(data);
-    expect(log).toHaveBeenCalledWith('Preview: Submit form', data);
-    expect(alertSpy).toHaveBeenCalledWith(
-      'Preview submitted. The data is in the browser console.'
-    );
+    await user.click(screen.getByRole('radio', { name: 'Yes' }));
+
+    expect(screen.getByLabelText('Bump height')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Wafer' })).toBeInTheDocument();
   });
 });

@@ -2,7 +2,7 @@
 
 import { userIdFor } from './support/auth';
 import { removeForms, removeUploads } from './support/cleanup';
-import { createForm, drafts, grant, submissionsFor } from './support/data';
+import { createForm, drafts, submissionsFor } from './support/data';
 import { storage } from './support/db';
 import { RUN_ID } from './support/env';
 import { expect, test } from './support/fixtures';
@@ -20,8 +20,6 @@ test.beforeAll(async () => {
   ids.A = await createForm(NAME, FORM_A_STEPS);
   ids.single = await createForm(SINGLE, SINGLE_STEP);
   ids.strict = await createForm(STRICT, FORM_A_STRICT_STEPS);
-  await Promise.all([grant(ids.A, 'client1@acme.example.com'), grant(ids.A, 'client2@globex.example.com'),
-    grant(ids.single, 'client1@acme.example.com'), grant(ids.strict, 'client1@acme.example.com')]);
 });
 test.afterAll(async () => {
   await removeUploads(uploads);

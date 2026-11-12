@@ -247,10 +247,5 @@ export const rollbackFormSchemaInput = z.object({
   edit_reason: z.string().max(500).optional(),
 });
 
-export const grantFormAccessInput = z.object({
-  user_id: z.string().min(1, 'user_id is required'),
-});
-
 export type CreateFormSchemaInput = z.infer<typeof createFormSchemaInput>;
 export type UpdateFormSchemaInput = z.infer<typeof updateFormSchemaInput>;
-export type GrantFormAccessInput = z.infer<typeof grantFormAccessInput>;

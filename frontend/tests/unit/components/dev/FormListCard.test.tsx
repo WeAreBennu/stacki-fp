@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { FormListCard } from '@/components/dev/FormListCard';
 import type { FormSchema } from '@/lib/forms/types';
@@ -17,12 +17,12 @@ const schema = (overrides: Partial<FormSchema> = {}): FormSchema => ({
 
 describe('FormListCard created date', () => {
   it('shows a valid created date as YYYY-MM-DD', () => {
-    render(<FormListCard schema={schema()} onAssign={vi.fn()} />);
+    render(<FormListCard schema={schema()} />);
     expect(screen.getByText('2026-01-05')).toBeInTheDocument();
   });
 
   it('shows an unparseable created date as it came', () => {
-    render(<FormListCard schema={schema({ created_at: 'not a date' })} onAssign={vi.fn()} />);
+    render(<FormListCard schema={schema({ created_at: 'not a date' })} />);
     expect(screen.getByText('not a date')).toBeInTheDocument();
   });
 });

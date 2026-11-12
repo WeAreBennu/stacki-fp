@@ -8,32 +8,30 @@
 import type { Page } from '@playwright/test';
 import type { AccountKey } from './support/accounts';
 import { removeForms } from './support/cleanup';
-import { createForm, formPath, grant } from './support/data';
+import { createForm, formPath } from './support/data';
 import { RUN_ID } from './support/env';
 import { axeViolations, expect, test, waitForAccessCheck } from './support/fixtures';
 import { emptySeparatorBands, scrollsSideways } from './support/layout';
 import { FORM_A_STEPS } from './support/schemas';
 
-const ids = { form: '' };
+const ids = { module: '' };
 
 test.beforeAll(async () => {
-  ids.form = await createForm(`${RUN_ID} baseline`, FORM_A_STEPS);
-  await grant(ids.form, 'client2@globex.example.com');
+  ids.module = await createForm(`${RUN_ID} baseline`, FORM_A_STEPS, 'module');
 });
-test.afterAll(async () => removeForms([ids.form]));
+test.afterAll(async () => removeForms([ids.module]));
 
-// [account, label, path]; paths that need the fixture form resolve per test.
+// [account, label, path]; paths that need the fixture module resolve per test.
 const PAGES: [AccountKey, string, () => Promise<string>][] = [
   ['client2', '/forms', async () => '/forms'],
-  ['client2', '/forms/{slug}', () => formPath(ids.form)],
+  ['client2', '/forms/build-sheet', async () => '/forms/build-sheet'],
   ['admin1', '/admin', async () => '/admin'],
   ['admin1', '/admin/submissions', async () => '/admin/submissions'],
   ['admin1', '/admin/users', async () => '/admin/users'],
   ['admin1', '/admin/audit', async () => '/admin/audit'],
   ['admin1', '/dev/forms', async () => '/dev/forms'],
   ['dev1', '/dev/forms', async () => '/dev/forms'],
-  ['dev1', '/dev/forms/new', async () => '/dev/forms/new'],
-  ['dev1', '/dev/forms/{slug}/edit', () => formPath(ids.form, true)],
+  ['dev1', '/dev/forms/{slug}/edit', () => formPath(ids.module, true)],
 ];
 
 async function open(page: Page, path: string) {

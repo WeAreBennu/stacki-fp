@@ -1,7 +1,6 @@
 // Checklist section 2: Role boundaries
 
 import { TINY } from './support/schemas';
-import { RUN_ID } from './support/env';
 import { expect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
 
 const ADMIN_PAGES: [string, string][] = [
@@ -24,18 +23,17 @@ test.describe('2. Role boundaries', () => {
   test('client1: `/dev/forms` - page must be redirected/blocked (#103)', async ({ as }) => {
     const page = await as('client1');
     await expectRedirect(page, '/dev/forms', /\/forms$/);
-    await expectRedirect(page, '/dev/forms/new', /\/forms$/);
   });
 
-  test('admin1 can open the `/dev/forms` list (Assign Access) but not create or edit forms (#103)', async ({ as }) => {
+  test('admin1 can open the `/dev/forms` list (#103)', async ({ as }) => {
     const page = await as('admin1');
     await page.goto('/dev/forms');
     await expect(page).toHaveURL(/\/dev\/forms$/);
-    await expectRedirect(page, '/dev/forms/new', /\/admin\/users$/);
   });
 
-  test('client1: `/dev/forms` - the API still refuses (create form should 403)', async ({ api }) => {
-    const res = await api('client1', 'POST', '/api/forms/create', { name: `${RUN_ID} client form`, steps: TINY });
+  test('client1: `/dev/forms` - the API still refuses (a module update should 403)', async ({ api }) => {
+    const id = '00000000-0000-4000-8000-000000000000';
+    const res = await api('client1', 'PUT', `/api/forms/${id}/update`, { name: 'Client edit', steps: TINY });
     expect(res.status()).toBe(403);
   });
 
@@ -48,7 +46,7 @@ test.describe('2. Role boundaries', () => {
     }
   });
 
-  test('admin1: `/dev/forms` - admin can see it (the Assign Access button in section 4 lives on this page)', async ({ as }) => {
+  test('admin1: `/dev/forms` - admin can see the build sheet and its modules', async ({ as }) => {
     const page = await as('admin1');
     await page.goto('/dev/forms');
     await expect(page.getByRole('heading', { level: 1, name: 'Forms', exact: true })).toBeVisible();

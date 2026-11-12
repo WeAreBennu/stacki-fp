@@ -30,8 +30,9 @@ import { FormNotFoundError, FormVersionNotFoundError } from '@/lib/forms/formErr
 const developer = { id: 'dev-1', email: 'dev@example.com', role: 'developer' };
 const admin = { id: 'adm-1', email: 'adm@example.com', role: 'admin' };
 
-// Default row: a plain form. Module and flow cases override it per test.
-vi.mocked(getFormSchema).mockResolvedValue({ id: 'form-1', slug: 'my-form', kind: 'form' } as any);
+// Default row: a module the flow does not use. Other cases override it per test.
+vi.mocked(getFormSchema).mockResolvedValue({ id: 'form-1', slug: 'custom-module', kind: 'module' } as any);
+const formRow = { id: 'form-1', slug: 'my-form', kind: 'form' } as any;
 
 function ctx(user: any, body?: any, params: Record<string, string> = { id: 'form-1' }) {
   return {
@@ -73,7 +74,8 @@ describe('PUT /api/forms/[id] records who changed it and why', () => {
     expect(response.status).toBe(404);
   });
 
-  it('returns 403 for an admin (only developers write forms)', async () => {
+  it('returns 403 for an admin on a row that is not a module', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce(formRow);
     const response = await PUT(ctx(admin, validInput));
 
     expect(response.status).toBe(403);
@@ -140,7 +142,8 @@ describe('GET /api/forms/[id]/versions', () => {
     expect(body).toEqual({ versions: [{ revision: 2 }, { revision: 1 }] });
   });
 
-  it('denies a non-developer', async () => {
+  it('denies an admin on a row that is not a module', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce(formRow);
     expect((await GET_VERSIONS(ctx(admin))).status).toBe(403);
     expect((await GET_VERSIONS(ctx(null))).status).toBe(401);
     expect(listFormSchemaVersions).not.toHaveBeenCalled();
@@ -187,7 +190,8 @@ describe('POST /api/forms/[id]/rollback', () => {
     });
   });
 
-  it('denies a non-developer', async () => {
+  it('denies an admin on a row that is not a module', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce(formRow);
     expect((await POST_ROLLBACK(ctx(admin, { revision: 1 }))).status).toBe(403);
     expect(rollbackFormSchema).not.toHaveBeenCalled();
   });
@@ -222,6 +226,7 @@ describe('POST /api/forms/[id]/rollback', () => {
     vi.mocked(rollbackFormSchema).mockResolvedValue({ id: 'form-1' } as any);
     expect((await POST_ROLLBACK(ctx(admin, { revision: 1 }))).status).toBe(200);
 
+    vi.mocked(getFormSchema).mockResolvedValueOnce(formRow);
     expect((await POST_ROLLBACK(ctx(admin, { revision: 1 }))).status).toBe(403);
   });
 

@@ -4,7 +4,7 @@
 import type { APIRoute } from 'astro';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
 import { validateSubmission } from '@/lib/forms/submissionValidation';
-import { ensureFormAccess } from '@/lib/forms/permissionsService';
+import { formAccessError } from '@/lib/forms/formAccess';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
@@ -36,7 +36,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       });
     }
 
-    const accessCheck = await ensureFormAccess(formId, authResult);
+    const accessCheck = formAccessError(authResult.role, schema.kind);
     if (accessCheck) return accessCheck;
 
     if (schema.kind === 'flow') return submitFlowResponse(schema, authResult, body);

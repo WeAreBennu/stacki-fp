@@ -4,7 +4,7 @@ vi.mock('@/lib/forms/formService', () => ({
   getFormSchema: vi.fn(),
 }));
 
-import { requireFormEditor, flowGuardError } from '@/lib/flows/requireFormEditor';
+import { canEditForm, requireFormEditor, flowGuardError } from '@/lib/flows/requireFormEditor';
 import { getFormSchema } from '@/lib/forms/formService';
 
 const admin = { id: 'adm-1', email: 'adm@example.com', role: 'admin' };
@@ -38,11 +38,17 @@ describe('requireFormEditor', () => {
     expect(await result.json()).toEqual({ error: 'Form not found' });
   });
 
-  it('lets a developer edit a form row', async () => {
+  it('returns 403 for a developer on an ordinary form row', async () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema('form'));
-    const result = await requireFormEditor({ user: developer } as any, 'form-1');
-    expect(result).toEqual({ user: developer, schema: schema('form') });
+    const result = (await requireFormEditor({ user: developer } as any, 'form-1')) as Response;
+    expect(result.status).toBe(403);
     expect(getFormSchema).toHaveBeenCalledWith('form-1');
+  });
+
+  it('treats a row without a kind as an ordinary form', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema(undefined as any));
+    const result = (await requireFormEditor({ user: developer } as any, 'form-1')) as Response;
+    expect(result.status).toBe(403);
   });
 
   it('lets a developer edit a module or flow row', async () => {
@@ -69,6 +75,21 @@ describe('requireFormEditor', () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema('flow'));
     const result = (await requireFormEditor({ user: admin } as any, 'form-1')) as Response;
     expect(result.status).toBe(403);
+  });
+});
+
+describe('canEditForm', () => {
+  it.each([
+    ['developer', 'module', true],
+    ['developer', 'flow', true],
+    ['developer', 'form', false],
+    ['admin', 'module', true],
+    ['admin', 'flow', false],
+    ['admin', 'form', false],
+    ['client', 'module', false],
+    ['client', 'flow', false],
+  ] as const)('%s on a %s row: %s', (role, kind, expected) => {
+    expect(canEditForm(role, kind)).toBe(expected);
   });
 });
 

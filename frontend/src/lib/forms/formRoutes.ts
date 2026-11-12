@@ -1,6 +1,6 @@
 // Slug lookups for page routes (/forms/<slug>, /dev/forms/<slug>/edit).
 // Pages resolve the slug server-side; access control stays in the API
-// routes (ensureFormAccess), which are still keyed by id.
+// routes (formAccessError), which are still keyed by id.
 
 import { createServerClient } from '@/lib/db/supabase';
 
