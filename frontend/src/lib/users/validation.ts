@@ -2,6 +2,7 @@
 // Part of Issue #57 - Add Zod validation and security middleware
 
 import { z } from 'zod';
+import { isStaffRole } from './types';
 
 // User role enum
 export const userRoleSchema = z.enum(['client', 'admin', 'developer']);
@@ -36,12 +37,30 @@ const uuidSchema = z
   .uuid('Invalid user ID format');
 
 // Create user input schema
-export const createUserSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-  role: userRoleSchema,
-  company_name: companyNameSchema,
-});
+export const createUserSchema = z
+  .object({
+    email: emailSchema,
+    password: z.string().optional(),
+    role: userRoleSchema,
+    company_name: companyNameSchema,
+  })
+  .superRefine((data, ctx) => {
+    if (!isStaffRole(data.role)) {
+      if (data.password !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['password'],
+          message: 'Clients sign in with the email link and cannot have a password',
+        });
+      }
+      return;
+    }
+    const result = passwordSchema.safeParse(data.password);
+    if (result.success) return;
+    for (const issue of result.error.issues) {
+      ctx.addIssue({ code: 'custom', path: ['password'], message: data.password === undefined ? 'Password is required for staff accounts' : issue.message });
+    }
+  });
 
 // Update user input schema
 export const updateUserSchema = z.object({

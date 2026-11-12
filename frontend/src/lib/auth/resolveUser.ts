@@ -1,18 +1,34 @@
 // Resolves the signed-in user for a request. API calls from authFetch send
 // `Authorization: Bearer <token>`; page loads carry the session cookie. A
 // Bearer header wins and is never silently replaced by the cookie.
+//
+// Clients sign in with the email link only. A client whose verified token
+// was minted by a password sign-in (`amr` includes `password`) is refused.
 
 import { createServerClient } from '@/lib/db/supabase';
 import { getUser } from '@/lib/users/userService';
 import { isProfileComplete } from '@/lib/users/profileCompletion';
+import { isStaffRole } from '@/lib/users/types';
 import { createSessionClient, type CookieWriter } from './sessionClient';
+import { usedPassword } from './signInMethods';
 
-async function authUserId(request: Request, cookies: CookieWriter): Promise<string | null> {
+interface VerifiedSession {
+  id: string;
+  // The access token `id` was verified from, for reading its `amr` claim.
+  accessToken: string | null;
+}
+
+async function verifiedSession(request: Request, cookies: CookieWriter): Promise<VerifiedSession | null> {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
-  const { data, error } = token
-    ? await createServerClient().auth.getUser(token)
-    : await createSessionClient(request, cookies).auth.getUser();
-  return !error && data.user ? data.user.id : null;
+  if (token) {
+    const { data, error } = await createServerClient().auth.getUser(token);
+    return !error && data.user ? { id: data.user.id, accessToken: token } : null;
+  }
+  const client = createSessionClient(request, cookies);
+  const { data, error } = await client.auth.getUser();
+  if (error || !data.user) return null;
+  const { data: sessionData } = await client.auth.getSession();
+  return { id: data.user.id, accessToken: sessionData.session?.access_token ?? null };
 }
 
 export interface ResolvedUser {
@@ -22,23 +38,31 @@ export interface ResolvedUser {
   // outage" and avoid telling an unrelated failure "This account is
   // deactivated".
   accountInactive: boolean;
+  // True only when `user` is null because a client signed in with a password.
+  passwordBlocked: boolean;
 }
+
+const signedOut: ResolvedUser = { user: null, accountInactive: false, passwordBlocked: false };
 
 export async function resolveUser(request: Request, cookies: CookieWriter): Promise<ResolvedUser> {
   try {
-    const id = await authUserId(request, cookies);
-    if (!id) return { user: null, accountInactive: false };
+    const session = await verifiedSession(request, cookies);
+    if (!session) return signedOut;
 
-    const profile = await getUser(id);
-    if (!profile) return { user: null, accountInactive: false };
-    if (!profile.is_active) return { user: null, accountInactive: true };
+    const profile = await getUser(session.id);
+    if (!profile) return signedOut;
+    if (!profile.is_active) return { ...signedOut, accountInactive: true };
+    if (!isStaffRole(profile.role) && session.accessToken && usedPassword(session.accessToken)) {
+      return { ...signedOut, passwordBlocked: true };
+    }
 
     return {
       user: { id: profile.id, email: profile.email, role: profile.role, profileComplete: isProfileComplete(profile) },
       accountInactive: false,
+      passwordBlocked: false,
     };
   } catch {
     // Invalid/expired token or auth outage: treat as signed out.
-    return { user: null, accountInactive: false };
+    return signedOut;
   }
 }

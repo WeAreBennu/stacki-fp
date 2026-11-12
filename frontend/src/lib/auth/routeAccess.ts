@@ -2,7 +2,7 @@
 // renders. Returns the path to redirect to, or null to allow the request.
 // API routes are not covered here: they return 401/403 via requireRole().
 
-import type { UserRole } from '@/lib/users/types';
+import { STAFF_ROLES, type UserRole } from '@/lib/users/types';
 
 export interface RouteUser {
   role: UserRole;
@@ -11,7 +11,7 @@ export interface RouteUser {
 
 const LOGIN = '/auth/login';
 const ACCOUNT = '/auth/signup';
-const STAFF: UserRole[] = ['admin', 'developer'];
+const STAFF = STAFF_ROLES;
 
 export function homeFor(user: RouteUser): string {
   if (user.role !== 'client') return '/admin/users';

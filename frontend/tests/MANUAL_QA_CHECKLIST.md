@@ -36,9 +36,9 @@ Seeded (idempotently, and reset to this state) by
 | admin     | admin1@qp.local               | AdminPassword123!   | Primary reviewer                  |
 | admin     | admin2@qp.local               | AdminPassword123!   | Concurrency partner (section 7)   |
 | admin     | admin3@qp.local               | AdminPassword123!   | Deactivation target (section 10)  |
-| client    | client1@acme.example.com      | ClientPassword123!  | Granted form A and B              |
-| client    | client2@globex.example.com    | ClientPassword123!  | Granted form A only               |
-| client    | client3@initech.example.com   | ClientPassword123!  | No grants, then deactivated       |
+| client    | client1@acme.example.com      | (email link only)   | Granted form A and B              |
+| client    | client2@globex.example.com    | (email link only)   | Granted form A only               |
+| client    | client3@initech.example.com   | (email link only)   | No grants, then deactivated       |
 
 - App: http://localhost:4321 - MailHog: http://localhost:8025 - Studio: http://localhost:3000
 - Use a separate browser profile or private window per account when testing two at once

@@ -131,7 +131,6 @@ describe('UserManagement', () => {
     await user.click(createButtons[0]); // Click the header button
     
     await user.type(screen.getByLabelText(/email/i), 'new@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'Password123!');
     
     // The header's "Create user" button becomes aria-hidden while the
     // Radix dialog is open (background content is correctly hidden from
@@ -443,7 +442,6 @@ describe('UserManagement traveler page', () => {
     await user.click(await screen.findByRole('button', { name: 'Create user' }));
 
     await user.type(screen.getByLabelText('Email'), 'new@acme.example.com');
-    await user.type(screen.getByLabelText('Password'), 'Str0ng!Password#1');
     await user.click(screen.getByRole('button', { name: 'Create user' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Created new@acme.example.com');

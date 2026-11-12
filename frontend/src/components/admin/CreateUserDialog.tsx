@@ -19,7 +19,6 @@ interface CreateUserDialogProps {
 export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogProps) {
   const [formData, setFormData] = useState<CreateUserInput>({
     email: '',
-    password: '',
     role: 'client',
     company_name: '',
   });

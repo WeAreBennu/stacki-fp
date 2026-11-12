@@ -3,7 +3,7 @@
 
 import type { Page } from '@playwright/test';
 import { ACCOUNTS, ACCOUNT_KEYS } from './support/accounts';
-import { passwordGrant } from './support/auth';
+import { magicLinkSession, signInSession, storageStateFor, type Session } from './support/auth';
 import { profileByEmail, updateProfile } from './support/db';
 import { APP_URL } from './support/env';
 import { expect, expectLoginRedirect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
@@ -28,8 +28,7 @@ async function openUsers(page: Page) {
 
 const userRow = (page: Page, email: string) => page.getByRole('row').filter({ hasText: email });
 
-async function meStatus(email: string, password: string): Promise<number> {
-  const { access_token } = await passwordGrant(email, password);
+async function meStatus({ access_token }: Session): Promise<number> {
   const res = await fetch(`${APP_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${access_token}` } });
   return res.status;
 }
@@ -48,10 +47,9 @@ test.describe('10. User management and deactivation (#73)', () => {
   test('Change dev3 to client - dev3 re-logs in, loses admin pages, lands on `/forms` (#98)', async ({ api, browser }) => {
     const { id } = await profileByEmail(dev3.email);
     expect((await api('admin1', 'PATCH', `/api/users/${id}`, { role: 'client' })).status()).toBe(200);
-    const ctx = await browser.newContext();
+    // Now a client: it signs in with the email link (an otp session), not a password.
+    const ctx = await browser.newContext({ storageState: await storageStateFor(await magicLinkSession(dev3.email)) });
     const page = await ctx.newPage();
-    await loginWithPassword(page, dev3);
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
     await expectRedirect(page, '/admin', /\/forms$/);
     await ctx.close();
   });
@@ -71,7 +69,7 @@ test.describe('10. User management and deactivation (#73)', () => {
 
       // GoTrue still issues a token; the app refuses it on every request,
       // distinguishing deactivation (403) from any other auth failure (401).
-      expect(await meStatus(admin3.email, admin3.password)).toBe(403);
+      expect(await meStatus(await signInSession(admin3))).toBe(403);
       const bounced = other.waitForResponse(r => r.url().endsWith('/api/auth/me'));
       await loginWithPassword(other, admin3);
       expect((await bounced).status()).toBe(403);
@@ -89,7 +87,7 @@ test.describe('10. User management and deactivation (#73)', () => {
     try {
       await userRow(admin, client3.email).getByRole('button', { name: 'Deactivate' }).click();
       await expect(userRow(admin, client3.email)).toContainText('Inactive');
-      expect(await meStatus(client3.email, client3.password)).toBe(403);
+      expect(await meStatus(await signInSession(client3))).toBe(403);
 
       test.slow(); // may wait out GoTrue's 60s per-address email limit
       const since = new Date(Date.now() - 5_000);

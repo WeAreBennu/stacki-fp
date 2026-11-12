@@ -22,7 +22,6 @@ function authHeaderOf(callIndex = 0): string | null {
 
 const input: CreateUserInput = {
   email: 'new@example.com',
-  password: 'Password123!',
   role: 'client',
   company_name: 'Acme',
 };

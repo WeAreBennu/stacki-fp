@@ -50,10 +50,20 @@ describe('POST /api/users', () => {
     const response = await POST(
       ctx({ id: '1', email: 'a@b.com', role: 'developer' }, {
         email: 'new@example.com',
-        password: 'Password123!',
         role: 'client',
       })
     );
     expect(response.status).toBe(201);
+  });
+
+  it('returns 400 when a password is sent for a client', async () => {
+    const response = await POST(
+      ctx({ id: '1', email: 'a@b.com', role: 'developer' }, {
+        email: 'new@example.com',
+        password: 'Password123!',
+        role: 'client',
+      })
+    );
+    expect(response.status).toBe(400);
   });
 });

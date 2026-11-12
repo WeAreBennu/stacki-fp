@@ -1,11 +1,14 @@
-// Drives the real /auth/login UI (password tab and magic link tab).
+// Drives the real /auth/login UI: the email link tab (the default, for
+// clients) and the staff password tab.
 
 import { expect, type Page } from '@playwright/test';
 import { waitForHydration } from './fixtures';
 
+// Staff only: a client who signs in this way is refused by the server.
 export async function loginWithPassword(page: Page, account: { email: string; password: string }) {
   await page.goto('/auth/login');
   await waitForHydration(page);
+  await page.getByRole('tab', { name: 'Password (QP staff)' }).click();
   await page.getByRole('textbox', { name: 'Email' }).fill(account.email);
   await page.getByRole('textbox', { name: 'Password' }).fill(account.password);
   await page.getByRole('button', { name: 'Sign In' }).click();
@@ -14,7 +17,7 @@ export async function loginWithPassword(page: Page, account: { email: string; pa
 async function submitMagicLink(page: Page, email: string) {
   await page.goto('/auth/login');
   await waitForHydration(page);
-  await page.getByRole('tab', { name: 'Magic Link' }).click();
+  await page.getByRole('tab', { name: 'Email link' }).click();
   await page.getByRole('textbox', { name: 'Email' }).fill(email);
   await page.getByRole('button', { name: 'Send Magic Link' }).click();
 }

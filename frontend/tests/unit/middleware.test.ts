@@ -15,7 +15,7 @@ function context(path: string) {
     request: new Request(`http://localhost${path}`),
     url: new URL(`http://localhost${path}`),
     cookies: { set: vi.fn() },
-    locals: {} as { user?: unknown; accountInactive?: unknown },
+    locals: {} as { user?: unknown; accountInactive?: unknown; passwordBlocked?: unknown },
     redirect: vi.fn((to: string) => new Response(null, { status: 302, headers: { location: to } })),
   };
 }
@@ -28,7 +28,7 @@ describe('middleware', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('sets locals.user from the resolved session', async () => {
-    resolveUser.mockResolvedValue({ user, accountInactive: false });
+    resolveUser.mockResolvedValue({ user, accountInactive: false, passwordBlocked: false });
     routeAccess.mockReturnValue(null);
     const ctx = context('/forms');
     await run(ctx, next);
@@ -37,7 +37,7 @@ describe('middleware', () => {
   });
 
   it('sets locals.accountInactive from the resolved session', async () => {
-    resolveUser.mockResolvedValue({ user: null, accountInactive: true });
+    resolveUser.mockResolvedValue({ user: null, accountInactive: true, passwordBlocked: false });
     routeAccess.mockReturnValue('/auth/login');
     const ctx = context('/forms');
     await run(ctx, next);
@@ -45,7 +45,7 @@ describe('middleware', () => {
   });
 
   it('renders the page when the route is allowed', async () => {
-    resolveUser.mockResolvedValue({ user, accountInactive: false });
+    resolveUser.mockResolvedValue({ user, accountInactive: false, passwordBlocked: false });
     routeAccess.mockReturnValue(null);
     const response = await run(context('/auth/signup'), next);
     expect(routeAccess).toHaveBeenCalledWith('/auth/signup', user);
@@ -53,12 +53,37 @@ describe('middleware', () => {
   });
 
   it('redirects before rendering when the route is not allowed', async () => {
-    resolveUser.mockResolvedValue({ user: null, accountInactive: false });
+    resolveUser.mockResolvedValue({ user: null, accountInactive: false, passwordBlocked: false });
     routeAccess.mockReturnValue('/auth/login');
     const ctx = context('/auth/signup');
     const response = await run(ctx, next);
     expect(ctx.redirect).toHaveBeenCalledWith('/auth/login');
     expect(response.status).toBe(302);
     expect(next).not.toHaveBeenCalled();
+  });
+
+  it('sets locals.passwordBlocked from the resolved session', async () => {
+    resolveUser.mockResolvedValue({ user: null, accountInactive: false, passwordBlocked: true });
+    routeAccess.mockReturnValue('/auth/login');
+    const ctx = context('/forms');
+    await run(ctx, next);
+    expect(ctx.locals.passwordBlocked).toBe(true);
+  });
+
+  it('sends a password-blocked client to the login page with the reason', async () => {
+    resolveUser.mockResolvedValue({ user: null, accountInactive: false, passwordBlocked: true });
+    routeAccess.mockReturnValue('/auth/login');
+    const ctx = context('/forms');
+    const response = await run(ctx, next);
+    expect(ctx.redirect).toHaveBeenCalledWith('/auth/login?reason=password_not_allowed');
+    expect(response.status).toBe(302);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('lets a password-blocked visitor see pages that need no sign-in', async () => {
+    resolveUser.mockResolvedValue({ user: null, accountInactive: false, passwordBlocked: true });
+    routeAccess.mockReturnValue(null);
+    const response = await run(context('/auth/login'), next);
+    expect(await response.text()).toBe('page');
   });
 });

@@ -22,14 +22,14 @@ describe('createUser', () => {
     const input: CreateUserInput = {
       email: 'newuser@example.com',
       password: 'Password123!',
-      role: 'client',
+      role: 'admin',
       company_name: 'New Company',
     };
 
     const mockProfile = {
       id: 'new-user-id',
       email: 'newuser@example.com',
-      role: 'client',
+      role: 'admin',
       company_name: 'New Company',
       is_active: true,
       created_at: '2026-09-15T00:00:00Z',
@@ -59,10 +59,22 @@ describe('createUser', () => {
     });
   });
 
+  it('never sets a password for a client, even if one is passed in', async () => {
+    mockSupabase.auth.admin.createUser.mockResolvedValue({ data: { user: { id: 'c1' } }, error: null });
+    mockSupabase.from.mockReturnValue({
+      insert: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: { id: 'c1' }, error: null }) }),
+      }),
+    });
+
+    await createUser({ email: 'c@example.com', password: 'Password123!', role: 'client' });
+
+    expect(mockSupabase.auth.admin.createUser).toHaveBeenCalledWith({ email: 'c@example.com', email_confirm: true });
+  });
+
   it('should throw error when auth user creation fails', async () => {
     const input: CreateUserInput = {
       email: 'newuser@example.com',
-      password: 'Password123!',
       role: 'client',
     };
 
@@ -77,7 +89,6 @@ describe('createUser', () => {
   it('should throw a generic message when auth creation fails without an error', async () => {
     const input: CreateUserInput = {
       email: 'newuser@example.com',
-      password: 'Password123!',
       role: 'client',
     };
 
@@ -89,7 +100,6 @@ describe('createUser', () => {
   it('should throw error when profile insert fails', async () => {
     const input: CreateUserInput = {
       email: 'newuser@example.com',
-      password: 'Password123!',
       role: 'client',
     };
 

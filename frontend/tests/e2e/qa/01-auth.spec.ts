@@ -2,8 +2,8 @@
 
 import { ACCOUNTS } from './support/accounts';
 import { authUserExists } from './support/db';
-import { RUN_ID } from './support/env';
-import { hasSessionCookie } from './support/auth';
+import { APP_URL, RUN_ID } from './support/env';
+import { hasSessionCookie, passwordGrant } from './support/auth';
 import { expect, expectLoginRedirect, test, waitForAccessCheck } from './support/fixtures';
 import { deleteMessage, waitForMagicLink } from './support/mailhog';
 import { loginWithPassword, requestMagicLink } from './support/login';
@@ -21,7 +21,14 @@ test.describe('1. Auth (#67)', () => {
     }
   });
 
-  test('Magic link for client1: Magic Link tab, request, open link from MailHog, lands on `/forms`', async ({ page }) => {
+  test('A client who signs in with a password is refused: `/api/auth/me` returns 403 password_not_allowed', async () => {
+    const { access_token } = await passwordGrant(ACCOUNTS.client1.email, ACCOUNTS.client1.password);
+    const res = await fetch(`${APP_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${access_token}` } });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'password_not_allowed' });
+  });
+
+  test('Magic link for client1: Email link tab, request, open link from MailHog, lands on `/forms`', async ({ page }) => {
     test.slow(); // may wait out GoTrue's 60s per-address email limit
     const since = new Date(Date.now() - 5_000);
     await requestMagicLink(page, ACCOUNTS.client1.email);

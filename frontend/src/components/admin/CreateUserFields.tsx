@@ -1,9 +1,9 @@
-// Form fields for CreateUserDialog: email, password, role, company name
+// Form fields for CreateUserDialog: email, role, password (staff only), company name
 
 import { fieldClass } from '@/components/ui/traveler';
 import { cn } from '@/lib/utils';
 import { fieldLabel } from './adminStyles';
-import type { CreateUserInput } from '@/lib/users/types';
+import { isStaffRole, type CreateUserInput } from '@/lib/users/types';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
 interface CreateUserFieldsProps {
@@ -14,6 +14,11 @@ interface CreateUserFieldsProps {
 
 const label = fieldLabel;
 const field = cn(fieldClass, 'w-full disabled:cursor-not-allowed disabled:opacity-50');
+
+// A client has no password, so switching to a client role drops any typed one.
+function withRole(formData: CreateUserInput, role: CreateUserInput['role']): CreateUserInput {
+  return isStaffRole(role) ? { ...formData, role } : { ...formData, role, password: undefined };
+}
 
 export function CreateUserFields({ formData, onChange, loading }: CreateUserFieldsProps) {
   return (
@@ -33,31 +38,12 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="password" className={label}>Password</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          aria-describedby="password-rules"
-          className={field}
-          value={formData.password}
-          onChange={e => onChange({ ...formData, password: e.target.value })}
-          required
-          disabled={loading}
-        />
-        <p id="password-rules" className="text-xs text-muted-foreground">
-          At least 12 characters, with uppercase, lowercase, a number and a special character
-        </p>
-        <PasswordStrengthMeter password={formData.password} />
-      </div>
-
-      <div className="space-y-1.5">
         <label htmlFor="role" className={label}>Role</label>
         <select
           id="role"
           className={field}
           value={formData.role}
-          onChange={e => onChange({ ...formData, role: e.target.value as CreateUserInput['role'] })}
+          onChange={e => onChange(withRole(formData, e.target.value as CreateUserInput['role']))}
           disabled={loading}
         >
           <option value="client">Client</option>
@@ -65,6 +51,33 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
           <option value="developer">Developer</option>
         </select>
       </div>
+
+      {!isStaffRole(formData.role) && (
+        <p className="text-xs text-muted-foreground">
+          Clients have no password. They sign in with a one-time link sent to their email.
+        </p>
+      )}
+
+      {isStaffRole(formData.role) && (
+        <div className="space-y-1.5">
+          <label htmlFor="password" className={label}>Password</label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            aria-describedby="password-rules"
+            className={field}
+            value={formData.password ?? ''}
+            onChange={e => onChange({ ...formData, password: e.target.value })}
+            required
+            disabled={loading}
+          />
+          <p id="password-rules" className="text-xs text-muted-foreground">
+            At least 12 characters, with uppercase, lowercase, a number and a special character
+          </p>
+          <PasswordStrengthMeter password={formData.password ?? ''} />
+        </div>
+      )}
 
       <div className="space-y-1.5">
         <label htmlFor="company" className={label}>

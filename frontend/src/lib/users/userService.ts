@@ -2,7 +2,7 @@
 // Part of Milestone 2: Admin & Permissions
 
 import { createServerClient } from '@/lib/db/supabase';
-import type { User, CreateUserInput, UpdateUserInput } from './types';
+import { isStaffRole, type User, type CreateUserInput, type UpdateUserInput } from './types';
 
 export async function listUsers(): Promise<User[]> {
   const supabase = createServerClient();
@@ -43,7 +43,8 @@ export async function createUser(input: CreateUserInput): Promise<User> {
 
   const { data: authData, error: authError } = await supabase.auth.admin.createUser({
     email: input.email,
-    password: input.password,
+    // Clients have no password: they sign in with the email link.
+    ...(isStaffRole(input.role) && input.password ? { password: input.password } : {}),
     email_confirm: true,
   });
 

@@ -12,8 +12,6 @@ import { axeViolations, expect, test, waitForAccessCheck } from './support/fixtu
 test.describe.configure({ mode: 'serial' });
 
 const NEW_EMAIL = `${RUN_ID}-newuser@example.com`.toLowerCase();
-// A throwaway local test password that meets the policy; the account is deleted below.
-const NEW_PASSWORD = `Qa-${RUN_ID}-Pw1!`;
 
 async function openUsers(page: Page) {
   await page.goto('/admin/users');
@@ -50,6 +48,7 @@ test.describe('17. User management page', () => {
     await page.getByRole('button', { name: 'Create user' }).click();
     const dialog = page.getByRole('dialog', { name: 'Create user' });
     await dialog.getByLabel('Email').fill(NEW_EMAIL);
+    await dialog.getByLabel('Role').selectOption('admin');
     await dialog.getByLabel('Password').fill('short');
     await dialog.getByRole('button', { name: 'Create User' }).click();
 
@@ -63,8 +62,9 @@ test.describe('17. User management page', () => {
     await page.getByRole('button', { name: 'Create user' }).click();
     const dialog = page.getByRole('dialog', { name: 'Create user' });
     await dialog.getByLabel('Email').fill(NEW_EMAIL);
-    await dialog.getByLabel('Password').fill(NEW_PASSWORD);
     await dialog.getByLabel('Role').selectOption('client');
+    // Clients have no password: the field only exists for staff roles.
+    await expect(dialog.getByLabel('Password')).toHaveCount(0);
     await dialog.getByLabel('Company name').fill(`${RUN_ID} Optics`);
     await dialog.getByRole('button', { name: 'Create User' }).click();
 

@@ -16,6 +16,9 @@ declare global {
       // True only when `user` is null because the profile exists but is
       // deactivated, not for a missing profile or an auth outage.
       accountInactive: boolean;
+      // True only when `user` is null because a client signed in with a
+      // password (clients may only use the email link).
+      passwordBlocked: boolean;
     }
   }
 }

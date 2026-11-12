@@ -35,6 +35,15 @@ describe('redirectAfterSignIn', () => {
     expect(await redirectAfterSignIn()).toEqual({ ok: false, reason: 'deactivated' });
   });
 
+  it('reports a client password session as not allowed', async () => {
+    authFetch.mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ error: 'Clients sign in with the email link.', code: 'password_not_allowed' }),
+    });
+    expect(await redirectAfterSignIn()).toEqual({ ok: false, reason: 'password_not_allowed' });
+  });
+
   it('reports an unverified account for a missing profile, bad token, or outage', async () => {
     authFetch.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     expect(await redirectAfterSignIn()).toEqual({ ok: false, reason: 'unverified' });

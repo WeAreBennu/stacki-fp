@@ -26,27 +26,56 @@ const mockSignInWithPassword = supabase.auth.signInWithPassword as ReturnType<ty
 delete (window as any).location;
 window.location = { href: '' } as any;
 
+async function renderPasswordTab() {
+  const view = render(<LoginForm />);
+  await userEvent.setup().click(screen.getByRole('tab', { name: /password/i }));
+  return view.container;
+}
+
 describe('LoginForm', () => {
+  it('leads with the email link and offers the password as a staff option', () => {
+    render(<LoginForm />);
+
+    expect(screen.getByRole('tab', { name: 'Email link' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Password (QP staff)' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('button', { name: /send magic link/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/password/i, { selector: 'input' })).not.toBeInTheDocument();
+  });
+
+  it('shows no notice and keeps the session when nothing was refused', () => {
+    render(<LoginForm />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(supabase.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('shows the notice and drops the refused session', () => {
+    render(<LoginForm notice="Clients sign in with the email link." />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Clients sign in with the email link.');
+    expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     window.location.href = '';
   });
 
-  it('should render email and password fields', () => {
-    render(<LoginForm />);
+  it('should render email and password fields', async () => {
+    await renderPasswordTab();
 
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i, { selector: 'input' })).toBeInTheDocument();
   });
 
-  it('should render submit button', () => {
-    render(<LoginForm />);
+  it('should render submit button', async () => {
+    await renderPasswordTab();
 
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
   });
 
-  it('never shows test credentials or a real account as a hint', () => {
-    render(<LoginForm />);
+  it('never shows test credentials or a real account as a hint', async () => {
+    await renderPasswordTab();
 
     expect(screen.queryByText(/test credentials/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/DevPassword123!/)).not.toBeInTheDocument();
@@ -55,7 +84,7 @@ describe('LoginForm', () => {
 
   it('should update email field on input', async () => {
     const user = userEvent.setup();
-    render(<LoginForm />);
+    await renderPasswordTab();
 
     const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
     await user.type(emailInput, 'test@example.com');
@@ -65,7 +94,7 @@ describe('LoginForm', () => {
 
   it('should update password field on input', async () => {
     const user = userEvent.setup();
-    render(<LoginForm />);
+    await renderPasswordTab();
 
     const passwordInput = screen.getByLabelText(/password/i, { selector: 'input' }) as HTMLInputElement;
     await user.type(passwordInput, 'password123');
@@ -80,7 +109,7 @@ describe('LoginForm', () => {
       error: null,
     });
 
-    render(<LoginForm />);
+    await renderPasswordTab();
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
@@ -102,7 +131,7 @@ describe('LoginForm', () => {
       error: null,
     });
 
-    render(<LoginForm />);
+    await renderPasswordTab();
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
@@ -121,7 +150,7 @@ describe('LoginForm', () => {
       error: { message: 'Invalid credentials' },
     });
 
-    render(<LoginForm />);
+    await renderPasswordTab();
 
     await user.type(screen.getByLabelText(/email/i), 'wrong@example.com');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'wrongpassword');
@@ -139,7 +168,7 @@ describe('LoginForm', () => {
       error: null,
     });
 
-    render(<LoginForm />);
+    await renderPasswordTab();
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
@@ -156,7 +185,7 @@ describe('LoginForm', () => {
       () => new Promise((resolve) => setTimeout(() => resolve({ data: { user: { id: '123' } }, error: null }), 100))
     );
 
-    render(<LoginForm />);
+    await renderPasswordTab();
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
@@ -170,11 +199,11 @@ describe('LoginForm', () => {
     expect(screen.getByLabelText(/password/i, { selector: 'input' })).toBeDisabled();
   });
 
-  it('should switch to the magic link tab and hide the password form', async () => {
+  it('should switch back to the email link tab and hide the password form', async () => {
     const user = userEvent.setup();
-    render(<LoginForm />);
+    await renderPasswordTab();
 
-    await user.click(screen.getByRole('tab', { name: /magic link/i }));
+    await user.click(screen.getByRole('tab', { name: /email link/i }));
 
     expect(screen.getByRole('button', { name: /send magic link/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/password/i, { selector: 'input' })).not.toBeInTheDocument();
@@ -184,7 +213,7 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     mockSignInWithPassword.mockRejectedValue(new Error('Network error'));
 
-    render(<LoginForm />);
+    await renderPasswordTab();
 
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'DevPassword123!');
@@ -194,12 +223,12 @@ describe('LoginForm', () => {
       expect(screen.getByText(/network error/i)).toBeInTheDocument();
     });
   });
-  it('routes by role: a client who signs in with a password lands on /forms (#98)', async () => {
+  it('routes by the verified profile role after a password sign-in (#98)', async () => {
     const user = userEvent.setup();
     redirectAfterSignIn.mockResolvedValue({ ok: true, destination: '/forms' });
     mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
 
-    render(<LoginForm />);
+    await renderPasswordTab();
     await user.type(screen.getByLabelText(/email/i), 'client@example.com');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
@@ -213,7 +242,7 @@ describe('LoginForm', () => {
     redirectAfterSignIn.mockResolvedValue({ ok: false, reason: 'deactivated' });
     mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
 
-    render(<LoginForm />);
+    await renderPasswordTab();
     await user.type(screen.getByLabelText(/email/i), 'admin3@qp.local');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
@@ -225,12 +254,27 @@ describe('LoginForm', () => {
     expect(window.location.href).toBe('');
   });
 
+  it('signs out and points a client to the email link when the server refuses a password session', async () => {
+    const user = userEvent.setup();
+    redirectAfterSignIn.mockResolvedValue({ ok: false, reason: 'password_not_allowed' });
+    mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
+
+    await renderPasswordTab();
+    await user.type(screen.getByLabelText(/email/i), 'client@example.com');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Clients sign in with the email link.');
+    expect(supabase.auth.signOut).toHaveBeenCalled();
+    expect(window.location.href).toBe('');
+  });
+
   it('signs out and gives the generic message for an unrelated verification failure (not deactivation)', async () => {
     const user = userEvent.setup();
     redirectAfterSignIn.mockResolvedValue({ ok: false, reason: 'unverified' });
     mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
 
-    render(<LoginForm />);
+    await renderPasswordTab();
     await user.type(screen.getByLabelText(/email/i), 'dev@qp.local');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
@@ -247,7 +291,7 @@ describe('LoginForm', () => {
     redirectAfterSignIn.mockResolvedValue({ ok: false, reason: 'deactivated' });
     mockSignInWithPassword.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
 
-    const { container } = render(<LoginForm />);
+    const container = await renderPasswordTab();
     await user.type(screen.getByLabelText(/email/i), 'admin3@qp.local');
     await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'pw');
     await user.click(screen.getByRole('button', { name: /sign in/i }));

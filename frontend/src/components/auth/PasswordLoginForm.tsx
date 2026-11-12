@@ -1,4 +1,5 @@
-// Password sign-in (staff accounts, and any client given a password)
+// Password sign-in for QP staff. A client who gets through Supabase is
+// refused by the server (see resolveUser) and signed straight back out.
 
 import { useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
@@ -7,9 +8,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/lib/db/supabase';
-import { redirectAfterSignIn } from '@/lib/auth/redirectAfterSignIn';
+import { redirectAfterSignIn, type SignInResolution } from '@/lib/auth/redirectAfterSignIn';
+import { CLIENT_LINK_ONLY_MESSAGE, PASSWORD_NOT_ALLOWED } from '@/lib/auth/signInRefusal';
 
 const ERROR_ID = 'password-login-error';
+
+function failureMessage(reason: Extract<SignInResolution, { ok: false }>['reason']): string {
+  if (reason === 'deactivated') return 'This account is deactivated';
+  if (reason === PASSWORD_NOT_ALLOWED) return CLIENT_LINK_ONLY_MESSAGE;
+  return 'Could not verify your account. Contact QP if this continues.';
+}
 
 export function PasswordLoginForm() {
   const [email, setEmail] = useState('');
@@ -40,11 +48,7 @@ export function PasswordLoginForm() {
         const result = await redirectAfterSignIn();
         if (!result.ok) {
           await supabase.auth.signOut();
-          setError(
-            result.reason === 'deactivated'
-              ? 'This account is deactivated'
-              : 'Could not verify your account. Contact QP if this continues.'
-          );
+          setError(failureMessage(result.reason));
           return;
         }
         setSuccess(
