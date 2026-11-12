@@ -230,6 +230,17 @@ describe('POST /api/forms/[id]/rollback', () => {
     expect((await POST_ROLLBACK(ctx(admin, { revision: 1 }))).status).toBe(403);
   });
 
+  it('refuses to roll back the build sheet flow row, which is defined in code', async () => {
+    vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'build-sheet', kind: 'flow' } as any);
+
+    const response = await POST_ROLLBACK(ctx(developer, { revision: 1 }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'The build sheet flow is defined in code' });
+    expect(getFormSchemaVersion).not.toHaveBeenCalled();
+    expect(rollbackFormSchema).not.toHaveBeenCalled();
+  });
+
   it('blocks a module rollback whose target breaks a field the flow uses', async () => {
     vi.mocked(getFormSchema).mockResolvedValueOnce({ id: 'form-1', slug: 'bga-package', kind: 'module' } as any);
     vi.mocked(getFormSchemaVersion).mockResolvedValueOnce({

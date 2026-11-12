@@ -1,6 +1,7 @@
 // Guards form-builder writes. The builder edits only the build sheet's
 // modules and its flow: admins edit modules, developers also reach the flow
-// row (whose update is refused later: the flow is defined in code).
+// row, whose update and rollback are both refused by flowRowError (the flow
+// is defined in code).
 import type { APIContext } from 'astro';
 import { requireRole, type AuthorizedUser } from '@/lib/auth/requireRole';
 import { getFormSchema } from '@/lib/forms/formService';
@@ -42,6 +43,14 @@ export async function requireFormEditor(
   }
 
   return { user: authResult, schema };
+}
+
+// The flow row is defined in code: an update or rollback would change the
+// name and document fields the submit snapshot copies into new build sheets.
+// Returns the 400 to send, or null for any other row.
+export function flowRowError(schema: Pick<FormSchema, 'kind'>): Response | null {
+  if (schema.kind !== 'flow') return null;
+  return jsonResponse(400, { error: 'The build sheet flow is defined in code' });
 }
 
 // A module save must keep every field the build sheet flow reads. Returns a

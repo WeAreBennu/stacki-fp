@@ -4,7 +4,7 @@ vi.mock('@/lib/forms/formService', () => ({
   getFormSchema: vi.fn(),
 }));
 
-import { canEditForm, requireFormEditor, flowGuardError } from '@/lib/flows/requireFormEditor';
+import { canEditForm, requireFormEditor, flowGuardError, flowRowError } from '@/lib/flows/requireFormEditor';
 import { getFormSchema } from '@/lib/forms/formService';
 
 const admin = { id: 'adm-1', email: 'adm@example.com', role: 'admin' };
@@ -90,6 +90,18 @@ describe('canEditForm', () => {
     ['client', 'flow', false],
   ] as const)('%s on a %s row: %s', (role, kind, expected) => {
     expect(canEditForm(role, kind)).toBe(expected);
+  });
+});
+
+describe('flowRowError', () => {
+  it('is a JSON 400 for the flow row', async () => {
+    const response = flowRowError({ kind: 'flow' }) as Response;
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'The build sheet flow is defined in code' });
+  });
+
+  it.each(['module', 'form', undefined] as const)('is null for a %s row', (kind) => {
+    expect(flowRowError({ kind })).toBeNull();
   });
 });
 
