@@ -1,5 +1,5 @@
 // Test helper: a client signs in with the email link only (the auth hook in
-// 20261112120000_reject_client_password_sign_in.sql refuses their password).
+// 20261112130000_reject_client_password_sign_in.sql refuses their password).
 // Mints the session the way a real email-link sign-in does: the admin API
 // issues a magic link, and verifying its hashed token gives an `otp` session.
 

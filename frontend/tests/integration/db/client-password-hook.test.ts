@@ -1,4 +1,4 @@
-// Integration tests for 20261112120000_reject_client_password_sign_in.sql:
+// Integration tests for 20261112130000_reject_client_password_sign_in.sql:
 // the Custom Access Token hook refuses a client's password sign-in and
 // refresh, while staff and email-link clients are unaffected.
 // Requires a live local Supabase with the hook enabled
