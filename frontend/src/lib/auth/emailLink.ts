@@ -3,8 +3,16 @@
 // (supabase/templates/*.html). The server verifies the token, so the link
 // works in any browser, unlike a PKCE link tied to the requesting one.
 //
-// This module is the honest core of that route: parsing the link and
-// deciding where it leads. src/pages/auth/confirm.ts does the I/O.
+// Opening the link (GET) only shows a "Continue signing in" page that
+// verifies nothing and sets no cookie. Its button POSTs the token back to
+// /auth/confirm from the same site, and only that POST signs in. So an email
+// scanner that fetches the link does not use up the one-time token, and
+// another site cannot sign a visitor into someone else's account (login CSRF)
+// by sending them a link.
+//
+// This module is the honest core of that route: parsing the link, checking
+// the POST came from our own page, and deciding where it leads.
+// src/lib/auth/confirmRoute.ts and src/pages/auth/confirm.astro do the I/O.
 
 import { homeFor } from './routeAccess';
 import { ACCOUNT_DEACTIVATED, LINK_INVALID, NO_ACCOUNT, loginPathFor } from './signInRefusal';
@@ -33,6 +41,31 @@ export function parseEmailLink(params: URLSearchParams): EmailLinkToken | null {
   const type = params.get('type');
   if (!tokenHash || !TOKEN_HASH.test(tokenHash) || !isEmailLinkType(type)) return null;
   return { tokenHash, type };
+}
+
+// Copy for the GET page, from the link alone (nothing is verified to show it).
+export function interstitialHeading(type: EmailLinkType): string {
+  return type === 'invite' ? 'Accept your invite to the QP Build Sheet Portal' : 'Sign in to the QP Build Sheet Portal';
+}
+
+export interface RequestOriginHeaders {
+  origin: string | null;
+  secFetchSite: string | null;
+}
+
+// A POST to /auth/confirm counts only when the browser says it came from our
+// own page: `Sec-Fetch-Site: same-origin`, or an `Origin` that is one of the
+// site's origins. No header, `null` or another origin is refused (fails closed).
+export function isSameOriginPost(headers: RequestOriginHeaders, siteOrigins: readonly string[]): boolean {
+  if (headers.secFetchSite === 'same-origin') return true;
+  return headers.origin !== null && headers.origin !== 'null' && siteOrigins.includes(headers.origin);
+}
+
+// The origins a POST may come from: this request's own and the canonical site's.
+export function siteOriginsFor(requestUrl: string, configuredSiteUrl: string | undefined): string[] {
+  const origins = [new URL(requestUrl).origin];
+  if (configuredSiteUrl) origins.push(new URL(configuredSiteUrl).origin);
+  return origins;
 }
 
 // Where GoTrue may send someone after an email link (`redirectTo`). It must

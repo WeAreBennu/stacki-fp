@@ -36,12 +36,21 @@ test.describe('Authentication Pages', () => {
   });
 
   test.describe('Email link landing (/auth/confirm)', () => {
-    test('a missing or bad token goes to sign in with the invalid-link notice', async ({ page }) => {
-      for (const path of ['/auth/confirm', '/auth/confirm?token_hash=not-a-real-token&type=magiclink', '/auth/confirm?token_hash=abc&type=signup']) {
+    test('a malformed link goes to sign in with the invalid-link notice', async ({ page }) => {
+      for (const path of ['/auth/confirm', '/auth/confirm?token_hash=abc&type=signup', '/auth/confirm?token_hash=a%3Cb&type=magiclink']) {
         await page.goto(path);
         await expect(page).toHaveURL(/\/auth\/login\?reason=link_invalid$/);
         await expect(page.getByRole('alert')).toContainText(/invalid, expired or already used/i);
       }
+    });
+
+    test('opening a link only asks to continue; a bad token is refused after Continue', async ({ page, context }) => {
+      await page.goto('/auth/confirm?token_hash=not-a-real-token&type=magiclink');
+      await expect(page.getByRole('heading', { name: 'Sign in to the QP Build Sheet Portal' })).toBeVisible();
+      expect((await context.cookies()).some((c) => c.name.includes('auth-token'))).toBe(false);
+
+      await page.getByRole('button', { name: 'Continue signing in' }).click();
+      await expect(page).toHaveURL(/\/auth\/login\?reason=link_invalid$/);
     });
 
     test('an old /auth/callback link asks for a new one', async ({ page }) => {

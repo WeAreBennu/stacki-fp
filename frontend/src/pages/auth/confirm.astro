@@ -1,0 +1,45 @@
+---
+// Lands every email sign-in link (invite and magic link):
+//   /auth/confirm?token_hash=<hash>&type=<invite|magiclink>
+// GET shows "Continue signing in" and verifies nothing: no cookie is set and
+// the one-time token is not used, so an email scanner fetching the link does
+// no harm. The button POSTs the token back here, and only that same-site POST
+// signs in (src/lib/auth/confirmRoute.ts). A malformed link goes straight to
+// /auth/login with the invalid-link notice.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { eyebrow } from '@/components/ui/traveler';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { INVALID_LINK_OUTCOME, interstitialHeading, parseEmailLink } from '@/lib/auth/emailLink';
+import { handleConfirmPost } from '@/lib/auth/confirmRoute';
+
+export const prerender = false;
+
+if (Astro.request.method === 'POST') {
+  // 303: the browser follows with a GET.
+  return Astro.redirect(await handleConfirmPost(Astro.request, Astro.cookies), 303);
+}
+
+const token = parseEmailLink(Astro.url.searchParams);
+if (!token) return Astro.redirect(INVALID_LINK_OUTCOME.location);
+const heading = interstitialHeading(token.type);
+---
+
+<BaseLayout title="Continue signing in - QP Build Sheet Portal">
+  <main class="grid min-h-full place-items-center bg-background px-4 py-12 sm:px-6">
+    <div class="flex w-full max-w-[420px] flex-col gap-5 rounded-xl border border-border bg-card p-6 sm:p-8">
+      <div>
+        <p class={eyebrow}>Sign in</p>
+        <h1 class="mt-1 text-title-2">{heading}</h1>
+        <p class="mt-1.5 text-sm text-muted-foreground">
+          Continue to finish signing in from this email link. The link works once.
+        </p>
+      </div>
+      <form method="post" action="/auth/confirm">
+        <input type="hidden" name="token_hash" value={token.tokenHash} />
+        <input type="hidden" name="type" value={token.type} />
+        <button type="submit" class={cn(buttonVariants({ size: 'lg' }), 'w-full')}>Continue signing in</button>
+      </form>
+    </div>
+  </main>
+</BaseLayout>

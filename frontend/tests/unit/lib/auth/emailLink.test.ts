@@ -4,13 +4,55 @@ import {
   confirmEmailLink,
   confirmOutcome,
   emailLinkRedirect,
+  interstitialHeading,
   isNoAccountError,
+  isSameOriginPost,
   parseEmailLink,
+  siteOriginsFor,
   type ConfirmProfile,
 } from '@/lib/auth/emailLink';
 
 const HASH = 'a'.repeat(56);
 const params = (query: string) => new URLSearchParams(query);
+
+describe('interstitialHeading', () => {
+  it('names the action from the link type alone', () => {
+    expect(interstitialHeading('invite')).toBe('Accept your invite to the QP Build Sheet Portal');
+    expect(interstitialHeading('magiclink')).toBe('Sign in to the QP Build Sheet Portal');
+  });
+});
+
+describe('isSameOriginPost', () => {
+  const site = ['http://localhost:4321', 'https://portal.example.com'];
+
+  it('accepts Sec-Fetch-Site: same-origin', () => {
+    expect(isSameOriginPost({ origin: null, secFetchSite: 'same-origin' }, site)).toBe(true);
+  });
+
+  it('accepts an Origin that is one of the site origins', () => {
+    expect(isSameOriginPost({ origin: 'https://portal.example.com', secFetchSite: null }, site)).toBe(true);
+  });
+
+  it.each([
+    [{ origin: 'https://evil.example', secFetchSite: 'cross-site' }],
+    [{ origin: 'https://evil.example', secFetchSite: 'same-site' }],
+    [{ origin: 'null', secFetchSite: null }],
+    [{ origin: null, secFetchSite: null }],
+    [{ origin: null, secFetchSite: 'none' }],
+  ])('refuses %o', (headers) => {
+    expect(isSameOriginPost(headers, site)).toBe(false);
+  });
+});
+
+describe('siteOriginsFor', () => {
+  it('is the request origin, plus the configured site origin when set', () => {
+    expect(siteOriginsFor('http://localhost:4321/auth/confirm', undefined)).toEqual(['http://localhost:4321']);
+    expect(siteOriginsFor('http://10.0.0.2:8787/auth/confirm', 'https://portal.example.com/')).toEqual([
+      'http://10.0.0.2:8787',
+      'https://portal.example.com',
+    ]);
+  });
+});
 
 const client = (overrides: Partial<ConfirmProfile> = {}): ConfirmProfile => ({
   role: 'client',

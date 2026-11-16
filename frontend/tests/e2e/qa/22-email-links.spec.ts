@@ -55,12 +55,16 @@ function expectConfirmLink(url: URL, type: string) {
   expect(url.searchParams.get('type')).toBe(type);
 }
 
-// Opens a link in a brand-new browser context: nothing from the browser that
-// asked for the link (PKCE verifier, cookies) is there.
+// Opens a link in a brand-new browser context (nothing from the browser that
+// asked for the link, no PKCE verifier or cookies, is there), then clicks
+// "Continue signing in": opening the link alone signs nobody in.
 async function openInFreshBrowser(browser: Browser, url: URL): Promise<Page> {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(url.toString());
+  await expect(page).toHaveURL(/\/auth\/confirm\?/);
+  expect(await hasSessionCookie(ctx)).toBe(false);
+  await page.getByRole('button', { name: 'Continue signing in' }).click();
   return page;
 }
 
@@ -134,7 +138,7 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     await page.context().close();
   });
 
-  test('A client asks for a magic link on /auth/login; it points at /auth/confirm and works in a fresh browser', async ({ page, browser }) => {
+  test('A client asks for a magic link on /auth/login; it points at /auth/confirm, a plain GET does not use it, and it works in a fresh browser', async ({ page, browser }) => {
     test.slow(); // may wait out GoTrue's 60s per-address email limit
     const since = new Date(Date.now() - 5_000);
     await requestMagicLink(page, LINK_CLIENT);
@@ -144,10 +148,37 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     expectConfirmLink(url, 'magiclink');
     reusedLink = url;
 
+    // What an email scanner does: fetch the link. And a person opening it
+    // without clicking Continue. Neither may use up the one-time token.
+    const scanned = await fetch(url.toString(), { redirect: 'manual' });
+    expect(scanned.status).toBe(200);
+    expect(scanned.headers.get('set-cookie')).toBeNull();
+    const looked = await browser.newContext();
+    const lookedPage = await looked.newPage();
+    await lookedPage.goto(url.toString());
+    await expect(lookedPage.getByRole('heading', { name: 'Sign in to the QP Build Sheet Portal' })).toBeVisible();
+    expect(await hasSessionCookie(looked)).toBe(false);
+    await looked.close();
+
+    // The same link still signs in afterwards.
     const signedIn = await openInFreshBrowser(browser, url);
     await expect(signedIn).toHaveURL(/\/forms$/, { timeout: 20_000 });
     await expect(signedIn.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
     await signedIn.context().close();
+  });
+
+  test('A Continue POST from another site is refused and sets no session', async () => {
+    // A form on another origin posting a token to /auth/confirm: the
+    // login-CSRF shape. It must not sign the browser in. (Astro's own origin
+    // check may answer 403 before the app does; either way, no session.)
+    const res = await fetch(new URL('/auth/confirm', APP_URL), {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://evil.example', 'Sec-Fetch-Site': 'cross-site' },
+      body: new URLSearchParams({ token_hash: reusedLink.searchParams.get('token_hash')!, type: 'magiclink' }).toString(),
+    });
+    expect([302, 303, 403]).toContain(res.status);
+    expect(res.headers.get('set-cookie') ?? '').not.toMatch(/sb-.+-auth-token=[^;]/);
   });
 
   test('A used link, and a tampered one, go to /auth/login with the invalid-link notice and no session', async ({ browser }) => {
