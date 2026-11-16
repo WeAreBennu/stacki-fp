@@ -1,0 +1,124 @@
+import { describe, it, expect, vi } from 'vitest';
+import {
+  canonicalSiteUrl,
+  confirmEmailLink,
+  confirmOutcome,
+  emailLinkRedirect,
+  isNoAccountError,
+  parseEmailLink,
+  type ConfirmProfile,
+} from '@/lib/auth/emailLink';
+
+const HASH = 'a'.repeat(56);
+const params = (query: string) => new URLSearchParams(query);
+
+const client = (overrides: Partial<ConfirmProfile> = {}): ConfirmProfile => ({
+  role: 'client',
+  is_active: true,
+  first_name: 'Ada',
+  last_name: 'Lovelace',
+  company_name: 'Acme',
+  ...overrides,
+});
+
+describe('parseEmailLink', () => {
+  it.each(['invite', 'magiclink'])('accepts a token hash with type=%s', (type) => {
+    expect(parseEmailLink(params(`token_hash=${HASH}&type=${type}`))).toEqual({ tokenHash: HASH, type });
+  });
+
+  it('accepts a PKCE-prefixed token hash', () => {
+    expect(parseEmailLink(params(`token_hash=pkce_${HASH}&type=magiclink`))?.tokenHash).toBe(`pkce_${HASH}`);
+  });
+
+  it.each([
+    ['no token', 'type=invite'],
+    ['an empty token', 'token_hash=&type=invite'],
+    ['no type', `token_hash=${HASH}`],
+    ['an unknown type', `token_hash=${HASH}&type=signup`],
+    ['a recovery type', `token_hash=${HASH}&type=recovery`],
+    ['a token with odd characters', 'token_hash=abc%3Cscript%3E&type=invite'],
+    ['an over-long token', `token_hash=${'a'.repeat(257)}&type=invite`],
+  ])('refuses %s', (_label, query) => {
+    expect(parseEmailLink(params(query))).toBeNull();
+  });
+});
+
+describe('emailLinkRedirect / canonicalSiteUrl', () => {
+  it('points at /auth/confirm on the site', () => {
+    expect(emailLinkRedirect('https://portal.example.com')).toBe('https://portal.example.com/auth/confirm');
+    expect(emailLinkRedirect('https://portal.example.com/some/path')).toBe('https://portal.example.com/auth/confirm');
+  });
+
+  it('prefers the configured site URL over the current origin', () => {
+    expect(canonicalSiteUrl('https://portal.example.com', 'http://localhost:4321')).toBe('https://portal.example.com');
+    expect(canonicalSiteUrl(undefined, 'http://localhost:4321')).toBe('http://localhost:4321');
+    expect(canonicalSiteUrl('', 'http://localhost:4321')).toBe('http://localhost:4321');
+  });
+});
+
+describe('isNoAccountError', () => {
+  it.each(['otp_disabled', 'signup_disabled', 'user_not_found'])('treats %s as "no account"', (code) => {
+    expect(isNoAccountError({ code })).toBe(true);
+  });
+
+  it('does not hide other errors', () => {
+    expect(isNoAccountError({ code: 'over_email_send_rate_limit' })).toBe(false);
+    expect(isNoAccountError({})).toBe(false);
+  });
+});
+
+describe('confirmOutcome', () => {
+  it('sends a complete client to the build sheets and keeps the session', () => {
+    expect(confirmOutcome(client())).toEqual({ location: '/forms', keepSession: true });
+  });
+
+  it('sends a new (incomplete) client to the account page', () => {
+    expect(confirmOutcome(client({ first_name: null }))).toEqual({ location: '/auth/signup', keepSession: true });
+  });
+
+  it.each(['admin', 'developer'] as const)('sends %s to the staff home', (role) => {
+    expect(confirmOutcome(client({ role }))).toEqual({ location: '/admin/users', keepSession: true });
+  });
+
+  it('refuses a deactivated account without a session', () => {
+    expect(confirmOutcome(client({ is_active: false }))).toEqual({
+      location: '/auth/login?reason=account_deactivated',
+      keepSession: false,
+    });
+  });
+
+  it('refuses a user with no profile', () => {
+    expect(confirmOutcome(null)).toEqual({ location: '/auth/login?reason=no_account', keepSession: false });
+  });
+});
+
+describe('confirmEmailLink', () => {
+  const invalid = { location: '/auth/login?reason=link_invalid', keepSession: false };
+
+  it('does not call GoTrue for a malformed link', async () => {
+    const verify = vi.fn();
+    expect(await confirmEmailLink(params('type=invite'), { verify, loadProfile: vi.fn() })).toEqual(invalid);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it('refuses an invalid, expired or reused token', async () => {
+    const loadProfile = vi.fn();
+    const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=magiclink`), {
+      verify: vi.fn().mockResolvedValue(null),
+      loadProfile,
+    });
+    expect(outcome).toEqual(invalid);
+    expect(loadProfile).not.toHaveBeenCalled();
+  });
+
+  it('verifies the token, then decides from the profile of the user it signed in', async () => {
+    const verify = vi.fn().mockResolvedValue('user-1');
+    const loadProfile = vi.fn().mockResolvedValue(client({ first_name: null }));
+
+    const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=invite`), { verify, loadProfile });
+
+    expect(verify).toHaveBeenCalledWith({ tokenHash: HASH, type: 'invite' });
+    expect(loadProfile).toHaveBeenCalledWith('user-1');
+    expect(outcome).toEqual({ location: '/auth/signup', keepSession: true });
+  });
+});

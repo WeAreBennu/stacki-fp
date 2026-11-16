@@ -1,0 +1,94 @@
+// Email sign-in links (invite and magic link) land on /auth/confirm with a
+// hashed token: `/auth/confirm?token_hash=<hash>&type=<invite|magiclink>`
+// (supabase/templates/*.html). The server verifies the token, so the link
+// works in any browser, unlike a PKCE link tied to the requesting one.
+//
+// This module is the honest core of that route: parsing the link and
+// deciding where it leads. src/pages/auth/confirm.ts does the I/O.
+
+import { homeFor } from './routeAccess';
+import { ACCOUNT_DEACTIVATED, LINK_INVALID, NO_ACCOUNT, loginPathFor } from './signInRefusal';
+import { isProfileComplete, type CompletionFields } from '@/lib/users/profileCompletion';
+
+export const EMAIL_CONFIRM_PATH = '/auth/confirm';
+
+// The `type` values our email templates emit. Anything else is refused.
+export const EMAIL_LINK_TYPES = ['invite', 'magiclink'] as const;
+export type EmailLinkType = (typeof EMAIL_LINK_TYPES)[number];
+
+export interface EmailLinkToken {
+  tokenHash: string;
+  type: EmailLinkType;
+}
+
+// GoTrue's hashed token is hex, optionally prefixed `pkce_`.
+const TOKEN_HASH = /^[A-Za-z0-9_-]{1,256}$/;
+
+const isEmailLinkType = (value: string | null): value is EmailLinkType =>
+  (EMAIL_LINK_TYPES as readonly (string | null)[]).includes(value);
+
+export function parseEmailLink(params: URLSearchParams): EmailLinkToken | null {
+  const tokenHash = params.get('token_hash');
+  const type = params.get('type');
+  if (!tokenHash || !TOKEN_HASH.test(tokenHash) || !isEmailLinkType(type)) return null;
+  return { tokenHash, type };
+}
+
+// Where GoTrue may send someone after an email link (`redirectTo`). It must
+// be on the allow-list exactly: `<SITE_URL>/auth/confirm`.
+export function emailLinkRedirect(siteUrl: string): string {
+  return new URL(EMAIL_CONFIRM_PATH, siteUrl).toString();
+}
+
+// The canonical site: PUBLIC_SITE_URL when set, else the current origin
+// (a dev setup without it). The email itself always uses GoTrue's SITE_URL.
+export function canonicalSiteUrl(configured: string | undefined, currentOrigin: string): string {
+  return configured || currentOrigin;
+}
+
+// GoTrue's answers to a magic-link request for an email with no account
+// (shouldCreateUser: false, signups off). The form shows them as "sent", so
+// it never tells a visitor whether an address has an account.
+const NO_ACCOUNT_CODES = new Set(['otp_disabled', 'signup_disabled', 'user_not_found']);
+
+export function isNoAccountError(error: { code?: string }): boolean {
+  return NO_ACCOUNT_CODES.has(error.code ?? '');
+}
+
+export interface ConfirmProfile extends CompletionFields {
+  is_active: boolean;
+}
+
+export interface ConfirmOutcome {
+  // Where to send the browser.
+  location: string;
+  // Whether the session the link produced may be kept (cookies written).
+  keepSession: boolean;
+}
+
+const refused = (location: string): ConfirmOutcome => ({ location, keepSession: false });
+
+export const INVALID_LINK_OUTCOME = refused(loginPathFor(LINK_INVALID));
+
+// Decides the landing page once the token verified for a user whose profile
+// is `profile` (null: no profile row).
+export function confirmOutcome(profile: ConfirmProfile | null): ConfirmOutcome {
+  if (!profile) return refused(loginPathFor(NO_ACCOUNT));
+  if (!profile.is_active) return refused(loginPathFor(ACCOUNT_DEACTIVATED));
+  return { location: homeFor({ role: profile.role, profileComplete: isProfileComplete(profile) }), keepSession: true };
+}
+
+export interface ConfirmDeps {
+  // Verifies the token; resolves to the signed-in user's id, or null.
+  verify: (token: EmailLinkToken) => Promise<string | null>;
+  loadProfile: (userId: string) => Promise<ConfirmProfile | null>;
+}
+
+// The whole /auth/confirm decision, with the I/O passed in.
+export async function confirmEmailLink(params: URLSearchParams, deps: ConfirmDeps): Promise<ConfirmOutcome> {
+  const token = parseEmailLink(params);
+  if (!token) return INVALID_LINK_OUTCOME;
+  const userId = await deps.verify(token);
+  if (!userId) return INVALID_LINK_OUTCOME;
+  return confirmOutcome(await deps.loadProfile(userId));
+}

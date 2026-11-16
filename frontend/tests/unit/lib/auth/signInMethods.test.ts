@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isEmailLinkSession, signInMethods } from '@/lib/auth/signInMethods';
-import { CLIENT_LINK_ONLY_MESSAGE, loginRefusalMessage, PASSWORD_NOT_ALLOWED } from '@/lib/auth/signInRefusal';
+import { CLIENT_LINK_ONLY_MESSAGE, loginPathFor, loginRefusalMessage, PASSWORD_NOT_ALLOWED } from '@/lib/auth/signInRefusal';
 
 const base64url = (value: unknown) =>
   btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -54,5 +54,16 @@ describe('loginRefusalMessage', () => {
     expect(loginRefusalMessage(PASSWORD_NOT_ALLOWED)).toBe(CLIENT_LINK_ONLY_MESSAGE);
     expect(loginRefusalMessage('something_else')).toBeNull();
     expect(loginRefusalMessage(null)).toBeNull();
+    expect(loginRefusalMessage('constructor')).toBeNull();
+  });
+
+  it('explains every email-link refusal', () => {
+    expect(loginRefusalMessage('link_invalid')).toMatch(/invalid, expired or already used/);
+    expect(loginRefusalMessage('account_deactivated')).toBe('This account is deactivated');
+    expect(loginRefusalMessage('no_account')).toMatch(/not set up yet/);
+  });
+
+  it('builds the login path for a reason', () => {
+    expect(loginPathFor('link_invalid')).toBe('/auth/login?reason=link_invalid');
   });
 });

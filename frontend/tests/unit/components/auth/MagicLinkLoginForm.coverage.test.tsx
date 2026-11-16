@@ -63,7 +63,7 @@ describe('MagicLinkLoginForm (coverage)', () => {
     await user.type(screen.getByLabelText(/email/i), 'ok@example.com');
     await user.click(screen.getByRole('button', { name: /send magic link/i }));
 
-    expect(await screen.findByText('Check your email for a sign-in link.')).toBeInTheDocument();
+    expect(await screen.findByText(/Check your email for a sign-in link./)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /send magic link/i })).toBeNull();
     await waitFor(() => expect(mockSignInWithOtp).toHaveBeenCalledTimes(1));
   });
@@ -80,6 +80,6 @@ describe('MagicLinkLoginForm (coverage)', () => {
     expect(await screen.findByRole('button', { name: 'Sending...' })).toBeDisabled();
     expect(screen.getByLabelText(/email/i)).toBeDisabled();
     resolve({ data: {}, error: null });
-    expect(await screen.findByText('Check your email for a sign-in link.')).toBeInTheDocument();
+    expect(await screen.findByText(/Check your email for a sign-in link./)).toBeInTheDocument();
   });
 });

@@ -39,7 +39,7 @@ describe('MagicLinkLoginForm', () => {
       expect(mockSignInWithOtp).toHaveBeenCalledWith({
         email: 'client@example.com',
         options: {
-          emailRedirectTo: expect.stringContaining('/auth/callback'),
+          emailRedirectTo: `${window.location.origin}/auth/confirm`,
           shouldCreateUser: false,
         },
       });
@@ -60,21 +60,52 @@ describe('MagicLinkLoginForm', () => {
     });
   });
 
-  it('shows an error when the email has no account', async () => {
+  it.each(['otp_disabled', 'signup_disabled', 'user_not_found'])(
+    'answers "check your email" when GoTrue says the address has no account (%s)',
+    async (code) => {
+      const user = userEvent.setup();
+      mockSignInWithOtp.mockResolvedValue({ data: {}, error: { message: 'Signups not allowed for otp', code } });
+
+      render(<MagicLinkLoginForm />);
+
+      await user.type(screen.getByLabelText(/email/i), 'unknown@example.com');
+      await user.click(screen.getByRole('button', { name: /send magic link/i }));
+
+      expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
+      expect(screen.queryByText(/signups not allowed/i)).not.toBeInTheDocument();
+    }
+  );
+
+  it('shows any other error, e.g. the per-address rate limit', async () => {
     const user = userEvent.setup();
     mockSignInWithOtp.mockResolvedValue({
       data: {},
-      error: { message: 'Signups not allowed for otp' },
+      error: { message: 'you can only request this after 42 seconds', code: 'over_email_send_rate_limit' },
     });
 
     render(<MagicLinkLoginForm />);
 
-    await user.type(screen.getByLabelText(/email/i), 'unknown@example.com');
+    await user.type(screen.getByLabelText(/email/i), 'client@example.com');
     await user.click(screen.getByRole('button', { name: /send magic link/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/signups not allowed for otp/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText(/after 42 seconds/i)).toBeInTheDocument();
+  });
+
+  it('uses PUBLIC_SITE_URL for the link target when it is set', async () => {
+    vi.stubEnv('PUBLIC_SITE_URL', 'https://portal.example.com');
+    const user = userEvent.setup();
+    mockSignInWithOtp.mockResolvedValue({ data: {}, error: null });
+
+    render(<MagicLinkLoginForm />);
+    await user.type(screen.getByLabelText(/email/i), 'client@example.com');
+    await user.click(screen.getByRole('button', { name: /send magic link/i }));
+
+    await waitFor(() =>
+      expect(mockSignInWithOtp).toHaveBeenCalledWith(
+        expect.objectContaining({ options: expect.objectContaining({ emailRedirectTo: 'https://portal.example.com/auth/confirm' }) })
+      )
+    );
+    vi.unstubAllEnvs();
   });
 
   it('handles unexpected errors gracefully', async () => {

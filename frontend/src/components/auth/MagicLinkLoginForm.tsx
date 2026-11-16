@@ -1,6 +1,9 @@
 // Passwordless sign-in for existing customer accounts.
 // shouldCreateUser is false: this signs into an account an admin already
 // provisioned (see CreateUserDialog), it does not self-register a new one.
+// The email links to /auth/confirm (supabase/templates/magic_link.html). An
+// address with no account gets the same "check your email" answer as one
+// with an account, so the form does not reveal which addresses exist.
 
 import { useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
@@ -9,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/lib/db/supabase';
+import { canonicalSiteUrl, emailLinkRedirect, isNoAccountError } from '@/lib/auth/emailLink';
 
 export function MagicLinkLoginForm() {
   const [email, setEmail] = useState('');
@@ -25,12 +29,12 @@ export function MagicLinkLoginForm() {
       const { error: otpError } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: emailLinkRedirect(canonicalSiteUrl(import.meta.env.PUBLIC_SITE_URL, window.location.origin)),
           shouldCreateUser: false,
         },
       });
 
-      if (otpError) {
+      if (otpError && !isNoAccountError(otpError)) {
         setError(otpError.message);
         return;
       }
@@ -47,7 +51,9 @@ export function MagicLinkLoginForm() {
     return (
       <Alert variant="success">
         <CircleCheck aria-hidden="true" className="size-4" />
-        <AlertDescription>Check your email for a sign-in link.</AlertDescription>
+        <AlertDescription>
+          Check your email for a sign-in link. It only arrives if this address has a portal account.
+        </AlertDescription>
       </Alert>
     );
   }
