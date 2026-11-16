@@ -39,10 +39,10 @@ export async function passwordGrant(email: string, password: string): Promise<Se
   return { ...body, expires_at: body.expires_at ?? Math.floor(Date.now() / 1000) + body.expires_in };
 }
 
-// A client session the way a real client gets one: the admin API issues a
-// magic link, and verifying its hashed token yields a session whose `amr` is
-// `otp`. Clients cannot sign in with a password (the app refuses it), so E2E
-// never mints a client session with passwordGrant, except to test that refusal.
+// A client session the way a client gets one in `email_link` mode: the admin
+// API issues a magic link, and verifying its hashed token yields a session
+// whose `amr` is `otp`. Works in both modes. In `email_link` mode a client's
+// password session is refused, so 22-email-links uses this for clients.
 export async function magicLinkSession(email: string): Promise<Session> {
   const link = await fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
     method: 'POST',
@@ -63,10 +63,10 @@ export async function magicLinkSession(email: string): Promise<Session> {
   return { ...body, expires_at: body.expires_at ?? Math.floor(Date.now() / 1000) + body.expires_in };
 }
 
-// A new, independent session the way this account really signs in: staff by
-// password, clients by magic link.
-export function signInSession({ email, password, role }: Account): Promise<Session> {
-  return role === 'client' ? magicLinkSession(email) : passwordGrant(email, password);
+// A new, independent session the way this account signs in in `password`
+// mode, the mode the QA suite runs in: everyone by password.
+export function signInSession({ email, password }: Account): Promise<Session> {
+  return passwordGrant(email, password);
 }
 
 // The session cookies the app's browser client would have written.

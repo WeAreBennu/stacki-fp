@@ -63,13 +63,13 @@ test.describe('17. User management page', () => {
     const dialog = page.getByRole('dialog', { name: 'Create user' });
     await dialog.getByLabel('Email').fill(NEW_EMAIL);
     await dialog.getByLabel('Role').selectOption('client');
-    // Clients have no password: the field only exists for staff roles.
-    await expect(dialog.getByLabel('Password')).toHaveCount(0);
+    // Password mode: a client gets a temporary password from the admin (see
+    // 23-password-sign-in for the first sign-in; 22-email-links for invites).
+    await dialog.getByLabel('Password').fill('Temp!Client#Pass1');
     await dialog.getByLabel('Company name').fill(`${RUN_ID} Optics`);
     await dialog.getByRole('button', { name: 'Create User' }).click();
 
-    // A client gets an invite email (see 22-email-links for the link itself).
-    await expect(page.getByRole('status')).toHaveText(`Created ${NEW_EMAIL}. An invite email is on its way.`);
+    await expect(page.getByRole('status')).toHaveText(`Created ${NEW_EMAIL}`);
     await expect(dialog).toHaveCount(0);
     const row = userRow(page, NEW_EMAIL);
     await expect(row.getByRole('cell').nth(1)).toHaveText('client');

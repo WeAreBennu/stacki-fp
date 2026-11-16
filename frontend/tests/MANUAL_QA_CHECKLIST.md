@@ -172,7 +172,7 @@ the login page instead of landing on `/forms`).
 - [ ] admin1 `/admin/users` shows all 9 accounts with correct roles
 - [ ] Change dev3 to client - dev3 re-logs in, loses admin pages, lands on `/forms`
 - [ ] Deactivate admin3 while admin3 is logged in elsewhere - their next API call fails and login is blocked
-- [ ] Deactivate client3 - magic link / login blocked
+- [ ] Deactivate client3 - password login blocked (email-link mode: magic link blocked, see 22-email-links)
 
 ## 11. Cross-cutting
 

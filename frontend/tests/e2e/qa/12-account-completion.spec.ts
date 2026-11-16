@@ -1,13 +1,12 @@
 // Checklist section 12: Account completion and staying signed in
 // /auth/signup is not a public signup: it is where an admin-provisioned
-// client fills in their details after their first magic-link sign-in.
+// client fills in their details after their first sign-in.
 
 import { ACCOUNTS } from './support/accounts';
 import { hasSessionCookie } from './support/auth';
 import { profileByEmail, updateProfile } from './support/db';
 import { axeViolations, expect, expectRedirect, test, waitForHydration } from './support/fixtures';
-import { deleteMessage, waitForMagicLink } from './support/mailhog';
-import { requestMagicLink } from './support/login';
+import { loginWithPassword } from './support/login';
 
 const client4 = ACCOUNTS.client4;
 const RESET = { first_name: null, last_name: null, job_title: null, company_name: 'Umbrella Photonics' };
@@ -17,18 +16,14 @@ test.describe('12. Account completion and staying signed in', () => {
   test.beforeAll(() => updateProfile(client4.email, RESET));
   test.afterAll(() => updateProfile(client4.email, RESET));
 
-  test('client4 first magic-link sign-in lands on the account page, and /forms waits until it is complete', async ({ page, context }) => {
-    test.slow(); // may wait out GoTrue's 60s per-address email limit
-    const since = new Date(Date.now() - 5_000);
-    await requestMagicLink(page, client4.email);
-    const { id, link } = await waitForMagicLink(client4.email, since);
-    await deleteMessage(id);
-    await page.goto(link);
+  test('client4 first sign-in lands on the account page, and /forms waits until it is complete', async ({ page, context }) => {
+    await loginWithPassword(page, client4);
 
     await expect(page).toHaveURL(/\/auth\/signup$/, { timeout: 20_000 });
     await expect(page.getByRole('heading', { name: 'Complete your account' })).toBeVisible();
     await expect(page.getByRole('main').getByText(client4.email)).toBeVisible();
     // The app's own browser client wrote this cookie: long-lived, Lax, path /.
+    // (The email-link sign-in writes it server-side: see 22-email-links.)
     expect(await hasSessionCookie(context)).toBe(true);
     const cookie = (await context.cookies()).find(c => /^sb-.+-auth-token/.test(c.name));
     expect(cookie?.expires ?? 0).toBeGreaterThan(Date.now() / 1000 + 30 * 24 * 3600);

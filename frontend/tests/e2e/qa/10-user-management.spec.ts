@@ -7,8 +7,7 @@ import { magicLinkSession, signInSession, storageStateFor, type Session } from '
 import { profileByEmail, updateProfile } from './support/db';
 import { APP_URL } from './support/env';
 import { expect, expectLoginRedirect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
-import { loginWithPassword, requestMagicLink } from './support/login';
-import { deleteMessage, waitForMagicLink } from './support/mailhog';
+import { loginWithPassword } from './support/login';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -81,7 +80,8 @@ test.describe('10. User management and deactivation (#73)', () => {
     }
   });
 
-  test('Deactivate client3 - magic link / login blocked', async ({ as, page }) => {
+  // The deactivated email-link sign-in is covered in 22-email-links.
+  test('Deactivate client3 - password login blocked', async ({ as, page }) => {
     const admin = await as('admin1');
     await openUsers(admin);
     try {
@@ -89,15 +89,8 @@ test.describe('10. User management and deactivation (#73)', () => {
       await expect(userRow(admin, client3.email)).toContainText('Inactive');
       expect(await meStatus(await signInSession(client3))).toBe(403);
 
-      test.slow(); // may wait out GoTrue's 60s per-address email limit
-      const since = new Date(Date.now() - 5_000);
-      await requestMagicLink(page, client3.email);
-      const { id, link } = await waitForMagicLink(client3.email, since);
-      await deleteMessage(id);
-      await page.goto(link);
-      // /auth/confirm verifies the link, sees the deactivated profile and keeps no session.
-      await expect(page).toHaveURL(/\/auth\/login\?reason=account_deactivated$/, { timeout: 20_000 });
-      await expect(page.getByRole('alert')).toContainText('This account is deactivated');
+      await loginWithPassword(page, client3);
+      await expect(page.getByRole('alert')).toHaveText('This account is deactivated');
       await expectLoginRedirect(page, '/forms');
     } finally {
       await updateProfile(client3.email, { is_active: true });

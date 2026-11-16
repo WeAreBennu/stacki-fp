@@ -4,7 +4,16 @@ import { defineConfig, devices } from '@playwright/test';
 // the seeded QA accounts, which CI does not have. Its projects only exist
 // when PW_QA=1 (set by `bun run test:e2e:qa`), and the default projects
 // ignore that folder, so `bun run test:e2e` and CI never pick it up.
+//
+// The suite runs in client sign-in mode `password`. 22-email-links switches
+// the shared setting to `email_link`, so it is its own project that starts
+// only after `qa` has finished. Run it alone with
+// `PW_QA=1 bunx playwright test --project=qa-email-link --no-deps`
+// (after a qa-setup run has saved the sessions).
 const QA = process.env.PW_QA === '1';
+
+const EMAIL_LINK_SPEC = /22-email-links\.spec\.ts$/;
+const qaUse = { ...devices['Desktop Chrome'], trace: 'retain-on-failure' as const };
 
 const qaProjects = [
   {
@@ -17,13 +26,24 @@ const qaProjects = [
     name: 'qa',
     testDir: './tests/e2e/qa',
     testMatch: /.*\.spec\.ts$/,
-    testIgnore: [],
+    testIgnore: [EMAIL_LINK_SPEC],
     dependencies: ['qa-setup'],
     // Files run in parallel; tests inside a file run in order in one worker.
     fullyParallel: false,
     timeout: 90_000,
     expect: { timeout: 15_000 },
-    use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure' as const },
+    use: qaUse,
+  },
+  {
+    name: 'qa-email-link',
+    testDir: './tests/e2e/qa',
+    testMatch: EMAIL_LINK_SPEC,
+    testIgnore: [],
+    dependencies: ['qa'],
+    fullyParallel: false,
+    timeout: 120_000,
+    expect: { timeout: 15_000 },
+    use: qaUse,
   },
 ];
 
