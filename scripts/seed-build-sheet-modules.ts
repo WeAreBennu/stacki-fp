@@ -5,14 +5,20 @@
 // A soft-deleted row is reported as "(deleted, not restored)" and left alone.
 // The trigger on form_schemas writes revision 1 for each new row.
 //
-// Run from the repo root: bun run scripts/seed-build-sheet-modules.ts
+// Run from the repo root: bun run scripts/seed-build-sheet-modules.ts [--creator <email>]
 // Keys are read from the environment, falling back to the repo-root .env.
-// Requires scripts/seed-qa-users.ts to have run first (creator = dev1@qp.local).
+//
+// The creator owns the flow row and the 14 module rows. It must be an existing
+// profile with role admin or developer. Pass --creator <email> or set
+// SEED_CREATOR_EMAIL. Only against a local Supabase (SUPABASE_URL unset or
+// localhost) does it default to dev1@qp.local, which needs scripts/seed-qa-users.ts
+// to have run first. Hosted projects never run seed-qa-users.ts: name a real
+// admin (see scripts/bootstrap-admin.ts) instead.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { readEnvFile } from './lib/repoEnv.ts';
+import { isCreatorRole, resolveCreatorEmail } from './lib/supabaseTarget.ts';
 import { BUILD_SHEET_MODULES } from '../frontend/src/lib/flows/modules/index.ts';
 
-const CREATOR_EMAIL = 'dev1@qp.local';
 const FLOW = {
   name: 'QP Build Sheet',
   slug: 'build-sheet',
@@ -21,18 +27,9 @@ const FLOW = {
   schema: { steps: [] },
 };
 
-function readEnvFile(): Record<string, string> {
-  const file = new URL('../.env', import.meta.url);
-  if (!existsSync(file)) return {};
-  return Object.fromEntries(
-    readFileSync(file, 'utf8').split(/\r?\n/).filter(l => /^[A-Z_]+=/.test(l))
-      .map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).replace(/^["']|["']$/g, '')]),
-  );
-}
-
 const fileEnv = readEnvFile();
 const BASE = process.env.SUPABASE_URL ?? 'http://localhost:8000';
-const KEY = process.env.SERVICE_ROLE_KEY ?? fileEnv.SERVICE_ROLE_KEY;
+const KEY = process.env.SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? fileEnv.SERVICE_ROLE_KEY;
 if (!KEY) throw new Error('SERVICE_ROLE_KEY missing: set it in the environment or the repo-root .env');
 const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
 
@@ -43,9 +40,14 @@ async function call(path: string, init: RequestInit = {}): Promise<any> {
   return text ? JSON.parse(text) : null;
 }
 
-async function creatorId(): Promise<string> {
-  const rows = await call(`/rest/v1/profiles?email=eq.${CREATOR_EMAIL}&select=id`);
-  if (!rows?.length) throw new Error('Creator profile not found. Run scripts/seed-qa-users.ts first');
+async function creatorId(email: string): Promise<string> {
+  const rows = await call(`/rest/v1/profiles?email=eq.${encodeURIComponent(email)}&select=id,role`);
+  if (!rows?.length) {
+    throw new Error(`Creator profile ${email} not found. Create it first (locally: scripts/seed-qa-users.ts; hosted: scripts/bootstrap-admin.ts)`);
+  }
+  if (!isCreatorRole(rows[0].role)) {
+    throw new Error(`Creator ${email} has role "${rows[0].role}"; it must be an admin or developer`);
+  }
   return rows[0].id as string;
 }
 
@@ -68,8 +70,8 @@ async function seedRow(
   }
 }
 
-export async function seedBuildSheet(): Promise<void> {
-  const createdBy = await creatorId();
+export async function seedBuildSheet(creatorEmail: string): Promise<void> {
+  const createdBy = await creatorId(creatorEmail);
   for (const m of BUILD_SHEET_MODULES) {
     await seedRow({
       name: m.name, slug: m.slug, description: m.description, kind: 'module', schema: { steps: m.steps },
@@ -78,4 +80,6 @@ export async function seedBuildSheet(): Promise<void> {
   await seedRow(FLOW, createdBy);
 }
 
-if (import.meta.main) await seedBuildSheet();
+if (import.meta.main) {
+  await seedBuildSheet(resolveCreatorEmail({ url: BASE, argv: process.argv.slice(2), env: process.env }));
+}
