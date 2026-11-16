@@ -41,10 +41,12 @@ test.describe('1. Auth (#67)', () => {
     await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
   });
 
-  test('Magic link for an email with no account (e.g. nobody@example.com) does NOT create an account', async ({ page }) => {
+  test('Magic link for an email with no account (e.g. nobody@example.com) does NOT create an account, and does not say so', async ({ page }) => {
     const nobody = `nobody-${RUN_ID}@example.com`;
     await requestMagicLink(page, nobody);
-    await expect(page.getByRole('alert')).toBeVisible();
+    // Same answer as for a real account: no account enumeration.
+    await expect(page.getByText(/Check your email for a sign-in link\./)).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
     expect(await authUserExists(nobody)).toBe(false);
   });
 

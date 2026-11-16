@@ -68,7 +68,8 @@ test.describe('17. User management page', () => {
     await dialog.getByLabel('Company name').fill(`${RUN_ID} Optics`);
     await dialog.getByRole('button', { name: 'Create User' }).click();
 
-    await expect(page.getByRole('status')).toHaveText(`Created ${NEW_EMAIL}`);
+    // A client gets an invite email (see 22-email-links for the link itself).
+    await expect(page.getByRole('status')).toHaveText(`Created ${NEW_EMAIL}. An invite email is on its way.`);
     await expect(dialog).toHaveCount(0);
     const row = userRow(page, NEW_EMAIL);
     await expect(row.getByRole('cell').nth(1)).toHaveText('client');

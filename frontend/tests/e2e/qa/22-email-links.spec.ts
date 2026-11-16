@@ -1,0 +1,220 @@
+// Section 22: email sign-in links land on /auth/confirm (token_hash), invites
+// and magic links work in any browser, and accounts only come from an admin.
+// Reads the real emails from MailHog. Needs the local stack restarted with the
+// current docker-compose.yml (signups off, templates from mail-templates).
+// Serial: later tests reuse the accounts and links the earlier ones made.
+
+import type { Browser, Page } from '@playwright/test';
+import { hasSessionCookie, magicLinkSession, storageStateFor } from './support/auth';
+import { authUserExists, profileByEmail, updateProfile } from './support/db';
+import { ANON_KEY, APP_URL, SUPABASE_URL } from './support/env';
+import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
+import { loginWithPassword, requestMagicLink } from './support/login';
+import { deleteMessage, receivedEmail, waitForEmailLink } from './support/mailhog';
+import { provisionUser, removeUsers, runEmail } from './support/provision';
+
+test.describe.configure({ mode: 'serial' });
+
+const INVITED = runEmail('invited');
+const LINK_CLIENT = runEmail('link-client');
+const DEACTIVATED = runEmail('deactivated');
+const PROMOTED = runEmail('promoted');
+const STAFF = runEmail('staff');
+const NOBODY = runEmail('nobody');
+const STAFF_PASSWORD = 'Str0ng!Staff#Pass';
+
+const LINK_INVALID_NOTICE = /invalid, expired or already used/;
+
+let reusedLink: URL;
+
+test.beforeAll(async () => {
+  await provisionUser({ email: LINK_CLIENT, role: 'client' });
+  await provisionUser({ email: PROMOTED, role: 'client' });
+});
+
+test.afterAll(async () => {
+  await removeUsers([INVITED, LINK_CLIENT, DEACTIVATED, PROMOTED, STAFF]);
+});
+
+// A link must point at the canonical site's /auth/confirm with a hashed token.
+function expectConfirmLink(url: URL, type: string) {
+  expect(url.origin).toBe(new URL(APP_URL).origin);
+  expect(url.pathname).toBe('/auth/confirm');
+  expect(url.searchParams.get('token_hash')).toMatch(/^[A-Za-z0-9_-]+$/);
+  expect(url.searchParams.get('type')).toBe(type);
+}
+
+// Opens a link in a brand-new browser context: nothing from the browser that
+// asked for the link (PKCE verifier, cookies) is there.
+async function openInFreshBrowser(browser: Browser, url: URL): Promise<Page> {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(url.toString());
+  return page;
+}
+
+async function openUsers(page: Page) {
+  await page.goto('/admin/users');
+  await waitForAccessCheck(page);
+  await expect(page.getByText('Loading users...')).toHaveCount(0);
+}
+
+const userRow = (page: Page, email: string) =>
+  page.getByRole('row').filter({ has: page.getByText(email, { exact: true }) });
+
+async function createInUi(page: Page, input: { email: string; role: 'client' | 'admin'; password?: string }) {
+  await openUsers(page);
+  await page.getByRole('button', { name: 'Create user' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create user' });
+  await dialog.getByLabel('Email').fill(input.email);
+  await dialog.getByLabel('Role').selectOption(input.role);
+  if (input.password) await dialog.getByLabel('Password').fill(input.password);
+  await dialog.getByRole('button', { name: 'Create User' }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
+test.describe('22. Email links and admin-only accounts', () => {
+  test('An admin invites a client in the UI; the invite link works in a fresh browser and leads through the account page to the build sheets', async ({ as, browser }) => {
+    const since = new Date(Date.now() - 5_000);
+    const admin = await as('admin1');
+    await createInUi(admin, { email: INVITED, role: 'client' });
+    await expect(admin.getByRole('status')).toContainText('An invite email is on its way');
+
+    const { id, url } = await waitForEmailLink(INVITED, since);
+    await deleteMessage(id);
+    expectConfirmLink(url, 'invite');
+
+    const page = await openInFreshBrowser(browser, url);
+    await expect(page).toHaveURL(/\/auth\/signup$/, { timeout: 20_000 });
+    expect(await hasSessionCookie(page.context())).toBe(true);
+    await waitForHydration(page);
+    await page.getByRole('textbox', { name: /first name/i }).fill('Ivy');
+    await page.getByRole('textbox', { name: /last name/i }).fill('Invited');
+    await page.getByRole('textbox', { name: /company/i }).fill('Invited Optics');
+    await page.getByRole('button', { name: 'Save and continue' }).click();
+
+    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
+    await page.reload();
+    await expect(page).toHaveURL(/\/forms$/);
+    expect(await profileByEmail(INVITED)).toMatchObject({ role: 'client', first_name: 'Ivy' });
+    await page.context().close();
+  });
+
+  test('A client asks for a magic link on /auth/login; it points at /auth/confirm and works in a fresh browser', async ({ page, browser }) => {
+    test.slow(); // may wait out GoTrue's 60s per-address email limit
+    const since = new Date(Date.now() - 5_000);
+    await requestMagicLink(page, LINK_CLIENT);
+
+    const { id, url } = await waitForEmailLink(LINK_CLIENT, since);
+    await deleteMessage(id);
+    expectConfirmLink(url, 'magiclink');
+    reusedLink = url;
+
+    const signedIn = await openInFreshBrowser(browser, url);
+    await expect(signedIn).toHaveURL(/\/forms$/, { timeout: 20_000 });
+    await expect(signedIn.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
+    await signedIn.context().close();
+  });
+
+  test('A used link, and a tampered one, go to /auth/login with the invalid-link notice and no session', async ({ browser }) => {
+    const reused = await openInFreshBrowser(browser, reusedLink);
+    await expect(reused).toHaveURL(/\/auth\/login\?reason=link_invalid$/, { timeout: 20_000 });
+    await expect(reused.getByRole('alert')).toContainText(LINK_INVALID_NOTICE);
+    expect(await hasSessionCookie(reused.context())).toBe(false);
+    await reused.context().close();
+
+    const tampered = new URL(reusedLink);
+    tampered.searchParams.set('token_hash', `${tampered.searchParams.get('token_hash')!.slice(0, -4)}beef`);
+    const forged = await openInFreshBrowser(browser, tampered);
+    await expect(forged).toHaveURL(/\/auth\/login\?reason=link_invalid$/, { timeout: 20_000 });
+    await expect(forged.getByRole('alert')).toContainText(LINK_INVALID_NOTICE);
+    await forged.context().close();
+  });
+
+  test('A magic link for an unknown email: same answer as for a real account, no email, no account', async ({ page }) => {
+    const since = new Date(Date.now() - 5_000);
+    await requestMagicLink(page, NOBODY);
+
+    await expect(page.getByText(/Check your email for a sign-in link\./)).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(await receivedEmail(NOBODY, since)).toBe(false);
+    expect(await authUserExists(NOBODY)).toBe(false);
+  });
+
+  test('Public signup is refused: the API says signups are disabled, and the UI has no way to sign up', async ({ page, as }) => {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+      method: 'POST',
+      headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: NOBODY, password: 'Str0ng!Public#Pass' }),
+    });
+    expect(res.ok).toBe(false);
+    expect((await res.json()).error_code).toBe('signup_disabled');
+    expect(await authUserExists(NOBODY)).toBe(false);
+
+    await page.goto('/auth/login');
+    await expect(page.locator('a[href*="signup"]')).toHaveCount(0);
+    await page.goto('/auth/signup');
+    await expect(page).toHaveURL(/\/auth\/login$/);
+
+    const complete = await as('client1');
+    await complete.goto('/auth/signup');
+    await expect(complete).toHaveURL(/\/forms$/);
+  });
+
+  test("A deactivated user's invite link and magic link do not sign them in", async ({ api, browser, page }) => {
+    test.slow(); // two emails to one address: may wait out GoTrue's 60s limit
+    const inviteSince = new Date(Date.now() - 5_000);
+    expect((await api('admin1', 'POST', '/api/users', { email: DEACTIVATED, role: 'client' })).status()).toBe(201);
+    const invite = await waitForEmailLink(DEACTIVATED, inviteSince);
+    await deleteMessage(invite.id);
+    await updateProfile(DEACTIVATED, { is_active: false });
+
+    const fromInvite = await openInFreshBrowser(browser, invite.url);
+    await expect(fromInvite).toHaveURL(/\/auth\/login\?reason=account_deactivated$/, { timeout: 20_000 });
+    await expect(fromInvite.getByRole('alert')).toContainText('This account is deactivated');
+    expect(await hasSessionCookie(fromInvite.context())).toBe(false);
+    await fromInvite.context().close();
+
+    const linkSince = new Date(Date.now() - 1_000);
+    await requestMagicLink(page, DEACTIVATED);
+    const magic = await waitForEmailLink(DEACTIVATED, linkSince);
+    await deleteMessage(magic.id);
+    const fromMagic = await openInFreshBrowser(browser, magic.url);
+    await expect(fromMagic).toHaveURL(/\/auth\/login\?reason=account_deactivated$/, { timeout: 20_000 });
+    expect(await hasSessionCookie(fromMagic.context())).toBe(false);
+    await fromMagic.context().close();
+  });
+
+  test('An admin promotes a client to admin, then deactivates them, in the UI: each takes effect on the next request', async ({ as, browser }) => {
+    const ctx = await browser.newContext({ storageState: await storageStateFor(await magicLinkSession(PROMOTED)) });
+    const user = await ctx.newPage();
+    await user.goto('/admin/users');
+    await expect(user).toHaveURL(/\/forms$/);
+
+    const admin = await as('admin1');
+    await openUsers(admin);
+    await admin.getByRole('combobox', { name: `Change role for ${PROMOTED}` }).selectOption('admin');
+    await expect(admin.getByRole('status')).toHaveText(`${PROMOTED} is now admin`);
+
+    await user.goto('/admin/users');
+    await expect(user).toHaveURL(/\/admin\/users$/);
+
+    await userRow(admin, PROMOTED).getByRole('button', { name: `Deactivate ${PROMOTED}` }).click();
+    await expect(userRow(admin, PROMOTED)).toContainText('Inactive');
+    await user.goto('/admin/users');
+    await expect(user).toHaveURL(/\/auth\/login$/);
+    await ctx.close();
+  });
+
+  test('An admin creates staff with a password: no email is sent, and that password signs them in', async ({ as, page }) => {
+    const since = new Date(Date.now() - 5_000);
+    const admin = await as('admin1');
+    await createInUi(admin, { email: STAFF, role: 'admin', password: STAFF_PASSWORD });
+    await expect(admin.getByRole('status')).toHaveText(`Created ${STAFF}`);
+    expect(await receivedEmail(STAFF, since)).toBe(false);
+
+    await loginWithPassword(page, { email: STAFF, password: STAFF_PASSWORD });
+    await expect(page).toHaveURL(/\/admin\/users$/, { timeout: 20_000 });
+  });
+});

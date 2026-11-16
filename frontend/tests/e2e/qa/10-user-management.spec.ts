@@ -95,7 +95,9 @@ test.describe('10. User management and deactivation (#73)', () => {
       const { id, link } = await waitForMagicLink(client3.email, since);
       await deleteMessage(id);
       await page.goto(link);
-      await expect(page.getByText('Could not verify your account.')).toBeVisible();
+      // /auth/confirm verifies the link, sees the deactivated profile and keeps no session.
+      await expect(page).toHaveURL(/\/auth\/login\?reason=account_deactivated$/, { timeout: 20_000 });
+      await expect(page.getByRole('alert')).toContainText('This account is deactivated');
       await expectLoginRedirect(page, '/forms');
     } finally {
       await updateProfile(client3.email, { is_active: true });

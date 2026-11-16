@@ -35,19 +35,20 @@ test.describe('Authentication Pages', () => {
     });
   });
 
-  test.describe('Callback Page', () => {
-    test('a missing or bad sign-in code shows an error, not an endless spinner', async ({ page }) => {
-      await page.goto('/auth/callback?code=not-a-real-code');
-
-      await expect(page.getByRole('alert')).toContainText(/invalid or expired/i);
-      await expect(page.getByRole('status')).toHaveCount(0);
+  test.describe('Email link landing (/auth/confirm)', () => {
+    test('a missing or bad token goes to sign in with the invalid-link notice', async ({ page }) => {
+      for (const path of ['/auth/confirm', '/auth/confirm?token_hash=not-a-real-token&type=magiclink', '/auth/confirm?token_hash=abc&type=signup']) {
+        await page.goto(path);
+        await expect(page).toHaveURL(/\/auth\/login\?reason=link_invalid$/);
+        await expect(page.getByRole('alert')).toContainText(/invalid, expired or already used/i);
+      }
     });
 
-    test('the error offers a way back to sign in', async ({ page }) => {
-      await page.goto('/auth/callback');
+    test('an old /auth/callback link asks for a new one', async ({ page }) => {
+      await page.goto('/auth/callback?code=not-a-real-code');
 
-      await expect(page.getByRole('alert')).toBeVisible();
-      await expect(page.getByRole('main').getByRole('link', { name: /sign in|request a new/i })).toHaveAttribute('href', /\/auth\/login/);
+      await expect(page).toHaveURL(/\/auth\/login\?reason=link_invalid$/);
+      await expect(page.getByRole('alert')).toContainText(/request a new one/i);
     });
   });
 
