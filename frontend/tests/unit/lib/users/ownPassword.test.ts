@@ -23,8 +23,34 @@ import {
   ownPasswordDeps,
   passwordStep,
   PASSWORD_NOT_EXPECTED_MESSAGE,
+  PROBE_FAILED_MESSAGE,
   SAME_PASSWORD_MESSAGE,
+  probeResult,
 } from '@/lib/users/ownPassword';
+
+describe('probeResult', () => {
+  it('a session means the password is the current one', () => {
+    expect(probeResult({ session: { access_token: 't' }, error: null })).toBe('matches');
+  });
+
+  it('only invalid credentials mean it differs', () => {
+    expect(probeResult({ session: null, error: { code: 'invalid_credentials', status: 400 } })).toBe('differs');
+    expect(probeResult({ session: null, error: { status: 400, message: 'Invalid login credentials' } })).toBe('differs');
+  });
+
+  it.each([
+    ['a rate limit', { code: 'over_request_rate_limit', status: 429, message: 'Too many requests' }],
+    ['an outage', { status: 500, message: 'Internal error' }],
+    ['a hook refusal', { status: 403, message: 'This account is deactivated' }],
+    ['a 400 with another message', { status: 400 }],
+  ])('anything else is unknown: %s', (_label, error) => {
+    expect(probeResult({ session: null, error })).toBe('unknown');
+  });
+
+  it('no error and no session is unknown', () => {
+    expect(probeResult({ session: null, error: null })).toBe('unknown');
+  });
+});
 
 const STRONG = 'Brand-New-Pass1';
 
@@ -46,7 +72,7 @@ describe('passwordStep', () => {
 
 describe('changeOwnPassword', () => {
   const deps = () => ({
-    passwordWorks: vi.fn().mockResolvedValue(false),
+    probePassword: vi.fn().mockResolvedValue('differs'),
     setPassword: vi.fn().mockResolvedValue('ok'),
     clearMustChange: vi.fn().mockResolvedValue(undefined),
     audit: vi.fn().mockResolvedValue(undefined),
@@ -56,7 +82,7 @@ describe('changeOwnPassword', () => {
   it('sets the password, clears the flag and audits it', async () => {
     const d = deps();
     expect(await changeOwnPassword(input, d)).toEqual({ ok: true });
-    expect(d.passwordWorks).toHaveBeenCalledWith('c@example.com', STRONG);
+    expect(d.probePassword).toHaveBeenCalledWith('c@example.com', STRONG);
     expect(d.setPassword).toHaveBeenCalledWith('user-jwt', STRONG);
     expect(d.clearMustChange).toHaveBeenCalledWith('u1');
     expect(d.audit).toHaveBeenCalledWith('u1');
@@ -64,10 +90,17 @@ describe('changeOwnPassword', () => {
 
   it('refuses the temporary password and changes nothing', async () => {
     const d = deps();
-    d.passwordWorks.mockResolvedValue(true);
+    d.probePassword.mockResolvedValue('matches');
     expect(await changeOwnPassword(input, d)).toEqual({ ok: false, message: SAME_PASSWORD_MESSAGE });
     expect(d.setPassword).not.toHaveBeenCalled();
     expect(d.clearMustChange).not.toHaveBeenCalled();
+  });
+
+  it('fails closed: when the check cannot tell, it asks to try again and changes nothing', async () => {
+    const d = deps();
+    d.probePassword.mockResolvedValue('unknown');
+    expect(await changeOwnPassword(input, d)).toEqual({ ok: false, message: PROBE_FAILED_MESSAGE });
+    expect(d.setPassword).not.toHaveBeenCalled();
   });
 
   it('refuses it too when GoTrue reports the same password, and keeps the flag', async () => {
@@ -82,24 +115,27 @@ describe('changeOwnPassword', () => {
 describe('ownPasswordDeps (I/O)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('passwordWorks: true when a probe sign-in succeeds, and signs that probe out locally', async () => {
+  it('probePassword: matches when a probe sign-in succeeds, and signs that probe out locally', async () => {
     probe.auth.signInWithPassword.mockResolvedValue({ data: { session: { access_token: 't' } }, error: null });
-    expect(await ownPasswordDeps.passwordWorks('c@example.com', STRONG)).toBe(true);
+    expect(await ownPasswordDeps.probePassword('c@example.com', STRONG)).toBe('matches');
     expect(createClient).toHaveBeenCalledWith(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
     expect(probe.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
-  it('passwordWorks: false when the probe sign-in fails', async () => {
-    probe.auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: { message: 'Invalid login credentials' } });
-    expect(await ownPasswordDeps.passwordWorks('c@example.com', STRONG)).toBe(false);
+  it('probePassword: differs on invalid credentials, without signing anything out', async () => {
+    probe.auth.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'Invalid login credentials', code: 'invalid_credentials', status: 400 },
+    });
+    expect(await ownPasswordDeps.probePassword('c@example.com', STRONG)).toBe('differs');
     expect(probe.auth.signOut).not.toHaveBeenCalled();
   });
 
-  it('passwordWorks: false when no session comes back', async () => {
-    probe.auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: null });
-    expect(await ownPasswordDeps.passwordWorks('c@example.com', STRONG)).toBe(false);
+  it('probePassword: unknown on any other failure', async () => {
+    probe.auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: { message: 'Too many requests', status: 429 } });
+    expect(await ownPasswordDeps.probePassword('c@example.com', STRONG)).toBe('unknown');
   });
 
   describe("setPassword: through the user's own session, so GoTrue keeps it and signs out the others", () => {

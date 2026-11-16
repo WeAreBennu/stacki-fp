@@ -19,6 +19,23 @@ import { createAuditLogEntry } from '@/lib/audit/auditService';
 import { passwordSchema } from './validation';
 
 export const SAME_PASSWORD_MESSAGE = 'Choose a password different from the temporary one';
+export const PROBE_FAILED_MESSAGE = 'Could not check your new password. Try again.';
+
+// What the probe sign-in says about the new password. Only a clear "invalid
+// credentials" means it differs; any other failure (rate limit, outage, a
+// refusal by the access token hook) is 'unknown', and the change is refused:
+// the check fails closed instead of being skipped.
+export type ProbeResult = 'matches' | 'differs' | 'unknown';
+
+export function probeResult(attempt: {
+  session: unknown;
+  error: { code?: string; status?: number; message?: string } | null;
+}): ProbeResult {
+  if (!attempt.error) return attempt.session ? 'matches' : 'unknown';
+  const { code, status, message = '' } = attempt.error;
+  const invalidCredentials = code === 'invalid_credentials' || (status === 400 && /invalid login credentials/i.test(message));
+  return invalidCredentials ? 'differs' : 'unknown';
+}
 export const PASSWORD_NOT_EXPECTED_MESSAGE = 'Your password can only be changed here after an admin sets a temporary one';
 
 export type PasswordStep = { ok: true; password: string | null } | { ok: false; message: string };
@@ -33,8 +50,8 @@ export function passwordStep(mustChangePassword: boolean, newPassword: unknown):
 }
 
 export interface OwnPasswordDeps {
-  // True if `password` is already this account's password.
-  passwordWorks: (email: string, password: string) => Promise<boolean>;
+  // Signs in with `password` to see whether it is already this account's.
+  probePassword: (email: string, password: string) => Promise<ProbeResult>;
   // Sets the password through the user's own session. 'same' if GoTrue says
   // it is the current password.
   setPassword: (accessToken: string, password: string) => Promise<'ok' | 'same'>;
@@ -48,7 +65,9 @@ export async function changeOwnPassword(
   input: { userId: string; email: string; password: string; accessToken: string },
   deps: OwnPasswordDeps
 ): Promise<ChangeResult> {
-  if (await deps.passwordWorks(input.email, input.password)) return { ok: false, message: SAME_PASSWORD_MESSAGE };
+  const probe = await deps.probePassword(input.email, input.password);
+  if (probe === 'matches') return { ok: false, message: SAME_PASSWORD_MESSAGE };
+  if (probe === 'unknown') return { ok: false, message: PROBE_FAILED_MESSAGE };
   if ((await deps.setPassword(input.accessToken, input.password)) === 'same') {
     return { ok: false, message: SAME_PASSWORD_MESSAGE };
   }
@@ -59,14 +78,13 @@ export async function changeOwnPassword(
 
 // The real I/O, used by the API route.
 export const ownPasswordDeps: OwnPasswordDeps = {
-  passwordWorks: async (email, password) => {
+  probePassword: async (email, password) => {
     const probe = createClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
     const { data, error } = await probe.auth.signInWithPassword({ email, password });
-    if (error || !data.session) return false;
-    await probe.auth.signOut({ scope: 'local' });
-    return true;
+    if (data.session) await probe.auth.signOut({ scope: 'local' });
+    return probeResult({ session: data.session, error });
   },
   setPassword: async (accessToken, password) => {
     const response = await fetch(`${import.meta.env.PUBLIC_SUPABASE_URL}/auth/v1/user`, {
