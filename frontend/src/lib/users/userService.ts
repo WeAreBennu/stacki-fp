@@ -2,7 +2,9 @@
 // Part of Milestone 2: Admin & Permissions
 
 import { createServerClient } from '@/lib/db/supabase';
-import { isStaffRole, type User, type CreateUserInput, type UpdateUserInput } from './types';
+import { type User, type CreateUserInput, type UpdateUserInput } from './types';
+import { usesPassword, type ClientSignInMode } from '@/lib/auth/clientSignInMode';
+import { createAuditLogEntry } from '@/lib/audit/auditService';
 
 export async function listUsers(): Promise<User[]> {
   const supabase = createServerClient();
@@ -41,14 +43,17 @@ export async function getUser(id: string): Promise<User | null> {
 type ServiceClient = ReturnType<typeof createServerClient>;
 
 export interface CreateUserOptions {
+  mode: ClientSignInMode;
   // Where an invited client's email link may lead (`<SITE_URL>/auth/confirm`).
   inviteRedirectTo: string;
 }
 
-// Staff get the password the admin chose and no email. A client gets an
-// invite email: its link lands on /auth/confirm, then the account page.
-function createAuthUser(supabase: ServiceClient, input: CreateUserInput, { inviteRedirectTo }: CreateUserOptions) {
-  return isStaffRole(input.role)
+// Anyone who signs in with a password (staff; clients in `password` mode) gets
+// the password the admin typed, confirmed, and no email: the admin shares it
+// and they must choose their own on first sign-in. In `email_link` mode a
+// client gets an invite email instead; its link lands on /auth/confirm.
+function createAuthUser(supabase: ServiceClient, input: CreateUserInput, { mode, inviteRedirectTo }: CreateUserOptions) {
+  return usesPassword(input.role, mode)
     ? supabase.auth.admin.createUser({
         email: input.email,
         ...(input.password ? { password: input.password } : {}),
@@ -81,6 +86,7 @@ export async function createUser(input: CreateUserInput, options: CreateUserOpti
       role: input.role,
       company_name: input.company_name || null,
       is_active: true,
+      must_change_password: Boolean(input.password) && usesPassword(input.role, options.mode),
     })
     .select()
     .single();
@@ -109,6 +115,28 @@ export async function updateUser(id: string, input: UpdateUserInput): Promise<Us
   }
 
   return data as User;
+}
+
+// An admin sets a new temporary password for someone: the only recovery path
+// without email. They must choose their own on their next sign-in. Audited;
+// the password itself is never logged.
+export async function resetUserPassword(input: { userId: string; password: string; actorId: string }): Promise<void> {
+  const supabase = createServerClient();
+
+  const { error: authError } = await supabase.auth.admin.updateUserById(input.userId, { password: input.password });
+  if (authError) throw new Error(`Failed to set password: ${authError.message}`);
+
+  const { error } = await supabase.from('profiles').update({ must_change_password: true }).eq('id', input.userId);
+  if (error) throw new Error(`Failed to flag password change: ${error.message}`);
+
+  await createAuditLogEntry({
+    user_id: input.actorId,
+    action: 'UPDATE',
+    resource_type: 'user',
+    resource_id: input.userId,
+    old_data: null,
+    new_data: { password_reset: true, must_change_password: true },
+  });
 }
 
 export async function deactivateUser(id: string): Promise<User> {

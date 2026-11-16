@@ -2,7 +2,8 @@
 // Part of Issue #57 - Add Zod validation and security middleware
 
 import { z } from 'zod';
-import { isStaffRole } from './types';
+import type { ClientSignInMode } from '@/lib/auth/clientSignInMode';
+import { usesPassword } from '@/lib/auth/clientSignInMode';
 
 // User role enum
 export const userRoleSchema = z.enum(['client', 'admin', 'developer']);
@@ -14,8 +15,9 @@ const emailSchema = z
   .email('Invalid email format')
   .max(255, 'Email must be less than 255 characters');
 
-// Password validation (strong password requirements)
-const passwordSchema = z
+// Password validation (strong password requirements). Used for every
+// password: staff, temporary client passwords, resets and chosen ones.
+export const passwordSchema = z
   .string()
   .min(12, 'Password must be at least 12 characters')
   .max(128, 'Password must be less than 128 characters')
@@ -36,31 +38,39 @@ const uuidSchema = z
   .string()
   .uuid('Invalid user ID format');
 
-// Create user input schema
-export const createUserSchema = z
-  .object({
-    email: emailSchema,
-    password: z.string().optional(),
-    role: userRoleSchema,
-    company_name: companyNameSchema,
-  })
-  .superRefine((data, ctx) => {
-    if (!isStaffRole(data.role)) {
-      if (data.password !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['password'],
-          message: 'Clients sign in with the email link and cannot have a password',
-        });
+// Create user input schema. Who gets a password depends on the client
+// sign-in mode: staff always; clients only in `password` mode (a temporary
+// one the admin shares). In `email_link` mode a client gets an invite email
+// and must not have a password.
+export function createUserSchemaFor(mode: ClientSignInMode) {
+  return z
+    .object({
+      email: emailSchema,
+      password: z.string().optional(),
+      role: userRoleSchema,
+      company_name: companyNameSchema,
+    })
+    .superRefine((data, ctx) => {
+      if (!usesPassword(data.role, mode)) {
+        if (data.password !== undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['password'],
+            message: 'Clients sign in with the email link and cannot have a password',
+          });
+        }
+        return;
       }
-      return;
-    }
-    const result = passwordSchema.safeParse(data.password);
-    if (result.success) return;
-    for (const issue of result.error.issues) {
-      ctx.addIssue({ code: 'custom', path: ['password'], message: data.password === undefined ? 'Password is required for staff accounts' : issue.message });
-    }
-  });
+      const result = passwordSchema.safeParse(data.password);
+      if (result.success) return;
+      for (const issue of result.error.issues) {
+        ctx.addIssue({ code: 'custom', path: ['password'], message: data.password === undefined ? 'Password is required' : issue.message });
+      }
+    });
+}
+
+// An admin setting a new temporary password for someone.
+export const resetPasswordSchema = z.object({ password: passwordSchema }).strict();
 
 // Update user input schema
 export const updateUserSchema = z.object({
@@ -113,6 +123,6 @@ export function checkPasswordStrength(password: string): {
 }
 
 // Type exports
-export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type CreateUserInput = z.infer<ReturnType<typeof createUserSchemaFor>>;
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 export type UserRole = z.infer<typeof userRoleSchema>;

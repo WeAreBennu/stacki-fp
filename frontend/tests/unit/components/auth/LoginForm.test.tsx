@@ -27,14 +27,14 @@ delete (window as any).location;
 window.location = { href: '' } as any;
 
 async function renderPasswordTab() {
-  const view = render(<LoginForm />);
+  const view = render(<LoginForm mode="email_link" />);
   await userEvent.setup().click(screen.getByRole('tab', { name: /password/i }));
   return view.container;
 }
 
 describe('LoginForm', () => {
   it('leads with the email link and offers the password as a staff option', () => {
-    render(<LoginForm />);
+    render(<LoginForm mode="email_link" />);
 
     expect(screen.getByRole('tab', { name: 'Email link' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Password (QP staff)' })).toHaveAttribute('aria-selected', 'false');
@@ -42,22 +42,31 @@ describe('LoginForm', () => {
     expect(screen.queryByLabelText(/password/i, { selector: 'input' })).not.toBeInTheDocument();
   });
 
+  it('in password mode shows one password form for everyone, with no email-link tab or staff label', () => {
+    render(<LoginForm mode="password" />);
+
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.queryByText(/QP staff/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /send magic link/i })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/password/i, { selector: 'input' })).toBeInTheDocument();
+  });
+
   it('shows no notice and keeps the session when nothing was refused', () => {
-    render(<LoginForm />);
+    render(<LoginForm mode="email_link" />);
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(supabase.auth.signOut).not.toHaveBeenCalled();
   });
 
   it('shows the notice without signing anyone out when the server did not refuse the session', () => {
-    render(<LoginForm notice="Clients sign in with the email link." />);
+    render(<LoginForm mode="email_link" notice="Clients sign in with the email link." />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Clients sign in with the email link.');
     expect(supabase.auth.signOut).not.toHaveBeenCalled();
   });
 
   it('drops a session the server refused, on this browser only', () => {
-    render(<LoginForm notice="Clients sign in with the email link." sessionRefused />);
+    render(<LoginForm mode="email_link" notice="Clients sign in with the email link." sessionRefused />);
 
     expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });

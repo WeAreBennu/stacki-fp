@@ -27,9 +27,11 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   developer: 'Developer',
 };
 
-// A client who has not completed their account can only reach the account
-// page, so they get no links to pages that would bounce them back.
+// Someone who must finish the account page first (a new client, or anyone
+// whose password an admin set) can only reach it, so they get no links to
+// pages that would bounce them back.
 export function navFor(user: RouteUser): NavLink[] {
+  if (user.mustChangePassword) return [];
   if (user.role === 'client') return user.profileComplete ? CLIENT_LINKS : [];
   return STAFF_LINKS;
 }

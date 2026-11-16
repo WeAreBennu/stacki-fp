@@ -10,6 +10,7 @@ import { INVALID_LINK_OUTCOME, confirmEmailLink, type ConfirmDeps } from '@/lib/
 import { createCookieJar } from '@/lib/auth/cookieJar';
 import { createSessionClient } from '@/lib/auth/sessionClient';
 import { getUser } from '@/lib/users/userService';
+import { getClientSignInMode } from '@/lib/auth/clientSignInModeStore';
 
 export const prerender = false;
 
@@ -17,15 +18,15 @@ export const GET: APIRoute = async ({ request, url, cookies, redirect }) => {
   const jar = createCookieJar();
   const client = createSessionClient(request, jar.writer);
 
-  const deps: ConfirmDeps = {
-    verify: async ({ tokenHash, type }) => {
-      const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
-      return error || !data.session ? null : (data.user?.id ?? null);
-    },
-    loadProfile: getUser,
-  };
-
   try {
+    const deps: ConfirmDeps = {
+      verify: async ({ tokenHash, type }) => {
+        const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
+        return error || !data.session ? null : (data.user?.id ?? null);
+      },
+      loadProfile: getUser,
+      mode: await getClientSignInMode(),
+    };
     const outcome = await confirmEmailLink(url.searchParams, deps);
     if (outcome.keepSession) jar.flushTo(cookies);
     return redirect(outcome.location);

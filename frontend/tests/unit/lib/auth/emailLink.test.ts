@@ -18,6 +18,7 @@ const client = (overrides: Partial<ConfirmProfile> = {}): ConfirmProfile => ({
   first_name: 'Ada',
   last_name: 'Lovelace',
   company_name: 'Acme',
+  must_change_password: false,
   ...overrides,
 });
 
@@ -69,26 +70,34 @@ describe('isNoAccountError', () => {
 
 describe('confirmOutcome', () => {
   it('sends a complete client to the build sheets and keeps the session', () => {
-    expect(confirmOutcome(client())).toEqual({ location: '/forms', keepSession: true });
+    expect(confirmOutcome(client(), 'email_link')).toEqual({ location: '/forms', keepSession: true });
   });
 
   it('sends a new (incomplete) client to the account page', () => {
-    expect(confirmOutcome(client({ first_name: null }))).toEqual({ location: '/auth/signup', keepSession: true });
+    expect(confirmOutcome(client({ first_name: null }), 'email_link')).toEqual({ location: '/auth/signup', keepSession: true });
   });
 
   it.each(['admin', 'developer'] as const)('sends %s to the staff home', (role) => {
-    expect(confirmOutcome(client({ role }))).toEqual({ location: '/admin/users', keepSession: true });
+    expect(confirmOutcome(client({ role }), 'email_link')).toEqual({ location: '/admin/users', keepSession: true });
   });
 
   it('refuses a deactivated account without a session', () => {
-    expect(confirmOutcome(client({ is_active: false }))).toEqual({
+    expect(confirmOutcome(client({ is_active: false }), 'email_link')).toEqual({
       location: '/auth/login?reason=account_deactivated',
       keepSession: false,
     });
   });
 
+  it('sends someone whose password an admin set to the account page, unless they have no password', () => {
+    const flagged = { must_change_password: true };
+    expect(confirmOutcome(client({ ...flagged, role: 'admin' }), 'email_link').location).toBe('/auth/signup');
+    expect(confirmOutcome(client(flagged), 'password').location).toBe('/auth/signup');
+    // A client in email_link mode has no password to change.
+    expect(confirmOutcome(client(flagged), 'email_link').location).toBe('/forms');
+  });
+
   it('refuses a user with no profile', () => {
-    expect(confirmOutcome(null)).toEqual({ location: '/auth/login?reason=no_account', keepSession: false });
+    expect(confirmOutcome(null, 'email_link')).toEqual({ location: '/auth/login?reason=no_account', keepSession: false });
   });
 });
 
@@ -97,7 +106,7 @@ describe('confirmEmailLink', () => {
 
   it('does not call GoTrue for a malformed link', async () => {
     const verify = vi.fn();
-    expect(await confirmEmailLink(params('type=invite'), { verify, loadProfile: vi.fn() })).toEqual(invalid);
+    expect(await confirmEmailLink(params('type=invite'), { verify, loadProfile: vi.fn(), mode: 'email_link' })).toEqual(invalid);
     expect(verify).not.toHaveBeenCalled();
   });
 
@@ -106,6 +115,7 @@ describe('confirmEmailLink', () => {
     const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=magiclink`), {
       verify: vi.fn().mockResolvedValue(null),
       loadProfile,
+      mode: 'email_link',
     });
     expect(outcome).toEqual(invalid);
     expect(loadProfile).not.toHaveBeenCalled();
@@ -115,7 +125,7 @@ describe('confirmEmailLink', () => {
     const verify = vi.fn().mockResolvedValue('user-1');
     const loadProfile = vi.fn().mockResolvedValue(client({ first_name: null }));
 
-    const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=invite`), { verify, loadProfile });
+    const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=invite`), { verify, loadProfile, mode: 'email_link' });
 
     expect(verify).toHaveBeenCalledWith({ tokenHash: HASH, type: 'invite' });
     expect(loadProfile).toHaveBeenCalledWith('user-1');

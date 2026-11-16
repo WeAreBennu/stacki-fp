@@ -9,6 +9,7 @@
 import { homeFor } from './routeAccess';
 import { ACCOUNT_DEACTIVATED, LINK_INVALID, NO_ACCOUNT, loginPathFor } from './signInRefusal';
 import { isProfileComplete, type CompletionFields } from '@/lib/users/profileCompletion';
+import { mustChangePasswordNow, type ClientSignInMode } from './clientSignInMode';
 
 export const EMAIL_CONFIRM_PATH = '/auth/confirm';
 
@@ -57,6 +58,7 @@ export function isNoAccountError(error: { code?: string }): boolean {
 
 export interface ConfirmProfile extends CompletionFields {
   is_active: boolean;
+  must_change_password: boolean;
 }
 
 export interface ConfirmOutcome {
@@ -72,16 +74,22 @@ export const INVALID_LINK_OUTCOME = refused(loginPathFor(LINK_INVALID));
 
 // Decides the landing page once the token verified for a user whose profile
 // is `profile` (null: no profile row).
-export function confirmOutcome(profile: ConfirmProfile | null): ConfirmOutcome {
+export function confirmOutcome(profile: ConfirmProfile | null, mode: ClientSignInMode): ConfirmOutcome {
   if (!profile) return refused(loginPathFor(NO_ACCOUNT));
   if (!profile.is_active) return refused(loginPathFor(ACCOUNT_DEACTIVATED));
-  return { location: homeFor({ role: profile.role, profileComplete: isProfileComplete(profile) }), keepSession: true };
+  const home = homeFor({
+    role: profile.role,
+    profileComplete: isProfileComplete(profile),
+    mustChangePassword: mustChangePasswordNow(profile, mode),
+  });
+  return { location: home, keepSession: true };
 }
 
 export interface ConfirmDeps {
   // Verifies the token; resolves to the signed-in user's id, or null.
   verify: (token: EmailLinkToken) => Promise<string | null>;
   loadProfile: (userId: string) => Promise<ConfirmProfile | null>;
+  mode: ClientSignInMode;
 }
 
 // The whole /auth/confirm decision, with the I/O passed in.
@@ -90,5 +98,5 @@ export async function confirmEmailLink(params: URLSearchParams, deps: ConfirmDep
   if (!token) return INVALID_LINK_OUTCOME;
   const userId = await deps.verify(token);
   if (!userId) return INVALID_LINK_OUTCOME;
-  return confirmOutcome(await deps.loadProfile(userId));
+  return confirmOutcome(await deps.loadProfile(userId), deps.mode);
 }

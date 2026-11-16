@@ -55,6 +55,7 @@ services:
       - ./supabase/migrations/20261029120000_build_sheets_no_direct_client_writes.sql:/docker-entrypoint-initdb.d/migrations/20261029120000_build_sheets_no_direct_client_writes.sql
       - ./supabase/migrations/20261112130000_reject_client_password_sign_in.sql:/docker-entrypoint-initdb.d/migrations/20261112130000_reject_client_password_sign_in.sql
       - ./supabase/migrations/20261116120000_reject_sign_in_without_profile.sql:/docker-entrypoint-initdb.d/migrations/20261116120000_reject_sign_in_without_profile.sql
+      - ./supabase/migrations/20261116130000_client_sign_in_mode.sql:/docker-entrypoint-initdb.d/migrations/20261116130000_client_sign_in_mode.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

@@ -6,15 +6,20 @@ const hrefs = (links: { href: string }[]) => links.map((l) => l.href);
 
 describe('navFor', () => {
   it('gives a client with a complete account their build sheets', () => {
-    expect(hrefs(navFor({ role: 'client', profileComplete: true }))).toEqual(['/forms']);
+    expect(hrefs(navFor({ role: 'client', profileComplete: true, mustChangePassword: false }))).toEqual(['/forms']);
   });
 
   it('gives a client who has not completed their account no links', () => {
-    expect(navFor({ role: 'client', profileComplete: false })).toEqual([]);
+    expect(navFor({ role: 'client', profileComplete: false, mustChangePassword: false })).toEqual([]);
+  });
+
+  it('gives anyone who must choose a new password no links', () => {
+    expect(navFor({ role: 'admin', profileComplete: true, mustChangePassword: true })).toEqual([]);
+    expect(navFor({ role: 'client', profileComplete: true, mustChangePassword: true })).toEqual([]);
   });
 
   it.each(['admin', 'developer'] as const)('gives %s the staff pages, ending with the form list', (role) => {
-    expect(hrefs(navFor({ role, profileComplete: true }))).toEqual([
+    expect(hrefs(navFor({ role, profileComplete: true, mustChangePassword: false }))).toEqual([
       '/admin', '/admin/submissions', '/admin/users', '/admin/audit', '/dev/forms',
     ]);
   });

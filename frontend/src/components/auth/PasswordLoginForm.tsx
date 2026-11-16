@@ -1,5 +1,6 @@
-// Password sign-in for QP staff. A client who gets through Supabase is
-// refused by the server (see resolveUser) and signed straight back out.
+// Password sign-in: for everyone in `password` mode, for QP staff only in
+// `email_link` mode. There, a client who gets through Supabase is refused by
+// the server (see resolveUser) and signed straight back out.
 
 import { useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';

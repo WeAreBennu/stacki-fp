@@ -12,6 +12,9 @@ declare global {
         role: UserRole;
         // False for a client who has not filled in the account page yet.
         profileComplete: boolean;
+        // True after an admin set or reset their password, until they choose
+        // their own on the account page (/auth/signup).
+        mustChangePassword: boolean;
       } | null;
       // True only when `user` is null because the profile exists but is
       // deactivated, not for a missing profile or an auth outage.

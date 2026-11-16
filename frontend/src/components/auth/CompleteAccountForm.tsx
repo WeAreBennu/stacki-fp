@@ -1,6 +1,8 @@
-// "Complete your account" (/auth/signup). Reached only by a signed-in client
-// whose profile is incomplete (enforced server-side by routeAccess); there
-// is no public signup. Saves first/last name, company and job title.
+// "Complete your account" (/auth/signup). Reached only by a signed-in user
+// who must finish it first (enforced server-side by routeAccess): a client
+// whose profile is incomplete, or anyone whose password an admin set. There
+// is no public signup. Saves first/last name, company and job title, and,
+// after an admin set the password, the user's own new password.
 
 import { useEffect, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
@@ -9,9 +11,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FormInput } from '@/components/forms/FormInput';
 import { authFetch } from '@/lib/db/authFetch';
 import { accountProfileSchema } from '@/lib/validation/accountProfile';
+import { newPasswordErrors, type NewPasswordField } from '@/lib/validation/newPassword';
 
 type Field = 'first_name' | 'last_name' | 'company_name' | 'job_title';
 type Values = Record<Field, string>;
+type Passwords = Record<NewPasswordField, string>;
+type Errors = Partial<Record<Field | NewPasswordField, string>>;
 
 const FIELDS: { name: Field; label: string; required: boolean; autoComplete: string }[] = [
   { name: 'first_name', label: 'First name', required: true, autoComplete: 'given-name' },
@@ -20,10 +25,20 @@ const FIELDS: { name: Field; label: string; required: boolean; autoComplete: str
   { name: 'job_title', label: 'Job title', required: false, autoComplete: 'organization-title' },
 ];
 
+const PASSWORD_FIELDS: { name: NewPasswordField; label: string }[] = [
+  { name: 'new_password', label: 'New password' },
+  { name: 'confirm_password', label: 'Confirm new password' },
+];
+
+const fieldErrors = (issues: { path: PropertyKey[]; message: string }[]): Errors =>
+  Object.fromEntries(issues.map((issue) => [issue.path[0], issue.message]));
+
 export function CompleteAccountForm() {
   const [email, setEmail] = useState<string | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const [values, setValues] = useState<Values>({ first_name: '', last_name: '', company_name: '', job_title: '' });
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [passwords, setPasswords] = useState<Passwords>({ new_password: '', confirm_password: '' });
+  const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -32,6 +47,7 @@ export function CompleteAccountForm() {
       if (!response.ok) return setFormError('Could not load your account. Refresh the page to try again.');
       const data = await response.json();
       setEmail(data.email);
+      setMustChangePassword(data.mustChangePassword === true);
       setValues((current) => {
         const next = { ...current };
         for (const { name } of FIELDS) next[name] = data[name] ?? '';
@@ -45,24 +61,27 @@ export function CompleteAccountForm() {
     setFormError(null);
 
     const parsed = accountProfileSchema.safeParse(values);
-    if (!parsed.success) {
-      setErrors(Object.fromEntries(parsed.error.issues.map((issue) => [issue.path[0], issue.message])));
+    const passwordErrors = mustChangePassword ? newPasswordErrors(passwords.new_password, passwords.confirm_password) : {};
+    const clientErrors = { ...(parsed.success ? {} : fieldErrors(parsed.error.issues)), ...passwordErrors };
+    if (!parsed.success || Object.keys(clientErrors).length > 0) {
+      setErrors(clientErrors);
       return;
     }
     setErrors({});
     setSaving(true);
 
+    const body = mustChangePassword ? { ...parsed.data, new_password: passwords.new_password } : parsed.data;
     const response = await authFetch('/api/profile', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(parsed.data),
+      body: JSON.stringify(body),
     });
+    const reply = await response.json();
     if (response.ok) {
-      window.location.href = '/forms';
+      window.location.href = reply.home ?? '/forms';
       return;
     }
-    const body = await response.json();
-    if (body.details) setErrors(body.details);
+    if (reply.details) setErrors(reply.details);
     else setFormError('Could not save your account. Try again.');
     setSaving(false);
   };
@@ -77,6 +96,20 @@ export function CompleteAccountForm() {
       value={values[field.name]}
       error={errors[field.name]}
       onChange={(value) => setValues({ ...values, [field.name]: String(value) })}
+    />
+  );
+
+  const renderPasswordField = (field: (typeof PASSWORD_FIELDS)[number]) => (
+    <FormInput
+      key={field.name}
+      name={field.name}
+      label={field.label}
+      type="password"
+      required
+      autoComplete="new-password"
+      value={passwords[field.name]}
+      error={errors[field.name]}
+      onChange={(value) => setPasswords({ ...passwords, [field.name]: String(value) })}
     />
   );
 
@@ -100,6 +133,16 @@ export function CompleteAccountForm() {
       {/* First and last name side by side from sm, then company and job title. */}
       <div className="grid gap-4 sm:grid-cols-2">{FIELDS.slice(0, 2).map(renderField)}</div>
       {FIELDS.slice(2).map(renderField)}
+      {mustChangePassword && (
+        <fieldset className="flex flex-col gap-4">
+          <legend className="text-sm font-semibold">Choose your new password</legend>
+          <p className="text-xs text-muted-foreground">
+            Replace the temporary password you were given. At least 12 characters, with uppercase, lowercase, a number
+            and a special character.
+          </p>
+          {PASSWORD_FIELDS.map(renderPasswordField)}
+        </fieldset>
+      )}
       <Button type="submit" size="lg" className="mt-2 w-full" disabled={saving}>
         {saving ? 'Saving...' : 'Save and continue'}
       </Button>

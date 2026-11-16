@@ -19,6 +19,9 @@ export interface User {
   last_name: string | null;
   job_title: string | null;
   is_active: boolean;
+  // Set when an admin sets or resets the password; cleared when the user
+  // chooses their own.
+  must_change_password: boolean;
   created_at: string;
   updated_at: string;
 }

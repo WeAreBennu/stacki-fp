@@ -2,11 +2,15 @@
 // `Authorization: Bearer <token>`; page loads carry the session cookie. A
 // Bearer header wins and is never silently replaced by the cookie.
 //
-// Clients sign in with the email link only. A client whose verified token
-// was not minted by an email-link sign-in is refused: a password sign-in
-// (`amr` includes `password`) and an unreadable `amr` alike. Supabase's own
-// access token hook refuses the same sign-ins at the source; this is the
-// app-side check.
+// How clients sign in depends on the client sign-in mode
+// (src/lib/auth/clientSignInMode.ts). In `email_link` mode a client whose
+// verified token was not minted by an email-link sign-in is refused: a
+// password sign-in (`amr` includes `password`) and an unreadable `amr` alike.
+// In `password` mode clients sign in with a password like staff. Supabase's
+// own access token hook applies the same rule at the source; this is the
+// app-side check. The profile and the mode are read on every request
+// (the mode through a short cache), so a role, activation or mode change takes
+// effect on the next request.
 
 import { createServerClient } from '@/lib/db/supabase';
 import { getUser } from '@/lib/users/userService';
@@ -14,6 +18,8 @@ import { isProfileComplete } from '@/lib/users/profileCompletion';
 import { isStaffRole } from '@/lib/users/types';
 import { createSessionClient, type CookieWriter } from './sessionClient';
 import { isEmailLinkSession } from './signInMethods';
+import { mustChangePasswordNow, requiresEmailLinkSession, type ClientSignInMode } from './clientSignInMode';
+import { getClientSignInMode } from './clientSignInModeStore';
 
 interface VerifiedSession {
   id: string;
@@ -55,12 +61,20 @@ export async function resolveUser(request: Request, cookies: CookieWriter): Prom
     const profile = await getUser(session.id);
     if (!profile) return signedOut;
     if (!profile.is_active) return { ...signedOut, accountInactive: true };
-    if (!isStaffRole(profile.role) && !isEmailLinkSession(session.accessToken)) {
+    // Staff never depend on the mode, so only a client's request reads it.
+    const mode: ClientSignInMode = isStaffRole(profile.role) ? 'password' : await getClientSignInMode();
+    if (requiresEmailLinkSession(profile.role, mode) && !isEmailLinkSession(session.accessToken)) {
       return { ...signedOut, passwordBlocked: true };
     }
 
     return {
-      user: { id: profile.id, email: profile.email, role: profile.role, profileComplete: isProfileComplete(profile) },
+      user: {
+        id: profile.id,
+        email: profile.email,
+        role: profile.role,
+        profileComplete: isProfileComplete(profile),
+        mustChangePassword: mustChangePasswordNow(profile, mode),
+      },
       accountInactive: false,
       passwordBlocked: false,
     };

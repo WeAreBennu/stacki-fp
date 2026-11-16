@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
+vi.mock('@/lib/auth/clientSignInModeStore', () => ({ getClientSignInMode: async () => 'email_link' }));
 vi.mock('@/lib/users/userService', () => ({
   listUsers: vi.fn(),
   createUser: vi.fn(),
@@ -56,7 +57,7 @@ describe('POST /api/users', () => {
     expect(response.status).toBe(201);
     expect(createUser).toHaveBeenCalledWith(
       { email: 'new@example.com', role: 'client' },
-      { inviteRedirectTo: 'http://localhost:4321/auth/confirm' }
+      { mode: 'email_link', inviteRedirectTo: 'http://localhost:4321/auth/confirm' }
     );
   });
 

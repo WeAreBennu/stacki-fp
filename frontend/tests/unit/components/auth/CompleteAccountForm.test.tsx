@@ -82,6 +82,71 @@ describe('CompleteAccountForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save your account');
   });
 
+  it('asks for no new password unless an admin set one', async () => {
+    await renderLoaded();
+    expect(screen.queryByLabelText(/new password/i)).not.toBeInTheDocument();
+  });
+
+  describe('after an admin set a temporary password', () => {
+    const STRONG = 'Brand-New-Pass1';
+
+    async function renderFlagged() {
+      authFetch.mockResolvedValueOnce(reply({ ...loaded, first_name: 'Ada', last_name: 'Lovelace', mustChangePassword: true }));
+      render(<CompleteAccountForm />);
+      return screen.findByLabelText(/^new password/i);
+    }
+
+    it('asks for a new password twice, with the rules', async () => {
+      await renderFlagged();
+      expect(screen.getByRole('group', { name: 'Choose your new password' })).toBeInTheDocument();
+      expect(screen.getByLabelText(/confirm new password/i)).toHaveAttribute('type', 'password');
+      expect(screen.getByText(/at least 12 characters/i)).toBeInTheDocument();
+    });
+
+    it('checks strength and the confirmation before saving', async () => {
+      const password = await renderFlagged();
+      await userEvent.type(password, 'short');
+      await userEvent.click(screen.getByRole('button', { name: /save and continue/i }));
+      expect(await screen.findByText('Password must be at least 12 characters')).toBeInTheDocument();
+
+      await userEvent.clear(password);
+      await userEvent.type(password, STRONG);
+      await userEvent.type(screen.getByLabelText(/confirm new password/i), `${STRONG}x`);
+      await userEvent.click(screen.getByRole('button', { name: /save and continue/i }));
+      expect(await screen.findByText('The passwords do not match')).toBeInTheDocument();
+      expect(authFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends the new password with the details, then goes to the home the server names', async () => {
+      const password = await renderFlagged();
+      await userEvent.type(password, STRONG);
+      await userEvent.type(screen.getByLabelText(/confirm new password/i), STRONG);
+      authFetch.mockResolvedValueOnce(reply({ profileComplete: true, home: '/admin/users' }));
+      await userEvent.click(screen.getByRole('button', { name: /save and continue/i }));
+
+      await waitFor(() => expect(window.location.href).toBe('/admin/users'));
+      expect(JSON.parse(authFetch.mock.calls[1][1].body)).toEqual({
+        first_name: 'Ada',
+        last_name: 'Lovelace',
+        company_name: 'Acme',
+        job_title: null,
+        new_password: STRONG,
+      });
+    });
+
+    it('shows the server refusing the temporary password next to the field', async () => {
+      const password = await renderFlagged();
+      await userEvent.type(password, STRONG);
+      await userEvent.type(screen.getByLabelText(/confirm new password/i), STRONG);
+      authFetch.mockResolvedValueOnce(
+        reply({ error: 'Validation failed', details: { new_password: 'Choose a password different from the temporary one' } }, false)
+      );
+      await userEvent.click(screen.getByRole('button', { name: /save and continue/i }));
+
+      expect(await screen.findByText('Choose a password different from the temporary one')).toBeInTheDocument();
+    });
+  });
+
   it('shows an error when the account cannot be loaded', async () => {
     authFetch.mockResolvedValueOnce(reply({}, false));
     render(<CompleteAccountForm />);

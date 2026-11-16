@@ -1,26 +1,32 @@
-// Form fields for CreateUserDialog: email, role, password (staff only), company name
+// Form fields for CreateUserDialog: email, role, password, company name.
+// Who gets a password follows the client sign-in mode: staff always, clients
+// only in `password` mode (a temporary one). In `email_link` mode a client
+// gets an invite email instead.
 
 import { fieldClass } from '@/components/ui/traveler';
 import { cn } from '@/lib/utils';
 import { fieldLabel } from './adminStyles';
-import { isStaffRole, type CreateUserInput } from '@/lib/users/types';
+import type { CreateUserInput } from '@/lib/users/types';
+import { usesPassword, type ClientSignInMode } from '@/lib/auth/clientSignInMode';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
 interface CreateUserFieldsProps {
   formData: CreateUserInput;
   onChange: (formData: CreateUserInput) => void;
   loading: boolean;
+  mode: ClientSignInMode;
 }
 
 const label = fieldLabel;
 const field = cn(fieldClass, 'w-full disabled:cursor-not-allowed disabled:opacity-50');
 
-// A client has no password, so switching to a client role drops any typed one.
-function withRole(formData: CreateUserInput, role: CreateUserInput['role']): CreateUserInput {
-  return isStaffRole(role) ? { ...formData, role } : { ...formData, role, password: undefined };
+// A role without a password (a client in email_link mode) drops any typed one.
+function withRole(formData: CreateUserInput, role: CreateUserInput['role'], mode: ClientSignInMode): CreateUserInput {
+  return usesPassword(role, mode) ? { ...formData, role } : { ...formData, role, password: undefined };
 }
 
-export function CreateUserFields({ formData, onChange, loading }: CreateUserFieldsProps) {
+export function CreateUserFields({ formData, onChange, loading, mode }: CreateUserFieldsProps) {
+  const hasPassword = usesPassword(formData.role, mode);
   return (
     <>
       <div className="space-y-1.5">
@@ -43,7 +49,7 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
           id="role"
           className={field}
           value={formData.role}
-          onChange={e => onChange(withRole(formData, e.target.value as CreateUserInput['role']))}
+          onChange={e => onChange(withRole(formData, e.target.value as CreateUserInput['role'], mode))}
           disabled={loading}
         >
           <option value="client">Client</option>
@@ -52,20 +58,24 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
         </select>
       </div>
 
-      {!isStaffRole(formData.role) && (
+      {!hasPassword && (
         <p className="text-xs text-muted-foreground">
           Clients have no password. Creating the account emails them an invite link: they open it, add their details and land on their build sheets. Later they sign in with a one-time email link.
         </p>
       )}
 
-      {isStaffRole(formData.role) && (
+      {hasPassword && (
         <div className="space-y-1.5">
           <label htmlFor="password" className={label}>Password</label>
+          <p id="password-temporary" className="text-xs text-muted-foreground">
+            A temporary password. No email is sent: share it with them yourself. They choose their own when they
+            first sign in.
+          </p>
           <input
             id="password"
             type="password"
             autoComplete="new-password"
-            aria-describedby="password-rules"
+            aria-describedby="password-temporary password-rules"
             className={field}
             value={formData.password ?? ''}
             onChange={e => onChange({ ...formData, password: e.target.value })}

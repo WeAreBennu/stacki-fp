@@ -8,6 +8,8 @@ const mockSupabase = {
   auth: { admin: { createUser: vi.fn(), deleteUser: vi.fn() } },
 };
 
+vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry: vi.fn() }));
+
 vi.mock('@/lib/db/supabase', () => ({
   createServerClient: () => mockSupabase,
 }));

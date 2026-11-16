@@ -3,11 +3,15 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  createUserSchema,
+  createUserSchemaFor,
+  resetPasswordSchema,
   updateUserSchema,
   userIdSchema,
   checkPasswordStrength,
 } from '@/lib/users/validation';
+
+// email_link mode: clients get an invite email and no password (PR #186).
+const createUserSchema = createUserSchemaFor('email_link');
 
 describe('createUserSchema', () => {
   it('should validate valid user input', () => {
@@ -164,7 +168,7 @@ describe('createUserSchema: passwords are staff-only', () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toEqual([
-        expect.objectContaining({ path: ['password'], message: 'Password is required for staff accounts' }),
+        expect.objectContaining({ path: ['password'], message: 'Password is required' }),
       ]);
     }
   });
@@ -189,6 +193,35 @@ describe('createUserSchema: passwords are staff-only', () => {
 
   it('accepts a client with no password', () => {
     expect(createUserSchema.safeParse({ email: base.email, role: 'client' }).success).toBe(true);
+  });
+});
+
+describe('createUserSchemaFor(password): clients get a temporary password', () => {
+  const schema = createUserSchemaFor('password');
+
+  it('requires a password for a client', () => {
+    const result = schema.safeParse({ email: 'c@example.com', role: 'client' });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toEqual([expect.objectContaining({ path: ['password'], message: 'Password is required' })]);
+    }
+  });
+
+  it('applies the staff strength rules to it', () => {
+    const result = schema.safeParse({ email: 'c@example.com', role: 'client', password: 'short' });
+    expect(result.success).toBe(false);
+  });
+
+  it('accepts a client with a strong temporary password', () => {
+    expect(schema.safeParse({ email: 'c@example.com', role: 'client', password: 'SecurePass123!' }).success).toBe(true);
+  });
+});
+
+describe('resetPasswordSchema', () => {
+  it('accepts a strong password only', () => {
+    expect(resetPasswordSchema.safeParse({ password: 'SecurePass123!' }).success).toBe(true);
+    expect(resetPasswordSchema.safeParse({ password: 'weak' }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ password: 'SecurePass123!', extra: 1 }).success).toBe(false);
   });
 });
 

@@ -1,6 +1,9 @@
-// Integration tests for 20261112130000_reject_client_password_sign_in.sql:
-// the Custom Access Token hook refuses a client's password sign-in and
-// refresh, while staff and email-link clients are unaffected.
+// Integration tests for the Custom Access Token hook
+// (20261112130000, 20261116120000, 20261116130000_client_sign_in_mode.sql):
+// users without a profile are always refused; in `email_link` mode a client's
+// password sign-in and refresh are refused, while staff and email-link clients
+// are unaffected; in `password` mode (the default) clients may use a password.
+// Flips public.auth_settings and restores `password` afterwards.
 // Requires a live local Supabase with the hook enabled
 // (docker compose up: GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_* in docker-compose.yml).
 
@@ -42,21 +45,61 @@ async function createUser(key: keyof typeof users, role: 'client' | 'admin' | 'd
   if (profileError) throw new Error(`Failed to create ${key} profile: ${profileError.message}`);
 }
 
-describe('Auth hook: clients sign in with the email link only', () => {
-  beforeAll(async () => {
-    await createUser('client', 'client');
-    await createUser('admin', 'admin');
-    await createUser('developer', 'developer');
-    await createUser('noProfile', null);
+async function setMode(mode: 'password' | 'email_link') {
+  const { error } = await supabaseAdmin.from('auth_settings').update({ client_sign_in_mode: mode }).eq('id', true);
+  if (error) throw new Error(`Failed to set client_sign_in_mode: ${error.message}`);
+}
+
+beforeAll(async () => {
+  await createUser('client', 'client');
+  await createUser('admin', 'admin');
+  await createUser('developer', 'developer');
+  await createUser('noProfile', null);
+});
+
+afterAll(async () => {
+  await setMode('password');
+  for (const { id } of Object.values(users)) {
+    if (!id) continue;
+    await supabaseAdmin.from('profiles').delete().eq('id', id);
+    await supabaseAdmin.auth.admin.deleteUser(id);
+  }
+});
+
+describe.sequential('Auth hook in password mode (the default)', () => {
+  beforeAll(() => setMode('password'));
+
+  it('lets a client sign in with a password', async () => {
+    const { data, error } = await newClient().auth.signInWithPassword({ email: users.client.email, password: PASSWORD });
+
+    expect(error).toBeNull();
+    expect(data.session).not.toBeNull();
   });
 
-  afterAll(async () => {
-    for (const { id } of Object.values(users)) {
-      if (!id) continue;
-      await supabaseAdmin.from('profiles').delete().eq('id', id);
-      await supabaseAdmin.auth.admin.deleteUser(id);
-    }
+  it('still refuses a user without a profile row', async () => {
+    const { error } = await newClient().auth.signInWithPassword({ email: users.noProfile.email, password: PASSWORD });
+
+    expect(error).not.toBeNull();
   });
+
+  it('does not let a user clear (or set) their own must_change_password', async () => {
+    const client = newClient();
+    await client.auth.signInWithPassword({ email: users.client.email, password: PASSWORD });
+
+    const { error } = await client.from('profiles').update({ must_change_password: true }).eq('id', users.client.id);
+    expect(error).not.toBeNull();
+  });
+
+  it('keeps auth_settings away from the public API roles', async () => {
+    const { data } = await newClient().from('auth_settings').select('*');
+    expect(data ?? []).toEqual([]);
+    const { error } = await newClient().from('auth_settings').update({ client_sign_in_mode: 'password' }).eq('id', true);
+    expect(error).not.toBeNull();
+  });
+});
+
+describe.sequential('Auth hook in email_link mode: clients sign in with the email link only', () => {
+  beforeAll(() => setMode('email_link'));
 
   it('refuses a password sign-in for a client', async () => {
     const { data, error } = await newClient().auth.signInWithPassword({ email: users.client.email, password: PASSWORD });

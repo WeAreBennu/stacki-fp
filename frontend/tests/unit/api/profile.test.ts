@@ -1,11 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { getOwnAccount, updateOwnAccount } = vi.hoisted(() => ({ getOwnAccount: vi.fn(), updateOwnAccount: vi.fn() }));
+const { getOwnAccount, updateOwnAccount, changeOwnPassword } = vi.hoisted(() => ({
+  getOwnAccount: vi.fn(),
+  updateOwnAccount: vi.fn(),
+  changeOwnPassword: vi.fn(),
+}));
 vi.mock('@/lib/users/updateOwnAccount', () => ({ getOwnAccount, updateOwnAccount }));
+vi.mock('@/lib/users/ownPassword', async (original) => ({
+  ...(await original<object>()),
+  changeOwnPassword,
+  ownPasswordDeps: { marker: 'real deps' },
+}));
 
 import { GET, PUT } from '@/pages/api/profile';
 
-const client = { id: 'u1', email: 'c@example.com', role: 'client', profileComplete: false };
+const client = { id: 'u1', email: 'c@example.com', role: 'client', profileComplete: false, mustChangePassword: false };
+const flagged = { ...client, mustChangePassword: true };
+const NEW_PASSWORD = 'Brand-New-Pass1';
 const account = { first_name: 'Ada', last_name: 'Lovelace', company_name: 'Acme', job_title: null };
 
 const ctx = (user: unknown, body?: unknown) =>
@@ -28,7 +39,13 @@ describe('GET /api/profile', () => {
     getOwnAccount.mockResolvedValue({ ...account, first_name: null });
     const response = await GET(ctx(client));
     expect(getOwnAccount).toHaveBeenCalledWith('u1');
-    expect(await response.json()).toEqual({ email: 'c@example.com', ...account, first_name: null, profileComplete: false });
+    expect(await response.json()).toEqual({
+      email: 'c@example.com',
+      ...account,
+      first_name: null,
+      profileComplete: false,
+      mustChangePassword: false,
+    });
   });
 
   it('returns 500 without leaking the error when the read fails', async () => {
@@ -68,7 +85,54 @@ describe('PUT /api/profile', () => {
     const response = await PUT(ctx(client, { ...account, first_name: '  Ada ' }));
     expect(response.status).toBe(200);
     expect(updateOwnAccount).toHaveBeenCalledWith('u1', account);
-    expect(await response.json()).toEqual({ ...account, profileComplete: true });
+    expect(await response.json()).toEqual({ ...account, profileComplete: true, home: '/forms' });
+    expect(changeOwnPassword).not.toHaveBeenCalled();
+  });
+
+  it('refuses a new password when no admin set a temporary one', async () => {
+    const response = await PUT(ctx(client, { ...account, new_password: NEW_PASSWORD }));
+    expect(response.status).toBe(400);
+    expect((await response.json()).details.new_password).toMatch(/after an admin sets a temporary one/);
+    expect(updateOwnAccount).not.toHaveBeenCalled();
+  });
+
+  it('requires a strong new password after an admin set one, reported with the field errors', async () => {
+    const response = await PUT(ctx(flagged, { ...account, first_name: '', new_password: 'weak' }));
+    expect(response.status).toBe(400);
+    const { details } = await response.json();
+    expect(details).toMatchObject({ first_name: expect.any(String), new_password: 'Password must be at least 12 characters' });
+    expect(changeOwnPassword).not.toHaveBeenCalled();
+  });
+
+  it('sets the new password, then saves the account and sends staff to their home', async () => {
+    changeOwnPassword.mockResolvedValue({ ok: true });
+    updateOwnAccount.mockResolvedValue(account);
+    const staff = { ...flagged, role: 'admin', email: 'a@qp.local' };
+
+    const response = await PUT(ctx(staff, { ...account, new_password: NEW_PASSWORD }));
+
+    expect(response.status).toBe(200);
+    expect(changeOwnPassword).toHaveBeenCalledWith(
+      { userId: 'u1', email: 'a@qp.local', password: NEW_PASSWORD },
+      { marker: 'real deps' }
+    );
+    expect(updateOwnAccount).toHaveBeenCalledWith('u1', account);
+    expect((await response.json()).home).toBe('/admin/users');
+  });
+
+  it('refuses the temporary password as the new one and saves nothing', async () => {
+    changeOwnPassword.mockResolvedValue({ ok: false, message: 'Choose a password different from the temporary one' });
+
+    const response = await PUT(ctx(flagged, { ...account, new_password: NEW_PASSWORD }));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).details).toEqual({ new_password: 'Choose a password different from the temporary one' });
+    expect(updateOwnAccount).not.toHaveBeenCalled();
+  });
+
+  it('treats a null body as empty fields', async () => {
+    const response = await PUT(ctx(client, 'null'));
+    expect(response.status).toBe(400);
   });
 
   it('returns 500 without leaking the error when saving fails', async () => {

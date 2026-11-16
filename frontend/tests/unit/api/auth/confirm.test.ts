@@ -19,6 +19,7 @@ vi.mock('@/lib/auth/sessionClient', () => ({
   }),
 }));
 vi.mock('@/lib/users/userService', () => ({ getUser }));
+vi.mock('@/lib/auth/clientSignInModeStore', () => ({ getClientSignInMode: async () => 'email_link' }));
 
 import { GET } from '@/pages/auth/confirm';
 import { GET as legacyCallback } from '@/pages/auth/callback';
@@ -33,7 +34,7 @@ function ctx(query: string) {
 }
 
 const signedIn = { data: { user: { id: 'u1' }, session: { access_token: 't' } }, error: null };
-const activeClient = { id: 'u1', role: 'client', is_active: true, first_name: null, last_name: null, company_name: 'Acme' };
+const activeClient = { id: 'u1', role: 'client', is_active: true, first_name: null, last_name: null, company_name: 'Acme', must_change_password: false };
 
 describe('GET /auth/confirm', () => {
   beforeEach(() => {

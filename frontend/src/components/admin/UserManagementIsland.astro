@@ -1,11 +1,19 @@
 ---
 import { UserManagementPage } from './UserManagementPage';
+import { getClientSignInMode } from '@/lib/auth/clientSignInModeStore';
 
 interface Props {
   currentUserId?: string;
+  currentUserRole?: string;
 }
 
-const { currentUserId } = Astro.props;
+const { currentUserId, currentUserRole } = Astro.props;
+const mode = await getClientSignInMode();
 ---
 
-<UserManagementPage client:load currentUserId={currentUserId} />
+<UserManagementPage
+  client:load
+  currentUserId={currentUserId}
+  mode={mode}
+  canResetPasswords={currentUserRole === 'admin'}
+/>

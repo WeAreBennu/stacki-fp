@@ -19,6 +19,7 @@ describe('UserTable', () => {
       role: 'developer',
       company_name: 'QP', first_name: null, last_name: null, job_title: null,
       is_active: true,
+      must_change_password: false,
       created_at: '2026-09-15T10:00:00Z',
       updated_at: '2026-09-15T10:00:00Z',
     },
@@ -28,6 +29,7 @@ describe('UserTable', () => {
       role: 'admin',
       company_name: 'QP', first_name: null, last_name: null, job_title: null,
       is_active: true,
+      must_change_password: false,
       created_at: '2026-09-15T11:00:00Z',
       updated_at: '2026-09-15T11:00:00Z',
     },
@@ -37,6 +39,7 @@ describe('UserTable', () => {
       role: 'client',
       company_name: 'Example Corp', first_name: null, last_name: null, job_title: null,
       is_active: false,
+      must_change_password: false,
       created_at: '2026-09-15T12:00:00Z',
       updated_at: '2026-09-15T12:00:00Z',
     },
@@ -114,6 +117,7 @@ describe('UserTable', () => {
         role: 'client',
         company_name: 'Test', first_name: null, last_name: null, job_title: null,
         is_active: false,
+        must_change_password: false,
         created_at: '2026-09-15T10:00:00Z',
         updated_at: '2026-09-15T10:00:00Z',
       },
@@ -159,6 +163,7 @@ describe('UserTable', () => {
         role: 'client',
         company_name: null, first_name: null, last_name: null, job_title: null,
         is_active: true,
+        must_change_password: false,
         created_at: '2026-09-15T10:00:00Z',
         updated_at: '2026-09-15T10:00:00Z',
       },
@@ -177,6 +182,13 @@ describe('UserTable', () => {
 
     const rows = container.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(3);
+  });
+
+  it('shows no Reset password unless the row is allowed it', () => {
+    render(
+      <UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} onResetPassword={vi.fn()} />
+    );
+    expect(screen.queryByRole('button', { name: /Reset password/ })).not.toBeInTheDocument();
   });
 
   it('changes a role from the row, but not on your own row', async () => {

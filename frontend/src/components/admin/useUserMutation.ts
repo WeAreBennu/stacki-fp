@@ -62,5 +62,9 @@ export function useUserMutation() {
   const changeRole = (id: string, role: UserRole) =>
     request(`/api/users/${id}`, 'PATCH', 'Failed to change role', { role });
 
-  return { loading, error, createUser, deleteUser, deactivateUser, changeRole };
+  // Admin-only: a new temporary password; the user must choose their own next.
+  const resetPassword = (id: string, password: string) =>
+    request(`/api/users/${id}/password`, 'POST', 'Failed to reset password', { password });
+
+  return { loading, error, createUser, deleteUser, deactivateUser, changeRole, resetPassword };
 }

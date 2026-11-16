@@ -15,6 +15,10 @@ interface UserTableProps {
   onDelete: (user: User) => void;
   onDeactivate: (userId: string) => void;
   onRoleChange: (userId: string, role: UserRole) => void;
+  // Set only when the viewer may reset this user's password (admins; not a
+  // client in email_link mode, who has no password).
+  canResetPassword?: (user: User) => boolean;
+  onResetPassword?: (user: User) => void;
 }
 
 // Role tags: admin in info, developer outlined, client muted.
@@ -35,7 +39,15 @@ const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'developer', label: 'Developer' },
 ];
 
-export function UserTable({ users, currentUserId, onDelete, onDeactivate, onRoleChange }: UserTableProps) {
+export function UserTable({
+  users,
+  currentUserId,
+  onDelete,
+  onDeactivate,
+  onRoleChange,
+  canResetPassword,
+  onResetPassword,
+}: UserTableProps) {
   if (users.length === 0) {
     return <p className={emptyBlock}>No users found</p>;
   }
@@ -91,6 +103,16 @@ export function UserTable({ users, currentUserId, onDelete, onDeactivate, onRole
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
+                      {onResetPassword && canResetPassword?.(user) && (
+                        <button
+                          type="button"
+                          onClick={() => onResetPassword(user)}
+                          className={cn(outlineButton, smallButton)}
+                          aria-label={`Reset password for ${user.email}`}
+                        >
+                          Reset password
+                        </button>
+                      )}
                       {user.is_active && (
                         <button
                           type="button"
