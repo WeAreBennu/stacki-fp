@@ -113,6 +113,18 @@ describe.sequential('Auth hook in password mode (the default)', () => {
     const { error } = await newClient().from('auth_settings').update({ client_sign_in_mode: 'password' }).eq('id', true);
     expect(error).not.toBeNull();
   });
+
+  // 20261116180000_auth_settings_grants.sql
+  it('lets even the service role only read and update auth_settings', async () => {
+    const { error: readError } = await supabaseAdmin.from('auth_settings').select('client_sign_in_mode').single();
+    expect(readError).toBeNull();
+    const { error: insertError } = await supabaseAdmin.from('auth_settings').insert({ id: true, client_sign_in_mode: 'password' });
+    expect(insertError).not.toBeNull();
+    const { error: deleteError } = await supabaseAdmin.from('auth_settings').delete().eq('id', true);
+    expect(deleteError).not.toBeNull();
+    const { data } = await supabaseAdmin.from('auth_settings').select('id');
+    expect(data).toHaveLength(1);
+  });
 });
 
 describe.sequential('Auth hook in email_link mode: clients sign in with the email link only', () => {
