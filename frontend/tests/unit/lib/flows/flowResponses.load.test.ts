@@ -5,7 +5,6 @@ import { MissingRevisionError } from '@/lib/flows/flowErrors';
 import { emptyAnswers } from '@/lib/flows/answers';
 import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flows/flowService';
 import { getFlowDraft } from '@/lib/flows/flowDrafts';
-import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import * as Sentry from '@sentry/astro';
 
@@ -19,10 +18,6 @@ vi.mock('@/lib/flows/flowService', () => ({
 
 vi.mock('@/lib/flows/flowDrafts', () => ({
   getFlowDraft: vi.fn(),
-}));
-
-vi.mock('@/lib/forms/permissionsService', () => ({
-  ensureFormAccess: vi.fn(),
 }));
 
 vi.mock('@/lib/flows/migrateFlowAnswers', () => ({
@@ -49,7 +44,6 @@ async function bodyOf(response: Response) {
 describe('loadFlowResponse', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(ensureFormAccess).mockResolvedValue(null);
     vi.mocked(getFlowDraft).mockResolvedValue(null);
     vi.mocked(latestModuleRevisions).mockResolvedValue({ 'die-info': 2 });
     vi.mocked(loadPinnedModules).mockResolvedValue(modules as any);
@@ -63,16 +57,6 @@ describe('loadFlowResponse', () => {
 
     expect(response.status).toBe(404);
     expect(await bodyOf(response)).toEqual({ error: 'Build sheet not found' });
-  });
-
-  it('returns the access denial when the user has no grant', async () => {
-    const denied = new Response(JSON.stringify({ error: 'nope' }), { status: 403 });
-    vi.mocked(ensureFormAccess).mockResolvedValue(denied);
-
-    const response = await loadFlowResponse(user);
-
-    expect(response).toBe(denied);
-    expect(ensureFormAccess).toHaveBeenCalledWith('flow-1', user);
   });
 
   it('uses the latest module revisions and empty answers when there is no draft', async () => {

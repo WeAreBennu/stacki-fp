@@ -11,7 +11,6 @@ const PROTECTED = [
   '/admin/users',
   '/admin/audit',
   '/dev/forms',
-  '/dev/forms/new',
   '/dev/forms/any-form-slug/edit',
 ];
 

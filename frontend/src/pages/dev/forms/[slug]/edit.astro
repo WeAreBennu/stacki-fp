@@ -1,15 +1,18 @@
 ---
 // Developer Form Builder - Edit Form, routed by slug (/dev/forms/<slug>/edit).
 // Page URLs never carry database ids: an old id link redirects here.
-// Admins edit modules only; the build sheet flow is defined in code.
+// Only the build sheet's modules and flow are edited here: admins edit
+// modules, and the flow itself is defined in code.
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import { FormBuilder } from '../../../../components/dev/FormBuilder';
 import { resolveFormRoute } from '../../../../lib/forms/resolveFormRoute';
+import { canEditForm } from '../../../../lib/flows/requireFormEditor';
 import { eyebrow } from '../../../../components/ui/traveler';
 
 const route = await resolveFormRoute(Astro.params.slug ?? '');
 if (route.kind === 'redirect') return Astro.redirect(`/dev/forms/${route.slug}/edit`, 301);
-if (route.kind === 'found' && Astro.locals.user?.role === 'admin' && route.formKind !== 'module') {
+const role = Astro.locals.user?.role;
+if (route.kind === 'found' && !(role && canEditForm(role, route.formKind))) {
   return Astro.redirect('/dev/forms', 302);
 }
 if (route.kind === 'not-found') Astro.response.status = 404;

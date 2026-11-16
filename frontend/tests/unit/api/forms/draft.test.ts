@@ -6,10 +6,6 @@ vi.mock('@/lib/forms/formService', () => ({
   saveDraft: vi.fn(),
 }));
 
-vi.mock('@/lib/forms/permissionsService', () => ({
-  ensureFormAccess: vi.fn(),
-}));
-
 vi.mock('@/lib/flows/flowWriteResponses', () => ({
   saveFlowDraftResponse: vi.fn(),
 }));
@@ -17,7 +13,6 @@ vi.mock('@/lib/flows/flowWriteResponses', () => ({
 import { GET, POST } from '@/pages/api/forms/[id]/draft';
 import { saveFlowDraftResponse } from '@/lib/flows/flowWriteResponses';
 import { getDraft, getFormSchema, saveDraft } from '@/lib/forms/formService';
-import { ensureFormAccess } from '@/lib/forms/permissionsService';
 
 const schema = {
   id: 'form_1',
@@ -42,7 +37,6 @@ describe('GET /api/forms/[id]/draft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getFormSchema).mockResolvedValue(schema);
-    vi.mocked(ensureFormAccess).mockResolvedValue(null);
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -56,9 +50,7 @@ describe('GET /api/forms/[id]/draft', () => {
     expect(response.status).toBe(200);
   });
 
-  it('returns 403 for a client without a form_permissions grant', async () => {
-    vi.mocked(ensureFormAccess).mockResolvedValue(new Response(null, { status: 403 }));
-
+  it('returns 403 to a client asking for a form that is not the build sheet', async () => {
     const response = await GET(ctx({ id: 'u1', role: 'client' }));
 
     expect(response.status).toBe(403);
@@ -71,7 +63,6 @@ describe('GET /api/forms/[id]/draft', () => {
     const response = await GET(ctx({ id: 'u1', role: 'client' }));
 
     expect(response.status).toBe(404);
-    expect(ensureFormAccess).not.toHaveBeenCalled();
     expect(getDraft).not.toHaveBeenCalled();
   });
 });
@@ -79,7 +70,6 @@ describe('GET /api/forms/[id]/draft', () => {
 describe('POST /api/forms/[id]/draft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(ensureFormAccess).mockResolvedValue(null);
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -93,9 +83,8 @@ describe('POST /api/forms/[id]/draft', () => {
     expect(response.status).toBe(404);
   });
 
-  it('returns 403 for a client without a form_permissions grant', async () => {
+  it('returns 403 to a client saving a form that is not the build sheet', async () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema);
-    vi.mocked(ensureFormAccess).mockResolvedValue(new Response(null, { status: 403 }));
 
     const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: {} }));
 

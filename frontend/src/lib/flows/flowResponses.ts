@@ -3,7 +3,6 @@
 import * as Sentry from '@sentry/astro';
 import type { AuthorizedUser } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
-import { ensureFormAccess } from '@/lib/forms/permissionsService';
 import { BUILD_SHEET_FLOW, moduleSlugsOf } from '@/lib/flows/buildSheet';
 import { emptyAnswers } from '@/lib/flows/answers';
 import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors';
@@ -24,9 +23,6 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
     if (!form) {
       return jsonResponse({ error: 'Build sheet not found' }, 404);
     }
-
-    const denied = await ensureFormAccess(form.id, user);
-    if (denied) return denied;
 
     const draft = await getFlowDraft(form.id, user.id);
     const pins =

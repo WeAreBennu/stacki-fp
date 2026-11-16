@@ -1,11 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
-import { FormRenderer } from '@/components/forms/FormRenderer';
 import { FormStep } from '@/components/forms/FormStep';
-import type { EvaluationContext, FormSchema, FormStep as FormStepType } from '@/lib/forms/types';
+import type { EvaluationContext, FormStep as FormStepType } from '@/lib/forms/types';
 
 const wafers: FormStepType = {
   id: 'wafers',
@@ -26,46 +25,7 @@ const wafers: FormStepType = {
   ],
 };
 
-const schema = {
-  id: 'form-1',
-  name: 'Build sheet',
-  slug: 'build-sheet',
-  version: 1,
-  steps: [wafers],
-  created_at: '2026-01-01T00:00:00Z',
-  updated_at: '2026-01-01T00:00:00Z',
-  created_by: 'u1',
-} as unknown as FormSchema;
-
 const context: EvaluationContext = { formData: {}, currentStep: 0 };
-
-describe('group rendering through FormRenderer', () => {
-  it('shows the group with its restored rows from a draft', () => {
-    const draft = {
-      id: 'd1',
-      form_id: 'form-1',
-      user_id: 'u1',
-      current_step: 0,
-      completed_steps: [],
-      data: { wafers: { rows: [{ lot: 'A' }, { lot: 'B' }] } },
-      created_at: '',
-      updated_at: '',
-      last_saved_at: '',
-    };
-    render(<FormRenderer schema={schema} draft={draft as any} onSave={vi.fn()} onSubmit={vi.fn()} autoSaveInterval={0} />);
-    expect(screen.getByRole('group', { name: 'Wafer rows 1 of 2' })).toBeInTheDocument();
-    expect(screen.getAllByRole('textbox', { name: /^Lot/ })[0]).toHaveValue('A');
-    expect(screen.getAllByRole('textbox', { name: /^Lot/ })[1]).toHaveValue('B');
-    expect(screen.getByRole('button', { name: 'Add another' })).toBeEnabled();
-  });
-
-  it('adds a row from the form and lets the user type into it', async () => {
-    render(<FormRenderer schema={schema} onSave={vi.fn()} onSubmit={vi.fn()} autoSaveInterval={0} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Add another' }));
-    const second = screen.getByRole('group', { name: 'Wafer rows 2 of 2' });
-    expect(within(second).getByRole('textbox', { name: /^Lot/ })).toHaveFocus();
-  });
-});
 
 describe('group rendering through FormStep', () => {
   const stepProps = (overrides: Partial<Parameters<typeof FormStep>[0]> = {}) => ({

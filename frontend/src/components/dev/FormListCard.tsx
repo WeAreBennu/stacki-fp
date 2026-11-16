@@ -1,18 +1,14 @@
 // Form Builder list card: one schema row with the actions its kind allows.
-// Flows show only Assign Access, modules only Edit, forms Edit/Preview/Assign Access.
-// Admins may not edit ordinary forms (the edit page redirects them).
+// The flow is defined in code, so its card only opens a preview; a module opens Edit.
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { eyebrow } from '@/components/ui/traveler';
 import type { FormSchema } from '@/lib/forms/types';
-import type { UserRole } from '@/lib/users/types';
 
 interface FormListCardProps {
   schema: FormSchema;
-  role?: UserRole;
-  onAssign: (schema: FormSchema) => void;
   // The modules a flow uses. A flow has no steps of its own, so its counts
   // come from these.
   flowModules?: FormSchema[];
@@ -24,8 +20,7 @@ function isoDate(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toISOString().slice(0, 10);
 }
 
-export function FormListCard({ schema, role, onAssign, flowModules = [] }: FormListCardProps) {
-  const isAdmin = role === 'admin';
+export function FormListCard({ schema, flowModules = [] }: FormListCardProps) {
   const kind = schema.kind ?? 'form';
   const editHref = `/dev/forms/${schema.slug}/edit`;
   const steps = kind === 'flow' ? flowModules.flatMap((module) => module.steps) : schema.steps;
@@ -48,28 +43,13 @@ export function FormListCard({ schema, role, onAssign, flowModules = [] }: FormL
           </div>
           <div className="flex flex-wrap gap-2">
             {kind === 'flow' && (
-              <Button variant="outline" size="sm" onClick={() => onAssign(schema)}>
-                Assign access
+              <Button variant="outline" size="sm" onClick={() => window.open(`/forms/${schema.slug}`, '_blank')}>
+                Preview
               </Button>
             )}
             {kind === 'module' && (
               <Button variant="outline" size="sm" onClick={() => window.location.href = editHref}>
                 Edit
-              </Button>
-            )}
-            {kind === 'form' && !isAdmin && (
-              <Button variant="outline" size="sm" onClick={() => window.location.href = editHref}>
-                Edit
-              </Button>
-            )}
-            {kind === 'form' && (
-              <Button variant="outline" size="sm" onClick={() => window.open(`/forms/${schema.slug}`, '_blank')}>
-                Preview
-              </Button>
-            )}
-            {kind === 'form' && (
-              <Button variant="outline" size="sm" onClick={() => onAssign(schema)}>
-                Assign access
               </Button>
             )}
           </div>

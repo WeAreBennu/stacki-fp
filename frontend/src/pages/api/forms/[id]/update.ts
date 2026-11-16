@@ -6,7 +6,7 @@ import { ZodError } from 'zod';
 import { updateFormSchemaInput } from '@/lib/forms/validation';
 import { updateFormSchema } from '@/lib/forms/formService';
 import { FormNotFoundError } from '@/lib/forms/formErrors';
-import { requireFormEditor, flowGuardError } from '@/lib/flows/requireFormEditor';
+import { requireFormEditor, flowGuardError, flowRowError } from '@/lib/flows/requireFormEditor';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
@@ -28,12 +28,8 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     const body = await request.json();
     const input = updateFormSchemaInput.parse(body);
 
-    if (editor.schema.kind === 'flow') {
-      return new Response(JSON.stringify({ error: 'The build sheet flow is defined in code' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+    const flowRow = flowRowError(editor.schema);
+    if (flowRow) return flowRow;
 
     const guardFailure = flowGuardError(editor.schema, input.steps);
     if (guardFailure) return guardFailure;

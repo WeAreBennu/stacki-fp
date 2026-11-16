@@ -1,34 +1,27 @@
 // Form Builder Header
-// Page header for the builder: eyebrow, title, Cancel and Save form.
+// Page header for the builder: eyebrow, title, Delete form, Cancel and Save form.
 
 import { Button } from '@/components/ui/button';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { DeleteFormControl } from './DeleteFormControl';
 
 interface FormBuilderHeaderProps {
-  isEdit: boolean;
+  // The saved form being edited; Delete form acts on it.
+  form: { id: string; name: string };
   saving: boolean;
   onSave: () => void;
   onCancel: () => void;
-  // The saved form Delete form acts on; left out for a new form.
-  deleteForm?: { id: string; name: string };
 }
 
-export function FormBuilderHeader({
-  isEdit,
-  saving,
-  onSave,
-  onCancel,
-  deleteForm,
-}: FormBuilderHeaderProps) {
+export function FormBuilderHeader({ form, saving, onSave, onCancel }: FormBuilderHeaderProps) {
   return (
     <header className={pageHeader}>
       <div>
-        <p className={eyebrow}>Developer · Forms · {isEdit ? 'Edit' : 'New'}</p>
-        <h1 className={pageTitle}>{isEdit ? 'Edit form' : 'New form'}</h1>
+        <p className={eyebrow}>Developer · Forms · Edit</p>
+        <h1 className={pageTitle}>Edit form</h1>
       </div>
       <div className="flex gap-2">
-        {deleteForm && <DeleteFormControl formId={deleteForm.id} formName={deleteForm.name} />}
+        <DeleteFormControl formId={form.id} formName={form.name} />
         <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>

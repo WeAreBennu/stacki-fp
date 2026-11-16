@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormBuilderList } from '@/components/dev/FormBuilderList';
@@ -8,19 +8,12 @@ vi.mock('@/lib/db/authFetch', () => ({
   authFetch: (...args: unknown[]) => authFetchMock(...args),
 }));
 
-const permissionsDialogProps: Array<{ formId: string; formName: string; onClose: () => void }> = [];
-vi.mock('@/components/dev/FormPermissionsDialog', () => ({
-  FormPermissionsDialog: (props: { formId: string; formName: string; onClose: () => void }) => {
-    permissionsDialogProps.push(props);
-    return <div role="dialog" aria-label={`Access for ${props.formName}`}>permissions</div>;
-  },
-}));
-
 const schema = (overrides: Record<string, unknown> = {}) => ({
   id: 'f1',
   slug: 'intake',
   name: 'Intake',
   description: 'Client intake',
+  kind: 'module',
   version: 3,
   steps: [
     { id: 's1', title: 'A', description: '', fields: [{ id: 'a' }, { id: 'b' }] },
@@ -34,38 +27,27 @@ const schema = (overrides: Record<string, unknown> = {}) => ({
 
 const okJson = (body: unknown) => ({ ok: true, json: async () => body });
 
-describe('FormBuilderList (coverage)', () => {
-  const originalLocation = window.location;
-  let openSpy: ReturnType<typeof vi.fn>;
+async function showModules() {
+  render(<FormBuilderList />);
+  await userEvent.setup().click(await screen.findByRole('tab', { name: 'Modules' }));
+}
 
+describe('FormBuilderList (coverage)', () => {
   beforeEach(() => {
     authFetchMock.mockReset();
-    permissionsDialogProps.length = 0;
-    openSpy = vi.fn();
-    vi.stubGlobal('open', openSpy);
-    Object.defineProperty(window, 'location', {
-      value: { href: 'http://localhost/dev/forms', origin: 'http://localhost' },
-      writable: true,
-      configurable: true,
-    });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    Object.defineProperty(window, 'location', { value: originalLocation, writable: true, configurable: true });
   });
 
   it('shows a loading state until the forms arrive', async () => {
     authFetchMock.mockResolvedValue(okJson({ schemas: [] }));
     render(<FormBuilderList />);
     expect(screen.getByText('Loading forms...')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText('No forms yet.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('The build sheet flow is missing.')).toBeInTheDocument());
     expect(authFetchMock).toHaveBeenCalledWith('/api/forms');
   });
 
-  it('lists each form with counts, date and description', async () => {
+  it('lists each module with counts, date and description', async () => {
     authFetchMock.mockResolvedValue(okJson({ schemas: [schema()] }));
-    render(<FormBuilderList />);
+    await showModules();
     expect(await screen.findByText('Intake')).toBeInTheDocument();
     expect(screen.getByText('Client intake')).toBeInTheDocument();
     expect(screen.getByText('Fields').nextElementSibling).toHaveTextContent('3');
@@ -73,9 +55,9 @@ describe('FormBuilderList (coverage)', () => {
     expect(screen.getByText('Version').nextElementSibling).toHaveTextContent('3');
   });
 
-  it('omits the description when a form has none', async () => {
+  it('omits the description when a module has none', async () => {
     authFetchMock.mockResolvedValue(okJson({ schemas: [schema({ description: '' })] }));
-    render(<FormBuilderList />);
+    await showModules();
     await screen.findByText('Intake');
     expect(screen.queryByText('Client intake')).toBeNull();
   });
@@ -83,7 +65,7 @@ describe('FormBuilderList (coverage)', () => {
   it('treats a response with no schemas key as an empty list', async () => {
     authFetchMock.mockResolvedValue(okJson({}));
     render(<FormBuilderList />);
-    expect(await screen.findByText('No forms yet.')).toBeInTheDocument();
+    expect(await screen.findByText('The build sheet flow is missing.')).toBeInTheDocument();
   });
 
   it('shows the fetch error when the response is not ok', async () => {
@@ -96,43 +78,5 @@ describe('FormBuilderList (coverage)', () => {
     authFetchMock.mockRejectedValue('boom');
     render(<FormBuilderList />);
     expect(await screen.findByText('Failed to load forms')).toBeInTheDocument();
-  });
-
-  it('navigates to the create page from the header and the empty state', async () => {
-    const user = userEvent.setup();
-    authFetchMock.mockResolvedValue(okJson({ schemas: [] }));
-    render(<FormBuilderList />);
-    await screen.findByText('No forms yet.');
-    await user.click(screen.getByRole('button', { name: 'Create your first form' }));
-    expect(window.location.href).toBe('/dev/forms/new');
-    window.location.href = 'http://localhost/dev/forms';
-    await user.click(screen.getByRole('button', { name: 'New form' }));
-    expect(window.location.href).toBe('/dev/forms/new');
-  });
-
-  it('edits by slug and previews in a new tab', async () => {
-    const user = userEvent.setup();
-    authFetchMock.mockResolvedValue(okJson({ schemas: [schema()] }));
-    render(<FormBuilderList />);
-    await screen.findByText('Intake');
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(window.location.href).toBe('/dev/forms/intake/edit');
-    await user.click(screen.getByRole('button', { name: 'Preview' }));
-    expect(openSpy).toHaveBeenCalledWith('/forms/intake', '_blank');
-  });
-
-  it('opens and closes the access dialog for a form', async () => {
-    const user = userEvent.setup();
-    authFetchMock.mockResolvedValue(okJson({ schemas: [schema()] }));
-    render(<FormBuilderList />);
-    await screen.findByText('Intake');
-    await user.click(screen.getByRole('button', { name: 'Assign access' }));
-    expect(permissionsDialogProps[permissionsDialogProps.length - 1]).toMatchObject({
-      formId: 'f1',
-      formName: 'Intake',
-    });
-    expect(screen.getByRole('dialog', { name: 'Access for Intake' })).toBeInTheDocument();
-    permissionsDialogProps[permissionsDialogProps.length - 1].onClose();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

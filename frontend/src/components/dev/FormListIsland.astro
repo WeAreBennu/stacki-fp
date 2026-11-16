@@ -1,11 +1,5 @@
 ---
 import { FormBuilderList } from './FormBuilderList';
-
-interface Props {
-  role?: 'client' | 'admin' | 'developer';
-}
-
-const { role } = Astro.props;
 ---
 
-<FormBuilderList client:load role={role} />
+<FormBuilderList client:load />

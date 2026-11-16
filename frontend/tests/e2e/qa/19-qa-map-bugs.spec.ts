@@ -8,7 +8,7 @@ import { removeForms } from './support/cleanup';
 import { createForm, createSubmission, formPath, submission } from './support/data';
 import { RUN_ID } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
-import { emptySeparatorBands, UUID } from './support/layout';
+import { emptySeparatorBands } from './support/layout';
 import { formAData, FORM_A_STEPS } from './support/schemas';
 import { openDialog, openSubmissions } from './support/submissions';
 import type { FormStep } from '../../../src/lib/forms/types';
@@ -28,7 +28,7 @@ const STEPS: FormStep[] = [
 const ids = { form: '', subs: '', sub1: '', sub2: '' };
 
 test.beforeAll(async () => {
-  ids.form = await createForm(FORM, STEPS);
+  ids.form = await createForm(FORM, STEPS, 'module');
   ids.subs = await createForm(`${MARK} subs`, FORM_A_STEPS);
   ids.sub1 = await createSubmission(ids.subs, 'client2@globex.example.com', formAData(`${MARK} one`));
   ids.sub2 = await createSubmission(ids.subs, 'client2@globex.example.com', formAData(`${MARK} two`));
@@ -70,9 +70,10 @@ test.describe('19. QA Map bugs', () => {
     expect(await emptySeparatorBands(page.locator('body'))).toEqual([]);
   });
 
-  test('[QA-MAP:steps-count] a form card counts its steps and fields', async ({ as }) => {
+  test('[QA-MAP:steps-count] a module card counts its steps and fields', async ({ as }) => {
     const page = await as('dev1');
     await openFormList(page);
+    await page.getByRole('tab', { name: 'Modules' }).click();
     await expect(stat(page, FORM, 'Steps')).toHaveText('2');
     await expect(stat(page, FORM, 'Fields')).toHaveText('3');
   });
@@ -83,22 +84,6 @@ test.describe('19. QA Map bugs', () => {
     await expect(card(page, 'QP Build Sheet')).toBeVisible();
     await expect(stat(page, 'QP Build Sheet', 'Steps')).not.toHaveText('0');
     await expect(stat(page, 'QP Build Sheet', 'Fields')).not.toHaveText('0');
-  });
-
-  test('[QA-MAP:assign-access-names] picking a client in Assign access shows their email, not their id', async ({ as }) => {
-    const page = await as('dev1');
-    await openFormList(page);
-    await card(page, FORM).getByRole('button', { name: /assign access/i }).click();
-    const dialog = page.getByRole('dialog', { name: new RegExp(`manage access: ${FORM}`, 'i') });
-    await expect(dialog.getByText('Loading...')).toHaveCount(0);
-
-    const picker = dialog.getByRole('combobox', { name: 'Client' });
-    await picker.click();
-    await page.getByRole('option', { name: 'client1@acme.example.com' }).click();
-
-    await expect(picker).toContainText('client1@acme.example.com');
-    await expect(picker).not.toHaveText(UUID);
-    await dialog.getByRole('button', { name: 'Done' }).click();
   });
 
   test('[QA-MAP:type-dropdown] every field type is fully visible in the Type dropdown, Unit and Repeatable included', async ({ as }) => {

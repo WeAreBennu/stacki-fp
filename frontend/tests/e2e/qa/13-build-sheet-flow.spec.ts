@@ -6,11 +6,10 @@
 
 import type { Page } from '@playwright/test';
 import { emptyAnswers } from '../../../src/lib/flows/answers';
-import { grant, revoke } from './support/data';
 import { axeViolations, expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { openDialog, openSubmissions } from './support/submissions';
 import {
-  CLIENT, clearClient, clientDraft, completeAnswers, fillSteps, flowFormId, latestModules, latestSubmission, putDraft,
+  clearClient, clientDraft, completeAnswers, fillSteps, flowFormId, latestModules, latestSubmission, putDraft,
 } from './support/buildSheet';
 
 test.describe.configure({ mode: 'serial' });
@@ -30,7 +29,6 @@ async function openBuildSheet(page: Page): Promise<void> {
 test.beforeAll(async () => {
   formId = await flowFormId();
   await clearClient(formId);
-  await grant(formId, CLIENT);
   // Start is filled already, so the outline can jump; the client lands on Services.
   const { modules, pins } = await latestModules();
   const answers = { ...emptyAnswers(), start: fillSteps(modules['shared-start'].steps) };
@@ -39,7 +37,6 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await clearClient(formId);
-  await revoke(formId, CLIENT);
 });
 
 test.describe('13. Build sheet flow', () => {

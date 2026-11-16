@@ -18,6 +18,13 @@ vi.mock('@/lib/db/authFetch', () => ({
 import { useFormBuilder } from '@/components/dev/useFormBuilder';
 
 const signedIn = { data: { session: { access_token: 'tok-1' } } };
+const oneStep = [{ id: 's1', title: 'A', description: '', fields: [] }];
+
+// Edits form-1 with a load that never settles, so only the test sets state.
+function editing() {
+  authFetchMock.mockReturnValue(new Promise(() => {}));
+  return renderHook(() => useFormBuilder('form-1'));
+}
 const signedOut = { data: { session: null } };
 
 describe('useFormBuilder (coverage)', () => {
@@ -60,15 +67,8 @@ describe('useFormBuilder (coverage)', () => {
     await waitFor(() => expect(result.current.error).toBe('Failed to load form'));
   });
 
-  it('starts a new form with one empty step', () => {
-    const { result } = renderHook(() => useFormBuilder());
-    expect(result.current.steps).toHaveLength(1);
-    expect(result.current.steps[0]).toMatchObject({ title: 'Step 1', fields: [] });
-    expect(authFetchMock).not.toHaveBeenCalled();
-  });
-
   it('requires a name before saving', async () => {
-    const { result } = renderHook(() => useFormBuilder());
+    const { result } = editing();
     let ok = true;
     await act(async () => {
       ok = await result.current.saveForm();
@@ -79,11 +79,8 @@ describe('useFormBuilder (coverage)', () => {
   });
 
   it('requires at least one step before saving', async () => {
-    const { result } = renderHook(() => useFormBuilder());
-    act(() => {
-      result.current.setName('Named');
-      result.current.setSteps([]);
-    });
+    const { result } = editing();
+    act(() => result.current.setName('Named'));
     await act(async () => {
       await result.current.saveForm();
     });
@@ -91,7 +88,7 @@ describe('useFormBuilder (coverage)', () => {
   });
 
   it('refuses to save duplicate field ids', async () => {
-    const { result } = renderHook(() => useFormBuilder());
+    const { result } = editing();
     act(() => {
       result.current.setName('Named');
       result.current.setSteps([
@@ -107,8 +104,11 @@ describe('useFormBuilder (coverage)', () => {
 
   it('asks for a sign-in when there is no session', async () => {
     getSessionMock.mockResolvedValue(signedOut);
-    const { result } = renderHook(() => useFormBuilder());
-    act(() => result.current.setName('Named'));
+    const { result } = editing();
+    act(() => {
+      result.current.setName('Named');
+      result.current.setSteps(oneStep);
+    });
     let ok = true;
     await act(async () => {
       ok = await result.current.saveForm();
@@ -118,10 +118,10 @@ describe('useFormBuilder (coverage)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('creates a new form with POST, strips builder-only ids, and redirects to its edit page', async () => {
+  it('saves with PUT and the session token, strips builder-only ids, and clears the success flag', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ slug: 'named-form' }) });
-    const { result } = renderHook(() => useFormBuilder());
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({}) });
+    const { result } = editing();
     act(() => {
       result.current.setName('Named');
       result.current.setDescription('Desc');
@@ -137,13 +137,12 @@ describe('useFormBuilder (coverage)', () => {
 
     expect(ok).toBe(true);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/forms/create');
-    expect(init.method).toBe('POST');
+    expect(url).toBe('/api/forms/form-1/update');
+    expect(init.method).toBe('PUT');
     expect(init.headers.Authorization).toBe('Bearer tok-1');
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({ name: 'Named', description: 'Desc', version: 1 });
     expect(body.steps[0].fields[0]).toEqual({ id: 'f1', label: 'L' });
-    expect(window.location.href).toMatch(/\/dev\/forms\/named-form\/edit$/);
     expect(result.current.success).toBe(true);
     expect(result.current.saving).toBe(false);
 
@@ -153,7 +152,7 @@ describe('useFormBuilder (coverage)', () => {
     expect(result.current.success).toBe(false);
   });
 
-  it('updates an existing form with PUT and stays on the page', async () => {
+  it('saves a loaded form with PUT and stays on the page', async () => {
     authFetchMock.mockResolvedValue({ ok: true, json: async () => ({ name: 'Old', steps: [{ id: 's1', title: 'T', description: '', fields: [] }] }) });
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({}) });
     const before = window.location.href;
@@ -172,8 +171,11 @@ describe('useFormBuilder (coverage)', () => {
 
   it('reports a failed save from the server', async () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
-    const { result } = renderHook(() => useFormBuilder());
-    act(() => result.current.setName('Named'));
+    const { result } = editing();
+    act(() => {
+      result.current.setName('Named');
+      result.current.setSteps(oneStep);
+    });
     let ok = true;
     await act(async () => {
       ok = await result.current.saveForm();
@@ -185,8 +187,11 @@ describe('useFormBuilder (coverage)', () => {
 
   it('reports a generic save failure when a non-Error is thrown', async () => {
     fetchMock.mockRejectedValue('network');
-    const { result } = renderHook(() => useFormBuilder());
-    act(() => result.current.setName('Named'));
+    const { result } = editing();
+    act(() => {
+      result.current.setName('Named');
+      result.current.setSteps(oneStep);
+    });
     await act(async () => {
       await result.current.saveForm();
     });

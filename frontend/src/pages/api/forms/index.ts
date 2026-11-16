@@ -3,7 +3,7 @@
 
 import type { APIRoute } from 'astro';
 import { listFormSchemas } from '@/lib/forms/formService';
-import { listAccessibleFormIds } from '@/lib/forms/permissionsService';
+import { canFillForm } from '@/lib/forms/formAccess';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
@@ -14,15 +14,8 @@ export const GET: APIRoute = async ({ locals }) => {
   if (authResult instanceof Response) return authResult;
 
   try {
-    let schemas = await listFormSchemas();
-
-    // admin/developer manage forms and need to see all of them; a client
-    // only sees forms they've been explicitly granted access to.
-    // Modules are internal building blocks: a client never sees them.
-    if (authResult.role === 'client') {
-      const accessibleIds = new Set(await listAccessibleFormIds(authResult.id));
-      schemas = schemas.filter(schema => accessibleIds.has(schema.id) && schema.kind !== 'module');
-    }
+    // Staff see every row; a client sees only the build sheet flow.
+    const schemas = (await listFormSchemas()).filter(schema => canFillForm(authResult.role, schema.kind));
 
     return new Response(JSON.stringify({ schemas }), {
       status: 200,

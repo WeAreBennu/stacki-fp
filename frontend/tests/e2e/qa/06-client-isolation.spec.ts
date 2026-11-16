@@ -2,7 +2,7 @@
 
 import { tokenFor, userIdFor } from './support/auth';
 import { removeForms, removeUploads } from './support/cleanup';
-import { createDraft, createForm, createSubmission, grant, submission } from './support/data';
+import { createDraft, createForm, createSubmission, submission } from './support/data';
 import { rest } from './support/db';
 import { ANON_KEY, RUN_ID, SUPABASE_URL } from './support/env';
 import { expect, test } from './support/fixtures';
@@ -24,8 +24,6 @@ function asClient(key: AccountKey, path: string, init: RequestInit = {}) {
 
 test.beforeAll(async () => {
   ids.form = await createForm(NAME, FORM_A_STEPS);
-  await grant(ids.form, 'client1@acme.example.com');
-  await grant(ids.form, 'client2@globex.example.com');
   ids.sub = await createSubmission(ids.form, 'client1@acme.example.com', formAData(`${RUN_ID} secret`));
   await createDraft(ids.form, 'client1@acme.example.com', { details: { customer_name: `${RUN_ID} draft secret` } });
   // Uploaded with client1's own token, so storage RLS applies as in the app.

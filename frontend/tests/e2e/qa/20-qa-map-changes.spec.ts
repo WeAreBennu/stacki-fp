@@ -7,7 +7,7 @@
 import type { Page } from '@playwright/test';
 import { flowFormId } from './support/buildSheet';
 import { removeForms } from './support/cleanup';
-import { createForm, createSubmission, formPath, grant, revoke, submission } from './support/data';
+import { createForm, createSubmission, formPath, submission } from './support/data';
 import { profileByEmail, rest } from './support/db';
 import { RUN_ID } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
@@ -31,8 +31,7 @@ const LONG_SELECT: FormStep[] = [
 const ids = { form: '', subs: '', review: '', approve: '', changes: '', flow: '' };
 
 test.beforeAll(async () => {
-  ids.form = await createForm(`${MARK} long select`, LONG_SELECT);
-  await grant(ids.form, CLIENT);
+  ids.form = await createForm(`${MARK} long select`, LONG_SELECT, 'module');
   ids.subs = await createForm(`${MARK} subs`, FORM_A_STEPS);
   ids.review = await createSubmission(ids.subs, CLIENT, formAData(`${MARK} review`));
   ids.approve = await createSubmission(ids.subs, CLIENT, formAData(`${MARK} approve`));
@@ -43,7 +42,6 @@ test.afterAll(async () => {
   await removeForms([ids.form, ids.subs]);
   const { id } = await profileByEmail(CLIENT);
   await rest(`form_drafts?form_id=eq.${ids.flow}&user_id=eq.${id}`, { method: 'DELETE' });
-  await revoke(ids.flow, CLIENT);
 });
 
 async function go(page: Page, path: string) {
@@ -138,7 +136,6 @@ test.describe('20. QA Map changes: build sheet and builder', () => {
     const client = await profileByEmail(CLIENT);
     expect(client.company_name).toBeTruthy();
     await rest(`form_drafts?form_id=eq.${ids.flow}&user_id=eq.${client.id}`, { method: 'DELETE' });
-    await grant(ids.flow, CLIENT);
 
     const page = await fresh('client2');
     await go(page, '/forms/build-sheet');
@@ -172,20 +169,6 @@ test.describe('20. QA Map changes: build sheet and builder', () => {
     await search.fill('Part 2');
     await expect(page.getByRole('option')).toHaveCount(11); // Part 02, Part 20-29
     await page.keyboard.press('Enter');
-  });
-
-  test('[QA-MAP:searchable-dropdowns] the Assign access client picker can be searched', async ({ as }) => {
-    const page = await as('dev1');
-    await go(page, '/dev/forms');
-    await flowCard(page).getByRole('button', { name: /assign access/i }).click();
-    const dialog = page.getByRole('dialog', { name: /manage access/i });
-    await dialog.getByRole('combobox', { name: 'Client' }).click();
-    const search = page.getByRole('searchbox').or(page.getByRole('combobox', { name: /search/i }));
-    await expect(search).toBeVisible();
-    await search.fill('acme');
-    const options = await page.getByRole('option').allInnerTexts();
-    expect(options.length).toBeGreaterThan(0);
-    expect(options.every((o) => /acme/i.test(o))).toBe(true);
   });
 
   test('[QA-MAP:regex-presets] text validation offers presets, and a regex box only after choosing Custom', async ({ as }) => {

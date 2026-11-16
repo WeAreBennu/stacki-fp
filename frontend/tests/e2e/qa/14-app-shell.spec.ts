@@ -63,7 +63,7 @@ test.describe('14. App header', () => {
 
   test('Forms stays current inside the form builder', async ({ as }) => {
     const page = await as('dev1');
-    await page.goto('/dev/forms/new');
+    await page.goto('/dev/forms/build-sheet/edit');
     await expect(siteNav(page).getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page');
   });
 
