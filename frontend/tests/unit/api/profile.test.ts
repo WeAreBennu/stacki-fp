@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { getOwnAccount, updateOwnAccount, changeOwnPassword } = vi.hoisted(() => ({
+const { getOwnAccount, updateOwnAccount, changeOwnPassword, requestAccessToken } = vi.hoisted(() => ({
+  requestAccessToken: vi.fn(),
   getOwnAccount: vi.fn(),
   updateOwnAccount: vi.fn(),
   changeOwnPassword: vi.fn(),
 }));
 vi.mock('@/lib/users/updateOwnAccount', () => ({ getOwnAccount, updateOwnAccount }));
+vi.mock('@/lib/auth/sessionClient', () => ({ requestAccessToken }));
 vi.mock('@/lib/users/ownPassword', async (original) => ({
   ...(await original<object>()),
   changeOwnPassword,
@@ -104,7 +106,15 @@ describe('PUT /api/profile', () => {
     expect(changeOwnPassword).not.toHaveBeenCalled();
   });
 
+  it('needs the caller\'s own session token to change the password', async () => {
+    requestAccessToken.mockResolvedValue(null);
+    const response = await PUT(ctx(flagged, { ...account, new_password: NEW_PASSWORD }));
+    expect(response.status).toBe(401);
+    expect(changeOwnPassword).not.toHaveBeenCalled();
+  });
+
   it('sets the new password, then saves the account and sends staff to their home', async () => {
+    requestAccessToken.mockResolvedValue('user-jwt');
     changeOwnPassword.mockResolvedValue({ ok: true });
     updateOwnAccount.mockResolvedValue(account);
     const staff = { ...flagged, role: 'admin', email: 'a@qp.local' };
@@ -113,7 +123,7 @@ describe('PUT /api/profile', () => {
 
     expect(response.status).toBe(200);
     expect(changeOwnPassword).toHaveBeenCalledWith(
-      { userId: 'u1', email: 'a@qp.local', password: NEW_PASSWORD },
+      { userId: 'u1', email: 'a@qp.local', password: NEW_PASSWORD, accessToken: 'user-jwt' },
       { marker: 'real deps' }
     );
     expect(updateOwnAccount).toHaveBeenCalledWith('u1', account);
@@ -121,6 +131,7 @@ describe('PUT /api/profile', () => {
   });
 
   it('refuses the temporary password as the new one and saves nothing', async () => {
+    requestAccessToken.mockResolvedValue('user-jwt');
     changeOwnPassword.mockResolvedValue({ ok: false, message: 'Choose a password different from the temporary one' });
 
     const response = await PUT(ctx(flagged, { ...account, new_password: NEW_PASSWORD }));

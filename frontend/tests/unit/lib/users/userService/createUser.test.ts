@@ -7,6 +7,7 @@ vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry }));
 
 const mockSupabase = {
   from: vi.fn(),
+  rpc: vi.fn(),
   auth: { admin: { createUser: vi.fn(), inviteUserByEmail: vi.fn(), deleteUser: vi.fn(), updateUserById: vi.fn() } },
 };
 
@@ -155,13 +156,15 @@ describe('resetUserPassword', () => {
     update.mockReturnValue({ eq });
   });
 
-  it('sets the password, flags a forced change and audits it without the password', async () => {
+  it('sets the password, signs the user out everywhere, flags a forced change and audits it without the password', async () => {
     mockSupabase.auth.admin.updateUserById.mockResolvedValue({ data: {}, error: null });
+    mockSupabase.rpc.mockResolvedValue({ data: 2, error: null });
     eq.mockResolvedValue({ error: null });
 
     await resetUserPassword({ userId: 'u1', password: 'Password123!', actorId: 'admin-1' });
 
     expect(mockSupabase.auth.admin.updateUserById).toHaveBeenCalledWith('u1', { password: 'Password123!' });
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('revoke_user_sessions', { target_user_id: 'u1' });
     expect(update).toHaveBeenCalledWith({ must_change_password: true });
     expect(eq).toHaveBeenCalledWith('id', 'u1');
     expect(createAuditLogEntry).toHaveBeenCalledWith({
@@ -183,8 +186,19 @@ describe('resetUserPassword', () => {
     expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
+  it('throws, and flags nothing, when the sessions cannot be revoked', async () => {
+    mockSupabase.auth.admin.updateUserById.mockResolvedValue({ data: {}, error: null });
+    mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'permission denied' } });
+
+    await expect(resetUserPassword({ userId: 'u1', password: 'x', actorId: 'a' })).rejects.toThrow(
+      "Failed to sign out the user's sessions: permission denied"
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('throws when the flag cannot be set', async () => {
     mockSupabase.auth.admin.updateUserById.mockResolvedValue({ data: {}, error: null });
+    mockSupabase.rpc.mockResolvedValue({ data: 0, error: null });
     eq.mockResolvedValue({ error: { message: 'db down' } });
 
     await expect(resetUserPassword({ userId: 'u1', password: 'x', actorId: 'a' })).rejects.toThrow(

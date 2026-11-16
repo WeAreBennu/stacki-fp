@@ -133,6 +133,27 @@ export async function freshContext(browser: Browser, key: AccountKey): Promise<B
   return browser.newContext({ storageState: await storageStateFor(await signInSession(ACCOUNTS[key])) });
 }
 
+// True if the session in this browser context can still be refreshed, i.e.
+// GoTrue has not signed it out. Reads the cookies the app wrote.
+export async function sessionRefreshWorks(context: BrowserContext): Promise<boolean> {
+  const jar = (await context.cookies()).map(c => ({ name: c.name, value: c.value }));
+  const client = createServerClient(SUPABASE_URL, ANON_KEY, { cookies: { getAll: () => jar, setAll: () => {} } });
+  const { data } = await client.auth.getSession();
+  if (!data.session) return false;
+  const { error } = await client.auth.refreshSession();
+  return error === null;
+}
+
+// True if a session minted outside the browser can still be refreshed.
+export async function refreshTokenWorks(refreshToken: string): Promise<boolean> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+  return res.ok;
+}
+
 // True if the browser context still holds a Supabase session cookie.
 export async function hasSessionCookie(context: BrowserContext): Promise<boolean> {
   return (await context.cookies()).some(c => /^sb-.+-auth-token/.test(c.name) && c.value.length > 0);

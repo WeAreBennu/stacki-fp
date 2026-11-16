@@ -5,7 +5,7 @@
 // next request. Serial: each test builds on the account the first one made.
 
 import type { Page } from '@playwright/test';
-import { hasSessionCookie, passwordGrant } from './support/auth';
+import { hasSessionCookie, passwordGrant, refreshTokenWorks, sessionRefreshWorks } from './support/auth';
 import { authUserExists, profileByEmail } from './support/db';
 import { ANON_KEY, SUPABASE_URL } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
@@ -72,7 +72,9 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     expect(await receivedEmail(CLIENT, since)).toBe(false);
   });
 
-  test('The client signs in, is held on /auth/signup, sets a new password and details, and lands on the build sheets', async ({ page }) => {
+  test('The client signs in, is held on /auth/signup, sets a new password and details, and lands on the build sheets, still signed in', async ({ page }) => {
+    // Another session with the temporary password, e.g. someone who saw it.
+    const elsewhere = await passwordGrant(CLIENT, TEMP);
     await loginWithPassword(page, { email: CLIENT, password: TEMP });
     await expect(page).toHaveURL(/\/auth\/signup$/, { timeout: 20_000 });
     // Every other page sends them back until the password is changed.
@@ -89,6 +91,14 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     await page.reload();
     await expect(page).toHaveURL(/\/forms$/);
     expect(await profileByEmail(CLIENT)).toMatchObject({ must_change_password: false, first_name: 'Pat' });
+
+    // Their own session survived the change (not just its access token):
+    // it still refreshes, and stays signed in after a reload. The other
+    // session was signed out.
+    expect(await sessionRefreshWorks(page.context())).toBe(true);
+    await page.reload();
+    await expect(page).toHaveURL(/\/forms$/);
+    expect(await refreshTokenWorks(elsewhere.refresh_token)).toBe(false);
   });
 
   test('The temporary password no longer works; the new one does', async () => {
@@ -96,7 +106,8 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     expect(await signsIn(CHOSEN)).toBe(true);
   });
 
-  test('An admin resets the password: the client must choose a new one again', async ({ as, page }) => {
+  test('An admin resets the password: every session is signed out, and the client must choose a new one again', async ({ as, page }) => {
+    const before = await passwordGrant(CLIENT, CHOSEN);
     const admin = await as('admin1');
     await openUsers(admin);
     await userRow(admin, CLIENT).getByRole('button', { name: `Reset password for ${CLIENT}` }).click();
@@ -105,6 +116,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     await dialog.getByRole('button', { name: 'Set temporary password' }).click();
     await expect(admin.getByRole('status')).toContainText(`Set a temporary password for ${CLIENT}`);
     expect(await signsIn(CHOSEN)).toBe(false);
+    expect(await refreshTokenWorks(before.refresh_token)).toBe(false);
 
     await loginWithPassword(page, { email: CLIENT, password: RESET });
     await expect(page).toHaveURL(/\/auth\/signup$/, { timeout: 20_000 });

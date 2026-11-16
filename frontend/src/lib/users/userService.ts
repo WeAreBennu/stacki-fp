@@ -118,13 +118,20 @@ export async function updateUser(id: string, input: UpdateUserInput): Promise<Us
 }
 
 // An admin sets a new temporary password for someone: the only recovery path
-// without email. They must choose their own on their next sign-in. Audited;
-// the password itself is never logged.
+// without email. They must choose their own on their next sign-in. Every
+// session of that user is revoked (refresh tokens), so whoever held the old
+// password is cut off; access tokens already issued last until they expire.
+// GoTrue's admin password update already signs the user out everywhere; the
+// explicit revoke_user_sessions call makes that a guarantee of this code, not
+// a GoTrue implementation detail. Audited; the password is never logged.
 export async function resetUserPassword(input: { userId: string; password: string; actorId: string }): Promise<void> {
   const supabase = createServerClient();
 
   const { error: authError } = await supabase.auth.admin.updateUserById(input.userId, { password: input.password });
   if (authError) throw new Error(`Failed to set password: ${authError.message}`);
+
+  const { error: revokeError } = await supabase.rpc('revoke_user_sessions', { target_user_id: input.userId });
+  if (revokeError) throw new Error(`Failed to sign out the user's sessions: ${revokeError.message}`);
 
   const { error } = await supabase.from('profiles').update({ must_change_password: true }).eq('id', input.userId);
   if (error) throw new Error(`Failed to flag password change: ${error.message}`);

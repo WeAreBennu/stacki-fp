@@ -14,6 +14,7 @@ import { isProfileComplete } from '@/lib/users/profileCompletion';
 import { homeFor } from '@/lib/auth/routeAccess';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { changeOwnPassword, ownPasswordDeps, passwordStep } from '@/lib/users/ownPassword';
+import { requestAccessToken } from '@/lib/auth/sessionClient';
 
 export const prerender = false;
 
@@ -37,7 +38,7 @@ export const GET: APIRoute = async ({ locals }) => {
   }
 };
 
-export const PUT: APIRoute = async ({ locals, request }) => {
+export const PUT: APIRoute = async ({ locals, request, cookies }) => {
   const user = requireRole(locals);
   if (user instanceof Response) return user;
 
@@ -61,7 +62,12 @@ export const PUT: APIRoute = async ({ locals, request }) => {
 
   try {
     if (password.password) {
-      const changed = await changeOwnPassword({ userId: user.id, email: user.email, password: password.password }, ownPasswordDeps);
+      const accessToken = await requestAccessToken(request, cookies);
+      if (!accessToken) return json({ error: 'Unauthorized' }, 401);
+      const changed = await changeOwnPassword(
+        { userId: user.id, email: user.email, password: password.password, accessToken },
+        ownPasswordDeps
+      );
       if (!changed.ok) return json({ error: 'Validation failed', details: { new_password: changed.message } }, 400);
     }
     const account = await updateOwnAccount(user.id, parsed.data);

@@ -29,6 +29,15 @@ function parseCookies(header: string): { name: string; value: string }[] {
     });
 }
 
+// The caller's access token: the Bearer header when there is one (authFetch),
+// else the session cookie. Only for a request the middleware already verified.
+export async function requestAccessToken(request: Request, cookies: CookieWriter): Promise<string | null> {
+  const bearer = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
+  if (bearer) return bearer;
+  const { data } = await createSessionClient(request, cookies).auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
 export function createSessionClient(request: Request, cookies: CookieWriter) {
   const secure = new URL(request.url).protocol === 'https:';
 

@@ -5,6 +5,13 @@
 // The new password must differ from the temporary one. The temporary hash is
 // not readable, so the check signs in with the new password: if that works,
 // it is the password already set. The probe session is signed out at once.
+// GoTrue checks the same thing again when it sets the password
+// (`same_password`).
+//
+// The password is set with the user's own session (PUT /auth/v1/user), not
+// the admin API: GoTrue then signs out every other session of that user and
+// keeps the current one, so they stay signed in after the account page. The
+// admin API's password update signs out every session, the current one too.
 
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@/lib/db/supabase';
@@ -28,7 +35,9 @@ export function passwordStep(mustChangePassword: boolean, newPassword: unknown):
 export interface OwnPasswordDeps {
   // True if `password` is already this account's password.
   passwordWorks: (email: string, password: string) => Promise<boolean>;
-  setPassword: (userId: string, password: string) => Promise<void>;
+  // Sets the password through the user's own session. 'same' if GoTrue says
+  // it is the current password.
+  setPassword: (accessToken: string, password: string) => Promise<'ok' | 'same'>;
   clearMustChange: (userId: string) => Promise<void>;
   audit: (userId: string) => Promise<void>;
 }
@@ -36,11 +45,13 @@ export interface OwnPasswordDeps {
 export type ChangeResult = { ok: true } | { ok: false; message: string };
 
 export async function changeOwnPassword(
-  input: { userId: string; email: string; password: string },
+  input: { userId: string; email: string; password: string; accessToken: string },
   deps: OwnPasswordDeps
 ): Promise<ChangeResult> {
   if (await deps.passwordWorks(input.email, input.password)) return { ok: false, message: SAME_PASSWORD_MESSAGE };
-  await deps.setPassword(input.userId, input.password);
+  if ((await deps.setPassword(input.accessToken, input.password)) === 'same') {
+    return { ok: false, message: SAME_PASSWORD_MESSAGE };
+  }
   await deps.clearMustChange(input.userId);
   await deps.audit(input.userId);
   return { ok: true };
@@ -57,9 +68,20 @@ export const ownPasswordDeps: OwnPasswordDeps = {
     await probe.auth.signOut({ scope: 'local' });
     return true;
   },
-  setPassword: async (userId, password) => {
-    const { error } = await createServerClient().auth.admin.updateUserById(userId, { password });
-    if (error) throw new Error(`Failed to set password: ${error.message}`);
+  setPassword: async (accessToken, password) => {
+    const response = await fetch(`${import.meta.env.PUBLIC_SUPABASE_URL}/auth/v1/user`, {
+      method: 'PUT',
+      headers: {
+        apikey: import.meta.env.PUBLIC_SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ password }),
+    });
+    if (response.ok) return 'ok';
+    const body = await response.json().catch(() => ({}));
+    if (body.error_code === 'same_password') return 'same';
+    throw new Error(`Failed to set password: ${response.status} ${body.error_code ?? ''}`.trim());
   },
   clearMustChange: async (userId) => {
     const { error } = await createServerClient().from('profiles').update({ must_change_password: false }).eq('id', userId);

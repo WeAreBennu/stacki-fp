@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const { probe, createClient, updateUserById, eq, update, from, createAuditLogEntry } = vi.hoisted(() => {
   const probe = { auth: { signInWithPassword: vi.fn(), signOut: vi.fn() } };
@@ -47,17 +47,17 @@ describe('passwordStep', () => {
 describe('changeOwnPassword', () => {
   const deps = () => ({
     passwordWorks: vi.fn().mockResolvedValue(false),
-    setPassword: vi.fn().mockResolvedValue(undefined),
+    setPassword: vi.fn().mockResolvedValue('ok'),
     clearMustChange: vi.fn().mockResolvedValue(undefined),
     audit: vi.fn().mockResolvedValue(undefined),
   });
-  const input = { userId: 'u1', email: 'c@example.com', password: STRONG };
+  const input = { userId: 'u1', email: 'c@example.com', password: STRONG, accessToken: 'user-jwt' };
 
   it('sets the password, clears the flag and audits it', async () => {
     const d = deps();
     expect(await changeOwnPassword(input, d)).toEqual({ ok: true });
     expect(d.passwordWorks).toHaveBeenCalledWith('c@example.com', STRONG);
-    expect(d.setPassword).toHaveBeenCalledWith('u1', STRONG);
+    expect(d.setPassword).toHaveBeenCalledWith('user-jwt', STRONG);
     expect(d.clearMustChange).toHaveBeenCalledWith('u1');
     expect(d.audit).toHaveBeenCalledWith('u1');
   });
@@ -68,6 +68,14 @@ describe('changeOwnPassword', () => {
     expect(await changeOwnPassword(input, d)).toEqual({ ok: false, message: SAME_PASSWORD_MESSAGE });
     expect(d.setPassword).not.toHaveBeenCalled();
     expect(d.clearMustChange).not.toHaveBeenCalled();
+  });
+
+  it('refuses it too when GoTrue reports the same password, and keeps the flag', async () => {
+    const d = deps();
+    d.setPassword.mockResolvedValue('same');
+    expect(await changeOwnPassword(input, d)).toEqual({ ok: false, message: SAME_PASSWORD_MESSAGE });
+    expect(d.clearMustChange).not.toHaveBeenCalled();
+    expect(d.audit).not.toHaveBeenCalled();
   });
 });
 
@@ -94,13 +102,34 @@ describe('ownPasswordDeps (I/O)', () => {
     expect(await ownPasswordDeps.passwordWorks('c@example.com', STRONG)).toBe(false);
   });
 
-  it('setPassword uses the admin API and throws on failure', async () => {
-    updateUserById.mockResolvedValueOnce({ error: null });
-    await ownPasswordDeps.setPassword('u1', STRONG);
-    expect(updateUserById).toHaveBeenCalledWith('u1', { password: STRONG });
+  describe("setPassword: through the user's own session, so GoTrue keeps it and signs out the others", () => {
+    const fetchMock = vi.fn();
+    beforeEach(() => vi.stubGlobal('fetch', fetchMock));
+    afterEach(() => vi.unstubAllGlobals());
 
-    updateUserById.mockResolvedValueOnce({ error: { message: 'weak' } });
-    await expect(ownPasswordDeps.setPassword('u1', STRONG)).rejects.toThrow('Failed to set password: weak');
+    it("PUTs /auth/v1/user with the user's token, never the admin API", async () => {
+      fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
+      expect(await ownPasswordDeps.setPassword('user-jwt', STRONG)).toBe('ok');
+
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe(`${import.meta.env.PUBLIC_SUPABASE_URL}/auth/v1/user`);
+      expect(init.method).toBe('PUT');
+      expect(init.headers).toMatchObject({ Authorization: 'Bearer user-jwt', apikey: import.meta.env.PUBLIC_SUPABASE_ANON_KEY });
+      expect(JSON.parse(init.body)).toEqual({ password: STRONG });
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
+
+    it("reports GoTrue's same_password", async () => {
+      fetchMock.mockResolvedValue(new Response(JSON.stringify({ error_code: 'same_password' }), { status: 422 }));
+      expect(await ownPasswordDeps.setPassword('user-jwt', STRONG)).toBe('same');
+    });
+
+    it('throws on any other failure, with or without a JSON body', async () => {
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error_code: 'weak_password' }), { status: 422 }));
+      await expect(ownPasswordDeps.setPassword('user-jwt', STRONG)).rejects.toThrow('Failed to set password: 422 weak_password');
+      fetchMock.mockResolvedValueOnce(new Response('bad gateway', { status: 502 }));
+      await expect(ownPasswordDeps.setPassword('user-jwt', STRONG)).rejects.toThrow('Failed to set password: 502');
+    });
   });
 
   it('clearMustChange clears the flag with the service role and throws on failure', async () => {
