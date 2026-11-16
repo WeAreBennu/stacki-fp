@@ -80,10 +80,13 @@ describe('Auth hook: clients sign in with the email link only', () => {
     expect(data.session).not.toBeNull();
   });
 
-  it('does not break sign-in for a user without a profile yet', async () => {
-    const { error } = await newClient().auth.signInWithPassword({ email: users.noProfile.email, password: PASSWORD });
+  // 20261116120000_reject_sign_in_without_profile.sql
+  it('refuses any sign-in for a user without a profile row', async () => {
+    const { data, error } = await newClient().auth.signInWithPassword({ email: users.noProfile.email, password: PASSWORD });
 
-    expect(error).toBeNull();
+    expect(error).not.toBeNull();
+    expect(data.session).toBeNull();
+    await expect(signInByEmailLink(supabaseAdmin, newClient, users.noProfile.email)).rejects.toThrow();
   });
 
   it('refuses a refresh when a password session belongs to an account that has since become a client', async () => {
