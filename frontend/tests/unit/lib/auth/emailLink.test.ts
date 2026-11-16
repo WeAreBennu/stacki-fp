@@ -5,7 +5,7 @@ import {
   confirmOutcome,
   emailLinkRedirect,
   interstitialHeading,
-  isNoAccountError,
+  revealsMagicLinkError,
   isSameOriginPost,
   parseEmailLink,
   siteOriginsFor,
@@ -99,14 +99,23 @@ describe('emailLinkRedirect / canonicalSiteUrl', () => {
   });
 });
 
-describe('isNoAccountError', () => {
-  it.each(['otp_disabled', 'signup_disabled', 'user_not_found'])('treats %s as "no account"', (code) => {
-    expect(isNoAccountError({ code })).toBe(true);
+describe('revealsMagicLinkError', () => {
+  it.each([
+    ['no account', { status: 422, name: 'AuthApiError' }],
+    ['signups disabled', { status: 422, name: 'AuthApiError' }],
+    ['the per-address rate limit', { status: 429, name: 'AuthApiError' }],
+    ['a bad request', { status: 400, name: 'AuthApiError' }],
+  ])('hides %s behind the generic answer', (_label, error) => {
+    expect(revealsMagicLinkError(error)).toBe(false);
   });
 
-  it('does not hide other errors', () => {
-    expect(isNoAccountError({ code: 'over_email_send_rate_limit' })).toBe(false);
-    expect(isNoAccountError({})).toBe(false);
+  it.each([
+    ['a network error', { status: 0, name: 'AuthRetryableFetchError' }],
+    ['a retryable gateway error', { status: 503, name: 'AuthRetryableFetchError' }],
+    ['a server error', { status: 500, name: 'AuthApiError' }],
+    ['an error without a status', { name: 'AuthUnknownError' }],
+  ])('shows %s', (_label, error) => {
+    expect(revealsMagicLinkError(error)).toBe(true);
   });
 });
 

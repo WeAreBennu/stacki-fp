@@ -16,7 +16,7 @@ import { setClientSignInMode } from './support/mode';
 import { authUserExists, profileByEmail, updateProfile } from './support/db';
 import { ANON_KEY, APP_URL, SUPABASE_URL } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
-import { loginWithPassword, requestMagicLink } from './support/login';
+import { MAGIC_LINK_SENT, loginWithPassword, requestMagicLink, requestMagicLinkEmail } from './support/login';
 import { deleteMessage, receivedEmail, waitForEmailLink } from './support/mailhog';
 import { provisionUser, removeUsers, runEmail } from './support/provision';
 
@@ -140,10 +140,7 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
 
   test('A client asks for a magic link on /auth/login; it points at /auth/confirm, a plain GET does not use it, and it works in a fresh browser', async ({ page, browser }) => {
     test.slow(); // may wait out GoTrue's 60s per-address email limit
-    const since = new Date(Date.now() - 5_000);
-    await requestMagicLink(page, LINK_CLIENT);
-
-    const { id, url } = await waitForEmailLink(LINK_CLIENT, since);
+    const { id, url } = await requestMagicLinkEmail(page, LINK_CLIENT);
     await deleteMessage(id);
     expectConfirmLink(url, 'magiclink');
     reusedLink = url;
@@ -200,7 +197,7 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     const since = new Date(Date.now() - 5_000);
     await requestMagicLink(page, NOBODY);
 
-    await expect(page.getByText(/Check your email for a sign-in link\./)).toBeVisible();
+    await expect(page.getByText(MAGIC_LINK_SENT)).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(await receivedEmail(NOBODY, since)).toBe(false);
     expect(await authUserExists(NOBODY)).toBe(false);
@@ -243,9 +240,7 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     expect(await hasSessionCookie(fromInvite.context())).toBe(false);
     await fromInvite.context().close();
 
-    const linkSince = new Date(Date.now() - 1_000);
-    await requestMagicLink(page, DEACTIVATED);
-    const magic = await waitForEmailLink(DEACTIVATED, linkSince);
+    const magic = await requestMagicLinkEmail(page, DEACTIVATED);
     await deleteMessage(magic.id);
     const fromMagic = await openInFreshBrowser(browser, magic.url);
     await expect(fromMagic).toHaveURL(/\/auth\/login\?reason=account_deactivated$/, { timeout: 20_000 });

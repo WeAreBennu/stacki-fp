@@ -80,13 +80,14 @@ export function canonicalSiteUrl(configured: string | undefined, currentOrigin: 
   return configured || currentOrigin;
 }
 
-// GoTrue's answers to a magic-link request for an email with no account
-// (shouldCreateUser: false, signups off). The form shows them as "sent", so
-// it never tells a visitor whether an address has an account.
-const NO_ACCOUNT_CODES = new Set(['otp_disabled', 'signup_disabled', 'user_not_found']);
-
-export function isNoAccountError(error: { code?: string }): boolean {
-  return NO_ACCOUNT_CODES.has(error.code ?? '');
+// Which magic-link request failures the form may show. Only a network error
+// or a server error (5xx): those say nothing about the address. Every other
+// answer (no account, signups off, the per-address rate limit an existing
+// account hits, ...) is shown as the same "if that email has an account"
+// message, so the form never tells a visitor whether an address exists.
+export function revealsMagicLinkError(error: { status?: number; name?: string }): boolean {
+  if (error.name === 'AuthRetryableFetchError') return true;
+  return error.status === undefined || error.status === 0 || error.status >= 500;
 }
 
 export interface ConfirmProfile extends CompletionFields {

@@ -46,7 +46,7 @@ describe('MagicLinkLoginForm', () => {
     });
   });
 
-  it('shows a confirmation message after the link is sent', async () => {
+  it('shows the generic answer after the link is sent', async () => {
     const user = userEvent.setup();
     mockSignInWithOtp.mockResolvedValue({ data: {}, error: null });
 
@@ -55,40 +55,27 @@ describe('MagicLinkLoginForm', () => {
     await user.type(screen.getByLabelText(/email/i), 'client@example.com');
     await user.click(screen.getByRole('button', { name: /send magic link/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/check your email/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText('If that email has an account, a link is on its way.')).toBeInTheDocument();
   });
 
-  it.each(['otp_disabled', 'signup_disabled', 'user_not_found'])(
-    'answers "check your email" when GoTrue says the address has no account (%s)',
-    async (code) => {
-      const user = userEvent.setup();
-      mockSignInWithOtp.mockResolvedValue({ data: {}, error: { message: 'Signups not allowed for otp', code } });
-
-      render(<MagicLinkLoginForm />);
-
-      await user.type(screen.getByLabelText(/email/i), 'unknown@example.com');
-      await user.click(screen.getByRole('button', { name: /send magic link/i }));
-
-      expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
-      expect(screen.queryByText(/signups not allowed/i)).not.toBeInTheDocument();
-    }
-  );
-
-  it('shows any other error, e.g. the per-address rate limit', async () => {
+  // No account enumeration: an unknown address, signups off, and the rate
+  // limit only an existing address can hit all read exactly like a success.
+  it.each([
+    ['no account (otp_disabled)', { message: 'Signups not allowed for otp', code: 'otp_disabled', status: 422, name: 'AuthApiError' }],
+    ['signups off', { message: 'Signups not allowed for this instance', code: 'signup_disabled', status: 422, name: 'AuthApiError' }],
+    ['the per-address rate limit', { message: 'you can only request this after 42 seconds', code: 'over_email_send_rate_limit', status: 429, name: 'AuthApiError' }],
+    ['any other 4xx', { message: 'Bad request', status: 400, name: 'AuthApiError' }],
+  ])('answers the same for %s and shows nothing from GoTrue', async (_label, error) => {
     const user = userEvent.setup();
-    mockSignInWithOtp.mockResolvedValue({
-      data: {},
-      error: { message: 'you can only request this after 42 seconds', code: 'over_email_send_rate_limit' },
-    });
+    mockSignInWithOtp.mockResolvedValue({ data: {}, error });
 
     render(<MagicLinkLoginForm />);
-
-    await user.type(screen.getByLabelText(/email/i), 'client@example.com');
+    await user.type(screen.getByLabelText(/email/i), 'someone@example.com');
     await user.click(screen.getByRole('button', { name: /send magic link/i }));
 
-    expect(await screen.findByText(/after 42 seconds/i)).toBeInTheDocument();
+    expect(await screen.findByText('If that email has an account, a link is on its way.')).toBeInTheDocument();
+    expect(screen.queryByText(error.message)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: /error/i })).not.toBeInTheDocument();
   });
 
   it('uses PUBLIC_SITE_URL for the link target when it is set', async () => {
@@ -108,32 +95,18 @@ describe('MagicLinkLoginForm', () => {
     vi.unstubAllEnvs();
   });
 
-  it('handles unexpected errors gracefully', async () => {
+  it.each([
+    ['a thrown Error', () => mockSignInWithOtp.mockRejectedValue(new Error('Network error'))],
+    ['a thrown non-Error', () => mockSignInWithOtp.mockRejectedValue('offline')],
+  ])('shows a connection error for %s', async (_label, arrange) => {
+    arrange();
     const user = userEvent.setup();
-    mockSignInWithOtp.mockRejectedValue(new Error('Network error'));
-
     render(<MagicLinkLoginForm />);
 
     await user.type(screen.getByLabelText(/email/i), 'client@example.com');
     await user.click(screen.getByRole('button', { name: /send magic link/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/network error/i)).toBeInTheDocument();
-    });
-  });
-
-  it('falls back to a generic message when a non-Error is thrown', async () => {
-    const user = userEvent.setup();
-    mockSignInWithOtp.mockRejectedValue('offline');
-
-    render(<MagicLinkLoginForm />);
-
-    await user.type(screen.getByLabelText(/email/i), 'client@example.com');
-    await user.click(screen.getByRole('button', { name: /send magic link/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/an error occurred/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText(/Could not send the link/)).toBeInTheDocument();
   });
 
   it('disables the form while sending', async () => {
