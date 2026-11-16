@@ -102,6 +102,12 @@ describe('handleConfirmPost (POST /auth/confirm)', () => {
     expect(getUser).not.toHaveBeenCalled();
   });
 
+  it('names a deactivated account when the access token hook refused it', async () => {
+    verifyOtp.mockResolvedValue({ data: { user: null, session: null }, error: { message: 'This account is deactivated' } });
+    expect(await handleConfirmPost(post(magic), cookies)).toBe('/auth/login?reason=account_deactivated');
+    expect(cookies.set).not.toHaveBeenCalled();
+  });
+
   it('drops the session of a deactivated account', async () => {
     verifyOtp.mockResolvedValue(signedIn);
     getUser.mockResolvedValue({ ...activeClient, is_active: false });

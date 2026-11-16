@@ -25,6 +25,7 @@ test.describe.configure({ mode: 'serial' });
 const INVITED = runEmail('invited');
 const LINK_CLIENT = runEmail('link-client');
 const DEACTIVATED = runEmail('deactivated');
+const DEACTIVATED_LINK = runEmail('deactivated-link');
 const PROMOTED = runEmail('promoted');
 const STAFF = runEmail('staff');
 const NOBODY = runEmail('nobody');
@@ -43,7 +44,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   test.setTimeout(90_000);
-  await removeUsers([INVITED, LINK_CLIENT, DEACTIVATED, PROMOTED, STAFF]);
+  await removeUsers([INVITED, LINK_CLIENT, DEACTIVATED, DEACTIVATED_LINK, PROMOTED, STAFF]);
   await setClientSignInMode('password');
 });
 
@@ -240,7 +241,12 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     expect(await hasSessionCookie(fromInvite.context())).toBe(false);
     await fromInvite.context().close();
 
-    const magic = await requestMagicLinkEmail(page, DEACTIVATED);
+    // The refused invite left that account unconfirmed, and GoTrue sends no
+    // magic link to an unconfirmed address with signups off, so the magic
+    // link half uses a confirmed account that is then deactivated.
+    await provisionUser({ email: DEACTIVATED_LINK, role: 'client' });
+    await updateProfile(DEACTIVATED_LINK, { is_active: false });
+    const magic = await requestMagicLinkEmail(page, DEACTIVATED_LINK);
     await deleteMessage(magic.id);
     const fromMagic = await openInFreshBrowser(browser, magic.url);
     await expect(fromMagic).toHaveURL(/\/auth\/login\?reason=account_deactivated$/, { timeout: 20_000 });

@@ -9,6 +9,7 @@ import {
   isSameOriginPost,
   parseEmailLink,
   siteOriginsFor,
+  verifyFailureOutcome,
   type ConfirmProfile,
 } from '@/lib/auth/emailLink';
 
@@ -155,6 +156,20 @@ describe('confirmOutcome', () => {
   });
 });
 
+describe('verifyFailureOutcome', () => {
+  it('names a deactivated account when the hook refused it', () => {
+    expect(verifyFailureOutcome('This account is deactivated')).toEqual({
+      location: '/auth/login?reason=account_deactivated',
+      keepSession: false,
+    });
+  });
+
+  it('treats anything else as an invalid link', () => {
+    expect(verifyFailureOutcome('Email link is invalid or has expired').location).toBe('/auth/login?reason=link_invalid');
+    expect(verifyFailureOutcome(null).location).toBe('/auth/login?reason=link_invalid');
+  });
+});
+
 describe('confirmEmailLink', () => {
   const invalid = { location: '/auth/login?reason=link_invalid', keepSession: false };
 
@@ -167,7 +182,7 @@ describe('confirmEmailLink', () => {
   it('refuses an invalid, expired or reused token', async () => {
     const loadProfile = vi.fn();
     const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=magiclink`), {
-      verify: vi.fn().mockResolvedValue(null),
+      verify: vi.fn().mockResolvedValue({ ok: false, errorMessage: 'Email link is invalid or has expired' }),
       loadProfile,
       mode: 'email_link',
     });
@@ -176,7 +191,7 @@ describe('confirmEmailLink', () => {
   });
 
   it('verifies the token, then decides from the profile of the user it signed in', async () => {
-    const verify = vi.fn().mockResolvedValue('user-1');
+    const verify = vi.fn().mockResolvedValue({ ok: true, userId: 'user-1' });
     const loadProfile = vi.fn().mockResolvedValue(client({ first_name: null }));
 
     const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=invite`), { verify, loadProfile, mode: 'email_link' });

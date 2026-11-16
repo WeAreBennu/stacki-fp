@@ -36,7 +36,8 @@ export async function handleConfirmPost(request: Request, cookies: CookieWriter)
     const deps: ConfirmDeps = {
       verify: async ({ tokenHash, type }) => {
         const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
-        return error || !data.session ? null : (data.user?.id ?? null);
+        const userId = data.session ? data.user?.id : undefined;
+        return !error && userId ? { ok: true, userId } : { ok: false, errorMessage: error?.message ?? null };
       },
       loadProfile: getUser,
       mode: await getClientSignInMode(),

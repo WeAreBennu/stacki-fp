@@ -119,9 +119,20 @@ export function confirmOutcome(profile: ConfirmProfile | null, mode: ClientSignI
   return { location: home, keepSession: true };
 }
 
+// The access token hook refuses a deactivated account with this message
+// (migration 20261116170000), so verifying its link fails: say why.
+export const HOOK_DEACTIVATED_MESSAGE = 'This account is deactivated';
+
+export type VerifyResult = { ok: true; userId: string } | { ok: false; errorMessage: string | null };
+
+// Where a failed verification sends the visitor.
+export function verifyFailureOutcome(errorMessage: string | null): ConfirmOutcome {
+  return errorMessage === HOOK_DEACTIVATED_MESSAGE ? refused(loginPathFor(ACCOUNT_DEACTIVATED)) : INVALID_LINK_OUTCOME;
+}
+
 export interface ConfirmDeps {
-  // Verifies the token; resolves to the signed-in user's id, or null.
-  verify: (token: EmailLinkToken) => Promise<string | null>;
+  // Verifies the token: the signed-in user's id, or why it failed.
+  verify: (token: EmailLinkToken) => Promise<VerifyResult>;
   loadProfile: (userId: string) => Promise<ConfirmProfile | null>;
   mode: ClientSignInMode;
 }
@@ -130,7 +141,7 @@ export interface ConfirmDeps {
 export async function confirmEmailLink(params: URLSearchParams, deps: ConfirmDeps): Promise<ConfirmOutcome> {
   const token = parseEmailLink(params);
   if (!token) return INVALID_LINK_OUTCOME;
-  const userId = await deps.verify(token);
-  if (!userId) return INVALID_LINK_OUTCOME;
-  return confirmOutcome(await deps.loadProfile(userId), deps.mode);
+  const verified = await deps.verify(token);
+  if (!verified.ok) return verifyFailureOutcome(verified.errorMessage);
+  return confirmOutcome(await deps.loadProfile(verified.userId), deps.mode);
 }

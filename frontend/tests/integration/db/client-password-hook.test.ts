@@ -82,6 +82,23 @@ describe.sequential('Auth hook in password mode (the default)', () => {
     expect(error).not.toBeNull();
   });
 
+  // 20261116170000_hook_refuses_inactive_users.sql
+  it('refuses a deactivated account any token, password or email link, and its refresh', async () => {
+    const before = newClient();
+    await before.auth.signInWithPassword({ email: users.admin.email, password: PASSWORD });
+    await supabaseAdmin.from('profiles').update({ is_active: false }).eq('id', users.admin.id);
+    try {
+      const { data, error } = await newClient().auth.signInWithPassword({ email: users.admin.email, password: PASSWORD });
+      expect(data.session).toBeNull();
+      expect(error?.message).toBe('This account is deactivated');
+      await expect(signInByEmailLink(supabaseAdmin, newClient, users.admin.email)).rejects.toThrow(/deactivated/);
+      const { error: refreshError } = await before.auth.refreshSession();
+      expect(refreshError).not.toBeNull();
+    } finally {
+      await supabaseAdmin.from('profiles').update({ is_active: true }).eq('id', users.admin.id);
+    }
+  });
+
   it('does not let a user clear (or set) their own must_change_password', async () => {
     const client = newClient();
     await client.auth.signInWithPassword({ email: users.client.email, password: PASSWORD });

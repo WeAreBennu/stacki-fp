@@ -3,9 +3,8 @@
 
 import type { Page } from '@playwright/test';
 import { ACCOUNTS, ACCOUNT_KEYS } from './support/accounts';
-import { magicLinkSession, signInSession, storageStateFor, type Session } from './support/auth';
+import { magicLinkSession, signInSession, storageStateFor } from './support/auth';
 import { profileByEmail, updateProfile } from './support/db';
-import { APP_URL } from './support/env';
 import { expect, expectLoginRedirect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
 import { loginWithPassword } from './support/login';
 
@@ -26,11 +25,6 @@ async function openUsers(page: Page) {
 }
 
 const userRow = (page: Page, email: string) => page.getByRole('row').filter({ hasText: email });
-
-async function meStatus({ access_token }: Session): Promise<number> {
-  const res = await fetch(`${APP_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${access_token}` } });
-  return res.status;
-}
 
 test.describe('10. User management and deactivation (#73)', () => {
   test('admin1 `/admin/users` shows all 9 accounts with correct roles', async ({ as }) => {
@@ -66,12 +60,10 @@ test.describe('10. User management and deactivation (#73)', () => {
       await other.reload();
       await expect(other).toHaveURL(/\/auth\/login$/);
 
-      // GoTrue still issues a token; the app refuses it on every request,
-      // distinguishing deactivation (403) from any other auth failure (401).
-      expect(await meStatus(await signInSession(admin3))).toBe(403);
-      const bounced = other.waitForResponse(r => r.url().endsWith('/api/auth/me'));
+      // The access token hook refuses a deactivated account: GoTrue issues
+      // no token at all (migration 20261116170000), and says why.
+      await expect(signInSession(admin3)).rejects.toThrow(/deactivated/);
       await loginWithPassword(other, admin3);
-      expect((await bounced).status()).toBe(403);
       await expect(other.getByRole('alert')).toHaveText('This account is deactivated');
       await expect(other.getByText('Signed in.')).toHaveCount(0);
       await expect(other).toHaveURL(/\/auth\/login$/);
@@ -87,7 +79,7 @@ test.describe('10. User management and deactivation (#73)', () => {
     try {
       await userRow(admin, client3.email).getByRole('button', { name: 'Deactivate' }).click();
       await expect(userRow(admin, client3.email)).toContainText('Inactive');
-      expect(await meStatus(await signInSession(client3))).toBe(403);
+      await expect(signInSession(client3)).rejects.toThrow(/deactivated/);
 
       await loginWithPassword(page, client3);
       await expect(page.getByRole('alert')).toHaveText('This account is deactivated');

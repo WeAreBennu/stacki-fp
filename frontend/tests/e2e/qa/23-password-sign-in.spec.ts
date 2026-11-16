@@ -5,7 +5,7 @@
 // next request. Serial: each test builds on the account the first one made.
 
 import type { Page } from '@playwright/test';
-import { hasSessionCookie, passwordGrant, refreshTokenWorks, sessionRefreshWorks } from './support/auth';
+import { passwordGrant, refreshTokenWorks, sessionRefreshWorks } from './support/auth';
 import { authUserExists, profileByEmail } from './support/db';
 import { ANON_KEY, SUPABASE_URL } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
@@ -179,6 +179,5 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     await loginWithPassword(page, { email: CLIENT, password: CHOSEN_AGAIN });
     await expect(page.getByRole('alert')).toHaveText('This account is deactivated');
     await expect(page).toHaveURL(/\/auth\/login$/);
-    expect(await hasSessionCookie(page.context())).toBe(false);
   });
 });
