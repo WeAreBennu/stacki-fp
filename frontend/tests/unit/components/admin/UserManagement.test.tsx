@@ -444,8 +444,46 @@ describe('UserManagement traveler page', () => {
     await user.type(screen.getByLabelText('Email'), 'new@acme.example.com');
     await user.click(screen.getByRole('button', { name: 'Create user' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Created new@acme.example.com');
+    expect(await screen.findByRole('status')).toHaveTextContent('Created new@acme.example.com. An invite email is on its way.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('changes a role from the table and announces it', async () => {
+    const user = userEvent.setup();
+    routeFetch((_url, options) => (options?.method === 'PATCH' ? { ok: true, json: async () => ({}) } : undefined));
+    render(<UserManagement currentUserId="2" />);
+
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Change role for gone@example.com' }), 'admin');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('gone@example.com is now admin');
+    const patch = (global.fetch as any).mock.calls.find(([, o]: [string, any]) => o?.method === 'PATCH');
+    expect(patch[0]).toBe('/api/users/3');
+  });
+
+  it('shows the error when a role change fails', async () => {
+    const user = userEvent.setup();
+    routeFetch((_url, options) =>
+      options?.method === 'PATCH' ? { ok: false, json: async () => ({ error: 'Nope' }) } : undefined);
+    render(<UserManagement currentUserId="2" />);
+
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Change role for gone@example.com' }), 'admin');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nope');
+  });
+
+  it('announces a new staff account without mentioning an invite', async () => {
+    const user = userEvent.setup();
+    routeFetch((url, options) =>
+      url === '/api/users' && options?.method === 'POST' ? { ok: true, json: async () => ({ id: '9' }) } : undefined);
+    render(<UserManagement currentUserId="2" />);
+    await user.click(await screen.findByRole('button', { name: 'Create user' }));
+
+    await user.type(screen.getByLabelText('Email'), 'ops@qp.local');
+    await user.selectOptions(screen.getByLabelText('Role'), 'admin');
+    await user.type(screen.getByLabelText('Password'), 'Str0ng!Password#');
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Created ops@qp\.local$/);
   });
 
   it('keeps the table on screen while it refreshes', async () => {

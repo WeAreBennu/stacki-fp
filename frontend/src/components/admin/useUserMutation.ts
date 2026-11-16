@@ -1,7 +1,7 @@
 // Create/delete/deactivate mutations for admin user management
 
 import { useState } from 'react';
-import type { CreateUserInput, User } from '@/lib/users/types';
+import type { CreateUserInput, User, UserRole } from '@/lib/users/types';
 import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { authFetch } from '@/lib/db/authFetch';
 
@@ -37,10 +37,12 @@ export function useUserMutation() {
 
   // Uses the server's message when it sends one (e.g. "You can't delete
   // your own account"), otherwise the fallback.
-  const request = async (url: string, method: string, fallback: string): Promise<void> => {
+  const request = async (url: string, method: string, fallback: string, body?: unknown): Promise<void> => {
     setError(null);
     try {
-      const response = await authFetch(url, { method });
+      const init: RequestInit =
+        body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+      const response = await authFetch(url, init);
       if (!response.ok) {
         // A body that is missing or not JSON falls back to the generic message.
         const data = await Promise.resolve().then(() => response.json()).catch(() => ({}));
@@ -56,5 +58,9 @@ export function useUserMutation() {
 
   const deactivateUser = (id: string) => request(`/api/users/${id}/deactivate`, 'POST', 'Failed to deactivate user');
 
-  return { loading, error, createUser, deleteUser, deactivateUser };
+  // The profile row is the only source of the role: the next request sees it.
+  const changeRole = (id: string, role: UserRole) =>
+    request(`/api/users/${id}`, 'PATCH', 'Failed to change role', { role });
+
+  return { loading, error, createUser, deleteUser, deactivateUser, changeRole };
 }

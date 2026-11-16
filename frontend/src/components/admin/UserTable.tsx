@@ -5,7 +5,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { User } from '@/lib/users/types';
+import type { User, UserRole } from '@/lib/users/types';
 import { MarkDot, markClass } from './StatusMark';
 import { cellSub, destructiveButton, emptyBlock, outlineButton, smallButton, table, td, th, tr } from './adminStyles';
 
@@ -14,6 +14,7 @@ interface UserTableProps {
   currentUserId?: string;
   onDelete: (user: User) => void;
   onDeactivate: (userId: string) => void;
+  onRoleChange: (userId: string, role: UserRole) => void;
 }
 
 // Role tags: admin in info, developer outlined, client muted.
@@ -28,7 +29,13 @@ const tag =
 
 const fullName = (user: User) => [user.first_name, user.last_name].filter(Boolean).join(' ');
 
-export function UserTable({ users, currentUserId, onDelete, onDeactivate }: UserTableProps) {
+const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
+  { value: 'client', label: 'Client' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'developer', label: 'Developer' },
+];
+
+export function UserTable({ users, currentUserId, onDelete, onDeactivate, onRoleChange }: UserTableProps) {
   if (users.length === 0) {
     return <p className={emptyBlock}>No users found</p>;
   }
@@ -74,6 +81,16 @@ export function UserTable({ users, currentUserId, onDelete, onDeactivate }: User
                     <span className={cellSub}>This is you</span>
                   ) : (
                     <div className="inline-flex gap-2">
+                      <select
+                        aria-label={`Change role for ${user.email}`}
+                        className={cn(outlineButton, smallButton)}
+                        value={user.role}
+                        onChange={(e) => onRoleChange(user.id, e.target.value as UserRole)}
+                      >
+                        {ROLE_OPTIONS.map(({ value, label }) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
                       {user.is_active && (
                         <button
                           type="button"

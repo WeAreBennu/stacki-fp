@@ -11,7 +11,7 @@ import { listUsers, createUser } from '@/lib/users/userService';
 function ctx(user: any, body?: any) {
   return {
     locals: { user },
-    request: { json: async () => body },
+    request: { url: 'http://localhost:4321/api/users', json: async () => body },
   } as any;
 }
 
@@ -54,6 +54,10 @@ describe('POST /api/users', () => {
       })
     );
     expect(response.status).toBe(201);
+    expect(createUser).toHaveBeenCalledWith(
+      { email: 'new@example.com', role: 'client' },
+      { inviteRedirectTo: 'http://localhost:4321/auth/confirm' }
+    );
   });
 
   it('returns 400 when a password is sent for a client', async () => {

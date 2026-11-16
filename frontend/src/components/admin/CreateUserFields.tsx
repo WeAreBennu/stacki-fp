@@ -54,7 +54,7 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
 
       {!isStaffRole(formData.role) && (
         <p className="text-xs text-muted-foreground">
-          Clients have no password. They sign in with a one-time link sent to their email.
+          Clients have no password. Creating the account emails them an invite link: they open it, add their details and land on their build sheets. Later they sign in with a one-time email link.
         </p>
       )}
 

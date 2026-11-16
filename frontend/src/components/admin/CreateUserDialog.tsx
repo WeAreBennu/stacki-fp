@@ -13,7 +13,7 @@ import { CreateUserFields } from './CreateUserFields';
 interface CreateUserDialogProps {
   open: boolean;
   onClose: () => void;
-  onSuccess: (email: string) => void;
+  onSuccess: (email: string, role: CreateUserInput['role']) => void;
 }
 
 export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogProps) {
@@ -28,7 +28,7 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
     e.preventDefault();
     try {
       await createUser(formData);
-      onSuccess(formData.email);
+      onSuccess(formData.email, formData.role);
     } catch {
       // error already captured in mutation state
     }

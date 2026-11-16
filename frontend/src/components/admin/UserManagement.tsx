@@ -13,7 +13,7 @@ import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { alertDestructive, pageFacts, pageMain, primaryButton } from './adminStyles';
-import type { User } from '@/lib/users/types';
+import { isStaffRole, type User, type UserRole } from '@/lib/users/types';
 
 export function UserManagement({ currentUserId }: { currentUserId?: string }) {
   const { users, loading, error: fetchError, refetch } = useUsers();
@@ -25,9 +25,9 @@ export function UserManagement({ currentUserId }: { currentUserId?: string }) {
   const error = fetchError || mutation.error;
   const active = users.filter((u) => u.is_active).length;
 
-  const handleUserCreated = (email: string) => {
+  const handleUserCreated = (email: string, role: UserRole) => {
     setShowCreateDialog(false);
-    setNotice(`Created ${email}`);
+    setNotice(isStaffRole(role) ? `Created ${email}` : `Created ${email}. An invite email is on its way.`);
     refetch();
   };
 
@@ -50,6 +50,16 @@ export function UserManagement({ currentUserId }: { currentUserId?: string }) {
     try {
       await mutation.deactivateUser(userId);
       setNotice(`Deactivated ${users.find((u) => u.id === userId)!.email}`);
+      refetch();
+    } catch {
+      // error already captured in mutation.error
+    }
+  };
+
+  const handleRoleChange = async (userId: string, role: UserRole) => {
+    try {
+      await mutation.changeRole(userId, role);
+      setNotice(`${users.find((u) => u.id === userId)!.email} is now ${role}`);
       refetch();
     } catch {
       // error already captured in mutation.error
@@ -100,6 +110,7 @@ export function UserManagement({ currentUserId }: { currentUserId?: string }) {
               setDeleting(user);
             }}
             onDeactivate={handleUserDeactivated}
+            onRoleChange={handleRoleChange}
           />
         </div>
       )}

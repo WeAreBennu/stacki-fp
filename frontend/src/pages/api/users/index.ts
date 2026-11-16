@@ -7,6 +7,7 @@ import { createUserSchema } from '@/lib/users/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
+import { canonicalSiteUrl, emailLinkRedirect } from '@/lib/auth/emailLink';
 
 export const prerender = false;
 
@@ -35,7 +36,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Validate input with Zod
     const validatedData = createUserSchema.parse(body);
     
-    const user = await createUser(validatedData);
+    const siteUrl = canonicalSiteUrl(import.meta.env.PUBLIC_SITE_URL, new URL(request.url).origin);
+    const user = await createUser(validatedData, { inviteRedirectTo: emailLinkRedirect(siteUrl) });
     return new Response(JSON.stringify(user), {
       status: 201,
       headers: { 'Content-Type': 'application/json' },

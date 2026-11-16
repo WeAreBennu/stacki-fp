@@ -38,15 +38,36 @@ export async function getUser(id: string): Promise<User | null> {
   return data as User;
 }
 
-export async function createUser(input: CreateUserInput): Promise<User> {
+type ServiceClient = ReturnType<typeof createServerClient>;
+
+export interface CreateUserOptions {
+  // Where an invited client's email link may lead (`<SITE_URL>/auth/confirm`).
+  inviteRedirectTo: string;
+}
+
+// Staff get the password the admin chose and no email. A client gets an
+// invite email: its link lands on /auth/confirm, then the account page.
+function createAuthUser(supabase: ServiceClient, input: CreateUserInput, { inviteRedirectTo }: CreateUserOptions) {
+  return isStaffRole(input.role)
+    ? supabase.auth.admin.createUser({
+        email: input.email,
+        ...(input.password ? { password: input.password } : {}),
+        email_confirm: true,
+      })
+    : supabase.auth.admin.inviteUserByEmail(input.email, { redirectTo: inviteRedirectTo });
+}
+
+// Removes an auth user whose profile could not be created, so no sign-in is
+// left without a profile. Returns why that failed, or null.
+async function removeOrphan(supabase: ServiceClient, id: string): Promise<string | null> {
+  const { error } = await supabase.auth.admin.deleteUser(id);
+  return error ? error.message : null;
+}
+
+export async function createUser(input: CreateUserInput, options: CreateUserOptions): Promise<User> {
   const supabase = createServerClient();
 
-  const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-    email: input.email,
-    // Clients have no password: they sign in with the email link.
-    ...(isStaffRole(input.role) && input.password ? { password: input.password } : {}),
-    email_confirm: true,
-  });
+  const { data: authData, error: authError } = await createAuthUser(supabase, input, options);
 
   if (authError || !authData.user) {
     throw new Error(`Failed to create auth user: ${authError?.message || 'Unknown error'}`);
@@ -65,7 +86,9 @@ export async function createUser(input: CreateUserInput): Promise<User> {
     .single();
 
   if (error) {
-    throw new Error(`Failed to create profile: ${error.message}`);
+    const rollbackError = await removeOrphan(supabase, authData.user.id);
+    const rollback = rollbackError ? ` (and the auth user could not be removed: ${rollbackError})` : '';
+    throw new Error(`Failed to create profile: ${error.message}${rollback}`);
   }
 
   return data as User;
