@@ -1,7 +1,11 @@
 // One-off: run when switching client sign-in to `email_link`
-// (docs/auth-setup.md). Makes every client's current password unusable and
-// clears their must_change_password flag, so clients sign in only with the
-// email link from then on. Staff are not touched.
+// (docs/auth-setup.md), after the switch. Makes every client's current
+// password unusable and clears their must_change_password flag, so clients
+// sign in only with the email link from then on. Staff are not touched.
+//
+// Refuses to run unless auth_settings.client_sign_in_mode is already
+// 'email_link' (clearing passwords in password mode locks every client out);
+// --force overrides that check.
 //
 // The admin API cannot store an empty password, so each client gets a long
 // random password that is never shown or kept: nobody can sign in with it.
@@ -12,6 +16,8 @@
 //   bun run scripts/clear-client-passwords.ts
 // Apply:
 //   bun run scripts/clear-client-passwords.ts --confirm
+// Apply even though the mode is not email_link (rarely right):
+//   bun run scripts/clear-client-passwords.ts --confirm --force
 //
 // Keys come from the environment (SUPABASE_URL, SERVICE_ROLE_KEY), falling
 // back to the repo-root .env. Point SUPABASE_URL at the hosted project to run
@@ -49,8 +55,23 @@ async function call(path: string, init: RequestInit = {}): Promise<any> {
 
 const unusablePassword = () => `${randomBytes(48).toString('base64url')}aA1!`;
 
+const PAGE_SIZE = 500;
+
+// Every client, a page at a time (PostgREST caps a single response).
 async function clientAccounts(): Promise<ClientRow[]> {
-  return call('/rest/v1/profiles?role=eq.client&select=id,email&order=email');
+  const all: ClientRow[] = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const page: ClientRow[] = await call(
+      `/rest/v1/profiles?role=eq.client&select=id,email&order=id&limit=${PAGE_SIZE}&offset=${offset}`,
+    );
+    all.push(...page);
+    if (page.length < PAGE_SIZE) return all;
+  }
+}
+
+async function clientSignInMode(): Promise<string | null> {
+  const rows: { client_sign_in_mode: string }[] = await call('/rest/v1/auth_settings?select=client_sign_in_mode');
+  return rows[0]?.client_sign_in_mode ?? null;
 }
 
 async function clearPassword({ id }: ClientRow): Promise<void> {
@@ -62,7 +83,14 @@ async function clearPassword({ id }: ClientRow): Promise<void> {
   });
 }
 
-export async function clearClientPasswords(confirm: boolean): Promise<void> {
+export async function clearClientPasswords({ confirm, force }: { confirm: boolean; force: boolean }): Promise<void> {
+  const mode = await clientSignInMode();
+  if (mode !== 'email_link' && !force) {
+    throw new Error(
+      `client_sign_in_mode is '${mode}', not 'email_link': clients still sign in with passwords. ` +
+        'Switch the mode first (docs/auth-setup.md), or pass --force.',
+    );
+  }
   const clients = await clientAccounts();
   console.log(`${clients.length} client account(s) on ${BASE}`);
   for (const client of clients) {
@@ -72,4 +100,6 @@ export async function clearClientPasswords(confirm: boolean): Promise<void> {
   if (!confirm) console.log('Dry run: nothing changed. Re-run with --confirm to apply.');
 }
 
-if (import.meta.main) await clearClientPasswords(process.argv.includes('--confirm'));
+if (import.meta.main) {
+  await clearClientPasswords({ confirm: process.argv.includes('--confirm'), force: process.argv.includes('--force') });
+}
