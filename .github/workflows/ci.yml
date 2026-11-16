@@ -106,22 +106,23 @@ jobs:
           # migration's effect to actually exist before trusting the schema
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
-          # The current latest migration is 20261116140000, which rewrites
-          # get_user_role so it answers only about the caller. Wait for that
-          # function body, so this probe cannot pass while the RLS helpers
-          # are still the earlier versions.
+          # The current latest migration is 20261116180000, which narrows the
+          # service role on public.auth_settings to SELECT and UPDATE. Before
+          # it runs, service_role still holds INSERT there (Supabase default
+          # privileges), and before 20261116130000 the table does not exist
+          # (has_table_privilege errors, the probe fails and keeps waiting).
           echo "Waiting for migrations to finish applying..."
           ready=0
           for i in $(seq 1 60); do
             assert_db_running
-            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_proc WHERE proname = 'get_user_role' AND pg_get_functiondef(oid) LIKE '%user_uuid = auth.uid()%'" 2>/dev/null | grep -q 1; then
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 WHERE has_table_privilege('service_role', 'public.auth_settings', 'UPDATE') AND NOT has_table_privilege('service_role', 'public.auth_settings', 'INSERT')" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
               ready=1
               break
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: get_user_role never gained its caller-only check (latest migration, 20261116140000). A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: service_role never lost INSERT on public.auth_settings (latest migration, 20261116180000_auth_settings_grants). A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
