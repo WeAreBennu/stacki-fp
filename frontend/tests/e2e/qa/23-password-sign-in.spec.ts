@@ -125,11 +125,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     expect(await signsIn(CHOSEN_AGAIN)).toBe(true);
   });
 
-  test('Only admins see Reset password', async ({ as }) => {
-    const dev = await as('dev1');
-    await openUsers(dev);
-    await expect(dev.getByRole('button', { name: /^Reset password for/ })).toHaveCount(0);
-  });
+  // Developers never reach /admin/users: see 17-admin-users.
 
   test('An email nobody added cannot sign in or sign up', async ({ page }) => {
     await loginWithPassword(page, { email: NOBODY, password: CHOSEN });

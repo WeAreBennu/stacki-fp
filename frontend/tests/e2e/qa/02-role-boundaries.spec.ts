@@ -56,11 +56,12 @@ test.describe('2. Role boundaries', () => {
     await expect(page.getByRole('link', { name: 'New form' }).or(page.getByRole('button', { name: 'New form' }))).toHaveCount(0);
   });
 
-  test('dev1: can reach `/dev/forms` and all admin pages', async ({ as }) => {
+  test('dev1: can reach `/dev/forms` and every admin page except Users (admins manage users)', async ({ as }) => {
     const page = await as('dev1');
     await page.goto('/dev/forms');
     await expect(page.getByRole('heading', { level: 1, name: 'Forms', exact: true })).toBeVisible();
-    for (const [path, heading] of ADMIN_PAGES) {
+    await expectRedirect(page, '/admin/users', /\/admin$/);
+    for (const [path, heading] of ADMIN_PAGES.filter(([path]) => path !== '/admin/users')) {
       await page.goto(path);
       await waitForAccessCheck(page);
       await expect(page).toHaveURL(new RegExp(`${path}$`));

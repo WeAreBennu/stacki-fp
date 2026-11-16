@@ -12,7 +12,7 @@ test.describe('1. Auth (#67)', () => {
     for (const key of ['dev1', 'admin1', 'client1'] as const) {
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
-      const home = key === 'client1' ? /\/forms$/ : /\/admin\/users$/;
+      const home = { client1: /\/forms$/, admin1: /\/admin\/users$/, dev1: /\/admin$/ }[key];
       await expect(page).toHaveURL(home);
       await waitForAccessCheck(page);
       await ctx.close();

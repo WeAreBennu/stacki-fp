@@ -21,9 +21,13 @@ function needsAccountStep(user: RouteUser): boolean {
   return user.mustChangePassword || (user.role === 'client' && !user.profileComplete);
 }
 
+// Clients: their build sheets. Admins: user management. Developers: the
+// staff dashboard (only admins manage users).
+const HOME: Record<UserRole, string> = { client: '/forms', admin: '/admin/users', developer: '/admin' };
+
 export function homeFor(user: RouteUser): string {
   if (needsAccountStep(user)) return ACCOUNT;
-  return user.role === 'client' ? '/forms' : '/admin/users';
+  return HOME[user.role];
 }
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
@@ -35,6 +39,8 @@ function allowRoles(user: RouteUser, roles: UserRole[]): string | null {
 // Rules for a page that needs a signed-in user who finished the account step.
 function guardedPage(path: string, user: RouteUser): string | null {
   if (under(path, '/forms')) return null;
+  // Only admins manage users; developers keep the rest of /admin.
+  if (under(path, '/admin/users')) return allowRoles(user, ['admin']);
   if (under(path, '/admin')) return allowRoles(user, STAFF);
 
   const isList = path.replace(/\/+$/, '') === '/dev/forms';

@@ -15,7 +15,7 @@ interface UserManagementPageProps {
 
 export function UserManagementPage({ currentUserId, mode, canResetPasswords }: UserManagementPageProps) {
   return (
-    <RequireAuth allowedRoles={['admin', 'developer']}>
+    <RequireAuth allowedRoles={['admin']}>
       <UserManagement currentUserId={currentUserId} mode={mode} canResetPasswords={canResetPasswords} />
     </RequireAuth>
   );

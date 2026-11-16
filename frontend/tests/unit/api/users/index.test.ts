@@ -46,10 +46,17 @@ describe('POST /api/users', () => {
     expect(response.status).toBe(403);
   });
 
-  it('creates a user for a developer', async () => {
+  it('returns 403 for a developer: only admins manage users', async () => {
+    vi.mocked(createUser).mockClear();
+    const response = await POST(ctx({ id: '1', email: 'a@b.com', role: 'developer' }, { email: 'new@example.com', role: 'client' }));
+    expect(response.status).toBe(403);
+    expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it('creates a user for an admin', async () => {
     vi.mocked(createUser).mockResolvedValue({ id: '2' } as any);
     const response = await POST(
-      ctx({ id: '1', email: 'a@b.com', role: 'developer' }, {
+      ctx({ id: '1', email: 'a@b.com', role: 'admin' }, {
         email: 'new@example.com',
         role: 'client',
       })
@@ -63,7 +70,7 @@ describe('POST /api/users', () => {
 
   it('returns 400 when a password is sent for a client', async () => {
     const response = await POST(
-      ctx({ id: '1', email: 'a@b.com', role: 'developer' }, {
+      ctx({ id: '1', email: 'a@b.com', role: 'admin' }, {
         email: 'new@example.com',
         password: 'Password123!',
         role: 'client',

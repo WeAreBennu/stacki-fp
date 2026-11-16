@@ -9,7 +9,7 @@ import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ params, locals }) => {
-  const authResult = requireRole(locals, ['admin', 'developer']);
+  const authResult = requireRole(locals, ['admin']);
   if (authResult instanceof Response) return authResult;
 
   try {

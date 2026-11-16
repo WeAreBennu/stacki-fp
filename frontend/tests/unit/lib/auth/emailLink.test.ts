@@ -128,8 +128,11 @@ describe('confirmOutcome', () => {
     expect(confirmOutcome(client({ first_name: null }), 'email_link')).toEqual({ location: '/auth/signup', keepSession: true });
   });
 
-  it.each(['admin', 'developer'] as const)('sends %s to the staff home', (role) => {
-    expect(confirmOutcome(client({ role }), 'email_link')).toEqual({ location: '/admin/users', keepSession: true });
+  it.each([
+    ['admin', '/admin/users'],
+    ['developer', '/admin'],
+  ] as const)('sends %s to their staff home', (role, home) => {
+    expect(confirmOutcome(client({ role }), 'email_link')).toEqual({ location: home, keepSession: true });
   });
 
   it('refuses a deactivated account without a session', () => {

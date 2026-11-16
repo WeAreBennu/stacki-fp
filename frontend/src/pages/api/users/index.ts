@@ -28,7 +28,7 @@ export const GET: APIRoute = async ({ locals }) => {
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const authResult = requireRole(locals, ['admin', 'developer']);
+  const authResult = requireRole(locals, ['admin']);
   if (authResult instanceof Response) return authResult;
 
   try {

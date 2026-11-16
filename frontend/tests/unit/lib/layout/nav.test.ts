@@ -18,9 +18,15 @@ describe('navFor', () => {
     expect(navFor({ role: 'client', profileComplete: true, mustChangePassword: true })).toEqual([]);
   });
 
-  it.each(['admin', 'developer'] as const)('gives %s the staff pages, ending with the form list', (role) => {
-    expect(hrefs(navFor({ role, profileComplete: true, mustChangePassword: false }))).toEqual([
+  it('gives an admin the staff pages, ending with the form list', () => {
+    expect(hrefs(navFor({ role: 'admin', profileComplete: true, mustChangePassword: false }))).toEqual([
       '/admin', '/admin/submissions', '/admin/users', '/admin/audit', '/dev/forms',
+    ]);
+  });
+
+  it('gives a developer the staff pages without Users (admins manage users)', () => {
+    expect(hrefs(navFor({ role: 'developer', profileComplete: true, mustChangePassword: false }))).toEqual([
+      '/admin', '/admin/submissions', '/admin/audit', '/dev/forms',
     ]);
   });
 });

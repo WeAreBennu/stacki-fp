@@ -13,13 +13,15 @@ const CLIENT_LINKS: NavLink[] = [{ href: '/forms', label: 'Build sheets' }];
 
 // Admins open the form list too: it is where Assign Access and module
 // editing live (routeAccess keeps creating and editing forms developer-only).
-const STAFF_LINKS: NavLink[] = [
+// Users is admin-only: developers do not manage accounts.
+const ADMIN_LINKS: NavLink[] = [
   { href: '/admin', label: 'Dashboard' },
   { href: '/admin/submissions', label: 'Submissions' },
   { href: '/admin/users', label: 'Users' },
   { href: '/admin/audit', label: 'Audit log' },
   { href: '/dev/forms', label: 'Forms' },
 ];
+const DEVELOPER_LINKS: NavLink[] = ADMIN_LINKS.filter((link) => link.href !== '/admin/users');
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   client: 'Client',
@@ -33,7 +35,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export function navFor(user: RouteUser): NavLink[] {
   if (user.mustChangePassword) return [];
   if (user.role === 'client') return user.profileComplete ? CLIENT_LINKS : [];
-  return STAFF_LINKS;
+  return user.role === 'admin' ? ADMIN_LINKS : DEVELOPER_LINKS;
 }
 
 // "/admin" is current only on the dashboard itself; every other link also

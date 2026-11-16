@@ -58,6 +58,7 @@ services:
       - ./supabase/migrations/20261116130000_client_sign_in_mode.sql:/docker-entrypoint-initdb.d/migrations/20261116130000_client_sign_in_mode.sql
       - ./supabase/migrations/20261116140000_pin_rls_helper_functions.sql:/docker-entrypoint-initdb.d/migrations/20261116140000_pin_rls_helper_functions.sql
       - ./supabase/migrations/20261116150000_revoke_user_sessions.sql:/docker-entrypoint-initdb.d/migrations/20261116150000_revoke_user_sessions.sql
+      - ./supabase/migrations/20261116160000_admin_only_profile_writes.sql:/docker-entrypoint-initdb.d/migrations/20261116160000_admin_only_profile_writes.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

@@ -46,7 +46,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
 };
 
 export const PATCH: APIRoute = async ({ params, request, locals }) => {
-  const authResult = requireRole(locals, ['admin', 'developer']);
+  const authResult = requireRole(locals, ['admin']);
   if (authResult instanceof Response) return authResult;
 
   try {
@@ -79,7 +79,7 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
 };
 
 export const DELETE: APIRoute = async ({ params, locals }) => {
-  const authResult = requireRole(locals, ['admin', 'developer']);
+  const authResult = requireRole(locals, ['admin']);
   if (authResult instanceof Response) return authResult;
 
   try {

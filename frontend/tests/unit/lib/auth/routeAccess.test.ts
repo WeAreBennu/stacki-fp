@@ -36,9 +36,9 @@ describe('homeFor', () => {
     expect(homeFor(newClient)).toBe('/auth/signup');
   });
 
-  it('sends staff to user management', () => {
+  it('sends admins to user management and developers to the dashboard', () => {
     expect(homeFor(admin)).toBe('/admin/users');
-    expect(homeFor(dev)).toBe('/admin/users');
+    expect(homeFor(dev)).toBe('/admin');
   });
 });
 
@@ -94,6 +94,13 @@ describe('routeAccess', () => {
     it('allows admin and developer', () => {
       expect(routeAccess('/admin/audit', admin)).toBeNull();
       expect(routeAccess('/admin/submissions', dev)).toBeNull();
+    });
+
+    it('keeps user management for admins: developers go to their dashboard', () => {
+      expect(routeAccess('/admin/users', admin)).toBeNull();
+      expect(routeAccess('/admin/users', dev)).toBe('/admin');
+      expect(routeAccess('/admin/users/anything', dev)).toBe('/admin');
+      expect(routeAccess('/admin/users', null)).toBe('/auth/login');
     });
   });
 

@@ -10,7 +10,11 @@ const header = (page: Page) => page.getByRole('banner');
 const siteNav = (page: Page) => page.getByRole('navigation', { name: 'Site' });
 const navLabels = (page: Page) => siteNav(page).getByRole('link').allInnerTexts();
 
-const STAFF_LINKS = ['Dashboard', 'Submissions', 'Users', 'Audit log', 'Forms'];
+// Users is admin-only: developers do not manage accounts.
+const STAFF_LINKS_FOR = {
+  admin1: ['Dashboard', 'Submissions', 'Users', 'Audit log', 'Forms'],
+  dev1: ['Dashboard', 'Submissions', 'Audit log', 'Forms'],
+};
 
 test.describe('14. App header', () => {
   test('signed out: the QP mark and a Sign in link, no site nav', async ({ page }) => {
@@ -46,8 +50,8 @@ test.describe('14. App header', () => {
     test(`${key} gets every staff page, and each link marks itself current`, async ({ as }) => {
       const page = await as(key);
       await page.goto('/admin');
-      expect(await navLabels(page)).toEqual(STAFF_LINKS);
-      for (const label of STAFF_LINKS) {
+      expect(await navLabels(page)).toEqual(STAFF_LINKS_FOR[key]);
+      for (const label of STAFF_LINKS_FOR[key]) {
         await siteNav(page).getByRole('link', { name: label }).click();
         await waitForAccessCheck(page);
         const current = siteNav(page).locator('[aria-current="page"]');
