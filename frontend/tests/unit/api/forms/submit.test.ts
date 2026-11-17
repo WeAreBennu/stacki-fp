@@ -5,10 +5,6 @@ vi.mock('@/lib/forms/formService', () => ({
   submitForm: vi.fn(),
 }));
 
-vi.mock('@/lib/forms/permissionsService', () => ({
-  ensureFormAccess: vi.fn(),
-}));
-
 vi.mock('@/lib/flows/flowWriteResponses', () => ({
   submitFlowResponse: vi.fn(),
 }));
@@ -16,7 +12,6 @@ vi.mock('@/lib/flows/flowWriteResponses', () => ({
 import { POST } from '@/pages/api/forms/[id]/submit';
 import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
-import { ensureFormAccess } from '@/lib/forms/permissionsService';
 
 const schema = {
   id: 'form_1',
@@ -40,7 +35,6 @@ function ctx(user: any, body: any) {
 describe('POST /api/forms/[id]/submit', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(ensureFormAccess).mockResolvedValue(null);
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -60,9 +54,8 @@ describe('POST /api/forms/[id]/submit', () => {
     expect(response.status).toBe(404);
   });
 
-  it('returns 403 for a client without a form_permissions grant', async () => {
+  it('returns 403 to a client submitting a form that is not the build sheet', async () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema);
-    vi.mocked(ensureFormAccess).mockResolvedValue(new Response(null, { status: 403 }));
 
     const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: { step_1: { name: 'Ada' } } }));
 
@@ -84,7 +77,7 @@ describe('POST /api/forms/[id]/submit', () => {
     vi.mocked(getFormSchema).mockResolvedValue(schema);
     vi.mocked(submitForm).mockResolvedValue('new-id');
 
-    const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: { step_1: { name: 'Ada' } } }));
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: { name: 'Ada' } } }));
     const body = await response.json();
 
     expect(response.status).toBe(200);

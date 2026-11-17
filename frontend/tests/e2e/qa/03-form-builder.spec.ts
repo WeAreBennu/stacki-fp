@@ -1,8 +1,9 @@
-// Checklist section 3: Form builder (dev1) (#80, #83)
+// Checklist section 3: Form builder (dev1) (#80, #83). The builder edits
+// only the build sheet modules and flow (#181): there is no new-form page.
 
-import { addField, clickSave, saveForm, startForm } from './support/builder';
+import { addField, clickSave, openBuilder } from './support/builder';
 import { removeForms } from './support/cleanup';
-import { createForm, formsNamed, formPath } from './support/data';
+import { createForm, formPath } from './support/data';
 import { rest } from './support/db';
 import { RUN_ID } from './support/env';
 import { axeViolations, expect, test } from './support/fixtures';
@@ -12,10 +13,12 @@ const created: string[] = [];
 test.afterAll(async () => removeForms(created));
 
 test.describe('3. Form builder (dev1) (#80, #83)', () => {
-  test('Create **Form A** at `/dev/forms/new` with: text, number, unit (length), select, radio group, required checkbox group ("Services Required"), a `showIf` field depending on the checkbox group, and a file field', async ({ as }) => {
+  test('Edit a module: add text, number, unit (length), select, radio group, required checkbox group ("Services Required"), a `showIf` field depending on the checkbox group, and a file field', async ({ as }) => {
+    const id = await createForm(`${RUN_ID} module A`, TINY, 'module');
+    created.push(id);
     const page = await as('dev1');
-    const name = `${RUN_ID} Form A`;
-    await startForm(page, name);
+    await openBuilder(page, id);
+    const fieldsBefore = TINY[0].fields.length;
     await addField(page, 0, { id: 'customer', label: 'Customer name', type: 'Text' });
     await addField(page, 0, { id: 'quantity', label: 'Quantity', type: 'Number' });
     await addField(page, 0, { id: 'thickness', label: 'Die thickness', type: 'Unit (Number + Unit)', units: [['Millimeters', 'mm', 1000], ['Microns', 'um', 1]] });
@@ -26,38 +29,25 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     await page.getByRole('button', { name: 'Add Step' }).click();
     await addField(page, 1, { id: 'dicing_notes', label: 'Dicing notes', type: 'Text', showIf: { fieldLabel: 'Services Required', operator: 'contains', value: 'dicing' } });
 
-    const id = await saveForm(page);
-    created.push(id);
+    await clickSave(page);
+    await expect(page.getByText('Form saved.')).toBeVisible();
     const [row] = await rest<any[]>(`form_schemas?id=eq.${id}`);
     const [step1, step2] = row.schema.steps;
-    expect(step1.fields.map((f: any) => [f.id, f.type])).toEqual([
+    const added = step1.fields.slice(fieldsBefore);
+    expect(added.map((f: any) => [f.id, f.type])).toEqual([
       ['customer', 'text'], ['quantity', 'number'], ['thickness', 'unit'], ['package', 'select'],
       ['priority', 'radio'], ['services', 'checkbox'], ['drawing', 'file'],
     ]);
-    expect(step1.fields[5].validation.required).toBe(true);
-    expect(step1.fields[5].options).toEqual([{ label: 'Dicing', value: 'dicing' }, { label: 'Assembly', value: 'assembly' }]);
+    expect(added[5].validation.required).toBe(true);
+    expect(added[5].options).toEqual([{ label: 'Dicing', value: 'dicing' }, { label: 'Assembly', value: 'assembly' }]);
     expect(step2.fields[0].showIf.rules).toEqual([{ field: `${step1.id}.services`, operator: 'contains', value: 'dicing' }]);
   });
 
-  test('Save, then Save again - URL moves to `/dev/forms/{slug}/edit` and no duplicate appears in the list', async ({ as }) => {
-    const page = await as('dev1');
-    const name = `${RUN_ID} save twice`;
-    await startForm(page, name);
-    await addField(page, 0, { id: 'note', label: 'Note', type: 'Text' });
-    created.push(await saveForm(page));
-    await expect(page.getByLabel('Form Name')).toHaveValue(name);
-    await clickSave(page);
-    await expect(page.getByText('Form saved.')).toBeVisible();
-    expect(await formsNamed(name)).toHaveLength(1);
-    await page.goto('/dev/forms');
-    await expect(page.getByText(name, { exact: true })).toHaveCount(1);
-  });
-
   test('Reload the edit page - changes persisted', async ({ as }) => {
-    const id = await createForm(`${RUN_ID} reload`, TINY);
+    const id = await createForm(`${RUN_ID} reload`, TINY, 'module');
     created.push(id);
     const page = await as('dev1');
-    await page.goto(await formPath(id, true));
+    await openBuilder(page, id);
     await expect(page.getByLabel('Form Name')).toHaveValue(`${RUN_ID} reload`);
     await page.getByLabel('Description', { exact: true }).first().fill('changed by e2e');
     await clickSave(page);
@@ -66,25 +56,24 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     await expect(page.getByLabel('Description', { exact: true }).first()).toHaveValue('changed by e2e');
   });
 
-  test('Preview from `/dev/forms` opens `/forms/{slug}` (no 404)', async ({ as }) => {
-    const name = `${RUN_ID} preview`;
+  test('An ordinary form is neither listed nor editable in the builder (#181)', async ({ as }) => {
+    const name = `${RUN_ID} ordinary form`;
     const id = await createForm(name, TINY);
     created.push(id);
     const page = await as('dev1');
     await page.goto('/dev/forms');
-    const card = page.locator('div.rounded-lg').filter({ has: page.getByText(name, { exact: true }) }).last();
-    const [popup] = await Promise.all([page.waitForEvent('popup'), card.getByRole('button', { name: 'Preview' }).click()]);
-    await expect(popup).toHaveURL(new RegExp(`${await formPath(id)}$`));
-    await expect(popup.getByRole('heading', { name })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Modules' })).toBeVisible();
+    await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+    await page.goto(await formPath(id, true));
+    await expect(page).toHaveURL(/\/dev\/forms$/);
   });
 
-  test('Create **Form B** (anything small) for the access tests', async ({ as }) => {
+  test('Preview on the build sheet card opens `/forms/build-sheet` (no 404)', async ({ as }) => {
     const page = await as('dev1');
-    const name = `${RUN_ID} Form B`;
-    await startForm(page, name);
-    await addField(page, 0, { id: 'po_number', label: 'PO number', type: 'Text' });
-    created.push(await saveForm(page));
-    expect(await formsNamed(name)).toHaveLength(1);
+    await page.goto('/dev/forms');
+    const card = page.locator('div.rounded-lg').filter({ has: page.getByText('QP Build Sheet', { exact: true }) }).last();
+    const [popup] = await Promise.all([page.waitForEvent('popup'), card.getByRole('button', { name: 'Preview' }).click()]);
+    await expect(popup).toHaveURL(/\/forms\/build-sheet$/);
   });
 
   test('Keyboard: Tab into checkbox and radio groups, Space/arrows toggle, focus ring visible', async ({ as }) => {

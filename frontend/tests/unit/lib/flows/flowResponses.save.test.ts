@@ -12,7 +12,6 @@ vi.mock('@sentry/astro', () => ({ captureException: vi.fn() }));
 
 vi.mock('@/lib/forms/formService', () => ({ submitForm: vi.fn() }));
 
-vi.mock('@/lib/forms/permissionsService', () => ({ ensureFormAccess: vi.fn() }));
 
 vi.mock('@/lib/flows/flowService', () => ({
   getFlowForm: vi.fn(),

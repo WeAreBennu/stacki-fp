@@ -65,38 +65,18 @@ const loadModule = (schema: unknown) => {
   vi.mocked(authFetch).mockResolvedValue({ ok: true, json: async () => schema } as any);
 };
 
-describe('useFormBuilder kind and flow guard', () => {
+async function loadedIntactModule() {
+  loadModule(intactModule);
+  const hook = renderHook(() => useFormBuilder('mod-1'));
+  await waitFor(() => expect(hook.result.current.name).toBe('BGA Package'));
+  return hook;
+}
+
+describe('useFormBuilder flow guard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(global.fetch).mockReset();
     window.location.href = '';
-  });
-
-  it('creates a module with kind module when started as a module', async () => {
-    vi.mocked(global.fetch).mockResolvedValue({ ok: true, json: async () => ({ slug: 'new-module' }) } as any);
-
-    const { result } = renderHook(() => useFormBuilder(undefined, 'module'));
-    act(() => result.current.setName('New Module'));
-    await act(async () => {
-      await result.current.saveForm();
-    });
-
-    const [url, options] = vi.mocked(global.fetch).mock.calls[0] as any[];
-    expect(url).toBe('/api/forms/create');
-    expect(JSON.parse(options.body).kind).toBe('module');
-  });
-
-  it('keeps a plain form as kind form by default', async () => {
-    vi.mocked(global.fetch).mockResolvedValue({ ok: true, json: async () => ({ slug: 'plain' }) } as any);
-
-    const { result } = renderHook(() => useFormBuilder());
-    act(() => result.current.setName('Plain'));
-    await act(async () => {
-      await result.current.saveForm();
-    });
-
-    const [, options] = vi.mocked(global.fetch).mock.calls[0] as any[];
-    expect(JSON.parse(options.body).kind).toBe('form');
   });
 
   it('blocks saving a module that removes a field the flow depends on, with no request', async () => {
@@ -143,8 +123,7 @@ describe('useFormBuilder kind and flow guard', () => {
 
   it('shows the server error message from a rejected save', async () => {
     vi.mocked(global.fetch).mockResolvedValue({ ok: false, json: async () => ({ error: 'Slug is taken' }) } as any);
-    const { result } = renderHook(() => useFormBuilder());
-    act(() => result.current.setName('Taken'));
+    const { result } = await loadedIntactModule();
     await act(async () => {
       await result.current.saveForm();
     });
@@ -153,8 +132,7 @@ describe('useFormBuilder kind and flow guard', () => {
 
   it('falls back to the generic message when the rejection has no error text', async () => {
     vi.mocked(global.fetch).mockResolvedValue({ ok: false, json: async () => ({ error: 42 }) } as any);
-    const { result } = renderHook(() => useFormBuilder());
-    act(() => result.current.setName('Odd'));
+    const { result } = await loadedIntactModule();
     await act(async () => {
       await result.current.saveForm();
     });
@@ -166,8 +144,7 @@ describe('useFormBuilder kind and flow guard', () => {
       ok: false,
       json: () => Promise.reject(new SyntaxError('bad json')),
     } as any);
-    const { result } = renderHook(() => useFormBuilder());
-    act(() => result.current.setName('Broken'));
+    const { result } = await loadedIntactModule();
     await act(async () => {
       await result.current.saveForm();
     });

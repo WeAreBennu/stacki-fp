@@ -66,57 +66,68 @@ clients is `test.fail` (known bug) (known bug: no `RequireAuth` on the `/dev/for
 
 - [ ] client1: `/admin`, `/admin/submissions`, `/admin/users`, `/admin/audit` are redirected/blocked
 - [ ] client1: `/dev/forms` - **known bug**: page has no `RequireAuth` guard, so it renders.
-      The API still refuses (create form returns 403).
+      The API still refuses (a module update returns 403).
 - [ ] admin1: can open submissions, users, audit
-- [ ] admin1: `/dev/forms` - admin can see it (the Assign Access button in section 4 lives on this page)
+- [ ] admin1: `/dev/forms` - admin can see the build sheet and its modules, and can edit a module
 - [ ] dev1: can reach `/dev/forms` and all admin pages
 - [ ] client1 bearer token against `GET /api/submissions` returns 403
 
-## 3. Form builder (dev1) (#80, #83)
+## 3. Form builder (dev1) (#80, #83, #181)
+
+The builder edits only the 14 build sheet modules and the build sheet flow.
+There is no page for creating a form: `/dev/forms/new` is gone. The flow is
+defined in code, so it can be previewed but not edited or rolled back.
 
 Automated: all items except the screen reader check, `03-form-builder.spec.ts`
-(Form A is built through the real builder UI and its saved schema is checked).
-Manual: NVDA/VoiceOver announcement. The axe scan of the fill-out form is
-`test.fail` (known bug) for new findings (progressbar name, contrast).
+(a module fixture is edited through the real builder UI and its saved schema
+is checked).
+Manual: NVDA/VoiceOver announcement.
 
-- [ ] Create **Form A** at `/dev/forms/new` with: text, number, unit (length), select, radio group,
-      required checkbox group ("Services Required"), a `showIf` field depending on the checkbox group,
-      and a file field
-- [ ] Save, then Save again - URL moves to `/dev/forms/{id}/edit` and no duplicate appears in the list
+- [ ] `/dev/forms` shows two tabs: **Build sheet** (the QP Build Sheet flow, with Preview only)
+      and **Modules** (each module with Edit only). No New form, New module or Assign Access buttons
+- [ ] An ordinary form row (kind `form`) is not listed, and its `/dev/forms/{slug}/edit` URL redirects to `/dev/forms`
+- [ ] Edit a module: add text, number, unit (length), select, radio group, required checkbox group
+      ("Services Required"), a `showIf` field depending on the checkbox group, and a file field; Save
+      shows "Form saved."
+- [ ] The live preview shows every step of the module in the build sheet's two-column layout;
+      `showIf` fields react to answers typed in the preview
 - [ ] Reload the edit page - changes persisted
-- [ ] Preview from `/dev/forms` opens `/forms/{id}` (no 404)
-- [ ] Create **Form B** (anything small) for the access tests
-- [ ] Keyboard: Tab into checkbox and radio groups, Space/arrows toggle, focus ring visible
+- [ ] Removing or retyping a field the build sheet flow depends on is refused with
+      "Used by the build sheet flow: ..."
+- [ ] Revisions: an edit adds a revision; rolling back restores it as a new revision
+- [ ] admin1 can edit and roll back a module; the flow's edit page only says it is defined in code
+- [ ] Preview on the Build sheet card opens `/forms/build-sheet` (no 404)
 - [ ] Screen reader (NVDA): group question is announced as the fieldset legend (manual)
 
-## 4. Form access (#82)
+## 4. Form access (#82, #181)
 
-Automated: all items, `04-form-access.spec.ts` (grants and revokes go through
-the Assign Access dialog; direct URLs are checked in the UI and the API).
+Per-form grants are gone (`form_permissions` was dropped). Access is decided
+by role: every active client can open and fill the build sheet; admins and
+developers can open every row. A client never sees modules or ordinary forms.
 
-- [ ] Assign Access: grant client1 to Form A and B, client2 to Form A only, client3 nothing
-- [ ] client1 `/forms` lists A and B; client2 lists only A; client3 sees an empty state
-- [ ] client2 opens Form B's direct URL `/forms/{B-id}` - blocked (403 message), not just hidden
-- [ ] client3 opens Form A's direct URL - blocked
-- [ ] Revoke client2 from Form A - on reload client2 loses it from the list and the direct URL is blocked
+Automated: `02-role-boundaries.spec.ts`, `21-coverage-gaps.spec.ts`,
+`13-build-sheet-flow.spec.ts`.
+
+- [ ] client1, client2 and client3 can each open `/forms/build-sheet` without any setup
+- [ ] A client opening a module's or an ordinary form's `/forms/{slug}` URL is blocked (not found)
+- [ ] `GET /api/forms` with a client token lists only the build sheet flow
+- [ ] A client token against `PUT /api/forms/{id}/update`, `GET .../versions` and `POST .../rollback` returns 403
 
 ## 5. Fill-out and submit (#77, #81, #85)
 
-Automated: all items, `05-fill-submit.spec.ts` (Studio checks are done with
-service-role queries; offline uses Playwright's offline mode). The `showIf`
-item is `test.fail` (known bug): PR #90 (checkbox-group conditions never match) plus a new
-bug where hidden required fields silently block Submit.
+Clients fill only the build sheet. Automated: `13-build-sheet-flow.spec.ts`
+(Studio checks are done with service-role queries).
 
-- [ ] client1 starts Form A, fills a few fields, refreshes - data restored from draft
-- [ ] Revisit the form several times - Studio `form_drafts` shows one row for client1 + Form A
-- [ ] Submit with the required checkbox group empty - visible validation error, not a silent no-op
-- [ ] `showIf` field appears/disappears as the checkbox group changes; hidden required field doesn't block submit
+- [ ] client1 opens `/forms/build-sheet`, fills a few fields, refreshes - answers restored from draft
+- [ ] Revisit the build sheet several times - Studio `form_drafts` shows one row for client1 + the build sheet
+- [ ] Next on a page with an empty required field shows a visible error and moves focus to it
+- [ ] `showIf` fields appear/disappear as answers change; a hidden required field doesn't block submit
 - [ ] Unit field: enter a value in mm, switch unit, confirm conversion is correct
 - [ ] File field: upload a PDF - file name shows; refresh - still there (draft stored metadata, not `{}`)
 - [ ] Studio > Storage > `build-sheets`: file is under `<client1 user id>/...`
-- [ ] Submit - clear success state; Studio `form_drafts` row for this form is gone (atomic submit)
+- [ ] Submit - clear success state; Studio `form_drafts` row for the build sheet is gone (atomic submit)
 - [ ] DevTools > Network > Offline, then Submit - an error alert is shown; go online, retry succeeds
-- [ ] client2 fills and submits Form A so there are submissions from two clients
+- [ ] client2 fills and submits the build sheet so there are submissions from two clients
 
 ## 6. Client isolation
 

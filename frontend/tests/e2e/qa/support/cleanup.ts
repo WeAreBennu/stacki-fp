@@ -17,7 +17,7 @@ export async function removeUploads(paths: string[]): Promise<void> {
   });
 }
 
-// Deletes each form with its submissions, drafts and grants. A submission
+// Deletes each form with its submissions and drafts. A submission
 // with version history cannot be deleted, so if one exists it stays and
 // the form is soft-deleted instead (hidden from every form list).
 export async function removeForms(ids: string[]): Promise<void> {
@@ -32,7 +32,6 @@ export async function removeForms(ids: string[]): Promise<void> {
       continue;
     }
     await rest(`form_drafts?form_id=eq.${formId}`, { method: 'DELETE' });
-    await rest(`form_permissions?form_id=eq.${formId}`, { method: 'DELETE' });
     await rest(`form_schemas?id=eq.${formId}`, {
       method: 'PATCH', body: JSON.stringify({ deleted_at: new Date().toISOString() }),
     });

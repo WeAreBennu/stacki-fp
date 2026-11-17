@@ -15,11 +15,10 @@ import { useFormBuilder } from './useFormBuilder';
 import { generateUniqueId } from '@/lib/forms/fieldUtils';
 
 interface FormBuilderProps {
-  formId?: string;
-  initialKind?: 'form' | 'module';
+  formId: string;
 }
 
-export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) {
+export function FormBuilder({ formId }: FormBuilderProps) {
   const {
     name,
     description,
@@ -36,7 +35,7 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
     setSteps,
     setError,
     saveForm,
-  } = useFormBuilder(formId, initialKind);
+  } = useFormBuilder(formId);
 
   const addStep = () => {
     const newStep: FormStep = {
@@ -76,11 +75,10 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
       {/* Header. No rule of its own: the page header inside closes with one. */}
       <div className="bg-card px-6 py-4 lg:px-8">
         <FormBuilderHeader
-          isEdit={!!formId}
+          form={{ id: formId, name }}
           saving={saving}
           onSave={saveForm}
           onCancel={() => window.history.back()}
-          deleteForm={formId ? { id: formId, name } : undefined}
         />
 
         {/* Messages */}
@@ -146,19 +144,7 @@ export function FormBuilder({ formId, initialKind = 'form' }: FormBuilderProps) 
             <p className="mt-0.5 text-xs text-muted-foreground">Changes update as you type.</p>
           </div>
 
-          <FormPreview
-            schema={{
-              id: formId || 'preview',
-              slug: 'preview',
-              name,
-              description,
-              version: 1,
-              steps,
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-              created_by: 'current-user',
-            }}
-          />
+          <FormPreview formId={formId} steps={steps} />
         </div>
       </div>
     </div>

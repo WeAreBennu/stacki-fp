@@ -7,7 +7,7 @@ import { rollbackFormSchemaInput } from '@/lib/forms/validation';
 import { rollbackFormSchema } from '@/lib/forms/rollbackFormSchema';
 import { getFormSchemaVersion } from '@/lib/forms/formSchemaVersions';
 import { FormNotFoundError, FormVersionNotFoundError } from '@/lib/forms/formErrors';
-import { requireFormEditor, flowGuardError } from '@/lib/flows/requireFormEditor';
+import { requireFormEditor, flowGuardError, flowRowError } from '@/lib/flows/requireFormEditor';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
 export const prerender = false;
@@ -24,6 +24,9 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   try {
     const editor = await requireFormEditor(locals, id);
     if (editor instanceof Response) return editor;
+
+    const flowRow = flowRowError(editor.schema);
+    if (flowRow) return flowRow;
 
     const body = await request.json();
     const input = rollbackFormSchemaInput.parse(body);

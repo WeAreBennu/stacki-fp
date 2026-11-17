@@ -1,6 +1,5 @@
 ---
-// Developer Form Builder - List Forms
-// Only accessible to developers
+// Form builder - lists the build sheet flow and its modules (staff only)
 
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import FormListIsland from '../../../components/dev/FormListIsland.astro';
@@ -8,7 +7,7 @@ import PageSkeleton from '../../../components/layout/PageSkeleton.astro';
 ---
 
 <BaseLayout title="Form builder - Developer">
-  <FormListIsland server:defer role={Astro.locals.user?.role}>
+  <FormListIsland server:defer>
     <PageSkeleton slot="fallback" label="Loading forms..." kind="cards" />
   </FormListIsland>
 </BaseLayout>

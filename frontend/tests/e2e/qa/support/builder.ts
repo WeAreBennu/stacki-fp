@@ -1,11 +1,11 @@
-// Page object for the developer form builder (/dev/forms/new, /edit).
+// Page object for the form builder (/dev/forms/<slug>/edit).
 // The steps panel is a labelled region; field cards have no accessible
 // grouping, so a card is found by its "Field N" eyebrow (Card > CardContent
 // > header > p), which also matches the child cards inside a group.
 
 import type { Locator, Page } from '@playwright/test';
-import { rest } from './db';
-import { waitForHydration } from './fixtures';
+import { formPath } from './data';
+import { expect, waitForHydration } from './fixtures';
 
 export interface FieldSpec {
   id: string;
@@ -72,22 +72,13 @@ export async function addField(page: Page, stepIndex: number, spec: FieldSpec): 
   }
 }
 
-export async function startForm(page: Page, name: string): Promise<void> {
-  await page.goto('/dev/forms/new');
+// Opens the builder on a saved module, routed by slug (#111), once it has loaded.
+export async function openBuilder(page: Page, formId: string): Promise<void> {
+  await page.goto(await formPath(formId, true));
   await waitForHydration(page);
-  await page.getByLabel('Form Name').fill(name);
+  await expect(page.getByLabel('Form Name')).not.toHaveValue('');
 }
 
-// Saves and, for a new form, waits for the redirect to its edit URL.
 export async function clickSave(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Save Form' }).click();
-}
-
-// The edit URL carries the slug, never the id (#111); returns the row id.
-export async function saveForm(page: Page): Promise<string> {
-  await clickSave(page);
-  await page.waitForURL(/\/dev\/forms\/[a-z0-9-]+\/edit$/);
-  const slug = page.url().match(/forms\/([a-z0-9-]+)\/edit/)![1];
-  const [row] = await rest<{ id: string }[]>(`form_schemas?slug=eq.${slug}&select=id`);
-  return row.id;
 }

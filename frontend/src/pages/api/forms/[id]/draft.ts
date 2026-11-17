@@ -4,7 +4,7 @@
 import type { APIRoute } from 'astro';
 import { getDraft, getFormSchema, saveDraft } from '@/lib/forms/formService';
 import { validateDraftData } from '@/lib/forms/submissionValidation';
-import { ensureFormAccess } from '@/lib/forms/permissionsService';
+import { formAccessError } from '@/lib/forms/formAccess';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { saveFlowDraftResponse } from '@/lib/flows/flowWriteResponses';
@@ -34,7 +34,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
       });
     }
 
-    const accessCheck = await ensureFormAccess(formId, authResult);
+    const accessCheck = formAccessError(authResult.role, schema.kind);
     if (accessCheck) return accessCheck;
 
     const draft = await getDraft(formId, userId);
@@ -73,7 +73,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       });
     }
 
-    const accessCheck = await ensureFormAccess(formId, authResult);
+    const accessCheck = formAccessError(authResult.role, schema.kind);
     if (accessCheck) return accessCheck;
 
     if (schema.kind === 'flow') return saveFlowDraftResponse(schema, authResult, body);

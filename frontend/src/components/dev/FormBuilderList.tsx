@@ -1,32 +1,25 @@
 // Form Builder List Component
-// Lists forms and flows (Forms tab) and reusable modules (Modules tab) for developers
+// Lists the build sheet flow (Build sheet tab) and its modules (Modules tab)
+// for staff. Rows of any other kind are not edited here.
 
 import { useState, useEffect } from 'react';
-import { CircleAlert, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import type { FormSchema } from '@/lib/forms/types';
-import type { UserRole } from '@/lib/users/types';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { authFetch } from '@/lib/db/authFetch';
-import { FormPermissionsDialog } from './FormPermissionsDialog';
 import { FormListSection } from './FormListSection';
 import { BUILD_SHEET_FLOW, moduleSlugsOf } from '@/lib/flows/buildSheet';
 
 // The build sheet is the only flow; its card counts the modules it uses.
 const FLOW_MODULE_SLUGS = new Set(moduleSlugsOf(BUILD_SHEET_FLOW));
 
-interface FormBuilderListProps {
-  role?: UserRole;
-}
-
-export function FormBuilderList({ role }: FormBuilderListProps) {
+export function FormBuilderList() {
   const [schemas, setSchemas] = useState<FormSchema[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [assigningSchema, setAssigningSchema] = useState<FormSchema | null>(null);
 
   useEffect(() => {
     fetchSchemas();
@@ -55,9 +48,7 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
     );
   }
 
-  // A missing role is treated as a developer, as before roles were passed in.
-  const canCreate = role === undefined || role === 'developer';
-  const forms = schemas.filter((s) => s.kind !== 'module');
+  const flows = schemas.filter((s) => s.kind === 'flow');
   const modules = schemas.filter((s) => s.kind === 'module');
   const flowModules = modules.filter((m) => FLOW_MODULE_SLUGS.has(m.slug));
 
@@ -77,58 +68,20 @@ export function FormBuilderList({ role }: FormBuilderListProps) {
         </Alert>
       )}
 
-      <Tabs defaultValue="forms">
+      <Tabs defaultValue="flow">
         <TabsList>
-          <TabsTrigger value="forms">Forms</TabsTrigger>
+          <TabsTrigger value="flow">Build sheet</TabsTrigger>
           <TabsTrigger value="modules">Modules</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="forms" className="space-y-4">
-          {canCreate && (
-            <div className="flex justify-end">
-              <Button onClick={() => window.location.href = '/dev/forms/new'}>
-                <Plus className="size-4" aria-hidden="true" />
-                New form
-              </Button>
-            </div>
-          )}
-          <FormListSection
-            items={forms}
-            empty={{ text: 'No forms yet.', label: 'Create your first form', href: '/dev/forms/new' }}
-            canCreate={canCreate}
-            role={role}
-            onAssign={setAssigningSchema}
-            flowModules={flowModules}
-          />
+        <TabsContent value="flow" className="space-y-4">
+          <FormListSection items={flows} emptyText="The build sheet flow is missing." flowModules={flowModules} />
         </TabsContent>
 
         <TabsContent value="modules" className="space-y-4">
-          {canCreate && (
-            <div className="flex justify-end">
-              <Button onClick={() => window.location.href = '/dev/forms/new?kind=module'}>
-                <Plus className="size-4" aria-hidden="true" />
-                New module
-              </Button>
-            </div>
-          )}
-          <FormListSection
-            items={modules}
-            empty={{ text: 'No modules yet.', label: 'Create your first module', href: '/dev/forms/new?kind=module' }}
-            canCreate={canCreate}
-            role={role}
-            onAssign={setAssigningSchema}
-          />
+          <FormListSection items={modules} emptyText="No modules yet." />
         </TabsContent>
       </Tabs>
-
-      {assigningSchema && (
-        <FormPermissionsDialog
-          formId={assigningSchema.id}
-          formName={assigningSchema.name}
-          open
-          onClose={() => setAssigningSchema(null)}
-        />
-      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@
 import type { APIRoute } from 'astro';
 import { getFormSchema, deleteFormSchema } from '@/lib/forms/formService';
 import { FormNotFoundError } from '@/lib/forms/formErrors';
-import { ensureFormAccess } from '@/lib/forms/permissionsService';
+import { canFillForm } from '@/lib/forms/formAccess';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { BUILD_SHEET_FLOW, moduleSlugsOf } from '@/lib/flows/buildSheet';
@@ -38,17 +38,13 @@ export const GET: APIRoute = async ({ params, locals }) => {
 
     const schema = await getFormSchema(id);
 
-    // A client never learns that a module exists: same answer as a missing form.
-    const hiddenFromClient = authResult.role === 'client' && schema?.kind === 'module';
-    if (!schema || hiddenFromClient) {
+    // A client never learns that a row it may not fill exists: same answer as a missing form.
+    if (!schema || !canFillForm(authResult.role, schema.kind)) {
       return new Response(JSON.stringify({ error: 'Form not found' }), {
         status: 404,
         headers: { 'Content-Type': 'application/json' },
       });
     }
-
-    const accessCheck = await ensureFormAccess(id, authResult);
-    if (accessCheck) return accessCheck;
 
     return new Response(JSON.stringify(schema), {
       status: 200,
