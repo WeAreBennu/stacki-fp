@@ -4,7 +4,6 @@ import { test, expect } from '@playwright/test';
 // visitor lands on the login page, never a blank page or an error.
 const PROTECTED = [
   '/forms',
-  '/forms/demo',
   '/forms/any-form-slug',
   '/admin',
   '/admin/submissions',
@@ -30,7 +29,7 @@ test.describe('Route guards (signed out)', () => {
   test('the build sheet card on the home page leads a signed-out visitor to login', async ({ page }) => {
     await page.goto('/');
 
-    await page.locator('a[href="/forms/demo"]').click();
+    await page.locator('a[href="/forms/build-sheet"]').click();
     await expect(page).toHaveURL(/\/auth\/login$/);
   });
 });

@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { AvailableFormsPage } from '@/components/forms/AvailableFormsPage';
+import { BuildSheetPage } from '@/components/forms/BuildSheetPage';
 
-vi.mock('@/components/forms/AvailableForms', () => ({
-  AvailableForms: () => <div>Real available forms</div>,
+vi.mock('@/components/flows/FlowRunner', () => ({
+  FlowRunner: () => <div>Flow runner stub</div>,
 }));
 
 vi.mock('@/lib/db/supabase', () => ({
@@ -14,15 +14,15 @@ vi.mock('@/lib/db/supabase', () => ({
   },
 }));
 
-describe('AvailableFormsPage', () => {
-  it('renders AvailableForms once the auth guard passes', async () => {
+describe('BuildSheetPage', () => {
+  it('renders the flow runner once the auth guard passes', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({ ok: true, json: async () => ({ role: 'client' }) })
     );
 
-    render(<AvailableFormsPage />);
+    render(<BuildSheetPage />);
 
-    expect(await screen.findByText('Real available forms')).toBeInTheDocument();
+    expect(await screen.findByText('Flow runner stub')).toBeInTheDocument();
   });
 });

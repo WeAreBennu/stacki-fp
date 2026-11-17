@@ -1,26 +1,26 @@
 ---
-// Fill out a form, routed by its slug (/forms/<slug>). Page URLs never carry
-// database ids: an old /forms/<uuid> link redirects here. Access is still
-// checked by the API (ensureFormAccess) when FormFill loads the schema.
-// Modules are internal building blocks, so a module slug is not found.
+// The build sheet flow, routed by its slug (/forms/<slug>). Page URLs never
+// carry database ids: an old /forms/<uuid> link redirects here. Only the flow
+// is filled out here; any other slug (a module) is not found.
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { FormFillPage } from '../../components/forms/FormFillPage';
+import { BuildSheetPage } from '../../components/forms/BuildSheetPage';
 import { resolveFormRoute } from '../../lib/forms/resolveFormRoute';
 import { eyebrow } from '../../components/ui/traveler';
 
 const route = await resolveFormRoute(Astro.params.slug ?? '');
 if (route.kind === 'redirect') return Astro.redirect(`/forms/${route.slug}`, 301);
-if (route.kind === 'not-found' || (route.kind === 'found' && route.formKind === 'module')) Astro.response.status = 404;
+const isFlow = route.kind === 'found' && route.formKind === 'flow';
+if (!isFlow) Astro.response.status = 404;
 ---
 
-<BaseLayout title="Fill out form">
-  {route.kind === 'found' && route.formKind !== 'module' ? (
-    <FormFillPage formId={route.id} formKind={route.formKind} client:load />
+<BaseLayout title="Build sheet">
+  {isFlow ? (
+    <BuildSheetPage client:load />
   ) : (
     <main class="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-4 py-12 sm:px-8">
       <p class={eyebrow}>Not found</p>
       <h1 class="text-title-2">Form not found</h1>
-      <p class="text-sm"><a href="/forms" class="text-primary underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">Back to your forms</a></p>
+      <p class="text-sm"><a href="/forms" class="text-primary underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">Go to the build sheet</a></p>
     </main>
   )}
 </BaseLayout>
