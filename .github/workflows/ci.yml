@@ -5,11 +5,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Runs the full job (E2E and build included) on any branch from the Actions tab.
+  workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
+    # The job's own local Supabase (docker compose). These are Supabase's
+    # public self-host demo keys, not secrets; tests/setup.ts uses the same.
+    env:
+      LOCAL_SUPABASE_URL: http://localhost:8000
+      LOCAL_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
+      LOCAL_SERVICE_ROLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
 
     steps:
       - name: Checkout code
@@ -48,8 +57,8 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           JWT_SECRET: super-secret-jwt-token-with-at-least-32-characters-long
-          ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
-          SERVICE_ROLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
+          ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
           API_EXTERNAL_URL: http://localhost:8000
           SITE_URL: http://localhost:4321
         run: |
@@ -185,10 +194,6 @@ jobs:
         if: failure()
         run: docker compose logs --tail 100 db rest auth kong
 
-      - name: Stop local Supabase
-        if: always()
-        run: docker compose down -v
-
       # Codecov upload removed: no CODECOV_TOKEN secret configured yet,
       # and fail_ci_if_error: true was hard-failing CI on every run.
       # Re-add once a real token is set up.
@@ -215,7 +220,7 @@ jobs:
       # so they're skipped on pull_request runs to cut CI time and bot usage
       # on every PR push. They run, and fail the job, on push to main.
       - name: Install Playwright browsers
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         working-directory: ./frontend
         run: bunx playwright install --with-deps
 
@@ -223,15 +228,20 @@ jobs:
       # violations, /auth/login dev-toolbar rendering) fail this step until
       # fixed; they are not hidden with continue-on-error.
       - name: Run E2E tests
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         working-directory: ./frontend
         run: bun run test:e2e
+        # Against the job's local Supabase, never a hosted project. A host
+        # that doesn't resolve (the old test.supabase.co fallback) or a hosted
+        # URL secret made the signed-out API guards answer 500 instead of
+        # 401/403, and the dev server never came up.
         env:
-          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
-          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
+          PUBLIC_SUPABASE_URL: ${{ env.LOCAL_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
 
       - name: Upload Playwright report
-        if: ${{ !cancelled() && github.event_name == 'push' }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -246,7 +256,7 @@ jobs:
       # Requires a repo secret named SENTRY_AUTH_TOKEN (Settings > Secrets
       # and variables > Actions), scope: project:releases.
       - name: Build
-        if: ${{ !cancelled() && github.event_name == 'push' }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         working-directory: ./frontend
         run: bun run build
         env:
@@ -254,6 +264,10 @@ jobs:
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
           PUBLIC_SENTRY_DSN: ${{ secrets.PUBLIC_SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+      - name: Stop local Supabase
+        if: always()
+        run: docker compose down -v
 
   security:
     runs-on: ubuntu-latest

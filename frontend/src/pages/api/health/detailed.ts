@@ -1,7 +1,14 @@
 import type { APIRoute } from 'astro';
 import { getOverallHealth } from '@/lib/health/healthCheck';
+import { requireRole } from '@/lib/auth/requireRole';
+import { STAFF_ROLES } from '@/lib/users/types';
 
-export const GET: APIRoute = async () => {
+// Staff only: the report names missing env vars and carries raw database
+// error messages. The public liveness check is /api/health.
+export const GET: APIRoute = async ({ locals }) => {
+  const authResult = requireRole(locals, STAFF_ROLES);
+  if (authResult instanceof Response) return authResult;
+
   try {
     const health = await getOverallHealth();
 
