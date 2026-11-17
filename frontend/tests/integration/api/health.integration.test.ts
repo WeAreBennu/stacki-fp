@@ -21,31 +21,14 @@ describe('Health API Endpoints Integration Tests', () => {
     });
   });
 
+  // Staff only (see src/pages/api/health/detailed.ts); a signed-out caller is refused.
   describe('GET /api/health/detailed', () => {
-    it('should return 200 and detailed status when all checks pass', async () => {
+    it('refuses a signed-out caller with 401 and no report', async () => {
       const response = await fetch(`${BASE_URL}/api/health/detailed`);
       const data = await response.json();
 
-      expect(response.status).toBe(200);
-      expect(data.status).toBe('healthy');
-      expect(data.timestamp).toBeDefined();
-      expect(data.checks).toBeDefined();
-      expect(data.checks.database).toBeDefined();
-      expect(data.checks.environment).toBeDefined();
-    });
-
-    it('should include response times for each check', async () => {
-      const response = await fetch(`${BASE_URL}/api/health/detailed`);
-      const data = await response.json();
-
-      expect(data.checks.database.responseTime).toBeGreaterThanOrEqual(0);
-      expect(data.checks.environment.responseTime).toBeGreaterThanOrEqual(0);
-    });
-
-    it('should return JSON content type', async () => {
-      const response = await fetch(`${BASE_URL}/api/health/detailed`);
-
-      expect(response.headers.get('content-type')).toContain('application/json');
+      expect(response.status).toBe(401);
+      expect(data.checks).toBeUndefined();
     });
   });
 });
