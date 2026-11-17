@@ -3,6 +3,13 @@
 
 export type UserRole = 'client' | 'admin' | 'developer';
 
+// QP staff roles. Only staff sign in with a password; clients use the email link.
+export const STAFF_ROLES: UserRole[] = ['admin', 'developer'];
+
+export function isStaffRole(role: UserRole): boolean {
+  return STAFF_ROLES.includes(role);
+}
+
 export interface User {
   id: string;
   email: string;
@@ -12,13 +19,17 @@ export interface User {
   last_name: string | null;
   job_title: string | null;
   is_active: boolean;
+  // Set when an admin sets or resets the password; cleared when the user
+  // chooses their own.
+  must_change_password: boolean;
   created_at: string;
   updated_at: string;
 }
 
 export interface CreateUserInput {
   email: string;
-  password: string;
+  // Staff only: required for admin/developer, never set for a client.
+  password?: string;
   role: UserRole;
   company_name?: string;
 }

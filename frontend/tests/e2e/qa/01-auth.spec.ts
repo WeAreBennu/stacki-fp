@@ -2,42 +2,46 @@
 
 import { ACCOUNTS } from './support/accounts';
 import { authUserExists } from './support/db';
-import { RUN_ID } from './support/env';
-import { hasSessionCookie } from './support/auth';
-import { expect, expectLoginRedirect, test, waitForAccessCheck } from './support/fixtures';
-import { deleteMessage, waitForMagicLink } from './support/mailhog';
-import { loginWithPassword, requestMagicLink } from './support/login';
+import { APP_URL, RUN_ID } from './support/env';
+import { hasSessionCookie, passwordGrant } from './support/auth';
+import { expect, expectLoginRedirect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
+import { loginWithPassword } from './support/login';
 
 test.describe('1. Auth (#67)', () => {
-  test('Password login works for dev1, admin1 (staff use password)', async ({ browser }) => {
-    for (const key of ['dev1', 'admin1'] as const) {
+  test('Password login works for dev1, admin1 and client1 (password mode: one form for everyone)', async ({ browser }) => {
+    for (const key of ['dev1', 'admin1', 'client1'] as const) {
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
-      await loginWithPassword(page, ACCOUNTS[key]);
-      await expect(page).toHaveURL(/\/admin\/users$/);
+      const home = { client1: /\/forms$/, admin1: /\/admin\/users$/, dev1: /\/admin$/ }[key];
+      await expect(page).toHaveURL(home);
       await waitForAccessCheck(page);
-      await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
       await ctx.close();
     }
   });
 
-  test('Magic link for client1: Magic Link tab, request, open link from MailHog, lands on `/forms`', async ({ page }) => {
-    test.slow(); // may wait out GoTrue's 60s per-address email limit
-    const since = new Date(Date.now() - 5_000);
-    await requestMagicLink(page, ACCOUNTS.client1.email);
-    await expect(page.getByText('Check your email for a sign-in link.')).toBeVisible();
-
-    const { id, link } = await waitForMagicLink(ACCOUNTS.client1.email, since);
-    await deleteMessage(id);
-    await page.goto(link);
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
+  test('Password mode: the login page has no email-link tab and no staff-only label', async ({ page }) => {
+    await page.goto('/auth/login');
+    await waitForHydration(page);
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(page.getByText('QP staff')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
   });
 
-  test('Magic link for an email with no account (e.g. nobody@example.com) does NOT create an account', async ({ page }) => {
+  test('A client password session is accepted in password mode: `/api/auth/me` returns 200', async () => {
+    const { access_token } = await passwordGrant(ACCOUNTS.client1.email, ACCOUNTS.client1.password);
+    const res = await fetch(`${APP_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${access_token}` } });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ role: 'client' });
+  });
+
+  // The email-link versions of these (client password refused, magic links,
+  // unknown address) run in 22-email-links, which switches to email_link mode.
+
+  test('An email with no account cannot sign in, and none is created', async ({ page }) => {
     const nobody = `nobody-${RUN_ID}@example.com`;
-    await requestMagicLink(page, nobody);
+    await loginWithPassword(page, { email: nobody, password: 'Str0ng!Nobody#Pass' });
     await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page).toHaveURL(/\/auth\/login$/);
     expect(await authUserExists(nobody)).toBe(false);
   });
 

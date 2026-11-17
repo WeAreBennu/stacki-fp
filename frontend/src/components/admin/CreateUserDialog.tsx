@@ -7,19 +7,20 @@ import { CircleAlert } from 'lucide-react';
 import { eyebrow } from '@/components/ui/traveler';
 import { alertDestructive, dialogFooter, dialogHeader, dialogTitle, outlineButton, primaryButton } from './adminStyles';
 import type { CreateUserInput } from '@/lib/users/types';
+import type { ClientSignInMode } from '@/lib/auth/clientSignInMode';
 import { useUserMutation } from './useUserMutation';
 import { CreateUserFields } from './CreateUserFields';
 
 interface CreateUserDialogProps {
   open: boolean;
   onClose: () => void;
-  onSuccess: (email: string) => void;
+  onSuccess: (email: string, role: CreateUserInput['role']) => void;
+  mode: ClientSignInMode;
 }
 
-export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogProps) {
+export function CreateUserDialog({ open, onClose, onSuccess, mode }: CreateUserDialogProps) {
   const [formData, setFormData] = useState<CreateUserInput>({
     email: '',
-    password: '',
     role: 'client',
     company_name: '',
   });
@@ -29,7 +30,7 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
     e.preventDefault();
     try {
       await createUser(formData);
-      onSuccess(formData.email);
+      onSuccess(formData.email, formData.role);
     } catch {
       // error already captured in mutation state
     }
@@ -51,7 +52,7 @@ export function CreateUserDialog({ open, onClose, onSuccess }: CreateUserDialogP
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <CreateUserFields formData={formData} onChange={setFormData} loading={loading} />
+          <CreateUserFields formData={formData} onChange={setFormData} loading={loading} mode={mode} />
 
           <DialogFooter className={dialogFooter}>
             <button type="button" className={outlineButton} onClick={onClose} disabled={loading}>

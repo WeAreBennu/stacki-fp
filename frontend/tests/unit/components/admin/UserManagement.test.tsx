@@ -18,6 +18,7 @@ const mockUsers: User[] = [
     role: 'developer',
     company_name: 'QP', first_name: null, last_name: null, job_title: null,
     is_active: true,
+    must_change_password: false,
     created_at: '2026-09-15T10:00:00Z',
     updated_at: '2026-09-15T10:00:00Z',
   },
@@ -27,6 +28,7 @@ const mockUsers: User[] = [
     role: 'admin',
     company_name: 'QP', first_name: null, last_name: null, job_title: null,
     is_active: true,
+    must_change_password: false,
     created_at: '2026-09-15T11:00:00Z',
     updated_at: '2026-09-15T11:00:00Z',
   },
@@ -42,12 +44,12 @@ describe('UserManagement', () => {
   });
 
   it('should render loading state initially', () => {
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
     expect(screen.getByText(/loading users/i)).toBeInTheDocument();
   });
 
   it('should fetch and display users on mount', async () => {
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -58,7 +60,7 @@ describe('UserManagement', () => {
   });
 
   it('should render card with title', async () => {
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('Users')).toBeInTheDocument();
@@ -66,7 +68,7 @@ describe('UserManagement', () => {
   });
 
   it('should render create user button', async () => {
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /create user/i })).toBeInTheDocument();
@@ -75,7 +77,7 @@ describe('UserManagement', () => {
 
   it('should open create dialog when create button clicked', async () => {
     const user = userEvent.setup();
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /create user/i })).toBeInTheDocument();
@@ -88,7 +90,7 @@ describe('UserManagement', () => {
 
   it('should close create dialog when cancel clicked', async () => {
     const user = userEvent.setup();
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /create user/i })).toBeInTheDocument();
@@ -119,7 +121,7 @@ describe('UserManagement', () => {
       });
     });
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -131,7 +133,6 @@ describe('UserManagement', () => {
     await user.click(createButtons[0]); // Click the header button
     
     await user.type(screen.getByLabelText(/email/i), 'new@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'Password123!');
     
     // The header's "Create user" button becomes aria-hidden while the
     // Radix dialog is open (background content is correctly hidden from
@@ -149,7 +150,7 @@ describe('UserManagement', () => {
   it('should display error when fetch fails', async () => {
     (global.fetch as any).mockRejectedValueOnce(new Error('Network error'));
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText(/network error/i)).toBeInTheDocument();
@@ -162,7 +163,7 @@ describe('UserManagement', () => {
       json: async () => ({ error: 'Unauthorized' }),
     });
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText(/failed to fetch users/i)).toBeInTheDocument();
@@ -181,7 +182,7 @@ describe('UserManagement', () => {
       });
     });
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -202,7 +203,7 @@ describe('UserManagement', () => {
   it('should not delete when user cancels confirmation', async () => {
     const user = userEvent.setup();
     
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -229,7 +230,7 @@ describe('UserManagement', () => {
       });
     });
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -256,7 +257,7 @@ describe('UserManagement', () => {
       });
     });
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -285,7 +286,7 @@ describe('UserManagement', () => {
       });
     });
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -311,7 +312,7 @@ describe('UserManagement', () => {
       });
     });
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -338,7 +339,7 @@ describe('UserManagement', () => {
       });
     });
 
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
       expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
@@ -372,13 +373,13 @@ describe('UserManagement traveler page', () => {
   });
 
   it('heads the page "Users" with account and active counts', async () => {
-    render(<UserManagement currentUserId="2" />);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Users' })).toBeInTheDocument();
     expect(await screen.findByText('3 accounts · 2 active')).toBeInTheDocument();
   });
 
   it('shows names under emails and marks your own row without Delete or Deactivate', async () => {
-    render(<UserManagement currentUserId="2" />);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
     await screen.findByText('admin@qp.local');
 
     expect(screen.getByText('Dana Dev')).toBeInTheDocument();
@@ -392,7 +393,7 @@ describe('UserManagement traveler page', () => {
 
   it('asks in a dialog before deleting; Cancel deletes nothing', async () => {
     const user = userEvent.setup();
-    render(<UserManagement currentUserId="2" />);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
     await user.click(await screen.findByRole('button', { name: 'Delete dev@qp.local' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Delete this user?' });
@@ -406,7 +407,7 @@ describe('UserManagement traveler page', () => {
   it('deletes after confirming and announces it', async () => {
     const user = userEvent.setup();
     routeFetch((_url, options) => (options?.method === 'DELETE' ? { ok: true } : undefined));
-    render(<UserManagement currentUserId="2" />);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
     await user.click(await screen.findByRole('button', { name: 'Delete dev@qp.local' }));
     await user.click(screen.getByRole('button', { name: 'Delete user' }));
 
@@ -420,7 +421,7 @@ describe('UserManagement traveler page', () => {
       options?.method === 'DELETE'
         ? { ok: false, json: async () => ({ error: "You can't delete your own account" }) }
         : undefined);
-    render(<UserManagement />);
+    render(<UserManagement mode="email_link" />);
     await user.click(await screen.findByRole('button', { name: 'Delete admin@qp.local' }));
     await user.click(screen.getByRole('button', { name: 'Delete user' }));
 
@@ -430,7 +431,7 @@ describe('UserManagement traveler page', () => {
   it('announces a deactivation, naming the account', async () => {
     const user = userEvent.setup();
     routeFetch((url) => (url.endsWith('/deactivate') ? { ok: true } : undefined));
-    render(<UserManagement currentUserId="2" />);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
     await user.click(await screen.findByRole('button', { name: 'Deactivate dev@qp.local' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Deactivated dev@qp.local');
   });
@@ -439,22 +440,59 @@ describe('UserManagement traveler page', () => {
     const user = userEvent.setup();
     routeFetch((url, options) =>
       url === '/api/users' && options?.method === 'POST' ? { ok: true, json: async () => ({ id: '9' }) } : undefined);
-    render(<UserManagement currentUserId="2" />);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
     await user.click(await screen.findByRole('button', { name: 'Create user' }));
 
     await user.type(screen.getByLabelText('Email'), 'new@acme.example.com');
-    await user.type(screen.getByLabelText('Password'), 'Str0ng!Password#1');
     await user.click(screen.getByRole('button', { name: 'Create user' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Created new@acme.example.com');
+    expect(await screen.findByRole('status')).toHaveTextContent('Created new@acme.example.com. An invite email is on its way.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('changes a role from the table and announces it', async () => {
+    const user = userEvent.setup();
+    routeFetch((_url, options) => (options?.method === 'PATCH' ? { ok: true, json: async () => ({}) } : undefined));
+    render(<UserManagement currentUserId="2" mode="email_link" />);
+
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Change role for gone@example.com' }), 'admin');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('gone@example.com is now admin');
+    const patch = (global.fetch as any).mock.calls.find(([, o]: [string, any]) => o?.method === 'PATCH');
+    expect(patch[0]).toBe('/api/users/3');
+  });
+
+  it('shows the error when a role change fails', async () => {
+    const user = userEvent.setup();
+    routeFetch((_url, options) =>
+      options?.method === 'PATCH' ? { ok: false, json: async () => ({ error: 'Nope' }) } : undefined);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
+
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Change role for gone@example.com' }), 'admin');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nope');
+  });
+
+  it('announces a new staff account without mentioning an invite', async () => {
+    const user = userEvent.setup();
+    routeFetch((url, options) =>
+      url === '/api/users' && options?.method === 'POST' ? { ok: true, json: async () => ({ id: '9' }) } : undefined);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
+    await user.click(await screen.findByRole('button', { name: 'Create user' }));
+
+    await user.type(screen.getByLabelText('Email'), 'ops@qp.local');
+    await user.selectOptions(screen.getByLabelText('Role'), 'admin');
+    await user.type(screen.getByLabelText('Password'), 'Str0ng!Password#');
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Created ops@qp\.local$/);
   });
 
   it('keeps the table on screen while it refreshes', async () => {
     const user = userEvent.setup();
     let release: (v: unknown) => void = () => {};
     routeFetch((url) => (url.endsWith('/deactivate') ? { ok: true } : undefined));
-    render(<UserManagement currentUserId="2" />);
+    render(<UserManagement currentUserId="2" mode="email_link" />);
     await screen.findByText('dev@qp.local');
 
     (global.fetch as any).mockImplementation((url: string) =>

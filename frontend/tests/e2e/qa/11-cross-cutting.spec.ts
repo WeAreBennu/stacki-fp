@@ -50,7 +50,8 @@ test.describe('11. Cross-cutting', () => {
   test('No console errors on any page for dev1, admin1, client1', async ({ as }) => {
     const admin = ['/admin/users', '/admin/submissions', '/admin/audit'];
     const errors = [
-      ...(await consoleErrors(as, 'dev1', ['/dev/forms', await formPath(ids.module, true), ...admin])),
+      // /admin/users is admin-only: dev1 is redirected away from it.
+      ...(await consoleErrors(as, 'dev1', ['/dev/forms', await formPath(ids.module, true), ...admin.filter((p) => p !== '/admin/users')])),
       ...(await consoleErrors(as, 'admin1', admin)),
       ...(await consoleErrors(as, 'client1', ['/forms', await formPath(ids.form)])),
     ];

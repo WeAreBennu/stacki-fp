@@ -3,17 +3,20 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  createUserSchema,
+  createUserSchemaFor,
+  resetPasswordSchema,
   updateUserSchema,
   userIdSchema,
   checkPasswordStrength,
 } from '@/lib/users/validation';
 
+// email_link mode: clients get an invite email and no password (PR #186).
+const createUserSchema = createUserSchemaFor('email_link');
+
 describe('createUserSchema', () => {
   it('should validate valid user input', () => {
     const validInput = {
       email: 'test@example.com',
-      password: 'SecurePass123!',
       role: 'client' as const,
       company_name: 'Acme Corp',
     };
@@ -37,7 +40,7 @@ describe('createUserSchema', () => {
     const invalidInput = {
       email: 'not-an-email',
       password: 'SecurePass123!',
-      role: 'client' as const,
+      role: 'admin' as const,
     };
 
     const result = createUserSchema.safeParse(invalidInput);
@@ -51,7 +54,7 @@ describe('createUserSchema', () => {
     const invalidInput = {
       email: '',
       password: 'SecurePass123!',
-      role: 'client' as const,
+      role: 'admin' as const,
     };
 
     const result = createUserSchema.safeParse(invalidInput);
@@ -65,7 +68,7 @@ describe('createUserSchema', () => {
     const invalidInput = {
       email: 'test@example.com',
       password: 'Short1!',
-      role: 'client' as const,
+      role: 'admin' as const,
     };
 
     const result = createUserSchema.safeParse(invalidInput);
@@ -79,7 +82,7 @@ describe('createUserSchema', () => {
     const invalidInput = {
       email: 'test@example.com',
       password: 'UPPERCASE123!',
-      role: 'client' as const,
+      role: 'admin' as const,
     };
 
     const result = createUserSchema.safeParse(invalidInput);
@@ -93,7 +96,7 @@ describe('createUserSchema', () => {
     const invalidInput = {
       email: 'test@example.com',
       password: 'lowercase123!',
-      role: 'client' as const,
+      role: 'admin' as const,
     };
 
     const result = createUserSchema.safeParse(invalidInput);
@@ -107,7 +110,7 @@ describe('createUserSchema', () => {
     const invalidInput = {
       email: 'test@example.com',
       password: 'NoNumbersHere!',
-      role: 'client' as const,
+      role: 'admin' as const,
     };
 
     const result = createUserSchema.safeParse(invalidInput);
@@ -121,7 +124,7 @@ describe('createUserSchema', () => {
     const invalidInput = {
       email: 'test@example.com',
       password: 'NoSpecialChar123',
-      role: 'client' as const,
+      role: 'admin' as const,
     };
 
     const result = createUserSchema.safeParse(invalidInput);
@@ -144,16 +147,81 @@ describe('createUserSchema', () => {
 
   it('should accept all valid roles', () => {
     const roles = ['client', 'admin', 'developer'];
-    
+
     roles.forEach(role => {
       const input = {
         email: 'test@example.com',
-        password: 'SecurePass123!',
+        ...(role === 'client' ? {} : { password: 'SecurePass123!' }),
         role,
       };
       const result = createUserSchema.safeParse(input);
       expect(result.success).toBe(true);
     });
+  });
+});
+
+describe('createUserSchema: passwords are staff-only', () => {
+  const base = { email: 'test@example.com', password: 'SecurePass123!' };
+
+  it.each(['admin', 'developer'] as const)('requires a password for %s', role => {
+    const result = createUserSchema.safeParse({ email: base.email, role });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toEqual([
+        expect.objectContaining({ path: ['password'], message: 'Password is required' }),
+      ]);
+    }
+  });
+
+  it.each(['admin', 'developer'] as const)('accepts a strong password for %s', role => {
+    expect(createUserSchema.safeParse({ ...base, role }).success).toBe(true);
+  });
+
+  it('rejects a password for a client, even a strong one', () => {
+    const result = createUserSchema.safeParse({ ...base, role: 'client' });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toEqual([
+        expect.objectContaining({ path: ['password'], message: expect.stringContaining('email link') }),
+      ]);
+    }
+  });
+
+  it('rejects an empty-string password for a client', () => {
+    expect(createUserSchema.safeParse({ email: base.email, password: '', role: 'client' }).success).toBe(false);
+  });
+
+  it('accepts a client with no password', () => {
+    expect(createUserSchema.safeParse({ email: base.email, role: 'client' }).success).toBe(true);
+  });
+});
+
+describe('createUserSchemaFor(password): clients get a temporary password', () => {
+  const schema = createUserSchemaFor('password');
+
+  it('requires a password for a client', () => {
+    const result = schema.safeParse({ email: 'c@example.com', role: 'client' });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toEqual([expect.objectContaining({ path: ['password'], message: 'Password is required' })]);
+    }
+  });
+
+  it('applies the staff strength rules to it', () => {
+    const result = schema.safeParse({ email: 'c@example.com', role: 'client', password: 'short' });
+    expect(result.success).toBe(false);
+  });
+
+  it('accepts a client with a strong temporary password', () => {
+    expect(schema.safeParse({ email: 'c@example.com', role: 'client', password: 'SecurePass123!' }).success).toBe(true);
+  });
+});
+
+describe('resetPasswordSchema', () => {
+  it('accepts a strong password only', () => {
+    expect(resetPasswordSchema.safeParse({ password: 'SecurePass123!' }).success).toBe(true);
+    expect(resetPasswordSchema.safeParse({ password: 'weak' }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ password: 'SecurePass123!', extra: 1 }).success).toBe(false);
   });
 });
 

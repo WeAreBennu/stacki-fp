@@ -7,7 +7,7 @@ export const prerender = false;
 ---
 
 <BaseLayout title="Users">
-  <UserManagementIsland server:defer currentUserId={Astro.locals.user?.id}>
+  <UserManagementIsland server:defer currentUserId={Astro.locals.user?.id} currentUserRole={Astro.locals.user?.role}>
     <PageSkeleton slot="fallback" label="Loading users..." kind="table" />
   </UserManagementIsland>
 </BaseLayout>

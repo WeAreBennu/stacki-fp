@@ -6,6 +6,16 @@ function ctx(user: any, accountInactive = false) {
 }
 
 describe('GET /api/auth/me', () => {
+  it('returns 403 with a distinct code when a client used a password', async () => {
+    const response = await GET({ locals: { user: null, accountInactive: false, passwordBlocked: true } } as any);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: 'Clients sign in with the email link.',
+      code: 'password_not_allowed',
+    });
+  });
+
   it('returns 401 when unauthenticated', async () => {
     expect((await GET(ctx(null))).status).toBe(401);
   });

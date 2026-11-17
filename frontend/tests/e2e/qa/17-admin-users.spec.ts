@@ -12,8 +12,6 @@ import { axeViolations, expect, test, waitForAccessCheck } from './support/fixtu
 test.describe.configure({ mode: 'serial' });
 
 const NEW_EMAIL = `${RUN_ID}-newuser@example.com`.toLowerCase();
-// A throwaway local test password that meets the policy; the account is deleted below.
-const NEW_PASSWORD = `Qa-${RUN_ID}-Pw1!`;
 
 async function openUsers(page: Page) {
   await page.goto('/admin/users');
@@ -50,6 +48,7 @@ test.describe('17. User management page', () => {
     await page.getByRole('button', { name: 'Create user' }).click();
     const dialog = page.getByRole('dialog', { name: 'Create user' });
     await dialog.getByLabel('Email').fill(NEW_EMAIL);
+    await dialog.getByLabel('Role').selectOption('admin');
     await dialog.getByLabel('Password').fill('short');
     await dialog.getByRole('button', { name: 'Create User' }).click();
 
@@ -63,8 +62,10 @@ test.describe('17. User management page', () => {
     await page.getByRole('button', { name: 'Create user' }).click();
     const dialog = page.getByRole('dialog', { name: 'Create user' });
     await dialog.getByLabel('Email').fill(NEW_EMAIL);
-    await dialog.getByLabel('Password').fill(NEW_PASSWORD);
     await dialog.getByLabel('Role').selectOption('client');
+    // Password mode: a client gets a temporary password from the admin (see
+    // 23-password-sign-in for the first sign-in; 22-email-links for invites).
+    await dialog.getByLabel('Password').fill('Temp!Client#Pass1');
     await dialog.getByLabel('Company name').fill(`${RUN_ID} Optics`);
     await dialog.getByRole('button', { name: 'Create User' }).click();
 
@@ -107,13 +108,30 @@ test.describe('17. User management page', () => {
   });
 
   test('your own row says "This is you" and has no Delete or Deactivate', async ({ as }) => {
-    for (const key of ['admin1', 'dev1'] as const) {
-      const page = await as(key);
-      await openUsers(page);
-      const own = userRow(page, ACCOUNTS[key].email);
-      await expect(own).toContainText('This is you');
-      await expect(own.getByRole('button')).toHaveCount(0);
-    }
+    const page = await as('admin1');
+    await openUsers(page);
+    const own = userRow(page, ACCOUNTS.admin1.email);
+    await expect(own).toContainText('This is you');
+    await expect(own.getByRole('button')).toHaveCount(0);
+  });
+
+  test('only admins manage users: a developer is sent away from the page and gets 403 from every write', async ({ as, api }) => {
+    const page = await as('dev1');
+    await page.goto('/admin/users');
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Users' })).toHaveCount(0);
+
+    const { id } = await profileByEmail(ACCOUNTS.client2.email);
+    const writes = [
+      await api('dev1', 'POST', '/api/users', { email: `${RUN_ID}-dev-made@example.com`, role: 'client', password: 'Temp!Client#Pass1' }),
+      await api('dev1', 'PATCH', `/api/users/${id}`, { role: 'admin' }),
+      await api('dev1', 'POST', `/api/users/${id}/deactivate`),
+      await api('dev1', 'POST', `/api/users/${id}/password`, { password: 'Temp!Client#Pass1' }),
+      await api('dev1', 'DELETE', `/api/users/${id}`),
+    ];
+    expect(writes.map((res) => res.status())).toEqual([403, 403, 403, 403, 403]);
+    expect(await profileByEmail(ACCOUNTS.client2.email)).toMatchObject({ role: 'client', is_active: true });
+    expect(await authUserExists(`${RUN_ID}-dev-made@example.com`)).toBe(false);
   });
 
   test('the API refuses to delete or deactivate your own account', async ({ api }) => {

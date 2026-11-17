@@ -1,10 +1,34 @@
 import { describe, it, expect } from 'vitest';
 import { routeAccess, homeFor } from '@/lib/auth/routeAccess';
 
-const client = { role: 'client' as const, profileComplete: true };
-const newClient = { role: 'client' as const, profileComplete: false };
-const admin = { role: 'admin' as const, profileComplete: true };
-const dev = { role: 'developer' as const, profileComplete: true };
+const client = { role: 'client' as const, profileComplete: true, mustChangePassword: false };
+const newClient = { role: 'client' as const, profileComplete: false, mustChangePassword: false };
+const admin = { role: 'admin' as const, profileComplete: true, mustChangePassword: false };
+const dev = { role: 'developer' as const, profileComplete: true, mustChangePassword: false };
+
+describe('forced password change', () => {
+  const tempClient = { ...client, mustChangePassword: true };
+  const tempAdmin = { ...admin, mustChangePassword: true };
+
+  it('makes the account page home until a new password is chosen, for clients and staff alike', () => {
+    expect(homeFor(tempClient)).toBe('/auth/signup');
+    expect(homeFor(tempAdmin)).toBe('/auth/signup');
+  });
+
+  it('opens the account page and holds every guarded page behind it', () => {
+    for (const user of [tempClient, tempAdmin]) {
+      expect(routeAccess('/auth/signup', user)).toBeNull();
+      for (const path of ['/forms', '/admin/users', '/dev/forms', '/dev/forms/x/edit']) {
+        expect(routeAccess(path, user)).toBe('/auth/signup');
+      }
+    }
+  });
+
+  it('leaves public pages and the API alone', () => {
+    expect(routeAccess('/auth/login', tempAdmin)).toBeNull();
+    expect(routeAccess('/api/profile', tempAdmin)).toBeNull();
+  });
+});
 
 describe('homeFor', () => {
   it('sends clients to /forms, or to the account page until it is complete', () => {
@@ -12,9 +36,9 @@ describe('homeFor', () => {
     expect(homeFor(newClient)).toBe('/auth/signup');
   });
 
-  it('sends staff to user management', () => {
+  it('sends admins to user management and developers to the dashboard', () => {
     expect(homeFor(admin)).toBe('/admin/users');
-    expect(homeFor(dev)).toBe('/admin/users');
+    expect(homeFor(dev)).toBe('/admin');
   });
 });
 
@@ -87,6 +111,13 @@ describe('routeAccess', () => {
     it('allows admin and developer', () => {
       expect(routeAccess('/admin/audit', admin)).toBeNull();
       expect(routeAccess('/admin/submissions', dev)).toBeNull();
+    });
+
+    it('keeps user management for admins: developers go to their dashboard', () => {
+      expect(routeAccess('/admin/users', admin)).toBeNull();
+      expect(routeAccess('/admin/users', dev)).toBe('/admin');
+      expect(routeAccess('/admin/users/anything', dev)).toBe('/admin');
+      expect(routeAccess('/admin/users', null)).toBe('/auth/login');
     });
   });
 

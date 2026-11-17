@@ -7,8 +7,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createServerClient } from '@supabase/ssr';
 import type { Browser, BrowserContext } from '@playwright/test';
-import { ACCOUNTS, type AccountKey } from './accounts';
-import { ANON_KEY, APP_URL, SUPABASE_URL } from './env';
+import { ACCOUNTS, type Account, type AccountKey } from './accounts';
+import { ANON_KEY, APP_URL, SERVICE_ROLE_KEY, SUPABASE_URL } from './env';
 
 export interface Session {
   access_token: string;
@@ -37,6 +37,36 @@ export async function passwordGrant(email: string, password: string): Promise<Se
   const body = await res.json();
   if (!res.ok) throw new Error(`password grant for ${email} failed: ${res.status} ${JSON.stringify(body)}`);
   return { ...body, expires_at: body.expires_at ?? Math.floor(Date.now() / 1000) + body.expires_in };
+}
+
+// A client session the way a client gets one in `email_link` mode: the admin
+// API issues a magic link, and verifying its hashed token yields a session
+// whose `amr` is `otp`. Works in both modes. In `email_link` mode a client's
+// password session is refused, so 22-email-links uses this for clients.
+export async function magicLinkSession(email: string): Promise<Session> {
+  const link = await fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
+    method: 'POST',
+    headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'magiclink', email }),
+  });
+  const linkBody = await link.json();
+  if (!link.ok) throw new Error(`generate_link for ${email} failed: ${link.status} ${JSON.stringify(linkBody)}`);
+
+  const hashed = linkBody.hashed_token ?? linkBody.properties?.hashed_token;
+  const verify = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
+    method: 'POST',
+    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'magiclink', token_hash: hashed }),
+  });
+  const body = await verify.json();
+  if (!verify.ok) throw new Error(`verify for ${email} failed: ${verify.status} ${JSON.stringify(body)}`);
+  return { ...body, expires_at: body.expires_at ?? Math.floor(Date.now() / 1000) + body.expires_in };
+}
+
+// A new, independent session the way this account signs in in `password`
+// mode, the mode the QA suite runs in: everyone by password.
+export function signInSession({ email, password }: Account): Promise<Session> {
+  return passwordGrant(email, password);
 }
 
 // The session cookies the app's browser client would have written.
@@ -71,9 +101,8 @@ export async function storageStateFor(session: Session) {
 }
 
 export async function saveState(key: AccountKey): Promise<void> {
-  const { email, password } = ACCOUNTS[key];
   mkdirSync(AUTH_DIR, { recursive: true });
-  const session = await passwordGrant(email, password);
+  const session = await signInSession(ACCOUNTS[key]);
   writeFileSync(sessionPath(key), JSON.stringify(session));
   writeFileSync(statePath(key), JSON.stringify(await storageStateFor(session)));
 }
@@ -101,8 +130,28 @@ export function sharedContext(browser: Browser, key: AccountKey): Promise<Browse
 
 // A context with its own brand-new session, safe to sign out or deactivate.
 export async function freshContext(browser: Browser, key: AccountKey): Promise<BrowserContext> {
-  const { email, password } = ACCOUNTS[key];
-  return browser.newContext({ storageState: await storageStateFor(await passwordGrant(email, password)) });
+  return browser.newContext({ storageState: await storageStateFor(await signInSession(ACCOUNTS[key])) });
+}
+
+// True if the session in this browser context can still be refreshed, i.e.
+// GoTrue has not signed it out. Reads the cookies the app wrote.
+export async function sessionRefreshWorks(context: BrowserContext): Promise<boolean> {
+  const jar = (await context.cookies()).map(c => ({ name: c.name, value: c.value }));
+  const client = createServerClient(SUPABASE_URL, ANON_KEY, { cookies: { getAll: () => jar, setAll: () => {} } });
+  const { data } = await client.auth.getSession();
+  if (!data.session) return false;
+  const { error } = await client.auth.refreshSession();
+  return error === null;
+}
+
+// True if a session minted outside the browser can still be refreshed.
+export async function refreshTokenWorks(refreshToken: string): Promise<boolean> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+  return res.ok;
 }
 
 // True if the browser context still holds a Supabase session cookie.

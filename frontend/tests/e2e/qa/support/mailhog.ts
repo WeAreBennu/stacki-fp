@@ -36,6 +36,23 @@ export async function waitForMagicLink(email: string, since: Date): Promise<{ id
   return { id: found!.ID, link: href.replace(/&amp;/g, '&') };
 }
 
+// The sign-in link in the latest email to `email` sent after `since`, parsed,
+// so a spec can check where it points (origin, /auth/confirm, token_hash, type).
+export async function waitForEmailLink(email: string, since: Date): Promise<{ id: string; url: URL }> {
+  const { id, link } = await waitForMagicLink(email, since);
+  return { id, url: new URL(link) };
+}
+
+// True if any email to `email` arrived after `since` within `ms`.
+export async function receivedEmail(email: string, since: Date, ms = 5_000): Promise<boolean> {
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline) {
+    if ((await messagesTo(email)).some(m => new Date(m.Created) >= since)) return true;
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  return false;
+}
+
 // Removes a message this suite caused, so the inbox does not fill up.
 export async function deleteMessage(id: string): Promise<void> {
   await fetch(`${MAILHOG_URL}/api/v1/messages/${encodeURIComponent(id)}`, { method: 'DELETE' });

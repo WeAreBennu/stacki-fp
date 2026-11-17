@@ -19,27 +19,60 @@ describe('CreateUserDialog', () => {
 
   it('should not render when open is false', () => {
     const { container } = render(
-      <CreateUserDialog open={false} onClose={mockOnClose} onSuccess={mockOnSuccess} />
+      <CreateUserDialog open={false} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />
     );
     expect(container.firstChild).toBeNull();
   });
 
   it('should render dialog when open is true', () => {
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
     expect(screen.getByRole('dialog', { name: 'Create user' })).toBeInTheDocument();
   });
 
   it('should render all form fields', () => {
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/role/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/company name/i)).toBeInTheDocument();
   });
 
+  it('should show no password field for the default client role', () => {
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
+
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+  });
+
+  it('should show the password field and strength meter once a staff role is chosen', async () => {
+    const user = userEvent.setup();
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
+
+    await user.selectOptions(screen.getByLabelText(/role/i), 'developer');
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    expect(screen.getByText(/^at least 12 characters, with/i)).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/role/i), 'client');
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+  });
+
+  it('should send a client without any password', async () => {
+    const user = userEvent.setup();
+    (global.fetch as any).mockResolvedValueOnce({ ok: true, json: async () => ({ id: '1' }) });
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
+
+    await user.selectOptions(screen.getByLabelText(/role/i), 'admin');
+    await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
+    await user.selectOptions(screen.getByLabelText(/role/i), 'client');
+    await user.type(screen.getByLabelText(/email/i), 'client@example.com');
+    await user.click(screen.getByRole('button', { name: /create user/i }));
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    const [, options] = (global.fetch as any).mock.calls[0];
+    expect(JSON.parse(options.body)).toEqual({ email: 'client@example.com', role: 'client', company_name: '' });
+  });
+
   it('should render cancel and create buttons', () => {
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /create user/i })).toBeInTheDocument();
@@ -47,7 +80,7 @@ describe('CreateUserDialog', () => {
 
   it('should call onClose when cancel button is clicked', async () => {
     const user = userEvent.setup();
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.click(screen.getByRole('button', { name: /cancel/i }));
     expect(mockOnClose).toHaveBeenCalledTimes(1);
@@ -55,7 +88,7 @@ describe('CreateUserDialog', () => {
 
   it('should update email field on input', async () => {
     const user = userEvent.setup();
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
     await user.type(emailInput, 'newuser@example.com');
@@ -65,8 +98,9 @@ describe('CreateUserDialog', () => {
 
   it('should update password field on input', async () => {
     const user = userEvent.setup();
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
+    await user.selectOptions(screen.getByLabelText(/role/i), 'admin');
     const passwordInput = screen.getByLabelText(/password/i) as HTMLInputElement;
     await user.type(passwordInput, 'SecurePass123!');
 
@@ -75,7 +109,7 @@ describe('CreateUserDialog', () => {
 
   it('should update role field on selection', async () => {
     const user = userEvent.setup();
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     const roleSelect = screen.getByLabelText(/role/i) as HTMLSelectElement;
     await user.selectOptions(roleSelect, 'admin');
@@ -85,7 +119,7 @@ describe('CreateUserDialog', () => {
 
   it('should update company name field on input', async () => {
     const user = userEvent.setup();
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     const companyInput = screen.getByLabelText(/company name/i) as HTMLInputElement;
     await user.type(companyInput, 'Acme Corp');
@@ -100,11 +134,11 @@ describe('CreateUserDialog', () => {
       json: async () => ({ id: '123', email: 'newuser@example.com' }),
     });
 
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'newuser@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
     await user.selectOptions(screen.getByLabelText(/role/i), 'admin');
+    await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
     await user.type(screen.getByLabelText(/company name/i), 'Acme Corp');
 
     await user.click(screen.getByRole('button', { name: /create user/i }));
@@ -116,9 +150,9 @@ describe('CreateUserDialog', () => {
           method: 'POST',
           body: JSON.stringify({
             email: 'newuser@example.com',
-            password: 'SecurePass123!',
             role: 'admin',
             company_name: 'Acme Corp',
+            password: 'SecurePass123!',
           }),
         })
       );
@@ -134,10 +168,9 @@ describe('CreateUserDialog', () => {
       json: async () => ({ id: '123', email: 'newuser@example.com' }),
     });
 
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'newuser@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
     await waitFor(() => {
@@ -152,10 +185,9 @@ describe('CreateUserDialog', () => {
       json: async () => ({ error: 'Email already exists' }),
     });
 
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'existing@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
     await waitFor(() => {
@@ -169,27 +201,25 @@ describe('CreateUserDialog', () => {
       () => new Promise((resolve) => setTimeout(() => resolve({ ok: true, json: async () => ({}) }), 100))
     );
 
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'newuser@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
 
     const submitButton = screen.getByRole('button', { name: /create user/i });
     await user.click(submitButton);
 
     expect(screen.getByRole('button', { name: /creating/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeDisabled();
-    expect(screen.getByLabelText(/password/i)).toBeDisabled();
+    expect(screen.getByLabelText(/role/i)).toBeDisabled();
   });
 
   it('should handle network errors gracefully', async () => {
     const user = userEvent.setup();
     (global.fetch as any).mockRejectedValueOnce(new Error('Network error'));
 
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'newuser@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
     await waitFor(() => {
@@ -198,14 +228,14 @@ describe('CreateUserDialog', () => {
   });
 
   it('should default role to client', () => {
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     const roleSelect = screen.getByLabelText(/role/i) as HTMLSelectElement;
     expect(roleSelect.value).toBe('client');
   });
 
   it('should have all role options available', () => {
-    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+    render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     const roleSelect = screen.getByLabelText(/role/i);
     expect(roleSelect).toHaveTextContent('Client');

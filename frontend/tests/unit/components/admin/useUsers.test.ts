@@ -22,6 +22,7 @@ const mockUsers: User[] = [
     role: 'developer',
     company_name: 'QP', first_name: null, last_name: null, job_title: null,
     is_active: true,
+    must_change_password: false,
     created_at: '2026-09-15T10:00:00Z',
     updated_at: '2026-09-15T10:00:00Z',
   },

@@ -10,6 +10,7 @@ import type { User } from '@/lib/users/types';
 describe('UserTable', () => {
   const mockOnDeactivate = vi.fn();
   const mockOnDelete = vi.fn();
+  const mockOnRoleChange = vi.fn();
 
   const mockUsers: User[] = [
     {
@@ -18,6 +19,7 @@ describe('UserTable', () => {
       role: 'developer',
       company_name: 'QP', first_name: null, last_name: null, job_title: null,
       is_active: true,
+      must_change_password: false,
       created_at: '2026-09-15T10:00:00Z',
       updated_at: '2026-09-15T10:00:00Z',
     },
@@ -27,6 +29,7 @@ describe('UserTable', () => {
       role: 'admin',
       company_name: 'QP', first_name: null, last_name: null, job_title: null,
       is_active: true,
+      must_change_password: false,
       created_at: '2026-09-15T11:00:00Z',
       updated_at: '2026-09-15T11:00:00Z',
     },
@@ -36,6 +39,7 @@ describe('UserTable', () => {
       role: 'client',
       company_name: 'Example Corp', first_name: null, last_name: null, job_title: null,
       is_active: false,
+      must_change_password: false,
       created_at: '2026-09-15T12:00:00Z',
       updated_at: '2026-09-15T12:00:00Z',
     },
@@ -46,7 +50,7 @@ describe('UserTable', () => {
   });
 
   it('should render table headers', () => {
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     expect(screen.getByText('Account')).toBeInTheDocument();
     expect(screen.getByText('Role')).toBeInTheDocument();
@@ -56,13 +60,13 @@ describe('UserTable', () => {
   });
 
   it('should render empty state when no users', () => {
-    render(<UserTable users={[]} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={[]} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     expect(screen.getByText(/no users found/i)).toBeInTheDocument();
   });
 
   it('should render all users', () => {
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     expect(screen.getByText('dev@qp.local')).toBeInTheDocument();
     expect(screen.getByText('admin@qp.local')).toBeInTheDocument();
@@ -70,7 +74,7 @@ describe('UserTable', () => {
   });
 
   it('should show each role in its colour', () => {
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     const developerBadge = screen.getByText('developer');
     const adminBadge = screen.getByText('admin');
@@ -82,7 +86,7 @@ describe('UserTable', () => {
   });
 
   it('should display active status correctly', () => {
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     const activeStatuses = screen.getAllByText('Active');
     expect(activeStatuses).toHaveLength(2);
@@ -92,14 +96,14 @@ describe('UserTable', () => {
   });
 
   it('should display company names', () => {
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     expect(screen.getAllByText('QP')).toHaveLength(2);
     expect(screen.getByText('Example Corp')).toBeInTheDocument();
   });
 
   it('should render deactivate button for active users', () => {
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     const deactivateButtons = screen.getAllByRole('button', { name: /deactivate/i });
     expect(deactivateButtons).toHaveLength(2); // Only for active users
@@ -113,18 +117,19 @@ describe('UserTable', () => {
         role: 'client',
         company_name: 'Test', first_name: null, last_name: null, job_title: null,
         is_active: false,
+        must_change_password: false,
         created_at: '2026-09-15T10:00:00Z',
         updated_at: '2026-09-15T10:00:00Z',
       },
     ];
 
-    render(<UserTable users={inactiveUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={inactiveUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     expect(screen.queryByRole('button', { name: /deactivate/i })).not.toBeInTheDocument();
   });
 
   it('should render delete button for all users', () => {
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     expect(deleteButtons).toHaveLength(3); // All users
@@ -132,7 +137,7 @@ describe('UserTable', () => {
 
   it('should call onDeactivate when deactivate button is clicked', async () => {
     const user = userEvent.setup();
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     const deactivateButtons = screen.getAllByRole('button', { name: /deactivate/i });
     await user.click(deactivateButtons[0]);
@@ -142,7 +147,7 @@ describe('UserTable', () => {
 
   it('should call onDelete when delete button is clicked', async () => {
     const user = userEvent.setup();
-    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
@@ -158,12 +163,13 @@ describe('UserTable', () => {
         role: 'client',
         company_name: null, first_name: null, last_name: null, job_title: null,
         is_active: true,
+        must_change_password: false,
         created_at: '2026-09-15T10:00:00Z',
         updated_at: '2026-09-15T10:00:00Z',
       },
     ];
 
-    render(<UserTable users={usersWithoutCompany} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />);
+    render(<UserTable users={usersWithoutCompany} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     expect(screen.getByText('nocompany@example.com')).toBeInTheDocument();
     expect(screen.getByText('-')).toBeInTheDocument(); // Empty company placeholder
@@ -171,10 +177,31 @@ describe('UserTable', () => {
 
   it('should render correct number of table rows', () => {
     const { container } = render(
-      <UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} />
+      <UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />
     );
 
     const rows = container.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(3);
+  });
+
+  it('shows no Reset password unless the row is allowed it', () => {
+    render(
+      <UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} onResetPassword={vi.fn()} />
+    );
+    expect(screen.queryByRole('button', { name: /Reset password/ })).not.toBeInTheDocument();
+  });
+
+  it('changes a role from the row, but not on your own row', async () => {
+    const user = userEvent.setup();
+    render(
+      <UserTable users={mockUsers} currentUserId="1" onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />
+    );
+
+    expect(screen.queryByRole('combobox', { name: 'Change role for dev@qp.local' })).not.toBeInTheDocument();
+    const select = screen.getByRole('combobox', { name: 'Change role for client@example.com' });
+    expect(select).toHaveValue('client');
+    await user.selectOptions(select, 'admin');
+
+    expect(mockOnRoleChange).toHaveBeenCalledWith('3', 'admin');
   });
 });

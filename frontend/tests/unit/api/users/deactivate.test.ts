@@ -23,6 +23,12 @@ describe('POST /api/users/[id]/deactivate', () => {
     expect((await POST(ctx({ id: '1', email: 'a@b.com', role: 'client' }))).status).toBe(403);
   });
 
+  it('returns 403 for a developer: only admins manage users', async () => {
+    vi.mocked(deactivateUser).mockClear();
+    expect((await POST(ctx({ id: '1', email: 'a@b.com', role: 'developer' }))).status).toBe(403);
+    expect(deactivateUser).not.toHaveBeenCalled();
+  });
+
   it('deactivates the user for an admin', async () => {
     vi.mocked(deactivateUser).mockResolvedValue({ id: '1', is_active: false } as any);
     const response = await POST(ctx({ id: '1', email: 'a@b.com', role: 'admin' }));

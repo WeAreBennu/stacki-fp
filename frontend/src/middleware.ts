@@ -6,14 +6,19 @@
 import { defineMiddleware } from 'astro:middleware';
 import { resolveUser } from '@/lib/auth/resolveUser';
 import { routeAccess } from '@/lib/auth/routeAccess';
+import { PASSWORD_NOT_ALLOWED } from '@/lib/auth/signInRefusal';
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  const { user, accountInactive } = await resolveUser(context.request, context.cookies);
+  const { user, accountInactive, passwordBlocked } = await resolveUser(context.request, context.cookies);
   context.locals.user = user;
   context.locals.accountInactive = accountInactive;
+  context.locals.passwordBlocked = passwordBlocked;
 
   const redirectTo = routeAccess(context.url.pathname, context.locals.user);
-  if (redirectTo) return context.redirect(redirectTo);
+  if (redirectTo) {
+    const blocked = passwordBlocked && redirectTo === '/auth/login';
+    return context.redirect(blocked ? `${redirectTo}?reason=${PASSWORD_NOT_ALLOWED}` : redirectTo);
+  }
 
   return next();
 });

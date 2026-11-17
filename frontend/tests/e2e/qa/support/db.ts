@@ -46,6 +46,7 @@ export interface Profile {
   first_name: string | null;
   last_name: string | null;
   job_title: string | null;
+  must_change_password: boolean;
 }
 
 export async function profileByEmail(email: string): Promise<Profile> {

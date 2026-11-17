@@ -16,7 +16,7 @@ describe('supabase clients', () => {
     expect(createBrowserClient).toHaveBeenCalledWith(
       import.meta.env.PUBLIC_SUPABASE_URL,
       import.meta.env.PUBLIC_SUPABASE_ANON_KEY,
-      { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true } }
+      { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
     );
   });
 

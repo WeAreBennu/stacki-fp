@@ -79,6 +79,7 @@ export async function seedQaUsers(): Promise<void> {
       body: JSON.stringify({
         id, email: u.email, role: u.role, company_name: u.company_name,
         first_name: u.first_name, last_name: u.last_name, job_title: null, is_active: true,
+        must_change_password: false,
       }),
     });
     console.log(`${ids.has(u.email) ? 'reset' : 'created'}  ${u.email} (${u.role})`);

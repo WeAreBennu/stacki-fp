@@ -55,6 +55,14 @@ services:
       - ./supabase/migrations/20261029120000_build_sheets_no_direct_client_writes.sql:/docker-entrypoint-initdb.d/migrations/20261029120000_build_sheets_no_direct_client_writes.sql
       - ./supabase/migrations/20261110120000_build_sheets_customer_reference_and_redaction.sql:/docker-entrypoint-initdb.d/migrations/20261110120000_build_sheets_customer_reference_and_redaction.sql
       - ./supabase/migrations/20261112120000_drop_form_permissions.sql:/docker-entrypoint-initdb.d/migrations/20261112120000_drop_form_permissions.sql
+      - ./supabase/migrations/20261112130000_reject_client_password_sign_in.sql:/docker-entrypoint-initdb.d/migrations/20261112130000_reject_client_password_sign_in.sql
+      - ./supabase/migrations/20261116120000_reject_sign_in_without_profile.sql:/docker-entrypoint-initdb.d/migrations/20261116120000_reject_sign_in_without_profile.sql
+      - ./supabase/migrations/20261116130000_client_sign_in_mode.sql:/docker-entrypoint-initdb.d/migrations/20261116130000_client_sign_in_mode.sql
+      - ./supabase/migrations/20261116140000_pin_rls_helper_functions.sql:/docker-entrypoint-initdb.d/migrations/20261116140000_pin_rls_helper_functions.sql
+      - ./supabase/migrations/20261116150000_revoke_user_sessions.sql:/docker-entrypoint-initdb.d/migrations/20261116150000_revoke_user_sessions.sql
+      - ./supabase/migrations/20261116160000_admin_only_profile_writes.sql:/docker-entrypoint-initdb.d/migrations/20261116160000_admin_only_profile_writes.sql
+      - ./supabase/migrations/20261116170000_hook_refuses_inactive_users.sql:/docker-entrypoint-initdb.d/migrations/20261116170000_hook_refuses_inactive_users.sql
+      - ./supabase/migrations/20261116180000_auth_settings_grants.sql:/docker-entrypoint-initdb.d/migrations/20261116180000_auth_settings_grants.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -115,15 +123,24 @@ services:
       GOTRUE_DB_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres?search_path=auth
       
       GOTRUE_SITE_URL: ${SITE_URL:-http://localhost:4321}
-      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS}
-      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
+      # Exact entries only: email links land on <SITE_URL>/auth/confirm.
+      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS:-http://localhost:4321/auth/confirm}
+      # No public signup: every account is added by an admin in the app
+      # (admin endpoints keep working with this on).
+      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-true}
       
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
       GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      # Clients sign in with the email link only: see 20261112130000_reject_client_password_sign_in.sql
+      GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_ENABLED: 'true'
+      GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_URI: pg-functions://postgres/public/reject_client_password_sign_in
       
+      # Despite the variable name this is the whole email provider (email
+      # sign-in, magic links, invites), not "email signups". Keep it true;
+      # GOTRUE_DISABLE_SIGNUP above is what turns signups off.
       GOTRUE_EXTERNAL_EMAIL_ENABLED: ${ENABLE_EMAIL_SIGNUP:-true}
       GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM:-true}
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-admin@example.com}
@@ -137,11 +154,27 @@ services:
       GOTRUE_MAILER_URLPATHS_CONFIRMATION: ${MAILER_URLPATHS_CONFIRMATION:-http://localhost:8000/auth/v1/verify}
       GOTRUE_MAILER_URLPATHS_RECOVERY: ${MAILER_URLPATHS_RECOVERY:-http://localhost:8000/auth/v1/verify}
       GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: ${MAILER_URLPATHS_EMAIL_CHANGE:-http://localhost:8000/auth/v1/verify}
+      # Our email templates (supabase/templates), served by mail-templates.
+      # GoTrue reads a template from a URL; the links in them go to
+      # {{ .SiteURL }}/auth/confirm?token_hash=...&type=..., not to /verify.
+      GOTRUE_MAILER_TEMPLATES_INVITE: http://mail-templates/invite.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://mail-templates/magic_link.html
+      GOTRUE_MAILER_SUBJECTS_INVITE: You have a QP Build Sheet Portal account
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Your QP Build Sheet Portal sign-in link
       
       GOTRUE_EXTERNAL_PHONE_ENABLED: ${ENABLE_PHONE_SIGNUP:-false}
       GOTRUE_SMS_AUTOCONFIRM: ${ENABLE_PHONE_AUTOCONFIRM:-true}
     depends_on:
       - db
+      - mail-templates
+
+  # Serves supabase/templates over HTTP for GoTrue's GOTRUE_MAILER_TEMPLATES_*
+  # (it only reads templates from a URL). Internal only: no published port.
+  mail-templates:
+    image: nginx:1.27-alpine
+    container_name: qp-buildsheet-mail-templates
+    volumes:
+      - ./supabase/templates:/usr/share/nginx/html:ro
 
   # Supabase REST API (PostgREST)
   rest:

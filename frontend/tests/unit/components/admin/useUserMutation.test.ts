@@ -22,7 +22,6 @@ function authHeaderOf(callIndex = 0): string | null {
 
 const input: CreateUserInput = {
   email: 'new@example.com',
-  password: 'Password123!',
   role: 'client',
   company_name: 'Acme',
 };
@@ -162,6 +161,34 @@ describe('useUserMutation', () => {
       });
 
       expect(result.current.error).toBe('Failed to deactivate user');
+    });
+  });
+
+  describe('changeRole', () => {
+    it('PATCHes the new role as JSON', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true });
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await result.current.changeRole('7', 'admin');
+      });
+
+      const [url, options] = (global.fetch as any).mock.calls[0];
+      expect(url).toBe('/api/users/7');
+      expect(options.method).toBe('PATCH');
+      expect(JSON.parse(options.body)).toEqual({ role: 'admin' });
+      expect(new Headers(options.headers).get('Content-Type')).toBe('application/json');
+    });
+
+    it('sets an error and rethrows on failure', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: false });
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await expect(result.current.changeRole('7', 'admin')).rejects.toThrow('Failed to change role');
+      });
+
+      expect(result.current.error).toBe('Failed to change role');
     });
   });
 });

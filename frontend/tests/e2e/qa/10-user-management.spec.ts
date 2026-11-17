@@ -3,12 +3,10 @@
 
 import type { Page } from '@playwright/test';
 import { ACCOUNTS, ACCOUNT_KEYS } from './support/accounts';
-import { passwordGrant } from './support/auth';
+import { magicLinkSession, signInSession, storageStateFor } from './support/auth';
 import { profileByEmail, updateProfile } from './support/db';
-import { APP_URL } from './support/env';
 import { expect, expectLoginRedirect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
-import { loginWithPassword, requestMagicLink } from './support/login';
-import { deleteMessage, waitForMagicLink } from './support/mailhog';
+import { loginWithPassword } from './support/login';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -28,12 +26,6 @@ async function openUsers(page: Page) {
 
 const userRow = (page: Page, email: string) => page.getByRole('row').filter({ hasText: email });
 
-async function meStatus(email: string, password: string): Promise<number> {
-  const { access_token } = await passwordGrant(email, password);
-  const res = await fetch(`${APP_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${access_token}` } });
-  return res.status;
-}
-
 test.describe('10. User management and deactivation (#73)', () => {
   test('admin1 `/admin/users` shows all 9 accounts with correct roles', async ({ as }) => {
     const page = await as('admin1');
@@ -48,10 +40,9 @@ test.describe('10. User management and deactivation (#73)', () => {
   test('Change dev3 to client - dev3 re-logs in, loses admin pages, lands on `/forms` (#98)', async ({ api, browser }) => {
     const { id } = await profileByEmail(dev3.email);
     expect((await api('admin1', 'PATCH', `/api/users/${id}`, { role: 'client' })).status()).toBe(200);
-    const ctx = await browser.newContext();
+    // Now a client: it signs in with the email link (an otp session), not a password.
+    const ctx = await browser.newContext({ storageState: await storageStateFor(await magicLinkSession(dev3.email)) });
     const page = await ctx.newPage();
-    await loginWithPassword(page, dev3);
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
     await expectRedirect(page, '/admin', /\/forms$/);
     await ctx.close();
   });
@@ -69,12 +60,10 @@ test.describe('10. User management and deactivation (#73)', () => {
       await other.reload();
       await expect(other).toHaveURL(/\/auth\/login$/);
 
-      // GoTrue still issues a token; the app refuses it on every request,
-      // distinguishing deactivation (403) from any other auth failure (401).
-      expect(await meStatus(admin3.email, admin3.password)).toBe(403);
-      const bounced = other.waitForResponse(r => r.url().endsWith('/api/auth/me'));
+      // The access token hook refuses a deactivated account: GoTrue issues
+      // no token at all (migration 20261116170000), and says why.
+      await expect(signInSession(admin3)).rejects.toThrow(/deactivated/);
       await loginWithPassword(other, admin3);
-      expect((await bounced).status()).toBe(403);
       await expect(other.getByRole('alert')).toHaveText('This account is deactivated');
       await expect(other.getByText('Signed in.')).toHaveCount(0);
       await expect(other).toHaveURL(/\/auth\/login$/);
@@ -83,21 +72,17 @@ test.describe('10. User management and deactivation (#73)', () => {
     }
   });
 
-  test('Deactivate client3 - magic link / login blocked', async ({ as, page }) => {
+  // The deactivated email-link sign-in is covered in 22-email-links.
+  test('Deactivate client3 - password login blocked', async ({ as, page }) => {
     const admin = await as('admin1');
     await openUsers(admin);
     try {
       await userRow(admin, client3.email).getByRole('button', { name: 'Deactivate' }).click();
       await expect(userRow(admin, client3.email)).toContainText('Inactive');
-      expect(await meStatus(client3.email, client3.password)).toBe(403);
+      await expect(signInSession(client3)).rejects.toThrow(/deactivated/);
 
-      test.slow(); // may wait out GoTrue's 60s per-address email limit
-      const since = new Date(Date.now() - 5_000);
-      await requestMagicLink(page, client3.email);
-      const { id, link } = await waitForMagicLink(client3.email, since);
-      await deleteMessage(id);
-      await page.goto(link);
-      await expect(page.getByText('Could not verify your account.')).toBeVisible();
+      await loginWithPassword(page, client3);
+      await expect(page.getByRole('alert')).toHaveText('This account is deactivated');
       await expectLoginRedirect(page, '/forms');
     } finally {
       await updateProfile(client3.email, { is_active: true });

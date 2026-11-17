@@ -71,6 +71,7 @@ describe('UserTable role colours (coverage)', () => {
         users={[{ id: 'x', email: 'odd@example.com', role: 'guest', company_name: null, is_active: true } as never]}
         onDelete={vi.fn()}
         onDeactivate={vi.fn()}
+        onRoleChange={vi.fn()}
       />
     );
     expect(screen.getByText('guest').className).not.toMatch(/text-(primary|foreground|muted-foreground)/);
@@ -82,7 +83,7 @@ describe('CreateUserDialog dismissal (coverage)', () => {
   it('closes when the dialog is dismissed with Escape', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    render(<CreateUserDialog open onClose={onClose} onSuccess={vi.fn()} />);
+    render(<CreateUserDialog open onClose={onClose} onSuccess={vi.fn()} mode="email_link" />);
     expect(screen.getByRole('dialog', { name: 'Create user' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);

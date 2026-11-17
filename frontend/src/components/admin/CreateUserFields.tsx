@@ -1,21 +1,32 @@
-// Form fields for CreateUserDialog: email, password, role, company name
+// Form fields for CreateUserDialog: email, role, password, company name.
+// Who gets a password follows the client sign-in mode: staff always, clients
+// only in `password` mode (a temporary one). In `email_link` mode a client
+// gets an invite email instead.
 
 import { fieldClass } from '@/components/ui/traveler';
 import { cn } from '@/lib/utils';
 import { fieldLabel } from './adminStyles';
 import type { CreateUserInput } from '@/lib/users/types';
+import { usesPassword, type ClientSignInMode } from '@/lib/auth/clientSignInMode';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
 interface CreateUserFieldsProps {
   formData: CreateUserInput;
   onChange: (formData: CreateUserInput) => void;
   loading: boolean;
+  mode: ClientSignInMode;
 }
 
 const label = fieldLabel;
 const field = cn(fieldClass, 'w-full disabled:cursor-not-allowed disabled:opacity-50');
 
-export function CreateUserFields({ formData, onChange, loading }: CreateUserFieldsProps) {
+// A role without a password (a client in email_link mode) drops any typed one.
+function withRole(formData: CreateUserInput, role: CreateUserInput['role'], mode: ClientSignInMode): CreateUserInput {
+  return usesPassword(role, mode) ? { ...formData, role } : { ...formData, role, password: undefined };
+}
+
+export function CreateUserFields({ formData, onChange, loading, mode }: CreateUserFieldsProps) {
+  const hasPassword = usesPassword(formData.role, mode);
   return (
     <>
       <div className="space-y-1.5">
@@ -33,31 +44,12 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="password" className={label}>Password</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          aria-describedby="password-rules"
-          className={field}
-          value={formData.password}
-          onChange={e => onChange({ ...formData, password: e.target.value })}
-          required
-          disabled={loading}
-        />
-        <p id="password-rules" className="text-xs text-muted-foreground">
-          At least 12 characters, with uppercase, lowercase, a number and a special character
-        </p>
-        <PasswordStrengthMeter password={formData.password} />
-      </div>
-
-      <div className="space-y-1.5">
         <label htmlFor="role" className={label}>Role</label>
         <select
           id="role"
           className={field}
           value={formData.role}
-          onChange={e => onChange({ ...formData, role: e.target.value as CreateUserInput['role'] })}
+          onChange={e => onChange(withRole(formData, e.target.value as CreateUserInput['role'], mode))}
           disabled={loading}
         >
           <option value="client">Client</option>
@@ -65,6 +57,37 @@ export function CreateUserFields({ formData, onChange, loading }: CreateUserFiel
           <option value="developer">Developer</option>
         </select>
       </div>
+
+      {!hasPassword && (
+        <p className="text-xs text-muted-foreground">
+          Clients have no password. Creating the account emails them an invite link: they open it, add their details and land on their build sheets. Later they sign in with a one-time email link.
+        </p>
+      )}
+
+      {hasPassword && (
+        <div className="space-y-1.5">
+          <label htmlFor="password" className={label}>Password</label>
+          <p id="password-temporary" className="text-xs text-muted-foreground">
+            A temporary password. No email is sent: share it with them yourself. They choose their own when they
+            first sign in.
+          </p>
+          <input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            aria-describedby="password-temporary password-rules"
+            className={field}
+            value={formData.password ?? ''}
+            onChange={e => onChange({ ...formData, password: e.target.value })}
+            required
+            disabled={loading}
+          />
+          <p id="password-rules" className="text-xs text-muted-foreground">
+            At least 12 characters, with uppercase, lowercase, a number and a special character
+          </p>
+          <PasswordStrengthMeter password={formData.password ?? ''} />
+        </div>
+      )}
 
       <div className="space-y-1.5">
         <label htmlFor="company" className={label}>

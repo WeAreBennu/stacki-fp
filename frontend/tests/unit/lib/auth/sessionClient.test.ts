@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { createServerClient } = vi.hoisted(() => ({ createServerClient: vi.fn(() => ({ auth: {} })) }));
+const { createServerClient, getSession } = vi.hoisted(() => {
+  const getSession = vi.fn();
+  return { getSession, createServerClient: vi.fn(() => ({ auth: { getSession } })) };
+});
 vi.mock('@supabase/ssr', async (original) => ({ ...(await original<object>()), createServerClient }));
 
-import { createSessionClient } from '@/lib/auth/sessionClient';
+import { createSessionClient, requestAccessToken } from '@/lib/auth/sessionClient';
 
 type CookieMethods = {
   getAll: () => { name: string; value: string }[];
@@ -55,6 +58,19 @@ describe('createSessionClient', () => {
     createSessionClient(new Request('http://localhost/'), { set });
     cookieMethods().setAll([{ name: 'sb-x', value: 'v', options: { path: '/', sameSite: 'lax', maxAge: 10 } }]);
     expect(set).toHaveBeenCalledWith('sb-x', 'v', { path: '/', sameSite: 'lax', maxAge: 10, secure: false });
+  });
+
+  it('requestAccessToken prefers the Bearer header', async () => {
+    const request = { url: 'http://localhost/', headers: new Headers({ authorization: 'Bearer abc' }) };
+    expect(await requestAccessToken(request as Request, { set })).toBe('abc');
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it('requestAccessToken falls back to the session cookie, or null', async () => {
+    getSession.mockResolvedValueOnce({ data: { session: { access_token: 'from-cookie' } } });
+    expect(await requestAccessToken(new Request('http://localhost/'), { set })).toBe('from-cookie');
+    getSession.mockResolvedValueOnce({ data: { session: null } });
+    expect(await requestAccessToken(new Request('http://localhost/'), { set })).toBeNull();
   });
 
   it('marks cookies Secure on https', () => {
