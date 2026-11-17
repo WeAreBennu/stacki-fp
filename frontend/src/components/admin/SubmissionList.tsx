@@ -386,9 +386,10 @@ export function SubmissionList() {
                       <tr
                         key={submission.id}
                         data-state={selectedIds.includes(submission.id) ? 'selected' : undefined}
-                        className={cn(tr, 'data-[state=selected]:bg-accent')}
+                        className={cn(tr, 'cursor-pointer data-[state=selected]:bg-accent')}
+                        onClick={() => setViewingSubmission(submission)}
                       >
-                        <td className={td}>
+                        <td className={td} onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
                             aria-label={`Select submission ${shortId}`}
@@ -405,7 +406,7 @@ export function SubmissionList() {
                         <td className={cn(td, 'text-right')}>
                           <button
                             type="button"
-                            onClick={() => setViewingSubmission(submission)}
+                            onClick={(e) => { e.stopPropagation(); setViewingSubmission(submission); }}
                             className={cn(outlineButton, smallButton)}
                           >
                             View

@@ -62,7 +62,19 @@ export const submissionIdSchema = z.object({
   id: uuidSchema,
 });
 
+// Customer-facing filters (issue #13): same shape as submissionFiltersSchema
+// but without user_id - a customer's requests are always scoped to their own
+// id server-side (locals.user.id), never a client-supplied value.
+export const customerSubmissionFiltersSchema = submissionFiltersSchema.omit({ user_id: true });
+
+// Submission reference parameter schema: the human-readable identifier used
+// in customer-facing URLs instead of the row id (AGENTS.md - no ids in URLs).
+export const submissionReferenceSchema = z.object({
+  reference: z.string().min(1, 'Reference is required'),
+});
+
 // Type exports
 export type UpdateSubmissionInput = z.infer<typeof updateSubmissionSchema>;
 export type BulkUpdateInput = z.infer<typeof bulkUpdateSchema>;
 export type SubmissionFilters = z.infer<typeof submissionFiltersSchema>;
+export type CustomerSubmissionFilters = z.infer<typeof customerSubmissionFiltersSchema>;

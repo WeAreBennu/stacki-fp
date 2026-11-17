@@ -12,6 +12,7 @@ vi.mock('@/lib/db/authFetch', () => ({
 const submission: SubmissionWithUser = {
   id: '11abd89a-1234-4cde-8f00-000000000001',
   user_id: 'user-1',
+  reference: 'BS-TEST0001',
   form_id: null,
   form_schema_id: 'form-1',
   status: 'under_review',
