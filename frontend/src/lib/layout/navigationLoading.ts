@@ -8,7 +8,6 @@ const TEMPLATE_ID: Record<string, string> = {
   '/admin/users': 'skeleton-users',
   '/admin/audit': 'skeleton-audit',
   '/dev/forms': 'skeleton-forms',
-  '/forms': 'skeleton-build-sheets',
 };
 
 export function isCachedNavigation(url: URL): boolean {

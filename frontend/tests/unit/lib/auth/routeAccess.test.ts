@@ -57,6 +57,23 @@ describe('routeAccess', () => {
     });
   });
 
+  describe('/submissions', () => {
+    it('requires sign-in', () => {
+      expect(routeAccess('/submissions', null)).toBe('/auth/login');
+      expect(routeAccess('/submissions/abc', null)).toBe('/auth/login');
+    });
+
+    it('sends a client with an incomplete profile to the account page first', () => {
+      expect(routeAccess('/submissions', newClient)).toBe('/auth/signup');
+      expect(routeAccess('/submissions/abc', newClient)).toBe('/auth/signup');
+    });
+
+    it('allows completed clients and staff', () => {
+      expect(routeAccess('/submissions/abc', client)).toBeNull();
+      expect(routeAccess('/submissions', admin)).toBeNull();
+    });
+  });
+
   describe('/admin', () => {
     it('requires sign-in', () => {
       expect(routeAccess('/admin', null)).toBe('/auth/login');
