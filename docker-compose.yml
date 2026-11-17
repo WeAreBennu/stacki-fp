@@ -53,6 +53,7 @@ services:
       - ./supabase/migrations/20261022120000_build_sheet_flow.sql:/docker-entrypoint-initdb.d/migrations/20261022120000_build_sheet_flow.sql
       - ./supabase/migrations/20261022130000_snapshot_document_fields_on_submit.sql:/docker-entrypoint-initdb.d/migrations/20261022130000_snapshot_document_fields_on_submit.sql
       - ./supabase/migrations/20261029120000_build_sheets_no_direct_client_writes.sql:/docker-entrypoint-initdb.d/migrations/20261029120000_build_sheets_no_direct_client_writes.sql
+      - ./supabase/migrations/20261110120000_build_sheets_customer_reference_and_redaction.sql:/docker-entrypoint-initdb.d/migrations/20261110120000_build_sheets_customer_reference_and_redaction.sql
       - ./supabase/migrations/20261112120000_drop_form_permissions.sql:/docker-entrypoint-initdb.d/migrations/20261112120000_drop_form_permissions.sql
       - ./supabase/migrations/20261112130000_reject_client_password_sign_in.sql:/docker-entrypoint-initdb.d/migrations/20261112130000_reject_client_password_sign_in.sql
       - ./supabase/migrations/20261116120000_reject_sign_in_without_profile.sql:/docker-entrypoint-initdb.d/migrations/20261116120000_reject_sign_in_without_profile.sql

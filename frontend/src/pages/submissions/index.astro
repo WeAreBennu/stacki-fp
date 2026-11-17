@@ -1,0 +1,13 @@
+---
+// Customer submission history (issue #13): the signed-in customer's own
+// past submissions, with search, filters and pagination.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SubmissionHistoryListIsland from '../../components/submissions/SubmissionHistoryListIsland.astro';
+import PageSkeleton from '../../components/layout/PageSkeleton.astro';
+---
+
+<BaseLayout title="Submission history">
+  <SubmissionHistoryListIsland server:defer>
+    <PageSkeleton slot="fallback" label="Loading submissions..." kind="table" />
+  </SubmissionHistoryListIsland>
+</BaseLayout>

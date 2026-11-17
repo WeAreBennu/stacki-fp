@@ -5,8 +5,8 @@ import { syncNav } from '@/lib/layout/syncNav';
 const hrefs = (links: { href: string }[]) => links.map((l) => l.href);
 
 describe('navFor', () => {
-  it('gives a client with a complete account their build sheets', () => {
-    expect(hrefs(navFor({ role: 'client', profileComplete: true, mustChangePassword: false }))).toEqual(['/forms']);
+  it('gives a client with a complete account their build sheet and submissions', () => {
+    expect(hrefs(navFor({ role: 'client', profileComplete: true, mustChangePassword: false }))).toEqual(['/forms', '/submissions']);
   });
 
   it('gives a client who has not completed their account no links', () => {

@@ -1,12 +1,7 @@
 ---
-// Forms the signed-in user can open and fill out.
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import AvailableFormsIsland from '../../components/forms/AvailableFormsIsland.astro';
-import PageSkeleton from '../../components/layout/PageSkeleton.astro';
----
+// The "Build sheets" nav link and post-sign-in landing page. There is one
+// build sheet flow, so this goes straight to it.
+import { BUILD_SHEET_FLOW } from '../../lib/flows/buildSheet';
 
-<BaseLayout title="Build sheets">
-  <AvailableFormsIsland server:defer>
-    <PageSkeleton slot="fallback" label="Loading build sheets..." kind="cards" />
-  </AvailableFormsIsland>
-</BaseLayout>
+return Astro.redirect(`/forms/${BUILD_SHEET_FLOW.slug}`, 302);
+---

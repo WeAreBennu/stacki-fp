@@ -15,7 +15,14 @@ import type {
   UpdateSubmissionInput,
   BulkUpdateInput,
   SubmissionVersion,
+  CustomerSubmission,
+  CustomerSubmissionListResponse,
 } from './types';
+
+// Same shape as SubmissionFilters minus user_id: a customer's own user id is
+// always supplied separately (the first argument below), never as a filter
+// a caller could override.
+type CustomerSubmissionFilters = Omit<SubmissionFilters, 'user_id'>;
 
 // Thrown when expectedVersion doesn't match the row's current version -
 // someone else edited it first. currentSubmission is the latest row, so
@@ -96,6 +103,94 @@ export async function listSubmissions(
     limit,
     totalPages: Math.ceil((count || 0) / limit),
   };
+}
+
+// Strips the admin-internal fields a customer must never see (issue #13;
+// overlaps #88). Applied in the app layer in addition to the database-level
+// restriction (build_sheets_customer_view), so a customer never sees these
+// fields even if a caller forgets to use the view.
+function toCustomerSubmission(row: Record<string, any>): CustomerSubmission {
+  const { review_notes: _reviewNotes, reviewed_by: _reviewedBy, search_text: _search, ...rest } = row;
+  return rest as CustomerSubmission;
+}
+
+// Customer-scoped list (issue #13). filters.user_id is always set by the
+// caller (the API route) to the signed-in user's own id - this function
+// does not accept an arbitrary user_id from a client.
+export async function listMySubmissions(
+  userId: string,
+  filters: CustomerSubmissionFilters
+): Promise<CustomerSubmissionListResponse> {
+  const page = filters.page || 1;
+  const limit = filters.limit || 50;
+  const offset = (page - 1) * limit;
+
+  let query = supabase
+    .from('build_sheets')
+    .select('*', { count: 'exact' })
+    .eq('user_id', userId);
+
+  if (filters.status && filters.status.length > 0) {
+    query = query.in('status', filters.status);
+  }
+
+  if (filters.date_from) {
+    query = query.gte('created_at', filters.date_from);
+  }
+
+  if (filters.date_to) {
+    query = query.lte('created_at', filters.date_to);
+  }
+
+  if (filters.search) {
+    query = query.ilike('search_text', buildSearchPattern(filters.search));
+  }
+
+  query = query
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  const { data, error, count } = await query;
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return {
+    submissions: (data || []).map(toCustomerSubmission),
+    total: count || 0,
+    page,
+    limit,
+    totalPages: Math.ceil((count || 0) / limit),
+  };
+}
+
+// Customer-scoped detail read by reference (issue #13). Returns null both
+// when the reference does not exist and when it belongs to another user, so
+// a guessed reference never confirms a submission exists for someone else.
+export async function getMySubmissionByReference(
+  reference: string,
+  userId: string
+): Promise<CustomerSubmission | null> {
+  const { data, error } = await supabase
+    .from('build_sheets')
+    .select('*')
+    .eq('reference', reference)
+    .eq('user_id', userId)
+    .single();
+
+  if (error) {
+    if (error.code === 'PGRST116') {
+      return null;
+    }
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return toCustomerSubmission(data);
 }
 
 export async function getSubmission(id: string): Promise<SubmissionWithUser | null> {

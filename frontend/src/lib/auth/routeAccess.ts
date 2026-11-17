@@ -38,7 +38,7 @@ function allowRoles(user: RouteUser, roles: UserRole[]): string | null {
 
 // Rules for a page that needs a signed-in user who finished the account step.
 function guardedPage(path: string, user: RouteUser): string | null {
-  if (under(path, '/forms')) return null;
+  if (under(path, '/forms') || under(path, '/submissions')) return null;
   // Only admins manage users; developers keep the rest of /admin.
   if (under(path, '/admin/users')) return allowRoles(user, ['admin']);
   if (under(path, '/admin')) return allowRoles(user, STAFF);
@@ -49,7 +49,7 @@ function guardedPage(path: string, user: RouteUser): string | null {
   return allowRoles(user, isList || isEdit ? STAFF : ['developer']);
 }
 
-const isGuarded = (path: string) => ['/forms', '/admin', '/dev'].some((prefix) => under(path, prefix));
+const isGuarded = (path: string) => ['/forms', '/submissions', '/admin', '/dev'].some((prefix) => under(path, prefix));
 
 export function routeAccess(path: string, user: RouteUser | null): string | null {
   if (under(path, '/api')) return null;

@@ -24,6 +24,9 @@ export interface Submission {
   form_data: Record<string, any>;
   review_notes: string | null;
   reviewed_by: string | null;
+  // Stable, unique, human-readable identifier (issue #13): never the row id.
+  // Backfilled for every row by the reference migration, so always present.
+  reference: string;
   // Snapshot of the form schema's document number/revision at submission
   // time (see submit_form_and_clear_draft). Null for legacy submissions.
   document_number?: string | null;
@@ -43,6 +46,19 @@ export interface SubmissionWithUser extends Submission {
   toggle_labels?: Record<string, Record<string, string>>;
   // Set on the detail view of a flow submission: its sections by flow order.
   flow_sections?: FlowSectionView[];
+}
+
+// What a customer may see about their own submission (issue #13): the
+// internal review fields never appear in this type, so it is a compile-time
+// guard against accidentally returning them from a customer-facing route.
+export type CustomerSubmission = Omit<Submission, 'review_notes' | 'reviewed_by'>;
+
+export interface CustomerSubmissionListResponse {
+  submissions: CustomerSubmission[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export interface SubmissionFilters {

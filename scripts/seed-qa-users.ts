@@ -10,8 +10,13 @@
 // Run from anywhere: bun run scripts/seed-qa-users.ts
 // Keys are read from the environment, falling back to the repo-root .env.
 // Never hardcode keys here.
+//
+// Local only: the accounts have well-known passwords, so it refuses a
+// non-local SUPABASE_URL unless --allow-remote is passed (disposable staging
+// only, never production).
 
 import { existsSync, readFileSync } from 'node:fs';
+import { assertLocalOrAllowed } from './lib/supabaseTarget.ts';
 
 type Role = 'developer' | 'admin' | 'client';
 interface QaAccount {
@@ -81,4 +86,7 @@ export async function seedQaUsers(): Promise<void> {
   }
 }
 
-if (import.meta.main) await seedQaUsers();
+if (import.meta.main) {
+  assertLocalOrAllowed('seed-qa-users.ts', BASE, process.argv.slice(2));
+  await seedQaUsers();
+}

@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { assertLocalOrAllowed } from './lib/supabaseTarget.ts';
 
 // Load environment variables from frontend/.env
 const envPath = join(import.meta.dir, '../frontend/.env');
@@ -19,6 +20,9 @@ envContent.split('\n').forEach(line => {
 
 const supabaseUrl = envVars.PUBLIC_SUPABASE_URL || 'http://localhost:8000';
 const supabaseKey = envVars.SUPABASE_SERVICE_ROLE_KEY || '';
+
+// Test submissions are fake data: refuse a non-local project unless --allow-remote is passed.
+assertLocalOrAllowed('seed-submissions.ts', supabaseUrl, process.argv.slice(2));
 
 if (!supabaseKey) {
   console.error('❌ SUPABASE_SERVICE_ROLE_KEY not found in frontend/.env');

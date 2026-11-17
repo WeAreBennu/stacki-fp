@@ -1,0 +1,12 @@
+---
+import { SubmissionDetailView } from './SubmissionDetailView';
+import type { CustomerSubmission } from '@/lib/submissions/types';
+
+interface Props {
+  submission: CustomerSubmission;
+}
+
+const { submission } = Astro.props;
+---
+
+<SubmissionDetailView submission={submission} client:load />
