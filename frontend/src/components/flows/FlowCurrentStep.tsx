@@ -5,6 +5,8 @@ import { FlowPageView } from '@/components/flows/FlowPageView';
 import { FlowServicesView } from '@/components/flows/FlowServicesView';
 import type { FlowPage } from '@/lib/flows/pages';
 import type { BuildType, FlowAnswers, FlowPosition } from '@/lib/flows/types';
+import type { RuleAction } from '@/lib/forms/ruleTypes';
+import type { ReactNode } from 'react';
 
 interface FlowCurrentStepProps {
   formId: string;
@@ -13,17 +15,22 @@ interface FlowCurrentStepProps {
   position: FlowPosition;
   isFirst: boolean;
   submitting: boolean;
+  // True once a submit was tried: pages then show their errors.
+  submitAttempted: boolean;
   confirm: Confirm;
   onChange(next: FlowAnswers): void;
   onBack(): void;
   onNext(): void;
   onAddBuild(type: BuildType): void;
   onSubmit(): void;
+  onRuleAction?: (action: RuleAction) => void;
+  // Shown on the last page only, above Submit.
+  beforeSubmit?: ReactNode;
 }
 
 export function FlowCurrentStep(props: FlowCurrentStepProps) {
-  const { formId, pages, answers, position, isFirst, submitting, confirm } = props;
-  const { onChange, onBack, onNext, onAddBuild, onSubmit } = props;
+  const { formId, pages, answers, position, isFirst, submitting, submitAttempted, confirm } = props;
+  const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit } = props;
 
   if (position.section === 'services') {
     return (
@@ -46,6 +53,9 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
       onChange={onChange}
       onBack={onBack}
       onDone={isLast ? onSubmit : onNext}
+      onRuleAction={onRuleAction}
+      beforeNav={isLast ? beforeSubmit : undefined}
+      showErrors={submitAttempted}
       isFirst={isFirst}
       isLast={isLast}
       submitting={submitting}

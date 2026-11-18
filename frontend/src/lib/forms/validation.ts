@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { checkGroupRefs, checkSumTargets } from './groupSchemaRefs';
 import { checkUnitRefs } from './unitSchemaRefs';
 import { parseFormula } from './formula';
+import { checkRuleAnchors, rulesSchema } from './ruleSchema';
 
 const fieldTypeSchema = z.enum([
   'text',
@@ -176,7 +177,11 @@ const formStepSchema = z.object({
   description: z.string().optional(),
   showIf: showIfSchema.optional(),
   fields: z.array(formFieldSchema),
-}).superRefine(checkSumTargets);
+  rules: rulesSchema(showIfSchema).optional(),
+}).superRefine((step, ctx) => {
+  checkSumTargets(step, ctx);
+  checkRuleAnchors(step, ctx);
+});
 
 // Field ids are unique within a form (across all steps); other forms may
 // reuse the same ids freely.

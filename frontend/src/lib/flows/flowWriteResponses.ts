@@ -94,6 +94,7 @@ export async function submitFlowResponse(
       data: result.data as unknown as Record<string, Record<string, any>>,
       module_revisions: pins,
       flow_version: BUILD_SHEET_FLOW.version,
+      rule_warnings: result.warnings,
     });
     return jsonResponse({ id }, 200);
   } catch (error) {

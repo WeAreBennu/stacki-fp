@@ -64,6 +64,8 @@ services:
       - ./supabase/migrations/20261116170000_hook_refuses_inactive_users.sql:/docker-entrypoint-initdb.d/migrations/20261116170000_hook_refuses_inactive_users.sql
       - ./supabase/migrations/20261116180000_auth_settings_grants.sql:/docker-entrypoint-initdb.d/migrations/20261116180000_auth_settings_grants.sql
       - ./supabase/migrations/20261118120000_advisor_function_hardening.sql:/docker-entrypoint-initdb.d/migrations/20261118120000_advisor_function_hardening.sql
+      - ./supabase/migrations/20261118130000_build_sheet_module_rules.sql:/docker-entrypoint-initdb.d/migrations/20261118130000_build_sheet_module_rules.sql
+      - ./supabase/migrations/20261118140000_build_sheet_rule_warnings.sql:/docker-entrypoint-initdb.d/migrations/20261118140000_build_sheet_rule_warnings.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

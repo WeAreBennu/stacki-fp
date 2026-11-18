@@ -1,6 +1,7 @@
 // Submission types for admin management
 // Part of Issue #15 - Implement Admin Submission Management
 
+import type { FlowWarning } from '@/lib/flows/validateFlowSubmission';
 import type { ModulePins } from '@/lib/flows/types';
 import type { FlowSectionView } from '@/lib/flows/flowSectionsView';
 
@@ -35,6 +36,8 @@ export interface Submission {
   // Flow submissions: the module revisions the order was pinned to.
   module_revisions?: ModulePins | null;
   flow_version?: number | null;
+  // Rule warnings still showing at submit, computed on the server (#118).
+  rule_warnings?: FlowWarning[];
   created_at: string;
   updated_at: string;
 }

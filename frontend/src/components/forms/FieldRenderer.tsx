@@ -18,6 +18,8 @@ import type { ToggleState } from '@/lib/forms/groupToggles';
 import { cn } from '@/lib/utils';
 import { DateField } from '@/components/ui/DateField';
 import { FieldError } from './FieldError';
+import { FieldNotices, noticesIdOf } from './FieldNotices';
+import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
 import { fieldHelp, fieldLabel, fieldsetClass, fieldStack, monoInput, requiredMark } from './fieldStyles';
 
 interface FieldRendererProps {
@@ -31,7 +33,12 @@ interface FieldRendererProps {
   toggleState?: ToggleState;
   onToggleStateChange?: (state: ToggleState) => void;
   context: EvaluationContext;
+  // Cross-field rule messages for this field (rows included, for a group).
+  notices?: readonly RuleResult[];
+  onRuleAction?: (action: RuleAction) => void;
 }
+
+const NO_NOTICES: readonly RuleResult[] = [];
 
 export function FieldRenderer({
   field,
@@ -42,6 +49,8 @@ export function FieldRenderer({
   toggleState,
   onToggleStateChange,
   context,
+  notices = NO_NOTICES,
+  onRuleAction,
 }: FieldRendererProps) {
   const [calculatedValue, setCalculatedValue] = useState<CalculatedValue | null>(null);
 
@@ -57,9 +66,15 @@ export function FieldRenderer({
     }
   }, [field.calculate, context.formData]);
 
+  const noticesId = noticesIdOf(field.id);
+  const describedBy = notices.length > 0 ? noticesId : undefined;
+  const invalid = !!error || notices.some((notice) => notice.severity !== 'warning');
+  const fieldNotices = <FieldNotices id={noticesId} results={notices} onAction={onRuleAction} />;
+
   // A group renders its own fieldset, legend and rows.
   if (field.type === 'group') {
     return (
+      <div className={fieldStack}>
       <GroupField
         field={field}
         value={value}
@@ -70,6 +85,8 @@ export function FieldRenderer({
         rowErrors={rowErrors}
         context={context}
       />
+      {fieldNotices}
+      </div>
     );
   }
 
@@ -92,7 +109,7 @@ export function FieldRenderer({
   return (
     <div className={fieldStack}>
       {isGroup ? (
-        <fieldset className={fieldsetClass}>
+        <fieldset className={fieldsetClass} aria-describedby={describedBy}>
           <legend className={cn('mb-0 p-0', fieldLabel)}>
             {labelContent}
           </legend>
@@ -116,6 +133,7 @@ export function FieldRenderer({
       )}
 
       {error && <FieldError>{error}</FieldError>}
+      {fieldNotices}
     </div>
   );
 
@@ -133,7 +151,8 @@ export function FieldRenderer({
             placeholder={field.placeholder}
             disabled={isCalculated}
             className={cn(isCalculated && 'bg-muted')}
-            aria-invalid={!!error}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
           />
         );
 
@@ -149,7 +168,8 @@ export function FieldRenderer({
             className={cn(monoInput, isCalculated && 'bg-muted')}
             min={field.validation?.min}
             max={field.validation?.max}
-            aria-invalid={!!error}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
           />
         );
 
@@ -161,7 +181,8 @@ export function FieldRenderer({
             onChange={onChange}
             disabled={isCalculated}
             className={cn(isCalculated && 'bg-muted')}
-            aria-invalid={!!error}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
           />
         );
 
@@ -173,14 +194,15 @@ export function FieldRenderer({
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.placeholder}
             disabled={isCalculated}
-            aria-invalid={!!error}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
           />
         );
 
       case 'select':
         return (
           <Select value={displayValue || ''} onValueChange={onChange} disabled={isCalculated}>
-            <SelectTrigger id={field.id} aria-invalid={!!error}>
+            <SelectTrigger id={field.id} aria-invalid={invalid} aria-describedby={describedBy}>
               <SelectValue placeholder={field.placeholder || 'Choose...'} />
             </SelectTrigger>
             <SelectContent>
@@ -239,6 +261,7 @@ export function FieldRenderer({
                 id={field.id}
                 checked={!!displayValue}
                 onCheckedChange={onChange}
+                aria-describedby={describedBy}
                 disabled={isCalculated}
               />
               <Label htmlFor={field.id} className="font-normal">{field.label}</Label>
@@ -253,6 +276,8 @@ export function FieldRenderer({
             value={displayValue}
             onChange={onChange}
             error={error}
+            invalid={invalid}
+            describedBy={describedBy}
             disabled={isCalculated}
           />
         );

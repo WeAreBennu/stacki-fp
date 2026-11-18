@@ -115,23 +115,22 @@ jobs:
           # migration's effect to actually exist before trusting the schema
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
-          # The current latest migration is 20261118120000, which takes
-          # EXECUTE on public.get_user_role(uuid) away from anon. Before it
-          # runs anon still holds it (Supabase default privileges), and before
-          # the function exists has_function_privilege errors, so the probe
-          # fails and keeps waiting.
+          # The current latest migration is 20261118140000, which replaces
+          # submit_form_and_clear_draft with a 6-argument version (rule
+          # warnings). Until it runs only the 5-argument one exists, so the
+          # probe finds nothing and keeps waiting.
           echo "Waiting for migrations to finish applying..."
           ready=0
           for i in $(seq 1 60); do
             assert_db_running
-            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 WHERE NOT has_function_privilege('anon', 'public.get_user_role(uuid)', 'EXECUTE')" 2>/dev/null | grep -q 1; then
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_proc WHERE proname = 'submit_form_and_clear_draft' AND pronargs = 6" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
               ready=1
               break
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: anon never lost EXECUTE on public.get_user_role (latest migration, 20261118120000_advisor_function_hardening). A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: submit_form_and_clear_draft never got its rule warnings argument (latest migration, 20261118140000_build_sheet_rule_warnings). A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections

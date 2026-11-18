@@ -17,6 +17,11 @@ import { resolveFlow } from '@/lib/flows/resolveFlow';
 import type { FlowAnswers } from '@/lib/flows/types';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { DESTRUCTIVE_ALERT } from './flowStyles';
+import { applyRuleAction } from './ruleActions';
+import { SubmitWarnings } from './SubmitWarnings';
+import { validateFlowSubmission } from '@/lib/flows/validateFlowSubmission';
+import type { Section, SectionPath } from '@/lib/flows/types';
+import type { RuleAction } from '@/lib/forms/ruleTypes';
 
 const NOTICE_CLASSES: Record<SubmitNotice['tone'], string> = {
   error: DESTRUCTIVE_ALERT,
@@ -27,6 +32,13 @@ function savedTime(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// "Build A, Package" for a build section, the section title otherwise.
+function sectionTitle(sections: readonly Section[], path: SectionPath): string {
+  // Warnings only come from resolved sections, so the section is always found.
+  const section = sections.find((s) => s.path === path) as Section;
+  return section.build ? `${section.build.name}, ${section.title}` : section.title;
 }
 
 // One outline entry per page, under its Start / Services / Finish heading.
@@ -52,6 +64,10 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
     [load.modules, answers],
   );
   const pages = useMemo(() => groupPages(sections), [sections]);
+  const warnings = useMemo(
+    () => validateFlowSubmission(BUILD_SHEET_FLOW, load.modules, answers).warnings,
+    [load.modules, answers],
+  );
   const order = navOrder(sections, answers);
   const effective = effectivePosition(sections, answers, position);
   const started = useRef(false);
@@ -75,6 +91,11 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
   });
   const submit = useFlowSubmit({ load, answers, pages, setPosition, onSubmitted });
   const items = outlineItems(pages, answers, submit.submitAttempted);
+  const onRuleAction = async (action: RuleAction) => {
+    const outcome = await applyRuleAction(action, answers, confirm);
+    if (outcome.answers !== answers) setAnswers(outcome.answers);
+    if (outcome.jumpTo) nav.jump(outcome.jumpTo);
+  };
   const notice = submit.notice;
 
   return (
@@ -123,12 +144,15 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
             position={effective}
             isFirst={order.indexOf(effective.section) === 0}
             submitting={submit.submitting}
+            submitAttempted={submit.submitAttempted}
             confirm={confirm}
             onChange={setAnswers}
             onBack={nav.goBack}
             onNext={nav.goNext}
             onAddBuild={nav.addAndOpen}
             onSubmit={() => void submit.submit()}
+            onRuleAction={(action) => void onRuleAction(action)}
+            beforeSubmit={<SubmitWarnings warnings={warnings} titleOf={(path) => sectionTitle(sections, path)} />}
           />
         </div>
       </div>

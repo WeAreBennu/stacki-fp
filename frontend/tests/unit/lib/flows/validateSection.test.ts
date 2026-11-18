@@ -77,6 +77,7 @@ describe('validateSection', () => {
     expect(result).toEqual({
       errors: { 'services.order': 'Choose wafer prep or at least one assembly build' },
       data: {},
+      warnings: [],
     });
   });
 

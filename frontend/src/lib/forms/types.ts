@@ -2,6 +2,7 @@
 // Multi-step form system with cross-step conditional logic
 
 import type { FlowScope } from '@/lib/flows/types';
+import type { FieldRule } from './ruleTypes';
 
 // form: a standalone form. module: a reusable step set used by flows.
 // flow: a multi-section flow (build sheet).
@@ -158,6 +159,9 @@ export interface FormStep {
   showIf?: ShowIfCondition;
 
   fields: FormField[];
+
+  // Cross-field rules checked on this step (see ruleTypes.ts).
+  rules?: FieldRule[];
 }
 
 export interface FormSchema {

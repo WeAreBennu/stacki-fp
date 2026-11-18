@@ -46,7 +46,7 @@ describe('submitFlowResponse', () => {
     vi.mocked(getFlowDraft).mockResolvedValue(null);
     vi.mocked(loadPinnedModules).mockResolvedValue(modules as any);
     vi.mocked(migrateFlowAnswers).mockImplementation((value: unknown) => value);
-    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: true, errors: {}, data: answers });
+    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: true, errors: {}, data: answers, warnings: [] });
     vi.mocked(submitForm).mockResolvedValue('submission-1');
   });
 
@@ -105,6 +105,7 @@ describe('submitFlowResponse', () => {
       valid: false,
       errors: { envelope: { '': 'Required' } },
       data: null,
+      warnings: [],
     });
 
     const response = await submitFlowResponse(schema, user, {});
@@ -116,7 +117,7 @@ describe('submitFlowResponse', () => {
   it('returns 400 with the validation details for an invalid order', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
     const errors = { services: { 'services.order': 'Choose an order' } };
-    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: false, errors, data: null });
+    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: false, errors, data: null, warnings: [] });
 
     const response = await submitFlowResponse(schema, user, { data: answers });
 
@@ -138,6 +139,7 @@ describe('submitFlowResponse', () => {
       data: answers,
       module_revisions: { 'die-info': 1 },
       flow_version: 1,
+      rule_warnings: [],
     });
   });
 

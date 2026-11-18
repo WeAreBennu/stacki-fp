@@ -6,6 +6,8 @@ import { shouldShowField } from '@/lib/forms/conditionalLogic';
 import { rowErrorsFor } from '@/lib/forms/groupRows';
 import { toggleKeyOf } from '@/lib/forms/groupToggles';
 import type { EvaluationContext, FormField, FormStep } from '@/lib/forms/types';
+import { fieldNotices } from '@/lib/forms/ruleNotices';
+import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
 import { FieldRenderer } from './FieldRenderer';
 
 export type StepFieldsLayout = 'stack' | 'columns';
@@ -17,7 +19,12 @@ interface StepFieldsProps {
   onFieldChange: (fieldId: string, value: any) => void;
   context: EvaluationContext;
   layout: StepFieldsLayout;
+  // The step's cross-field rule results, and what their action buttons do.
+  ruleResults?: readonly RuleResult[];
+  onRuleAction?: (action: RuleAction) => void;
 }
+
+const NO_RESULTS: readonly RuleResult[] = [];
 
 const LAYOUT_CLASSES: Record<StepFieldsLayout, string> = {
   stack: 'flex flex-col gap-6',
@@ -29,7 +36,9 @@ const FULL_WIDTH_TYPES: ReadonlySet<FormField['type']> = new Set(['group']);
 const cellClass = (field: FormField): string | undefined =>
   FULL_WIDTH_TYPES.has(field.type) ? 'min-w-0 md:col-span-2' : 'min-w-0';
 
-export function StepFields({ step, stepData, errors, onFieldChange, context, layout }: StepFieldsProps) {
+export function StepFields({
+  step, stepData, errors, onFieldChange, context, layout, ruleResults = NO_RESULTS, onRuleAction,
+}: StepFieldsProps) {
   const visibleFields = step.fields.filter(field => shouldShowField(field, context));
 
   return (
@@ -45,6 +54,8 @@ export function StepFields({ step, stepData, errors, onFieldChange, context, lay
             toggleState={stepData[toggleKeyOf(field.id)]}
             onToggleStateChange={(state) => onFieldChange(toggleKeyOf(field.id), state)}
             context={context}
+            notices={fieldNotices(ruleResults, field.id)}
+            onRuleAction={onRuleAction}
           />
         </div>
       ))}

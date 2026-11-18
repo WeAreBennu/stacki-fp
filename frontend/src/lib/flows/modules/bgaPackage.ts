@@ -4,6 +4,7 @@
 import type { ModuleSeed } from '../types';
 import { checks, count, length, opt, optional, radio, text, upload, when, yesNo } from './fields';
 import { balling, customerPackageSize, decapsulation, provider } from './packageParts';
+import { customerPackageRules } from './packageRules';
 
 const bumped = when('die.bumped_die', 'yes');
 const bga = when('package.package_type', 'bga');
@@ -32,6 +33,7 @@ export const bgaPackage: ModuleSeed = {
     {
       id: 'package',
       title: 'Package',
+      rules: customerPackageRules(),
       fields: [
         provider(),
         ...customerPackageSize(),

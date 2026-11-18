@@ -18,10 +18,14 @@ interface UnitConverterProps {
   value: UnitFieldValue | undefined;
   onChange: (value: UnitFieldValue) => void;
   error?: string;
+  // Also invalid without an error of its own (a failing rule).
+  invalid?: boolean;
+  // The id of the rule messages under the field, when it has any.
+  describedBy?: string;
   disabled?: boolean;
 }
 
-export function UnitConverter({ field, value, onChange, error, disabled }: UnitConverterProps) {
+export function UnitConverter({ field, value, onChange, error, invalid, describedBy, disabled }: UnitConverterProps) {
   const units = field.units || [];
   // No unit is preselected: the user always picks one (no guessing)
   const current = value || { value: '', unit: '' };
@@ -39,7 +43,8 @@ export function UnitConverter({ field, value, onChange, error, disabled }: UnitC
           aria-label={`${field.label} value`}
           disabled={disabled}
           className="flex-1 font-mono tabular-nums"
-          aria-invalid={!!error}
+          aria-invalid={!!error || !!invalid}
+          aria-describedby={describedBy}
         />
         <UnitSelect
           units={units}

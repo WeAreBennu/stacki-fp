@@ -31,4 +31,12 @@ describe('submit_form_and_clear_draft after every migration', () => {
     expect(fn).toContain('document_number, document_revision');
     expect(fn).not.toContain('p_document_number');
   });
+
+  it('stores the rule warnings the server passes, defaulting to none', () => {
+    const fn = lastSubmitFunction();
+
+    expect(fn).toContain("p_rule_warnings JSONB DEFAULT '[]'::jsonb");
+    expect(fn).toContain('rule_warnings');
+    expect(fn).toContain('SET search_path = public');
+  });
 });

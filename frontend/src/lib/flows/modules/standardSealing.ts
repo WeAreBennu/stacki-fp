@@ -3,6 +3,7 @@
 // encapsulation or a lid plus a seal, so mixed lots fit in one build.
 import type { ModuleSeed } from '../types';
 import { count, group, opt, optional, radio, select, text, upload, when } from './fields';
+import { sealingRules } from './sealingRules';
 
 const lid = when('row.method', 'lid');
 
@@ -10,11 +11,12 @@ export const standardSealing: ModuleSeed = {
   slug: 'standard-sealing',
   name: 'Sealing',
   description:
-    'Sealing configurations and lead trim. Left out for now: solder seal needs a combo lid, die thickness limit with a lid, configurations adding up to the build quantity, customer lids added to the materials list (rules layer).',
+    'Sealing configurations and lead trim. Left out for now: configurations adding up to the build quantity, customer lids added to the materials list (rules layer).',
   steps: [
     {
       id: 'sealing',
       title: 'Sealing',
+      rules: sealingRules(),
       fields: [
         group('configurations', 'Sealing configurations', [
           count('config_quantity', 'Quantity'),
