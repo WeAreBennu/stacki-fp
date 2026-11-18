@@ -21,3 +21,11 @@ export function computeCalculatedField(field: FormField, context: EvaluationCont
   }
   return field.calculate.unit ? fromBase(base, field.calculate.unit) : base;
 }
+
+// True when the stored answer already holds this result: the same number, or
+// the same { value, unit }.
+export function sameCalculatedValue(stored: unknown, result: CalculatedValue): boolean {
+  if (typeof result === 'number') return stored === result;
+  const s = stored as { value?: unknown; unit?: unknown } | null | undefined;
+  return typeof s === 'object' && s !== null && s.value === result.value && s.unit === result.unit;
+}

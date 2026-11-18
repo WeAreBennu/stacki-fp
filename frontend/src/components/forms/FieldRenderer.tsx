@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
-import { computeCalculatedField, type CalculatedValue } from '@/lib/forms/calculatedField';
+import { computeCalculatedField, sameCalculatedValue, type CalculatedValue } from '@/lib/forms/calculatedField';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
 import { FileUploadField } from './FileUploadField';
@@ -68,7 +68,10 @@ export function FieldRenderer({
 
       if (result !== null) {
         setCalculatedValue(result);
-        onChange(result);
+        // Write only a changed result. Writing on every render loops when a
+        // page has two calculated fields: each write starts from the same
+        // answers and undoes the other, which renders again.
+        if (!sameCalculatedValue(value, result)) onChange(result);
       }
     }
   }, [field.calculate, context.formData]);
