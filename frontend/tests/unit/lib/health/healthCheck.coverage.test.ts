@@ -50,7 +50,16 @@ describe('healthCheck (coverage)', () => {
       const result = mod.checkEnvironment();
       expect(result.status).toBe('unhealthy');
       expect(result.error).toBe(
-        'Missing environment variables: PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY'
+        'Missing environment variables: PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY'
+      );
+    });
+
+    it('reports a missing service role key, the one runtime secret', () => {
+      getEnvVarMock.mockImplementation((key: string) =>
+        key === 'SUPABASE_SERVICE_ROLE_KEY' ? '' : 'set'
+      );
+      expect(mod.checkEnvironment().error).toBe(
+        'Missing environment variables: SUPABASE_SERVICE_ROLE_KEY'
       );
     });
 

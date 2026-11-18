@@ -1,0 +1,20 @@
+// Cloudflare Worker for the build sheet portal. `astro build` reads this file
+// and writes the deployable config to dist/server/wrangler.json, which is what
+// `wrangler deploy` uses (see docs/hosted-supabase-runbook.md, section 8).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "qp-build-sheet-portal",
+  "compatibility_date": "2026-10-23",
+  // nodejs_compat fills process.env with the Worker's vars and secrets at
+  // runtime. src/lib/env/validate.ts reads SUPABASE_SERVICE_ROLE_KEY there.
+  "compatibility_flags": ["nodejs_compat"],
+  // Served on <name>.<account subdomain>.workers.dev until QP's custom
+  // hostname is set up.
+  "workers_dev": true,
+  // No extra per-version URLs: the portal is reachable at one address only.
+  "preview_urls": false,
+  "observability": { "enabled": true }
+  // No "vars": PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY are inlined
+  // at build time, and SUPABASE_SERVICE_ROLE_KEY is a secret
+  // (`wrangler secret put`), never a var in this file.
+}

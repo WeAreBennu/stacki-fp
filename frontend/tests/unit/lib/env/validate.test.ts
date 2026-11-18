@@ -1,5 +1,29 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { getEnvVar, validateEnv, isProduction } from '@/lib/env/validate';
+import { getEnvVar, validateEnv, isProduction, readEnv } from '@/lib/env/validate';
+
+// Mirrors the deployed Worker: the build-time object holds only PUBLIC_*
+// values, and secrets arrive in the runtime object.
+describe('readEnv', () => {
+  const buildTime = { PUBLIC_SUPABASE_URL: 'https://build.example', SSR: true };
+  const runtime = { PUBLIC_SUPABASE_URL: 'https://runtime.example', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' };
+
+  it('prefers the build-time value when both sources hold the key', () => {
+    expect(readEnv('PUBLIC_SUPABASE_URL', [buildTime, runtime])).toBe('https://build.example');
+  });
+
+  it('falls back to the runtime source for a secret the build never saw', () => {
+    expect(readEnv('SUPABASE_SERVICE_ROLE_KEY', [buildTime, runtime])).toBe('sb_secret_x');
+  });
+
+  it('skips missing sources, empty strings and non-string values', () => {
+    expect(readEnv('K', [undefined, { K: '' }, { K: 'value' }])).toBe('value');
+    expect(readEnv('SSR', [buildTime])).toBeUndefined();
+  });
+
+  it('returns undefined when no source holds the key', () => {
+    expect(readEnv('MISSING', [buildTime, runtime])).toBeUndefined();
+  });
+});
 
 describe('getEnvVar', () => {
   const originalEnv = process.env;
