@@ -27,7 +27,7 @@ const answers = (value: number): FlowAnswers => answersWith({
   builds: [{ id: 'b1', type: 'standard', name: 'Standard 1', dieArrival: 'tape', modules: { dieInfo: { die: { thickness: { value, unit: 'um' } } } } }],
 });
 
-const props = { formId: 'f', onChange: vi.fn(), onBack: vi.fn(), isFirst: false, isLast: false, submitting: false };
+const props = { formId: 'f', onChange: vi.fn(), onBack: vi.fn(), isFirst: false, isLast: false, submitting: false, showErrors: false };
 
 describe('FlowPageView rules', () => {
   it('shows a warning under its field, tied to the input, and does not block Next', async () => {
@@ -46,13 +46,14 @@ describe('FlowPageView rules', () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('blocks Next on a rule error and marks the field invalid', async () => {
+  it('lets Next move on past a rule error, and flags the page after a submit attempt', async () => {
     const onDone = vi.fn();
-    render(<FlowPageView {...props} onDone={onDone} page={page([block])} answers={answers(2000)} />);
+    const { rerender } = render(<FlowPageView {...props} onDone={onDone} page={page([block])} answers={answers(2000)} />);
     expect(screen.getByRole('spinbutton', { name: 'Die thickness value' })).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.queryByText('Some fields on this page need attention.')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(onDone).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalled();
+    expect(screen.queryByText('Some fields on this page need attention.')).not.toBeInTheDocument();
+    rerender(<FlowPageView {...props} showErrors onDone={onDone} page={page([block])} answers={answers(2000)} />);
     expect(screen.getByText('Some fields on this page need attention.')).toBeInTheDocument();
   });
 

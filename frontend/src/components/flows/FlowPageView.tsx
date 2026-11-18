@@ -1,8 +1,8 @@
 // Renders one runner page as in the Figma layout: the page title, then one
 // card holding every visible step of the page's sections under its own
-// heading, fields in two columns. Next validates the whole page.
+// heading, fields in two columns. Next always moves on; Submit checks the order.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,8 @@ interface FlowPageViewProps {
   onBack(): void;
   onDone(): void;
   onRuleAction?: (action: RuleAction) => void;
+  // True once a submit was tried: the page then shows its field errors.
+  showErrors: boolean;
   // Shown above the Back / Next buttons (the last page lists open warnings).
   beforeNav?: ReactNode;
   isFirst: boolean;
@@ -39,50 +41,34 @@ function withAnswer(answers: FlowAnswers, entry: PageStep, fieldId: string, valu
   return setSectionData(answers, entry.section.path, data);
 }
 
-function withoutError(errors: PageErrors, stepKey: string, fieldId: string): PageErrors {
-  if (!errors[stepKey]?.[fieldId]) return errors;
-  const { [fieldId]: _cleared, ...rest } = errors[stepKey];
-  return { ...errors, [stepKey]: rest };
-}
-
-// Brings the first invalid field into view after a blocked Next.
+// Brings the first invalid field into view when a page opens after a failed submit.
 function scrollToFirstInvalid(container: HTMLElement | null): void {
   const invalid = container?.querySelector<HTMLElement>('[aria-invalid="true"]');
   invalid?.scrollIntoView?.({ block: 'center' });
   invalid?.focus();
 }
 
+const hasErrors = (errors: PageErrors): boolean => Object.values(errors).some((fields) => Object.keys(fields).length > 0);
+
 export function FlowPageView({
-  page, formId, answers, onChange, onBack, onDone, onRuleAction, beforeNav, isFirst, isLast, submitting,
+  page, formId, answers, onChange, onBack, onDone, onRuleAction, beforeNav, showErrors, isFirst, isLast, submitting,
 }: FlowPageViewProps) {
-  const [errors, setErrors] = useState<PageErrors>({});
-  const [blockedNext, setBlockedNext] = useState(0);
   const card = useRef<HTMLDivElement>(null);
   const steps = pageSteps(page, answers, formId);
   const ruleResults = pageRuleResults(steps);
-  const ruleBlocked = Object.values(ruleResults).some(hasRuleErrors);
+  // Next never blocks: the client can move through the sheet freely. Field
+  // errors show once a submit has been tried; rule messages always show.
+  const errors: PageErrors = showErrors ? validatePageSteps(steps) : {};
+  const showsErrors = showErrors && (hasErrors(errors) || Object.values(ruleResults).some(hasRuleErrors));
 
   useEffect(() => {
-    if (blockedNext > 0) scrollToFirstInvalid(card.current);
-  }, [blockedNext]);
+    if (showErrors) scrollToFirstInvalid(card.current);
+  }, [showErrors, page.key]);
 
   const handleFieldChange = (entry: PageStep, fieldId: string, value: unknown) => {
     onChange(withAnswer(answers, entry, fieldId, value));
-    setErrors((prev) => withoutError(prev, entry.key, fieldId));
   };
 
-  const handleNext = () => {
-    const found = validatePageSteps(steps);
-    setErrors(found);
-    if (Object.keys(found).length > 0 || ruleBlocked) {
-      setBlockedNext((n) => n + 1);
-      return;
-    }
-    onDone();
-  };
-
-  const showsErrors =
-    Object.values(errors).some((fields) => Object.keys(fields).length > 0) || (ruleBlocked && blockedNext > 0);
   const nextLabel = isLast ? (submitting ? 'Submitting...' : 'Submit') : 'Next';
 
   return (
@@ -131,7 +117,7 @@ export function FlowPageView({
         <Button variant="outline" onClick={onBack} disabled={isFirst}>
           Back
         </Button>
-        <Button onClick={handleNext} disabled={submitting}>
+        <Button onClick={onDone} disabled={submitting}>
           {nextLabel}
         </Button>
       </div>
