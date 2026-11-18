@@ -26,10 +26,10 @@ export function sectionStatus(
   return 'in_progress';
 }
 
-// Jumping ahead needs the start and services sections to be valid first.
+// The outline opens every section Next can reach. Next only stops on the
+// services page (builds need a die arrival), so the sections after it open
+// once services is valid, whatever state Start is in.
 export function canJump(sections: Section[], answers: FlowAnswers): boolean {
-  return ['start', 'services'].every((path) => {
-    const section = sections.find((s) => s.path === path);
-    return section !== undefined && !hasErrors(section, answers);
-  });
+  const services = sections.find((s) => s.path === 'services');
+  return services !== undefined && !hasErrors(services, answers);
 }
