@@ -2,7 +2,7 @@
 import { eyebrow } from '@/components/ui/traveler';
 import { GroupRowsTable } from './GroupRowsTable';
 import { Value, isGroupRows } from './submissionValue';
-import { RuleWarningsList } from './RuleWarningsList';
+import { ReviewFlag, RuleWarningsList } from './RuleWarningsList';
 import type { FlowSectionView } from '@/lib/flows/flowSectionsView';
 import type { FlowWarning } from '@/lib/flows/validateFlowSubmission';
 
@@ -14,6 +14,7 @@ interface FlowSubmissionDataProps {
 export function FlowSubmissionData({ sections, warnings = [] }: FlowSubmissionDataProps) {
   return (
     <div className="space-y-6">
+      <ReviewFlag warnings={warnings} />
       {sections.map((section, index) => (
         <div key={section.path}>
           {section.group && section.group !== sections[index - 1]?.group && (

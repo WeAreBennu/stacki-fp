@@ -1,6 +1,6 @@
-// One cross-field rule message: an error (crimson) or a warning (amber),
-// led by its icon, with the rule's action as a link button when the page
-// can carry it out.
+// One cross-field rule message: an error or a QP review flag (crimson), or a
+// warning (amber), led by its icon, with the rule's action as a link button
+// when the page can carry it out.
 import { CircleAlert, TriangleAlert } from 'lucide-react';
 import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,7 @@ interface RuleNoticeProps {
 
 const TONE = {
   error: { Icon: CircleAlert, text: 'text-destructive', prefix: 'Error:' },
+  review: { Icon: CircleAlert, text: 'text-destructive', prefix: 'Needs QP review:' },
   warning: { Icon: TriangleAlert, text: 'text-warning', prefix: 'Warning:' },
 } as const;
 

@@ -4,7 +4,9 @@
 import type { ShowIfCondition } from './types';
 
 export type RuleOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte';
-export type RuleSeverity = 'error' | 'warning';
+// error: blocks submit. review: the client may submit, and QP is asked to
+// review the submission (numbers that do not add up). warning: guidance only.
+export type RuleSeverity = 'error' | 'review' | 'warning';
 
 // A field reference reads one value (same syntax as showIf refs). With an
 // aggregate it reads a group's rows: "sum" adds a child up, "any" / "all"

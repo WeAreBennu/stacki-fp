@@ -1,6 +1,7 @@
-// The rule warnings still showing anywhere in the order, listed on the last
-// page above Submit so the client sees them before sending (stands in for the
-// review screen, #129). They do not block; QP sees them with the submission.
+// The rule checks still failing anywhere in the order that do not block
+// (QP review flags and warnings), listed on the last page above Submit so the
+// client sees them before sending (stands in for the review screen, #129).
+// QP sees them with the submission.
 import { TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { RuleNotice } from '@/components/forms/RuleNotice';
@@ -18,6 +19,7 @@ export function SubmitWarnings({ warnings, titleOf }: SubmitWarningsProps) {
       <TriangleAlert aria-hidden="true" className="text-warning" />
       <AlertTitle>Please check before you submit</AlertTitle>
       <AlertDescription>
+        <p>You can still submit. QP will review anything marked for review.</p>
         <ul className="flex flex-col gap-1">
           {warnings.map((w) => (
             <li key={`${w.section}:${w.ruleId}:${w.key}`} className="flex flex-wrap items-center gap-1">

@@ -57,4 +57,11 @@ describe('validateSubmission with rules', () => {
     const twoMins = { ...schema(), steps: [{ ...schema().steps[0], rules: [rules[0], { ...rules[0], id: 'min2', message: 'Second' }] }] } as FormSchema;
     expect(validateSubmission(twoMins, { a: { street: um(10) } }).errors).toEqual({ 'a.street': 'At least 45 um' });
   });
+
+  it('lets a review rule through, listed with the warnings', () => {
+    const review = { ...schema(), steps: [{ ...schema().steps[0], rules: [{ ...rules[0], severity: 'review' as const }] }] } as FormSchema;
+    const result = validateSubmission(review, { a: { street: um(10) } });
+    expect(result.valid).toBe(true);
+    expect(result.warnings).toEqual([{ ruleId: 'min', key: 'a.street', severity: 'review', message: 'At least 45 um' }]);
+  });
 });

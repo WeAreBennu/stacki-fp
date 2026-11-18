@@ -77,7 +77,7 @@ export function FieldRenderer({
   const linkId = `${field.id}-link`;
   const activeLink = link && link.kind !== 'none' && field.linkedTo ? link : undefined;
   const describedBy = [notices.length > 0 ? noticesId : '', activeLink ? linkId : ''].filter(Boolean).join(' ') || undefined;
-  const invalid = !!error || notices.some((notice) => notice.severity === 'error');
+  const invalid = !!error || notices.some((notice) => notice.severity !== 'warning');
   const fieldNotices = <FieldNotices id={noticesId} results={notices} onAction={onRuleAction} />;
 
   // A group renders its own fieldset, legend and rows.

@@ -15,7 +15,7 @@ const lidThickness = (from: 'client' | 'wafer_prep', thickness: string): FieldRu
   operator: 'lte',
   right: LID_LIMIT,
   when: [...qpLid, ...when('build.meta.dieFrom', from)],
-  severity: 'error',
+  severity: 'review',
   message: 'With a QP lid the die can be at most 12 mil (305 µm) thick.',
   action:
     from === 'client'
@@ -32,7 +32,7 @@ export const sealingRules = (): FieldRule[] => [
     operator: 'eq',
     right: { value: 'combo' },
     when: when('row.seal', 'solder'),
-    severity: 'error',
+    severity: 'review',
     message: 'A solder seal needs a combo lid.',
   },
 ];
