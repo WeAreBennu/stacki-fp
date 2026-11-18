@@ -24,7 +24,7 @@ export interface SubmissionValidationResult extends ValidationResult {
   // server-recomputed value - a submitted calculated field is never
   // trusted, only ever used as a display hint on the client.
   data: Record<string, Record<string, any>>;
-  // Warning-severity rule results, keyed "<step id>.<field key>".
+  // Rule results that do not block (review and warning), keyed "<step id>.<field key>".
   warnings: RuleResult[];
 }
 
@@ -62,7 +62,7 @@ function withoutEmptyRows(fields: FormField[], stepData: Record<string, any>): R
 }
 
 // Rule errors join the field errors (a field's own error comes first);
-// warnings are collected apart and never block.
+// review flags and warnings are collected apart and never block.
 function addRuleResults(
   results: RuleResult[],
   stepId: string,
@@ -71,7 +71,7 @@ function addRuleResults(
 ): void {
   for (const result of results) {
     const key = `${stepId}.${result.key}`;
-    if (result.severity === 'warning') warnings.push({ ...result, key });
+    if (result.severity !== 'error') warnings.push({ ...result, key });
     else if (!(key in errors)) errors[key] = result.message;
   }
 }

@@ -19,16 +19,28 @@ const warning: FlowWarning = {
 describe('FlowSubmissionData warnings', () => {
   it('lists each warning under its section, without its action', () => {
     render(<FlowSubmissionData sections={sections} warnings={[warning]} />);
-    const list = screen.getByRole('list', { name: 'Warnings at submit' });
+    const list = screen.getByRole('list', { name: 'Checks at submit' });
     expect(within(list).getByText(warning.message)).toBeInTheDocument();
     expect(within(list).getByText('Warning:')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add back grinding' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('list')).toHaveLength(1);
   });
 
-  it('shows no list without warnings', () => {
+  it('flags a submission with failed review checks at the top', () => {
+    const review = { ...warning, ruleId: 'lid', severity: 'review' as const, message: 'Lid too thin' };
+    const { rerender } = render(<FlowSubmissionData sections={sections} warnings={[warning, review]} />);
+    expect(screen.getByText('Needs QP review')).toBeInTheDocument();
+    expect(screen.getByText(/^1 check failed when this build sheet was submitted/)).toBeInTheDocument();
+    expect(screen.getByText('Needs QP review:')).toBeInTheDocument();
+    rerender(<FlowSubmissionData sections={sections} warnings={[review, { ...review, ruleId: 'other' }]} />);
+    expect(screen.getByText(/^2 checks failed/)).toBeInTheDocument();
+  });
+
+  it('shows no list or flag without warnings', () => {
+    render(<FlowSubmissionData sections={sections} warnings={[warning]} />);
+    expect(screen.queryByText('Needs QP review')).not.toBeInTheDocument();
     render(<FlowSubmissionData sections={sections} />);
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('list')).toHaveLength(1);
   });
 
   it('passes the stored warnings of a flow submission through', () => {

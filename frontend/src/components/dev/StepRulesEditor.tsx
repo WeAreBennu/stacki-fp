@@ -1,5 +1,6 @@
 // The cross-field rules of one step, as the builder shows them: each rule as a
-// sentence, with its severity (block submit or warn only) and message editable,
+// sentence, with its severity (block submit, submit for QP review or warn
+// only) and message editable,
 // and a delete button. Rules are added in code or, later, the rule editor (#40).
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { LabeledSelect } from './LabeledSelect';
 
 const SEVERITY_OPTIONS = [
   { value: 'error', label: 'Block submit' },
+  { value: 'review', label: 'Submit for QP review' },
   { value: 'warning', label: 'Warn only' },
 ];
 

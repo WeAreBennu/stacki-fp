@@ -15,7 +15,7 @@ const padLargerThanDie = (side: 'length' | 'width'): FieldRule => ({
   operator: 'gt',
   right: { ref: `${DIE}.die_${side}` },
   when: fromClient,
-  severity: 'error',
+  severity: 'review',
   message: `The die attach pad ${side} must be larger than the die ${side}.`,
 });
 

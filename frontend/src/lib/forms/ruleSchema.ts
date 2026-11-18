@@ -26,7 +26,7 @@ export function rulesSchema<T extends z.ZodTypeAny>(showIf: T) {
         operator: z.enum(['eq', 'neq', 'gt', 'gte', 'lt', 'lte']),
         right: operandSchema,
         when: showIf.optional(),
-        severity: z.enum(['error', 'warning']),
+        severity: z.enum(['error', 'review', 'warning']),
         message: z.string().trim().min(1, 'A rule needs a message'),
         action: actionSchema.optional(),
       })

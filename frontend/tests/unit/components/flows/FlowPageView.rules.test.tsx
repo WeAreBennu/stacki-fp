@@ -57,6 +57,15 @@ describe('FlowPageView rules', () => {
     expect(screen.getByText('Some fields on this page need attention.')).toBeInTheDocument();
   });
 
+  it('marks a review flag invalid without the attention alert, even after a submit attempt', () => {
+    const review = { ...block, severity: 'review' as const, message: 'QP will check this.' };
+    render(<FlowPageView {...props} showErrors onDone={vi.fn()} page={page([review])} answers={answers(2000)} />);
+    const input = screen.getByRole('spinbutton', { name: 'Die thickness value' });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(/Needs QP review: QP will check this\./);
+    expect(screen.queryByText('Some fields on this page need attention.')).not.toBeInTheDocument();
+  });
+
   it('shows nothing when the rules hold', () => {
     render(<FlowPageView {...props} onDone={vi.fn()} page={page([warn, block])} answers={answers(100)} />);
     expect(screen.queryByText('Too thick.')).not.toBeInTheDocument();

@@ -68,7 +68,7 @@ export function FieldRenderer({
 
   const noticesId = noticesIdOf(field.id);
   const describedBy = notices.length > 0 ? noticesId : undefined;
-  const invalid = !!error || notices.some((notice) => notice.severity === 'error');
+  const invalid = !!error || notices.some((notice) => notice.severity !== 'warning');
   const fieldNotices = <FieldNotices id={noticesId} results={notices} onAction={onRuleAction} />;
 
   // A group renders its own fieldset, legend and rows.

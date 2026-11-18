@@ -1,10 +1,10 @@
--- Store the rule warnings still showing at submit with the build sheet (#118).
+-- Store the rule checks still failing at submit with the build sheet (#118).
 --
--- Cross-field rules (#26) with severity "warning" never block a submit. QP
--- still needs to see which ones the client went past, so the server sends
--- them to submit_form_and_clear_draft and they are kept on the row. The
--- warnings are computed on the server from the validated answers, never
--- taken from the client.
+-- Cross-field rules (#26) with severity "review" (QP reviews the numbers) or
+-- "warning" (guidance) never block a submit. QP needs to see which ones the
+-- client went past, so the server sends them to submit_form_and_clear_draft
+-- and they are kept on the row. They are computed on the server from the
+-- validated answers, never taken from the client.
 --
 -- Each entry: { ruleId, key, severity, message, section, action? }.
 
@@ -12,7 +12,7 @@ ALTER TABLE build_sheets
   ADD COLUMN IF NOT EXISTS rule_warnings JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 COMMENT ON COLUMN build_sheets.rule_warnings IS
-  'Rule warnings (severity warning) still showing when the build sheet was submitted, computed on the server.';
+  'Rule checks that do not block (severity review or warning) still failing when the build sheet was submitted, computed on the server.';
 
 DROP FUNCTION IF EXISTS submit_form_and_clear_draft(UUID, UUID, JSONB, JSONB, INTEGER);
 CREATE FUNCTION submit_form_and_clear_draft(
