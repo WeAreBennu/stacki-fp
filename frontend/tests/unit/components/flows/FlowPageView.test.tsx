@@ -49,6 +49,7 @@ const baseProps = {
   isFirst: false,
   isLast: false,
   submitting: false,
+  showErrors: false,
 };
 
 describe('FlowPageView', () => {
@@ -80,45 +81,37 @@ describe('FlowPageView', () => {
     expect(next.builds[0].modules.marking).toEqual({ marking: { marking_note: 'x' } });
   });
 
-  it('blocks Next with errors across the page and points to them', async () => {
+  it('moves on with Next even while fields are empty, showing no errors yet', async () => {
     const onDone = vi.fn();
     render(<FlowPageView {...baseProps} onDone={onDone} page={twoSections} answers={empty()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Note die is required')).not.toBeInTheDocument();
+    expect(screen.queryByText('Some fields on this page need attention.')).not.toBeInTheDocument();
+  });
+
+  it('after a submit attempt shows the errors across the page and points to them', () => {
+    render(<FlowPageView {...baseProps} showErrors page={twoSections} answers={empty()} />);
     expect(screen.getByText('Note die is required')).toBeInTheDocument();
     expect(screen.getByText('Note marking is required')).toBeInTheDocument();
     expect(screen.getByText('Some fields on this page need attention.')).toBeInTheDocument();
     expect(screen.getAllByRole('textbox')[0]).toHaveFocus();
-    expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('clears a field error once that field changes', async () => {
-    render(<FlowPageView {...baseProps} page={twoSections} answers={empty()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    const marking = screen.getByRole('region', { name: 'Step marking' });
-    await userEvent.type(within(marking).getByRole('textbox'), 'x');
-    expect(screen.queryByText('Note marking is required')).not.toBeInTheDocument();
-    expect(screen.getByText('Note die is required')).toBeInTheDocument();
-  });
-
-  it('keeps other errors when a field without an error changes', async () => {
+  it('drops an error once its field is answered', () => {
     const partly = answersWith({
       builds: [{
         id: 'b1', type: 'standard', name: 'Standard 1', dieArrival: 'tape',
         modules: { dieInfo: { die: { die_note: 'a' } } },
       }],
     });
-    render(<FlowPageView {...baseProps} page={twoSections} answers={partly} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    const die = screen.getByRole('region', { name: 'Step die' });
-    await userEvent.type(within(die).getByRole('textbox'), 'b');
+    render(<FlowPageView {...baseProps} showErrors page={twoSections} answers={partly} />);
+    expect(screen.queryByText('Note die is required')).not.toBeInTheDocument();
     expect(screen.getByText('Note ids is required')).toBeInTheDocument();
   });
 
-  it('calls onDone when the whole page is valid', async () => {
-    const onDone = vi.fn();
-    render(<FlowPageView {...baseProps} onDone={onDone} page={twoSections} answers={filled()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(onDone).toHaveBeenCalledTimes(1);
+  it('shows no attention alert on a valid page after a submit attempt', () => {
+    render(<FlowPageView {...baseProps} showErrors page={twoSections} answers={filled()} />);
     expect(screen.queryByText('Some fields on this page need attention.')).not.toBeInTheDocument();
   });
 

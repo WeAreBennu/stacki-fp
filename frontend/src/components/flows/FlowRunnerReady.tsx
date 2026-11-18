@@ -144,6 +144,7 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
             position={effective}
             isFirst={order.indexOf(effective.section) === 0}
             submitting={submit.submitting}
+            submitAttempted={submit.submitAttempted}
             confirm={confirm}
             onChange={setAnswers}
             onBack={nav.goBack}

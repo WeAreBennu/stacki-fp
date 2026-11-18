@@ -15,6 +15,8 @@ interface FlowCurrentStepProps {
   position: FlowPosition;
   isFirst: boolean;
   submitting: boolean;
+  // True once a submit was tried: pages then show their errors.
+  submitAttempted: boolean;
   confirm: Confirm;
   onChange(next: FlowAnswers): void;
   onBack(): void;
@@ -27,7 +29,7 @@ interface FlowCurrentStepProps {
 }
 
 export function FlowCurrentStep(props: FlowCurrentStepProps) {
-  const { formId, pages, answers, position, isFirst, submitting, confirm } = props;
+  const { formId, pages, answers, position, isFirst, submitting, submitAttempted, confirm } = props;
   const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit } = props;
 
   if (position.section === 'services') {
@@ -53,6 +55,7 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
       onDone={isLast ? onSubmit : onNext}
       onRuleAction={onRuleAction}
       beforeNav={isLast ? beforeSubmit : undefined}
+      showErrors={submitAttempted}
       isFirst={isFirst}
       isLast={isLast}
       submitting={submitting}
