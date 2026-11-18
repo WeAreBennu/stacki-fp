@@ -81,7 +81,12 @@ describe('FlowRunner', () => {
     expect(await screen.findByText('Failed to load the build sheet')).toBeInTheDocument();
   });
 
-  it('disables outline sections past start and services until both pass', async () => {
+  it('opens furnished materials in the outline once services passes, even with start unfinished', async () => {
+    renderRunner(answersWith({ services: { waferPrep: true } }), { section: 'services', step: 0 });
+    expect(await screen.findByRole('button', { name: /^Furnished Materials,/ })).toBeEnabled();
+  });
+
+  it('disables outline sections past services until services passes', async () => {
     renderRunner(emptyAnswers(), { section: 'start', step: 0 });
     await screen.findByRole('heading', { name: 'Shared Start' });
     expect(screen.getByRole('button', { name: /^Furnished Materials,/ })).toBeDisabled();

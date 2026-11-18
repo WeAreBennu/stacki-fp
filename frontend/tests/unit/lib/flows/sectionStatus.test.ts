@@ -60,12 +60,16 @@ describe('sectionStatus', () => {
 });
 
 describe('canJump', () => {
-  it('is false until start and services both pass', () => {
+  it('opens the sections after services once services passes, as Next does', () => {
     const empty = answersWith({});
     expect(canJump(sectionsFor(empty), empty)).toBe(false);
     const onlyServices = answersWith({ services: { waferPrep: true } });
-    expect(canJump(sectionsFor(onlyServices), onlyServices)).toBe(false);
+    expect(canJump(sectionsFor(onlyServices), onlyServices)).toBe(true);
     const both = answersWith({ services: { waferPrep: true }, start: { main: { note: 'x' } } });
     expect(canJump(sectionsFor(both), both)).toBe(true);
+  });
+
+  it('is false when there is no services section', () => {
+    expect(canJump([], answersWith({}))).toBe(false);
   });
 });
