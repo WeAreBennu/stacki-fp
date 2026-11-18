@@ -64,3 +64,14 @@ export function validatePageSteps(steps: readonly PageStep[]): PageErrors {
 export function pageRuleResults(steps: readonly PageStep[]): Record<string, RuleResult[]> {
   return Object.fromEntries(steps.map((entry) => [entry.key, evaluateStepRules(entry.step, entry.context)]));
 }
+
+// The first page with a linked field whose new source value the user has not
+// confirmed yet. The server would store the source value, so submit waits.
+export function firstPageWithPendingLink(pages: readonly FlowPage[], answers: FlowAnswers, formId: string): FlowPage | undefined {
+  return pages.find((page) =>
+    pageSteps(page, answers, formId).some((entry) => {
+      const fields = entry.step.fields.filter((field) => shouldShowField(field, entry.context));
+      return Object.keys(pendingLinkErrors(fields, entry.data[entry.step.id] ?? {}, entry.context)).length > 0;
+    }),
+  );
+}

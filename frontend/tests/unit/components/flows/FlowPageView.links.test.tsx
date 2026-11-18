@@ -25,7 +25,7 @@ const page = (field: FormField): FlowPage => ({
 const answers = (die: Record<string, unknown>): FlowAnswers => answersWith({
   builds: [{ id: 'b1', type: 'standard', name: 'Standard 1', dieArrival: 'wafer_prep', modules: { dieInfo: { die } } }],
 });
-const props = { formId: 'f', onBack: vi.fn(), isFirst: false, isLast: false, submitting: false };
+const props = { formId: 'f', onBack: vi.fn(), isFirst: false, isLast: false, submitting: false, showErrors: false };
 
 describe('FlowPageView linked fields', () => {
   it('shows the source value read-only with where it comes from, and opens the source', async () => {
@@ -53,15 +53,12 @@ describe('FlowPageView linked fields', () => {
     expect(screen.queryByRole('button', { name: /^Open/ })).not.toBeInTheDocument();
   });
 
-  it('asks before replacing a value the user typed, and blocks Next until then', async () => {
+  it('asks before replacing a value the user typed, flagged once a submit was tried', async () => {
     const onChange = vi.fn();
-    const onDone = vi.fn();
-    render(<FlowPageView {...props} onChange={onChange} onDone={onDone}
+    render(<FlowPageView {...props} showErrors onChange={onChange} onDone={vi.fn()}
       page={page(linked('waferPrep.backgrind.final_thickness'))} answers={answers({ thickness: mil(10) })} />);
     expect(screen.getByText('Back grinding and dicing now gives 7 mil. You entered 10 mil.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Open/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(onDone).not.toHaveBeenCalled();
     expect(screen.getByText('Confirm the value from Back grinding and dicing')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Use 7 mil' }));
     expect(onChange.mock.lastCall?.[0].builds[0].modules.dieInfo.die.thickness).toEqual(mil(7));
