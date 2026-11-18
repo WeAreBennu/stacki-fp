@@ -35,8 +35,13 @@ const REPO_ROOTS = ['frontend/', 'supabase/', 'scripts/', 'docs/', '.github/'];
 
 // `[text](Target)` where Target is a bare page name: no scheme, anchor-only
 // link or file extension. An anchor on a page link (`Page#part`) is dropped.
+// Code (fenced blocks and inline spans) is examples, not links.
+function withoutCode(text: string): string {
+  return text.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+}
+
 function pageLinks(text: string): string[] {
-  const targets = [...text.matchAll(/\]\(([^)\s]+)\)/g)].map(match => match[1]);
+  const targets = [...withoutCode(text).matchAll(/\]\(([^)\s]+)\)/g)].map(match => match[1]);
   return targets
     .filter(target => !target.startsWith('#') && !target.includes(':') && !target.includes('.'))
     .map(target => target.split('#')[0]);

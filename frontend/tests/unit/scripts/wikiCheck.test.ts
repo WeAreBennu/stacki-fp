@@ -24,6 +24,11 @@ describe('checkWiki', () => {
     expect(checkWiki(pages, allExist, none)).toEqual([]);
   });
 
+  it('ignores links inside inline code and fenced code blocks', () => {
+    const text = `${CHECKED}\nUse \`[Text](Page-Name)\`.\n\`\`\`markdown\n[A](Example)\n\`\`\``;
+    expect(checkWiki([{ name: 'Home', text }], allExist, none)).toEqual([]);
+  });
+
   it('reports a missing repo path', () => {
     const pages: WikiPage[] = [{ name: 'Home', text: `${CHECKED}\n\`frontend/src/gone.ts:12\` and \`bun run test\`` }];
     const seen: string[] = [];
