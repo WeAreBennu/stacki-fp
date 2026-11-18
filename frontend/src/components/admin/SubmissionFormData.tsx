@@ -11,7 +11,7 @@ import type { SubmissionWithUser } from '@/lib/submissions/types';
 
 export function SubmissionFormData({ submission }: { submission: SubmissionWithUser }) {
   if (submission.flow_sections) {
-    return <FlowSubmissionData sections={submission.flow_sections} />;
+    return <FlowSubmissionData sections={submission.flow_sections} warnings={submission.rule_warnings} />;
   }
   // Group row toggles are stored as "<group>__toggles" next to the group.
   const toggleStates = new Map<string, Record<string, unknown>>();

@@ -72,7 +72,18 @@ describe('form kind in formService', () => {
       p_form_data: {},
       p_module_revisions: { 'die-info': 2 },
       p_flow_version: 1,
+      p_rule_warnings: [],
     });
+  });
+
+  it('passes the server rule warnings with a flow submission', async () => {
+    rpc.mockResolvedValue({ data: 'sub-1', error: null });
+    const warning = { ruleId: 'r', key: 's.f', severity: 'warning', message: 'm', section: 'start' };
+    await submitForm({
+      form_id: 'f1', user_id: 'u1', data: {},
+      module_revisions: { 'die-info': 2 }, flow_version: 1, rule_warnings: [warning],
+    });
+    expect(rpc.mock.calls[0][1]).toEqual(expect.objectContaining({ p_rule_warnings: [warning] }));
   });
 
   it('sends only the three existing RPC params when no pins are given', async () => {

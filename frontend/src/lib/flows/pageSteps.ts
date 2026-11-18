@@ -8,6 +8,8 @@ import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
 import { validateGroupFields } from '@/lib/forms/groupRules';
 import { validateStepFields } from '@/lib/forms/stepValidation';
 import type { EvaluationContext, FormStep } from '@/lib/forms/types';
+import { evaluateStepRules } from '@/lib/forms/rules';
+import type { RuleResult } from '@/lib/forms/ruleTypes';
 
 export interface PageStep {
   // "<section path>/<step id>": unique on the page, and the key for its errors.
@@ -52,4 +54,9 @@ export function validatePageSteps(steps: readonly PageStep[]): PageErrors {
     if (Object.keys(found).length > 0) errors[entry.key] = found;
   }
   return errors;
+}
+
+// Rule results per page step key, recomputed as the user types.
+export function pageRuleResults(steps: readonly PageStep[]): Record<string, RuleResult[]> {
+  return Object.fromEntries(steps.map((entry) => [entry.key, evaluateStepRules(entry.step, entry.context)]));
 }

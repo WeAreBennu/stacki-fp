@@ -5,6 +5,7 @@ import { FlowPageView } from '@/components/flows/FlowPageView';
 import { FlowServicesView } from '@/components/flows/FlowServicesView';
 import type { FlowPage } from '@/lib/flows/pages';
 import type { BuildType, FlowAnswers, FlowPosition } from '@/lib/flows/types';
+import type { RuleAction } from '@/lib/forms/ruleTypes';
 
 interface FlowCurrentStepProps {
   formId: string;
@@ -19,11 +20,12 @@ interface FlowCurrentStepProps {
   onNext(): void;
   onAddBuild(type: BuildType): void;
   onSubmit(): void;
+  onRuleAction?: (action: RuleAction) => void;
 }
 
 export function FlowCurrentStep(props: FlowCurrentStepProps) {
   const { formId, pages, answers, position, isFirst, submitting, confirm } = props;
-  const { onChange, onBack, onNext, onAddBuild, onSubmit } = props;
+  const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction } = props;
 
   if (position.section === 'services') {
     return (
@@ -46,6 +48,7 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
       onChange={onChange}
       onBack={onBack}
       onDone={isLast ? onSubmit : onNext}
+      onRuleAction={onRuleAction}
       isFirst={isFirst}
       isLast={isLast}
       submitting={submitting}

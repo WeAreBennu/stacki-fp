@@ -139,6 +139,7 @@ describe('submitFlowResponse', () => {
       data: answers,
       module_revisions: { 'die-info': 1 },
       flow_version: 1,
+      rule_warnings: [],
     });
   });
 

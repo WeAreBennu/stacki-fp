@@ -17,6 +17,8 @@ import { resolveFlow } from '@/lib/flows/resolveFlow';
 import type { FlowAnswers } from '@/lib/flows/types';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { DESTRUCTIVE_ALERT } from './flowStyles';
+import { applyRuleAction } from './ruleActions';
+import type { RuleAction } from '@/lib/forms/ruleTypes';
 
 const NOTICE_CLASSES: Record<SubmitNotice['tone'], string> = {
   error: DESTRUCTIVE_ALERT,
@@ -75,6 +77,11 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
   });
   const submit = useFlowSubmit({ load, answers, pages, setPosition, onSubmitted });
   const items = outlineItems(pages, answers, submit.submitAttempted);
+  const onRuleAction = async (action: RuleAction) => {
+    const outcome = await applyRuleAction(action, answers, confirm);
+    if (outcome.answers !== answers) setAnswers(outcome.answers);
+    if (outcome.jumpTo) nav.jump(outcome.jumpTo);
+  };
   const notice = submit.notice;
 
   return (
@@ -129,6 +136,7 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
             onNext={nav.goNext}
             onAddBuild={nav.addAndOpen}
             onSubmit={() => void submit.submit()}
+            onRuleAction={(action) => void onRuleAction(action)}
           />
         </div>
       </div>

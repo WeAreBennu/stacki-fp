@@ -22,6 +22,11 @@ function assemblyTypeIncludes(value: string): LayoutEntry['showIf'] {
   return [{ field: 'build.package.package.assembly_type', operator: 'contains', value }];
 }
 
+// Unit fields the package and sealing rules read from other sections.
+function unitGuard(module: string, stepId: string, fieldId: string, label: string): GuardedField {
+  return { module, stepId, fieldId, label, type: 'unit' };
+}
+
 // Package fields the flow depends on all live in step "package".
 function guard(module: string, fieldId: string, label: string, type: string, optionValues: string[]): GuardedField {
   return { module, stepId: 'package', fieldId, label, type, optionValues };
@@ -66,6 +71,10 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
     guard('standard-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
     guard('standard-package', 'decapsulation', 'Requires plastic decapsulation?', 'radio', ['yes', 'no']),
     guard('overmold-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
+    unitGuard('die-info', 'die', 'die_length', 'Die length'),
+    unitGuard('die-info', 'die', 'die_width', 'Die width'),
+    unitGuard('die-info', 'die', 'die_thickness', 'Die thickness'),
+    unitGuard('wafer-prep', 'backgrind', 'final_thickness', 'Final thickness'),
   ],
 };
 

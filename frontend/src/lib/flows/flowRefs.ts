@@ -1,25 +1,14 @@
-// Finds every cross-section condition reference and the module field it reads.
-import { isConditionGroup } from '@/lib/forms/conditionalLogic';
-import type { ConditionGroup, FieldCondition, GroupCondition, ShowIfCondition } from '@/lib/forms/types';
+// Finds every cross-section reference (conditions and rules) and the module field it reads.
+import { refsOfRule, refsOfShowIf } from '@/lib/forms/ruleRefs';
+import type { ShowIfCondition } from '@/lib/forms/types';
 import type { FlowDefinition, ModuleSeed } from '@/lib/flows/types';
 
 export interface FieldTarget { module: string; stepId: string; fieldId: string }
 export interface ScopedRef { from: string; ref: string; targets: FieldTarget[] }
 
-type Rule = FieldCondition | GroupCondition | ConditionGroup;
-
-function refsOfRules(rules: Rule[]): string[] {
-  return rules.flatMap((rule) => (isConditionGroup(rule) ? refsOfRules(rule.rules) : [rule.field]));
-}
-
-function refsOfShowIf(showIf: ShowIfCondition): string[] {
-  return Array.isArray(showIf) ? refsOfRules(showIf) : refsOfRules(showIf.rules);
-}
-
 function collectRefs(def: FlowDefinition, seeds: ModuleSeed[]): Array<{ from: string; ref: string }> {
   const out: Array<{ from: string; ref: string }> = [];
   const push = (from: string, showIf: ShowIfCondition | undefined) => {
-    if (!showIf) return;
     for (const ref of refsOfShowIf(showIf)) out.push({ from, ref });
   };
   for (const [type, entries] of Object.entries(def.layouts)) {
@@ -28,6 +17,9 @@ function collectRefs(def: FlowDefinition, seeds: ModuleSeed[]): Array<{ from: st
   for (const seed of seeds) {
     for (const step of seed.steps) {
       push(seed.slug, step.showIf);
+      for (const rule of step.rules ?? []) {
+        for (const ref of refsOfRule(rule)) out.push({ from: seed.slug, ref });
+      }
       for (const field of step.fields) {
         push(seed.slug, field.showIf);
         for (const child of field.children ?? []) push(seed.slug, child.showIf);

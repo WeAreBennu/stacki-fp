@@ -3,6 +3,7 @@
 import type { ModuleSeed } from '../types';
 import { length, opt, radio, text, when, yesNo } from './fields';
 import { byCustomer, customerPackageSize, packageDetails, provider } from './packageParts';
+import { customerPackageRules } from './packageRules';
 
 export const overmoldPackage: ModuleSeed = {
   slug: 'overmold-package',
@@ -13,6 +14,7 @@ export const overmoldPackage: ModuleSeed = {
     {
       id: 'package',
       title: 'Package',
+      rules: customerPackageRules(),
       fields: [
         provider(),
         ...customerPackageSize(),

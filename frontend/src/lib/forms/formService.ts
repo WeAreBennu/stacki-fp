@@ -232,6 +232,8 @@ export async function submitForm(submission: {
   data: Record<string, Record<string, any>>;
   module_revisions?: ModulePins;
   flow_version?: number;
+  // Rule warnings computed on the server (flow submissions only).
+  rule_warnings?: unknown[];
 }): Promise<string> {
   // Inserting the submission and clearing the draft in one DB transaction
   // (see 20260921190000_atomic_submit_and_clear_draft.sql) avoids a
@@ -242,7 +244,11 @@ export async function submitForm(submission: {
   // Flow submissions also pin the module revisions and flow version they
   // were filled against; plain forms send the three original params only.
   const pins = submission.module_revisions
-    ? { p_module_revisions: submission.module_revisions, p_flow_version: submission.flow_version }
+    ? {
+        p_module_revisions: submission.module_revisions,
+        p_flow_version: submission.flow_version,
+        p_rule_warnings: submission.rule_warnings ?? [],
+      }
     : {};
   const { data, error } = await supabase.rpc('submit_form_and_clear_draft', {
     p_form_schema_id: submission.form_id,

@@ -3,16 +3,18 @@
 import type { ModuleSeed } from '../types';
 import { opt, radio, text, when, yesNo } from './fields';
 import { balling, byCustomer, customerPackageSize, decapsulation, packageDetails, provider } from './packageParts';
+import { customerPackageRules } from './packageRules';
 
 export const standardPackage: ModuleSeed = {
   slug: 'standard-package',
   name: 'Package',
   description:
-    'Air cavity packages: QP OmPP, customer OCPP, ceramic or OmPP. Left out for now: picking the OmPP package and size from QP\'s list, pad larger than die and die thinner than package checks (lookup data and rules layer).',
+    'Air cavity packages: QP OmPP, customer OCPP, ceramic or OmPP. Left out for now: picking the OmPP package and size from QP\'s list, the package lookup (lookup data).',
   steps: [
     {
       id: 'package',
       title: 'Package',
+      rules: customerPackageRules(),
       fields: [
         provider(),
         ...customerPackageSize(),

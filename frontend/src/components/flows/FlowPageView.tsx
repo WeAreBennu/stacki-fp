@@ -10,7 +10,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { StepFields } from '@/components/forms/StepFields';
 import { setSectionData } from '@/lib/flows/answers';
 import type { FlowPage } from '@/lib/flows/pages';
-import { pageSteps, validatePageSteps, type PageErrors, type PageStep } from '@/lib/flows/pageSteps';
+import { pageRuleResults, pageSteps, validatePageSteps, type PageErrors, type PageStep } from '@/lib/flows/pageSteps';
+import { hasRuleErrors } from '@/lib/forms/ruleNotices';
+import type { RuleAction } from '@/lib/forms/ruleTypes';
 import type { FlowAnswers } from '@/lib/flows/types';
 import { DESTRUCTIVE_ALERT, FLOW_NAV } from './flowStyles';
 
@@ -21,6 +23,7 @@ interface FlowPageViewProps {
   onChange(next: FlowAnswers): void;
   onBack(): void;
   onDone(): void;
+  onRuleAction?: (action: RuleAction) => void;
   isFirst: boolean;
   isLast: boolean;
   submitting: boolean;
@@ -48,12 +51,14 @@ function scrollToFirstInvalid(container: HTMLElement | null): void {
 }
 
 export function FlowPageView({
-  page, formId, answers, onChange, onBack, onDone, isFirst, isLast, submitting,
+  page, formId, answers, onChange, onBack, onDone, onRuleAction, isFirst, isLast, submitting,
 }: FlowPageViewProps) {
   const [errors, setErrors] = useState<PageErrors>({});
   const [blockedNext, setBlockedNext] = useState(0);
   const card = useRef<HTMLDivElement>(null);
   const steps = pageSteps(page, answers, formId);
+  const ruleResults = pageRuleResults(steps);
+  const ruleBlocked = Object.values(ruleResults).some(hasRuleErrors);
 
   useEffect(() => {
     if (blockedNext > 0) scrollToFirstInvalid(card.current);
@@ -67,14 +72,15 @@ export function FlowPageView({
   const handleNext = () => {
     const found = validatePageSteps(steps);
     setErrors(found);
-    if (Object.keys(found).length > 0) {
+    if (Object.keys(found).length > 0 || ruleBlocked) {
       setBlockedNext((n) => n + 1);
       return;
     }
     onDone();
   };
 
-  const showsErrors = Object.values(errors).some((fields) => Object.keys(fields).length > 0);
+  const showsErrors =
+    Object.values(errors).some((fields) => Object.keys(fields).length > 0) || (ruleBlocked && blockedNext > 0);
   const nextLabel = isLast ? (submitting ? 'Submitting...' : 'Submit') : 'Next';
 
   return (
@@ -99,6 +105,8 @@ export function FlowPageView({
                   onFieldChange={(fieldId, value) => handleFieldChange(entry, fieldId, value)}
                   context={entry.context}
                   layout="columns"
+                  ruleResults={ruleResults[entry.key]}
+                  onRuleAction={onRuleAction}
                 />
               </section>
             ))}
