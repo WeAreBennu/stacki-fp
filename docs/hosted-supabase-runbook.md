@@ -167,27 +167,46 @@ Check afterwards: `select slug, kind from form_schemas order by kind, slug;` ret
 Set these in the dashboard (Authentication) for **each** project. Details of the app's auth modes belong in `docs/auth-setup.md`, which another branch is writing; follow that page where it differs from this list. `supabase/config.toml` only configures the local CLI stack (`enable_signup = true`, `site_url = http://127.0.0.1:3000`), so it does not change hosted settings.
 
 - [ ] **Site URL** is the real portal origin (for example `https://portal.example.com`), not localhost.
-- [ ] **Redirect URLs** include `<site>/auth/callback` (the magic-link form sends `emailRedirectTo: ${origin}/auth/callback`) and any staging origin on the staging project only. No wildcards for production.
+- [ ] **Redirect URLs** include `<site>/auth/confirm` exactly: email sign-in links and invites send `redirectTo` as `EMAIL_CONFIRM_PATH` (`frontend/src/lib/auth/emailLink.ts`), and GoTrue rejects one that is not on the list. Add any staging origin on the staging project only. No wildcards for production.
 - [ ] **Signups off** (Providers, Email, "Allow new users to sign up" disabled; also check "Confirm email" so admin-created users still work). Admins add users in the app, and the bootstrap script bypasses signup through the admin API.
 - [ ] **Access-token hook** enabled (Authentication, Hooks) only after its migration has been pushed and the orphan query in section 2 returns no rows.
 - [ ] **SMTP:** not required while clients use `password` mode. **Required for `email_link` (magic link) mode**: the built-in Supabase mailer is heavily rate limited and meant for testing, so configure custom SMTP and a verified sender before enabling it **(rate limits unverified)**.
 - [ ] Email templates and rate limits reviewed; CAPTCHA decision recorded.
 - [ ] The `build-sheets` storage bucket exists and is private (created by `20260923000000...`; check Storage).
 
-## 8. Cloudflare Worker environment
+## 8. Cloudflare Worker
 
-The app is Astro with `@astrojs/cloudflare`. **There is no `wrangler` config in the repo and no deploy step in CI yet** (`wrangler` is only a dev dependency), so none of this is wired up. Per environment (staging and production each need their own set):
+The app is Astro with `@astrojs/cloudflare` and deploys as the Worker `qp-build-sheet-portal` (`frontend/wrangler.jsonc`) into QP's Cloudflare account. Until QP's custom hostname exists it is served at `https://qp-build-sheet-portal.<account subdomain>.workers.dev`.
 
-| Variable | Where it is read | Notes |
+### Where each value comes from
+
+| Variable | Kind | Set where |
 | --- | --- | --- |
-| `PUBLIC_SUPABASE_URL` | `frontend/src/lib/db/supabase.ts`, `lib/env/validate.ts` (required) | Project URL for that environment. |
-| `PUBLIC_SUPABASE_ANON_KEY` | same (required) | Public by design; RLS protects data. |
-| `SUPABASE_SERVICE_ROLE_KEY` | `createServerClient()` | Secret. Set as a Worker secret, never as a `PUBLIC_` var. Bypasses RLS. |
-| `PUBLIC_SENTRY_DSN` | `lib/logging/logger.ts` and the Sentry configs | Optional. |
-| `SENTRY_AUTH_TOKEN` | `astro.config.mjs` | Build time only (source map upload). Optional. |
-| `PUBLIC_SITE_URL` | **not read anywhere in `frontend/src` on `main`** | The magic-link redirect uses `window.location.origin`. Set it only if another branch starts using it. |
+| `PUBLIC_SUPABASE_URL` | Build time, public | GitHub environment `staging`, variable. Inlined into the bundle by `astro build`. |
+| `PUBLIC_SUPABASE_ANON_KEY` | Build time, public | Same. Use the `sb_publishable_...` key. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Runtime secret | Worker secret: `bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY` (a `sb_secret_...` key just for the Worker). Never a GitHub variable and never in `wrangler.jsonc`. Deploys keep it. |
+| `PUBLIC_SENTRY_DSN` | Build time, optional | GitHub environment variable. |
+| `SENTRY_AUTH_TOKEN` | Build time, optional | GitHub environment secret (source map upload). |
+| `PUBLIC_SITE_URL` | Build time, optional | Canonical origin for email links (`canonicalSiteUrl`). Unset, the request origin is used, which is right on `workers.dev`. Set it once the custom hostname is live. |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Deploy only | GitHub environment secrets. Token from QP's account with the "Edit Cloudflare Workers" template. |
 
-Unverified and worth settling before the first deploy: `getEnvVar` reads `import.meta.env`, which Vite inlines at **build** time, so `PUBLIC_*` values must be present when `astro build` runs, and a runtime-only Worker secret like `SUPABASE_SERVICE_ROLE_KEY` may not be visible to `import.meta.env` in the Cloudflare runtime. Check how the adapter exposes Worker bindings (for example `astro:env` or `cloudflare:workers` env) and adjust `lib/env/validate.ts` accordingly. Do a staging deploy and sign in end to end to prove it.
+How the secret reaches the code: in a production build Vite replaces `import.meta.env` with a fixed object holding only the `PUBLIC_*` values present at build time, so a Worker secret is never in it (and never in the bundle). `nodejs_compat` in `wrangler.jsonc` fills `process.env` with the Worker's vars and secrets at runtime, and `getEnvVar` (`frontend/src/lib/env/validate.ts`) falls back to it. Without the secret every route returns 500, because `auditService` creates the admin client when it loads. `/api/health` also lists the secret, so a deploy without it reports unhealthy.
+
+### First deploy
+
+1. Create the GitHub environment `staging` (Settings, Environments) with the variables and secrets above.
+2. Set the Worker secret once, from `frontend/`, signed in to QP's account (`bunx wrangler login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the shell). The first `secret put` creates the Worker if it does not exist yet:
+
+   ```bash
+   bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --name qp-build-sheet-portal
+   ```
+
+3. Run the **Deploy** workflow from the Actions tab. It refuses to build without the Supabase variables and Cloudflare secrets, deploys `dist/server/wrangler.json`, and fails unless `<url>/api/health` returns 200.
+4. In Supabase (section 7), set the Site URL and redirect URLs to the `workers.dev` origin while it is the review address.
+
+To test the built Worker locally: build with the `PUBLIC_*` values set, put `SUPABASE_SERVICE_ROLE_KEY=...` in `frontend/dist/server/.dev.vars` (gitignored; `wrangler dev` reads it next to the config it is given), then `bunx wrangler dev -c dist/server/wrangler.json` and open `/api/health`.
+
+`astro build` needs Node 22.23.4 or later. With an older Node, run it under Bun: `bunx --bun astro build`.
 
 ## 9. Rollback notes
 

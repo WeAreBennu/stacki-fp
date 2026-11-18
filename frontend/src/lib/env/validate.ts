@@ -10,16 +10,25 @@ const REQUIRED_ENV_VARS = [
   'PUBLIC_SUPABASE_ANON_KEY',
 ] as const;
 
+type EnvSource = Readonly<Record<string, string | boolean | undefined>>;
+
+// The first source holding a non-empty string for key wins.
+export function readEnv(key: string, sources: readonly (EnvSource | undefined)[]): string | undefined {
+  return sources
+    .map((source) => source?.[key])
+    .find((value): value is string => typeof value === 'string' && value !== '');
+}
+
+// Two places hold configuration, and a key can live in either:
+// - import.meta.env: in a production build Vite replaces it with a fixed
+//   object of the PUBLIC_* values present when `astro build` ran. Secrets are
+//   never in it, so they cannot leak into the bundle.
+// - process.env: on the Cloudflare Worker, the nodejs_compat flag
+//   (frontend/wrangler.jsonc) fills it with the Worker's vars and secrets at
+//   runtime, e.g. SUPABASE_SERVICE_ROLE_KEY. Plain Node scripts, where
+//   import.meta.env does not exist, read it too.
 function getEnvValue(key: string): string | undefined {
-  // The else is a fallback for plain Node scripts, where import.meta.env does
-  // not exist. Vite, Astro, Bun and vitest always define it, so tests cannot
-  // reach it.
-  /* v8 ignore else */
-  if (typeof import.meta !== 'undefined' && import.meta.env) {
-    return import.meta.env[key];
-  } else {
-    return process.env[key];
-  }
+  return readEnv(key, [import.meta.env, globalThis.process?.env]);
 }
 
 export function getEnvVar(key: string, options?: GetEnvVarOptions): string {

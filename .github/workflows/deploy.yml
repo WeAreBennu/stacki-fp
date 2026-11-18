@@ -1,0 +1,104 @@
+name: Deploy
+
+# Builds the portal and deploys it to the Cloudflare Worker in QP's Cloudflare
+# account. Started by hand from the Actions tab while the portal is in client
+# review, so every deploy is a deliberate one. Setup and the one-time secret
+# are in docs/hosted-supabase-runbook.md, section 8.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A GitHub Environment holds this target's settings:
+    #   variables: PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY (both public,
+    #              inlined into the build), PUBLIC_SENTRY_DSN (optional)
+    #   secrets:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
+    #              SENTRY_AUTH_TOKEN (optional)
+    # SUPABASE_SERVICE_ROLE_KEY is not here: it is a Worker secret set once
+    # with `wrangler secret put`, and deploys keep it.
+    environment: staging
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      # astro build refuses Node older than 22.23.4.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: bun install --frozen-lockfile
+
+      # The CI build falls back to placeholder Supabase values; a deploy must
+      # never ship them, so stop here if the environment is not filled in.
+      - name: Check deploy settings
+        env:
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          for name in PUBLIC_SUPABASE_URL PUBLIC_SUPABASE_ANON_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing in the staging environment:$missing"
+            exit 1
+          fi
+
+      - name: Build
+        working-directory: ./frontend
+        run: bun run build
+        env:
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          PUBLIC_SENTRY_DSN: ${{ vars.PUBLIC_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+      # astro build writes the deployable config to dist/server/wrangler.json
+      # from frontend/wrangler.jsonc.
+      - name: Deploy to Cloudflare
+        id: deploy
+        working-directory: ./frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          bunx wrangler deploy -c dist/server/wrangler.json | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # /api/health is unhealthy while the service role secret is missing or
+      # the database is unreachable, so a 200 means the deploy works end to end.
+      - name: Check health
+        if: ${{ steps.deploy.outputs.url != '' }}
+        env:
+          PORTAL_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -s -o health.json -w '%{http_code}' "$PORTAL_URL/api/health" || true)
+            if [ "$code" = "200" ]; then
+              echo "Healthy: $PORTAL_URL"
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP $code"
+            sleep 10
+          done
+          cat health.json || true
+          echo "::error::$PORTAL_URL/api/health did not return 200. Is SUPABASE_SERVICE_ROLE_KEY set on the Worker?"
+          exit 1

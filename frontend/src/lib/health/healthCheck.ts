@@ -24,7 +24,9 @@ export function checkEnvironment(): HealthCheckResult {
   const start = Date.now();
 
   try {
-    const requiredVars = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY'];
+    // The service role key is a Worker secret read at runtime, so listing it
+    // here makes /api/health report a deploy whose secret was never set.
+    const requiredVars = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'];
     const missing = requiredVars.filter((key) => !getEnvVar(key));
 
     if (missing.length > 0) {

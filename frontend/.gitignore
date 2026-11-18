@@ -15,9 +15,11 @@ package-lock.json
 # logs
 *.log*
 
-# environment variables
+# environment variables (.dev.vars holds local Worker secrets for wrangler dev)
 .env
 .env.*
+.dev.vars
+.dev.vars.*
 !.env.example
 
 # test coverage
