@@ -1,8 +1,7 @@
 // Submit for the build sheet runner: validates the whole order, then jumps to the page of
-// the first problem or posts the answers to the submit API.
+// the first problem or sends the answers through the page's FlowBackend.
 import { useState } from 'react';
-import type { FlowLoad } from '@/components/flows/useFlowLoad';
-import { authFetch } from '@/lib/db/authFetch';
+import { useFlowBackend, type FlowLoad } from '@/components/flows/flowBackend';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { firstPageWithErrors, type FlowPage } from '@/lib/flows/pages';
 import type { FlowAnswers, FlowPosition } from '@/lib/flows/types';
@@ -25,6 +24,7 @@ interface SubmitArgs {
 }
 
 export function useFlowSubmit({ load, answers, pages, setPosition, onSubmitted }: SubmitArgs) {
+  const backend = useFlowBackend();
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<SubmitNotice | null>(null);
@@ -41,16 +41,11 @@ export function useFlowSubmit({ load, answers, pages, setPosition, onSubmitted }
     setSubmitting(true);
     setNotice(null);
     try {
-      const response = await authFetch(`/api/forms/${load.formId}/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: answers, pins: load.pins }),
-      });
-      if (response.ok) {
+      const result = await backend.submit(load.formId, { data: answers, pins: load.pins });
+      if (result.ok) {
         onSubmitted();
       } else {
-        const body = (await response.json()) as { error?: string };
-        setNotice({ tone: 'error', text: body.error || FALLBACK });
+        setNotice({ tone: 'error', text: result.error || FALLBACK });
       }
     } catch {
       setNotice({ tone: 'error', text: FALLBACK });
