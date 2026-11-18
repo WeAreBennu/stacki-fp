@@ -140,6 +140,24 @@ describe('scopedRefsOf', () => {
     });
   });
 
+  it('finds references in option conditions of seeds', () => {
+    const seed: ModuleSeed = {
+      slug: 'wire-bond',
+      name: 'Wire bond',
+      description: '',
+      steps: [{
+        id: 'bonding',
+        title: 'Bonding',
+        fields: [{
+          id: 'wire', type: 'select', label: 'Wire',
+          options: [{ label: '1.0 mil', value: '1_0', showIf: [{ field: 'build.dieInfo.die.pad_opening', operator: 'gt', value: 50 }] }],
+        }],
+      }],
+    };
+    const refs = scopedRefsOf(BUILD_SHEET_FLOW, [seed]).filter((r) => r.from === 'wire-bond');
+    expect(refs.map((r) => r.ref)).toContain('build.dieInfo.die.pad_opening');
+  });
+
   it('finds references in field showIf and children showIf of seeds', () => {
     const seed: ModuleSeed = {
       slug: 'wire-bond',

@@ -95,6 +95,9 @@ const fieldValidationSchema = z.object({
 const selectOptionSchema = z.object({
   label: z.string().min(1),
   value: z.string().min(1),
+  showIf: showIfSchema.optional(),
+  whenUnavailable: z.enum(['hide', 'disable']).optional(),
+  unavailableMessage: z.string().min(1).optional(),
 });
 
 const unitOptionSchema = z.object({
@@ -127,9 +130,13 @@ function checkFormula(formula: string, ctx: z.RefinementCtx) {
 // Group children are fields too, but a group cannot be nested in a group.
 // The explicit type breaks the self-reference so zod can infer formFieldSchema.
 const childFieldSchema: z.ZodType<any> = z.lazy(() =>
-  formFieldSchema.refine((field) => field.type !== 'group', {
-    message: 'Groups cannot be nested inside a group',
-  })
+  formFieldSchema
+    .refine((field) => field.type !== 'group', {
+      message: 'Groups cannot be nested inside a group',
+    })
+    .refine((field) => !(field.options ?? []).some((option: { showIf?: unknown }) => option.showIf), {
+      message: 'Options of a group child cannot have conditions',
+    })
 );
 
 const formFieldSchema = z
