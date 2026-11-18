@@ -1,4 +1,5 @@
-// Uploads selected files to Supabase Storage immediately on selection, so
+// Uploads selected files immediately on selection (Supabase Storage in the
+// portal; see FlowBackend.uploadFiles), so
 // only serializable {path, name, size} metadata ever lands in form_data -
 // a raw browser File has no enumerable properties and JSON.stringify was
 // silently turning every upload into `{}` on both autosave and submit.
@@ -6,8 +7,7 @@
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/lib/db/supabase';
-import { uploadBuildSheetFile } from '@/lib/storage/buildSheetUploads';
+import { useFlowBackend } from '@/components/flows/flowBackend';
 import type { FormField, UploadedFileRef } from '@/lib/forms/types';
 import { FieldError } from './FieldError';
 
@@ -20,6 +20,7 @@ interface FileUploadFieldProps {
 }
 
 export function FileUploadField({ field, value, onChange, formId, disabled }: FileUploadFieldProps) {
+  const backend = useFlowBackend();
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -39,18 +40,7 @@ export function FileUploadField({ field, value, onChange, formId, disabled }: Fi
     setUploadError(null);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        throw new Error('You must be signed in to upload files');
-      }
-
-      const results = await Promise.all(
-        files.map((file) => uploadBuildSheetFile(user.id, formId, field.id, file))
-      );
-
+      const results = await backend.uploadFiles({ formId, fieldId: field.id }, files);
       onChange(field.multiple ? results : results[0]);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Failed to upload file');
