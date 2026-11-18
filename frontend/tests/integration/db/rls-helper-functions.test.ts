@@ -1,6 +1,6 @@
-// Integration tests for 20261116140000_pin_rls_helper_functions.sql: the RLS
-// helpers answer only about the caller, so nobody can look up another
-// user's role or active status over RPC.
+// Integration tests for 20261116140000_pin_rls_helper_functions.sql and
+// 20261118120000_advisor_function_hardening.sql: the RLS helpers answer only
+// about the caller, and signed-out callers cannot run them at all.
 // Requires a live local Supabase (docker-compose up -d).
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -67,9 +67,23 @@ describe('RLS helper functions answer only about the caller', () => {
     expect(await rpc(client.client, 'is_active_user', staff.id)).toBe(false);
   });
 
-  it('does not reveal any role or status to a signed-out caller', async () => {
-    expect(await rpc(anonClient(), 'get_user_role', staff.id)).toBeNull();
-    expect(await rpc(anonClient(), 'is_active_user', staff.id)).toBe(false);
+  // 20261118120000_advisor_function_hardening.sql: signed-out callers may not
+  // run the helpers at all.
+  it('refuses the helpers to a signed-out caller', async () => {
+    for (const fn of ['get_user_role', 'is_active_user'] as const) {
+      const { data, error } = await anonClient().rpc(fn, { user_uuid: staff.id });
+      expect(data).toBeNull();
+      expect(error?.message).toMatch(/permission denied/i);
+    }
+  });
+
+  // The policies that call the helpers are TO authenticated, so a signed-out
+  // read never evaluates them: it sees no rows rather than an error. The
+  // portal's /api/health depends on this (an anon read of build_sheets).
+  it('still lets a signed-out read of a protected table return no rows', async () => {
+    const { data, error } = await anonClient().from('build_sheets').select('id').limit(1);
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
   });
 
   it('keeps staff policies working: an admin still reads every profile', async () => {
