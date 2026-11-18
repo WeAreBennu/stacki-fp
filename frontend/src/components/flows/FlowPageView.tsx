@@ -2,7 +2,7 @@
 // card holding every visible step of the page's sections under its own
 // heading, fields in two columns. Next validates the whole page.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,8 @@ interface FlowPageViewProps {
   onBack(): void;
   onDone(): void;
   onRuleAction?: (action: RuleAction) => void;
+  // Shown above the Back / Next buttons (the last page lists open warnings).
+  beforeNav?: ReactNode;
   isFirst: boolean;
   isLast: boolean;
   submitting: boolean;
@@ -51,7 +53,7 @@ function scrollToFirstInvalid(container: HTMLElement | null): void {
 }
 
 export function FlowPageView({
-  page, formId, answers, onChange, onBack, onDone, onRuleAction, isFirst, isLast, submitting,
+  page, formId, answers, onChange, onBack, onDone, onRuleAction, beforeNav, isFirst, isLast, submitting,
 }: FlowPageViewProps) {
   const [errors, setErrors] = useState<PageErrors>({});
   const [blockedNext, setBlockedNext] = useState(0);
@@ -122,6 +124,8 @@ export function FlowPageView({
           <AlertDescription>Some fields on this page need attention.</AlertDescription>
         </Alert>
       )}
+
+      {beforeNav}
 
       <div className={FLOW_NAV}>
         <Button variant="outline" onClick={onBack} disabled={isFirst}>

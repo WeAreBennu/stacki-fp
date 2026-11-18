@@ -52,4 +52,9 @@ describe('validateSubmission with rules', () => {
     const result = validateSubmission(schema(true), { a: { street: um(50) }, b: { final: um(-10) } });
     expect(result.warnings).toEqual([]);
   });
+
+  it('reports only the first failing error rule on a field', () => {
+    const twoMins = { ...schema(), steps: [{ ...schema().steps[0], rules: [rules[0], { ...rules[0], id: 'min2', message: 'Second' }] }] } as FormSchema;
+    expect(validateSubmission(twoMins, { a: { street: um(10) } }).errors).toEqual({ 'a.street': 'At least 45 um' });
+  });
 });

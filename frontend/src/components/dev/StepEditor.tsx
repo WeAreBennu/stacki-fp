@@ -12,6 +12,7 @@ import { eyebrow } from '@/components/ui/traveler';
 import type { FormStep, FormField } from '@/lib/forms/types';
 import { FieldEditor } from './FieldEditor';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
+import { StepRulesEditor } from './StepRulesEditor';
 import { collectFieldIds, createNewField } from '@/lib/forms/fieldUtils';
 
 interface StepEditorProps {
@@ -205,6 +206,11 @@ export function StepEditor({
               </div>
             )}
           </div>
+
+          <StepRulesEditor
+            step={step}
+            onUpdate={(rules) => onUpdate({ ...step, rules: rules.length > 0 ? rules : undefined })}
+          />
         </CardContent>
       )}
     </Card>

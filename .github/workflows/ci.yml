@@ -115,7 +115,7 @@ jobs:
           # migration's effect to actually exist before trusting the schema
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
-          # The current latest migration is 20261118130000, which replaces
+          # The current latest migration is 20261118140000, which replaces
           # submit_form_and_clear_draft with a 6-argument version (rule
           # warnings). Until it runs only the 5-argument one exists, so the
           # probe finds nothing and keeps waiting.
@@ -130,7 +130,7 @@ jobs:
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: submit_form_and_clear_draft never got its rule warnings argument (latest migration, 20261118130000_build_sheet_rule_warnings). A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: submit_form_and_clear_draft never got its rule warnings argument (latest migration, 20261118140000_build_sheet_rule_warnings). A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections

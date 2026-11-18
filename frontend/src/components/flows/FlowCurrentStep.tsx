@@ -6,6 +6,7 @@ import { FlowServicesView } from '@/components/flows/FlowServicesView';
 import type { FlowPage } from '@/lib/flows/pages';
 import type { BuildType, FlowAnswers, FlowPosition } from '@/lib/flows/types';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
+import type { ReactNode } from 'react';
 
 interface FlowCurrentStepProps {
   formId: string;
@@ -21,11 +22,13 @@ interface FlowCurrentStepProps {
   onAddBuild(type: BuildType): void;
   onSubmit(): void;
   onRuleAction?: (action: RuleAction) => void;
+  // Shown on the last page only, above Submit.
+  beforeSubmit?: ReactNode;
 }
 
 export function FlowCurrentStep(props: FlowCurrentStepProps) {
   const { formId, pages, answers, position, isFirst, submitting, confirm } = props;
-  const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction } = props;
+  const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit } = props;
 
   if (position.section === 'services') {
     return (
@@ -49,6 +52,7 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
       onBack={onBack}
       onDone={isLast ? onSubmit : onNext}
       onRuleAction={onRuleAction}
+      beforeNav={isLast ? beforeSubmit : undefined}
       isFirst={isFirst}
       isLast={isLast}
       submitting={submitting}
