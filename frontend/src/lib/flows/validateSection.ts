@@ -6,10 +6,13 @@ import { pruneHidden } from '@/lib/flows/pruneHidden';
 import type { FlowAnswers, Section, StepData } from '@/lib/flows/types';
 import { validateSubmission } from '@/lib/forms/submissionValidation';
 import type { FormSchema } from '@/lib/forms/types';
+import type { RuleResult } from '@/lib/forms/ruleTypes';
 
 export interface SectionValidation {
   errors: Record<string, string>;
   data: StepData;
+  // Rule warnings, keyed "<step id>.<field key>"; they never block.
+  warnings: RuleResult[];
 }
 
 export function servicesErrors(answers: FlowAnswers): Record<string, string> {
@@ -31,7 +34,7 @@ export function servicesErrors(answers: FlowAnswers): Record<string, string> {
 
 export function validateSection(section: Section, answers: FlowAnswers): SectionValidation {
   if (section.path === 'services') {
-    return { errors: servicesErrors(answers), data: {} };
+    return { errors: servicesErrors(answers), data: {}, warnings: [] };
   }
   const formData = sectionData(answers, section.path);
   const pruned = pruneHidden(section.steps, formData, {
@@ -44,5 +47,5 @@ export function validateSection(section: Section, answers: FlowAnswers): Section
     pruned,
     section.scope,
   );
-  return { errors: result.errors, data: result.data };
+  return { errors: result.errors, data: result.data, warnings: result.warnings };
 }

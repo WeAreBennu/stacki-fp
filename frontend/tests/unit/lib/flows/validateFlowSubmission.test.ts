@@ -98,4 +98,25 @@ describe('validateFlowSubmission', () => {
     expect(result.data).toBeNull();
     expect(Object.keys(result.errors.envelope ?? {})).toContain('builds.0.id');
   });
+
+  it('collects rule warnings per section, and rule errors block the order', () => {
+    const withRules = testModules();
+    const marking = withRules['marking'];
+    withRules['marking'] = {
+      ...marking,
+      steps: [{
+        ...marking.steps[0],
+        rules: [
+          { id: 'w', field: 'note', operator: 'neq', right: { value: 'x' }, severity: 'warning', message: 'Check note' },
+          { id: 'e', field: 'note', operator: 'neq', right: { ref: 'build.dieInfo.main.note' }, severity: 'error', message: 'Differs' },
+        ],
+      }],
+    };
+    const result = validateFlowSubmission(BUILD_SHEET_FLOW, withRules, completeOrder());
+    expect(result.warnings).toEqual([
+      { ruleId: 'w', key: 'main.note', severity: 'warning', message: 'Check note', section: 'build:b_aaaaaaaaaa:marking' },
+    ]);
+    expect(result.valid).toBe(false);
+    expect(result.errors['build:b_aaaaaaaaaa:marking']).toEqual({ 'main.note': 'Differs' });
+  });
 });

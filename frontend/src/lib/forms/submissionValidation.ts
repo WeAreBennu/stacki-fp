@@ -7,7 +7,7 @@
 // against its form schema server-side, so client-side validation can no
 // longer be bypassed by calling the API directly.
 
-import type { FormField, FormSchema, ValidationResult, EvaluationContext } from './types';
+import type { FormField, FormSchema, FormStep, ValidationResult, EvaluationContext } from './types';
 import type { FlowScope } from '@/lib/flows/types';
 import { validateStepFields } from './stepValidation';
 import { evaluateConditions } from './conditionalLogic';
@@ -16,12 +16,16 @@ import { stripEmptyRows, validateDraftGroup, validateGroupRows } from './groupVa
 import { validateGroupRules } from './groupRules';
 import { checkOptionMembership } from './optionMembership';
 import { toggleKeyOf, validateToggleState } from './groupToggles';
+import { evaluateStepRules } from './rules';
+import type { RuleResult } from './ruleTypes';
 
 export interface SubmissionValidationResult extends ValidationResult {
   // The submitted data with any calculated fields overwritten by the
   // server-recomputed value - a submitted calculated field is never
   // trusted, only ever used as a display hint on the client.
   data: Record<string, Record<string, any>>;
+  // Warning-severity rule results, keyed "<step id>.<field key>".
+  warnings: RuleResult[];
 }
 
 function findUnknownFieldErrors(
@@ -57,12 +61,29 @@ function withoutEmptyRows(fields: FormField[], stepData: Record<string, any>): R
   return out;
 }
 
+// Rule errors join the field errors (a field's own error comes first);
+// warnings are collected apart and never block.
+function addRuleResults(
+  results: RuleResult[],
+  stepId: string,
+  errors: Record<string, string>,
+  warnings: RuleResult[]
+): void {
+  for (const result of results) {
+    const key = `${stepId}.${result.key}`;
+    if (result.severity === 'warning') warnings.push({ ...result, key });
+    else if (!(key in errors)) errors[key] = result.message;
+  }
+}
+
 export function validateSubmission(
   schema: FormSchema,
   data: Record<string, Record<string, any>>,
   scope?: FlowScope
 ): SubmissionValidationResult {
   const errors: Record<string, string> = {};
+  const warnings: RuleResult[] = [];
+  const visibleSteps: FormStep[] = [];
   const correctedData: Record<string, Record<string, any>> = {};
   const knownKeys = new Set<string>();
   const context: EvaluationContext = { formData: data, currentStep: 0, scope };
@@ -110,11 +131,18 @@ export function validateSubmission(
     for (const [fieldId, message] of Object.entries(stepResult.errors)) {
       errors[`${step.id}.${fieldId}`] = message;
     }
+    visibleSteps.push(step);
+  }
+
+  // Rules read the corrected data, so calculated fields hold the server value.
+  const corrected: EvaluationContext = { ...context, formData: correctedData };
+  for (const step of visibleSteps) {
+    addRuleResults(evaluateStepRules(step, corrected), step.id, errors, warnings);
   }
 
   Object.assign(errors, findUnknownFieldErrors(data, knownKeys));
 
-  return { valid: Object.keys(errors).length === 0, errors, data: correctedData };
+  return { valid: Object.keys(errors).length === 0, errors, data: correctedData, warnings };
 }
 
 // Drafts may be incomplete: minRows and required are not applied, and empty
