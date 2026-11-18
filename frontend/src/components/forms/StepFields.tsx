@@ -7,6 +7,7 @@ import { rowErrorsFor } from '@/lib/forms/groupRows';
 import { toggleKeyOf } from '@/lib/forms/groupToggles';
 import type { EvaluationContext, FormField, FormStep } from '@/lib/forms/types';
 import { fieldNotices } from '@/lib/forms/ruleNotices';
+import { linkSection, linkState } from '@/lib/forms/linkedFields';
 import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
 import { FieldRenderer } from './FieldRenderer';
 
@@ -40,6 +41,12 @@ export function StepFields({
   step, stepData, errors, onFieldChange, context, layout, ruleResults = NO_RESULTS, onRuleAction,
 }: StepFieldsProps) {
   const visibleFields = step.fields.filter(field => shouldShowField(field, context));
+  // A link into a fixed section gets an "Open" button that goes there.
+  const openSource = (field: FormField) => {
+    const section = linkSection(field);
+    if (!section || !onRuleAction) return undefined;
+    return () => onRuleAction({ kind: 'goTo', section, label: '' });
+  };
 
   return (
     <div className={LAYOUT_CLASSES[layout]}>
@@ -56,6 +63,8 @@ export function StepFields({
             context={context}
             notices={fieldNotices(ruleResults, field.id)}
             onRuleAction={onRuleAction}
+            link={linkState(field, stepData[field.id], context)}
+            onOpenLinkSource={openSource(field)}
           />
         </div>
       ))}

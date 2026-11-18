@@ -2,6 +2,8 @@
 // context it renders and validates against, and the check run on Next.
 // Pure: reads its arguments only.
 import { sectionData } from '@/lib/flows/answers';
+import { linkedSectionData } from '@/lib/flows/sectionLinks';
+import { pendingLinkErrors } from '@/lib/forms/linkedFields';
 import type { FlowPage } from '@/lib/flows/pages';
 import type { FlowAnswers, Section, StepData } from '@/lib/flows/types';
 import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
@@ -24,7 +26,8 @@ export interface PageStep {
 export type PageErrors = Record<string, Record<string, string>>;
 
 function sectionSteps(section: Section, answers: FlowAnswers, formId: string): PageStep[] {
-  const data = sectionData(answers, section.path);
+  // Linked fields show their source; a value the user typed stays until confirmed.
+  const data = linkedSectionData(section.steps, sectionData(answers, section.path), section.scope, false);
   const contextAt = (index: number): EvaluationContext => ({
     formData: data, currentStep: index, formId, scope: section.scope,
   });
@@ -44,6 +47,7 @@ function stepErrors({ step, data, context }: PageStep): Record<string, string> {
   return {
     ...validateStepFields(fields, stepData).errors,
     ...validateGroupFields(fields, stepData, data),
+    ...pendingLinkErrors(fields, stepData, context),
   };
 }
 
@@ -59,4 +63,15 @@ export function validatePageSteps(steps: readonly PageStep[]): PageErrors {
 // Rule results per page step key, recomputed as the user types.
 export function pageRuleResults(steps: readonly PageStep[]): Record<string, RuleResult[]> {
   return Object.fromEntries(steps.map((entry) => [entry.key, evaluateStepRules(entry.step, entry.context)]));
+}
+
+// The first page with a linked field whose new source value the user has not
+// confirmed yet. The server would store the source value, so submit waits.
+export function firstPageWithPendingLink(pages: readonly FlowPage[], answers: FlowAnswers, formId: string): FlowPage | undefined {
+  return pages.find((page) =>
+    pageSteps(page, answers, formId).some((entry) => {
+      const fields = entry.step.fields.filter((field) => shouldShowField(field, entry.context));
+      return Object.keys(pendingLinkErrors(fields, entry.data[entry.step.id] ?? {}, entry.context)).length > 0;
+    }),
+  );
 }

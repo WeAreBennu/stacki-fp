@@ -75,4 +75,27 @@ describe('FlowRunner rule actions', () => {
     expect(screen.getByText('Standard assembly 1, Marking:')).toBeInTheDocument();
     expect(screen.getByText('Check marking')).toBeInTheDocument();
   });
+
+  it('stops submit on a carried-over value the user has not confirmed', async () => {
+    const user = userEvent.setup();
+    const modules = testModules();
+    const start = modules['shared-start'];
+    modules['shared-start'] = {
+      ...start,
+      steps: [{ ...start.steps[0], fields: [{ ...start.steps[0].fields[0], linkedTo: { ref: 'furnished.main.note', source: 'Materials' } }] }],
+    } as (typeof modules)[string];
+    const done = { main: { note: 'Done' } };
+    const answers = answersWith({ start: { main: { note: 'Mine' } }, furnished: done, ending: done, services: { waferPrep: true }, waferPrep: done });
+    vi.mocked(authFetch).mockImplementation(async (url: string) =>
+      url === '/api/flows/build-sheet'
+        ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'ending', step: 0 } })
+        : reply(),
+    );
+    render(<FlowRunner />);
+    await user.click(await screen.findByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('Confirm the values carried over from earlier sections.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Shared Start' })).toBeInTheDocument();
+    expect(screen.getByText('Materials now gives Done. You entered Mine.')).toBeInTheDocument();
+    expect(vi.mocked(authFetch).mock.calls.some(([url]) => String(url).endsWith('/submit'))).toBe(false);
+  });
 });

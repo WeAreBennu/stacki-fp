@@ -140,6 +140,10 @@ export interface FormField {
   // shared by all rows (e.g. "Lot number is the same for all wafers").
   rowToggles?: RowToggle[];
 
+  // Linked field (#120): shows, read-only, the value of a field asked earlier
+  // while that source is active; editable otherwise.
+  linkedTo?: FieldLink;
+
   // Auto-calculation
   calculate?: {
     formula: string; // e.g., "step_1.width + step_1.street_width"
@@ -148,6 +152,17 @@ export interface FormField {
     // converted to their family base unit (microns for length) first.
     unit?: string;
   };
+}
+
+export interface FieldLink {
+  // The source field, same syntax as a showIf reference.
+  ref: string;
+  // Where it is asked, for the note "From <source>", e.g. "Back grinding and dicing".
+  source: string;
+  // The link is active only while this holds (and the source has an answer).
+  when?: ShowIfCondition;
+  // A plain number source (a calculated field) is read in this unit.
+  unit?: string;
 }
 
 export interface FormStep {

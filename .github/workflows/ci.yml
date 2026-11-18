@@ -115,10 +115,12 @@ jobs:
           # migration's effect to actually exist before trusting the schema
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
-          # The current latest migration is 20261118140000, which replaces
-          # submit_form_and_clear_draft with a 6-argument version (rule
-          # warnings). Until it runs only the 5-argument one exists, so the
-          # probe finds nothing and keeps waiting.
+          # The latest migration that changes the schema is 20261118140000,
+          # which replaces submit_form_and_clear_draft with a 6-argument
+          # version (rule warnings). Until it runs only the 5-argument one
+          # exists, so the probe finds nothing and keeps waiting. Later ones
+          # (20261118150000) only update existing module rows: on this fresh
+          # database there are none yet, so they finish at once.
           echo "Waiting for migrations to finish applying..."
           ready=0
           for i in $(seq 1 60); do

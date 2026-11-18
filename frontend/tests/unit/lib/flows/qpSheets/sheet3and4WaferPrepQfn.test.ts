@@ -56,6 +56,19 @@ describe('QP sheets 3 and 4: 64VQFN from a backgrind and dicing order', () => {
     expect(result.data?.waferPrep?.dicing).toMatchObject({ die_size_x: 2760.2, die_size_y: 2760.2 });
   });
 
+  it('stores the wafer prep die size and thickness in die info (#120)', () => {
+    const result = submit(order({}));
+    expect(result.data?.builds[0].modules.dieInfo.die).toMatchObject({
+      die_length: { value: 2760.2, unit: 'um' }, die_width: { value: 2760.2, unit: 'um' }, die_thickness: mil(7),
+    });
+  });
+
+  it('links to the server die size, not a calculated value the client sent', () => {
+    const answers = order({});
+    const spoofed = { ...answers, waferPrep: answer(answers.waferPrep!, { 'dicing.die_size_x': 1 }) };
+    expect(submit(spoofed).data?.builds[0].modules.dieInfo.die.die_length).toEqual({ value: 2760.2, unit: 'um' });
+  });
+
   it('blocks a street narrower than 45 um', () => {
     const result = submit(order({}, { 'dicing.street_width': um(40) }));
     expect(result.errors).toEqual({ waferPrep: { 'dicing.street_width': 'Street width must be at least 45 µm' } });

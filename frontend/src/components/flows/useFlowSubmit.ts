@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useFlowBackend, type FlowLoad } from '@/components/flows/flowBackend';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { firstPageWithErrors, type FlowPage } from '@/lib/flows/pages';
+import { firstPageWithPendingLink } from '@/lib/flows/pageSteps';
 import type { FlowAnswers, FlowPosition } from '@/lib/flows/types';
 import { validateFlowSubmission } from '@/lib/flows/validateFlowSubmission';
 
@@ -14,6 +15,7 @@ export interface SubmitNotice {
 
 const FALLBACK = 'Failed to submit the build sheet';
 const ATTENTION = 'Some sections need attention.';
+const CONFIRM_LINKS = 'Confirm the values carried over from earlier sections.';
 
 interface SubmitArgs {
   load: FlowLoad;
@@ -31,6 +33,12 @@ export function useFlowSubmit({ load, answers, pages, setPosition, onSubmitted }
 
   const submit = async () => {
     setSubmitAttempted(true);
+    const pending = firstPageWithPendingLink(pages, answers, load.formId);
+    if (pending) {
+      setPosition({ section: pending.key, step: 0 });
+      setNotice({ tone: 'error', text: CONFIRM_LINKS });
+      return;
+    }
     const result = validateFlowSubmission(BUILD_SHEET_FLOW, load.modules, answers);
     if (!result.valid) {
       const target = firstPageWithErrors(pages, result.errors);

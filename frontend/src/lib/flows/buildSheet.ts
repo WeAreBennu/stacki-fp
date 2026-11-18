@@ -22,7 +22,7 @@ function assemblyTypeIncludes(value: string): LayoutEntry['showIf'] {
   return [{ field: 'build.package.package.assembly_type', operator: 'contains', value }];
 }
 
-// Unit fields the package and sealing rules read from other sections.
+// Fields the package and sealing rules and the die info links read from other sections.
 function unitGuard(module: string, stepId: string, fieldId: string, label: string): GuardedField {
   return { module, stepId, fieldId, label, type: 'unit' };
 }
@@ -75,6 +75,8 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
     unitGuard('die-info', 'die', 'die_width', 'Die width'),
     unitGuard('die-info', 'die', 'die_thickness', 'Die thickness'),
     unitGuard('wafer-prep', 'backgrind', 'final_thickness', 'Final thickness'),
+    { module: 'wafer-prep', stepId: 'dicing', fieldId: 'die_size_x', label: 'Final die size X', type: 'number' },
+    { module: 'wafer-prep', stepId: 'dicing', fieldId: 'die_size_y', label: 'Final die size Y', type: 'number' },
   ],
 };
 

@@ -154,6 +154,10 @@ const formFieldSchema = z
     })
     .optional(),
   children: z.array(childFieldSchema).optional(),
+  linkedTo: z
+    .object({ ref: z.string().min(1), source: z.string().min(1), when: showIfSchema.optional(), unit: z.string().min(1).optional() })
+    .strict()
+    .optional(),
   minRows: z.number().int().min(0).optional(),
   maxRows: z.number().int().min(1).max(25).optional(),
   rowToggles: z.array(rowToggleSchema).optional(),

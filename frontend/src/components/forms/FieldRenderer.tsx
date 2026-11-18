@@ -20,6 +20,8 @@ import { DateField } from '@/components/ui/DateField';
 import { FieldError } from './FieldError';
 import { FieldNotices, noticesIdOf } from './FieldNotices';
 import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
+import { LinkNote } from './LinkNote';
+import type { LinkState } from '@/lib/forms/linkedFields';
 import { fieldHelp, fieldLabel, fieldsetClass, fieldStack, monoInput, requiredMark } from './fieldStyles';
 
 interface FieldRendererProps {
@@ -36,6 +38,9 @@ interface FieldRendererProps {
   // Cross-field rule messages for this field (rows included, for a group).
   notices?: readonly RuleResult[];
   onRuleAction?: (action: RuleAction) => void;
+  // Linked field (#120): its state, and how to confirm or open the source.
+  link?: LinkState;
+  onOpenLinkSource?: () => void;
 }
 
 const NO_NOTICES: readonly RuleResult[] = [];
@@ -51,6 +56,8 @@ export function FieldRenderer({
   context,
   notices = NO_NOTICES,
   onRuleAction,
+  link,
+  onOpenLinkSource,
 }: FieldRendererProps) {
   const [calculatedValue, setCalculatedValue] = useState<CalculatedValue | null>(null);
 
@@ -67,7 +74,9 @@ export function FieldRenderer({
   }, [field.calculate, context.formData]);
 
   const noticesId = noticesIdOf(field.id);
-  const describedBy = notices.length > 0 ? noticesId : undefined;
+  const linkId = `${field.id}-link`;
+  const activeLink = link && link.kind !== 'none' && field.linkedTo ? link : undefined;
+  const describedBy = [notices.length > 0 ? noticesId : '', activeLink ? linkId : ''].filter(Boolean).join(' ') || undefined;
   const invalid = !!error || notices.some((notice) => notice.severity !== 'warning');
   const fieldNotices = <FieldNotices id={noticesId} results={notices} onAction={onRuleAction} />;
 
@@ -90,8 +99,10 @@ export function FieldRenderer({
     );
   }
 
-  const isCalculated = !!field.calculate;
-  const displayValue = isCalculated ? calculatedValue : value;
+  // A linked field shows its source value and is read-only, like a calculated one.
+  const isLinked = activeLink?.kind === 'linked';
+  const readOnly = !!field.calculate || isLinked;
+  const displayValue = isLinked ? activeLink.value : field.calculate ? calculatedValue : value;
 
   // radio and multi-option checkbox fields render several inputs for one
   // logical question - a top-level <label htmlFor> pointing at field.id
@@ -133,6 +144,15 @@ export function FieldRenderer({
       )}
 
       {error && <FieldError>{error}</FieldError>}
+      {activeLink && (
+        <LinkNote
+          id={linkId}
+          source={field.linkedTo!.source}
+          state={activeLink}
+          onConfirm={() => onChange(activeLink.value)}
+          onOpenSource={onOpenLinkSource}
+        />
+      )}
       {fieldNotices}
     </div>
   );
@@ -149,8 +169,8 @@ export function FieldRenderer({
             value={displayValue || ''}
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.placeholder}
-            disabled={isCalculated}
-            className={cn(isCalculated && 'bg-muted')}
+            disabled={readOnly}
+            className={cn(readOnly && 'bg-muted')}
             aria-invalid={invalid}
             aria-describedby={describedBy}
           />
@@ -164,8 +184,8 @@ export function FieldRenderer({
             value={displayValue || ''}
             onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
             placeholder={field.placeholder}
-            disabled={isCalculated}
-            className={cn(monoInput, isCalculated && 'bg-muted')}
+            disabled={readOnly}
+            className={cn(monoInput, readOnly && 'bg-muted')}
             min={field.validation?.min}
             max={field.validation?.max}
             aria-invalid={invalid}
@@ -179,8 +199,8 @@ export function FieldRenderer({
             id={field.id}
             value={displayValue ? String(displayValue) : ''}
             onChange={onChange}
-            disabled={isCalculated}
-            className={cn(isCalculated && 'bg-muted')}
+            disabled={readOnly}
+            className={cn(readOnly && 'bg-muted')}
             aria-invalid={invalid}
             aria-describedby={describedBy}
           />
@@ -193,7 +213,7 @@ export function FieldRenderer({
             value={displayValue || ''}
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.placeholder}
-            disabled={isCalculated}
+            disabled={readOnly}
             aria-invalid={invalid}
             aria-describedby={describedBy}
           />
@@ -201,7 +221,7 @@ export function FieldRenderer({
 
       case 'select':
         return (
-          <Select value={displayValue || ''} onValueChange={onChange} disabled={isCalculated}>
+          <Select value={displayValue || ''} onValueChange={onChange} disabled={readOnly}>
             <SelectTrigger id={field.id} aria-invalid={invalid} aria-describedby={describedBy}>
               <SelectValue placeholder={field.placeholder || 'Choose...'} />
             </SelectTrigger>
@@ -217,7 +237,7 @@ export function FieldRenderer({
 
       case 'radio':
         return (
-          <RadioGroup value={displayValue || ''} onValueChange={onChange} disabled={isCalculated}>
+          <RadioGroup value={displayValue || ''} onValueChange={onChange} disabled={readOnly}>
             {field.options?.map((option) => (
               <div key={option.value} className="flex items-center gap-2">
                 <RadioGroupItem value={option.value} id={`${field.id}-${option.value}`} />
@@ -246,7 +266,7 @@ export function FieldRenderer({
                         onChange(selectedValues.filter((v: string) => v !== option.value));
                       }
                     }}
-                    disabled={isCalculated}
+                    disabled={readOnly}
                   />
                   <Label htmlFor={`${field.id}-${option.value}`} className="font-normal">{option.label}</Label>
                 </div>
@@ -262,7 +282,7 @@ export function FieldRenderer({
                 checked={!!displayValue}
                 onCheckedChange={onChange}
                 aria-describedby={describedBy}
-                disabled={isCalculated}
+                disabled={readOnly}
               />
               <Label htmlFor={field.id} className="font-normal">{field.label}</Label>
             </div>
@@ -278,7 +298,7 @@ export function FieldRenderer({
             error={error}
             invalid={invalid}
             describedBy={describedBy}
-            disabled={isCalculated}
+            disabled={readOnly}
           />
         );
 
@@ -289,7 +309,7 @@ export function FieldRenderer({
             value={displayValue}
             onChange={onChange}
             formId={context.formId}
-            disabled={isCalculated}
+            disabled={readOnly}
           />
         );
 
