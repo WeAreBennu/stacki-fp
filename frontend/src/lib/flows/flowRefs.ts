@@ -22,6 +22,9 @@ function collectRefs(def: FlowDefinition, seeds: ModuleSeed[]): Array<{ from: st
       }
       for (const field of step.fields) {
         push(seed.slug, field.showIf);
+        if (field.linkedTo) {
+          for (const ref of [field.linkedTo.ref, ...refsOfShowIf(field.linkedTo.when)]) out.push({ from: seed.slug, ref });
+        }
         for (const child of field.children ?? []) push(seed.slug, child.showIf);
       }
     }

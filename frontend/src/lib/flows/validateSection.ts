@@ -3,6 +3,7 @@
 import { sectionData } from '@/lib/flows/answers';
 import { buildNameError } from '@/lib/flows/builds';
 import { pruneHidden } from '@/lib/flows/pruneHidden';
+import { linkedSectionData } from '@/lib/flows/sectionLinks';
 import type { FlowAnswers, Section, StepData } from '@/lib/flows/types';
 import { validateSubmission } from '@/lib/forms/submissionValidation';
 import type { FormSchema } from '@/lib/forms/types';
@@ -36,7 +37,8 @@ export function validateSection(section: Section, answers: FlowAnswers): Section
   if (section.path === 'services') {
     return { errors: servicesErrors(answers), data: {}, warnings: [] };
   }
-  const formData = sectionData(answers, section.path);
+  // Linked fields always store their source's value once it has one.
+  const formData = linkedSectionData(section.steps, sectionData(answers, section.path), section.scope, true);
   const pruned = pruneHidden(section.steps, formData, {
     formData,
     currentStep: 0,

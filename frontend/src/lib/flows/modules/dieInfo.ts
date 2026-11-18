@@ -1,24 +1,30 @@
 // Die info, shared by every build type (board: Die info module). Die that
 // come from wafer prep skip what wafer prep already asked; the flow tells
 // this module through build.meta.dieFrom, so there is no "Die from wafer prep?" here.
+// Die size and thickness are linked fields (#120): for wafer prep die they show
+// the wafer prep answers, read-only, and are asked only when wafer prep has none.
+import type { FieldLink } from '../../forms/types';
 import type { ModuleSeed } from '../types';
 import { checks, count, group, length, opt, optional, text, traceability, when, yesNo } from './fields';
 
 const fromClient = when('build.meta.dieFrom', 'client');
+const fromWaferPrep = (ref: string, unit?: string): FieldLink => ({
+  ref, source: 'Back grinding and dicing', when: when('build.meta.dieFrom', 'wafer_prep'), ...(unit ? { unit } : {}),
+});
 
 export const dieInfo: ModuleSeed = {
   slug: 'die-info',
   name: 'Die info',
   description:
-    'Die size, pad opening and condition. Bond pad metal is asked in wire bond. Left out for now: values prefilled from wafer prep, the over 11 mil die thickness prompt, quantities adding up to the build quantity, the traceability note required for Other (prefill and rules layer).',
+    'Die size, pad opening and condition. Bond pad metal is asked in wire bond. Left out for now: the over 11 mil die thickness prompt, quantities adding up to the build quantity, the traceability note required for Other (prefill and rules layer).',
   steps: [
     {
       id: 'die',
       title: 'Die',
       fields: [
-        length('die_length', 'Die length', { showIf: fromClient }),
-        length('die_width', 'Die width', { showIf: fromClient }),
-        length('die_thickness', 'Die thickness', { showIf: fromClient }),
+        length('die_length', 'Die length', { linkedTo: fromWaferPrep('waferPrep.dicing.die_size_x', 'um') }),
+        length('die_width', 'Die width', { linkedTo: fromWaferPrep('waferPrep.dicing.die_size_y', 'um') }),
+        length('die_thickness', 'Die thickness', { linkedTo: fromWaferPrep('waferPrep.backgrind.final_thickness') }),
         length('pad_opening', 'Pad opening'),
       ],
     },

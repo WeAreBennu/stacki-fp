@@ -37,6 +37,13 @@ describe('step rules schema', () => {
     expect(parse([rule({ extra: 1 })]).success).toBe(false);
   });
 
+  it('accepts a linked field and rejects unknown link keys', () => {
+    const linked = (linkedTo: unknown) =>
+      createFormSchemaInput.safeParse({ name: 'F', steps: [{ id: 's', title: 'S', fields: [{ id: 'a', type: 'text', label: 'A', linkedTo }] }] });
+    expect(linked({ ref: 'waferPrep.x.y', source: 'Wafer prep', unit: 'um', when: [{ field: 'b.c', operator: 'eq', value: 1 }] }).success).toBe(true);
+    expect(linked({ ref: 'waferPrep.x.y', source: 'Wafer prep', extra: 1 }).success).toBe(false);
+  });
+
   it('rejects duplicate ids and unknown or non-group anchors', () => {
     expect(messages([rule(), rule()])).toContain('Rule ID "r1" is used more than once in this step');
     expect(messages([rule({ field: 'nope' })])).toContain('Rule "r1" is on unknown field "nope"');
