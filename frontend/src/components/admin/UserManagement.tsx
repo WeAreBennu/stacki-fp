@@ -159,6 +159,7 @@ export function UserManagement({ currentUserId, mode = 'password', canResetPassw
             onReactivate={handleReactivate}
             onEdit={(user) => {
               setNotice('');
+              mutation.clearError();
               edit.open(user);
             }}
             onRoleChange={handleRoleChange}

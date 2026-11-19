@@ -9,6 +9,7 @@
 // Serial: each test builds on the previous one's changes.
 
 import type { Page } from '@playwright/test';
+import { ACCOUNTS } from './support/accounts';
 import { passwordGrant } from './support/auth';
 import { profileByEmail, rest } from './support/db';
 import { axeViolations, expect, test, waitForAccessCheck } from './support/fixtures';
@@ -121,5 +122,15 @@ test.describe('26. Admin edits a user', () => {
     const res = await api('dev1', 'PATCH', `/api/users/${id}`, { first_name: 'Nope' });
     expect(res.status()).toBe(403);
     expect((await profileByEmail(MOVED)).first_name).toBe('Grace');
+  });
+
+  test('an admin cannot change their own role or active status through PATCH', async ({ api }) => {
+    const { id } = await profileByEmail(ACCOUNTS.admin1.email);
+    const role = await api('admin1', 'PATCH', `/api/users/${id}`, { role: 'client' });
+    expect(role.status()).toBe(403);
+    expect(await role.json()).toEqual({ error: "You can't change your own role" });
+    const off = await api('admin1', 'PATCH', `/api/users/${id}`, { is_active: false });
+    expect(off.status()).toBe(403);
+    expect(await profileByEmail(ACCOUNTS.admin1.email)).toMatchObject({ role: 'admin', is_active: true });
   });
 });

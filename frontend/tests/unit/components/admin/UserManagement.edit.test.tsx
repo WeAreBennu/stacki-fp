@@ -87,6 +87,20 @@ describe('UserManagement: Edit user', () => {
   });
 });
 
+describe('UserManagement: stale errors', () => {
+  it('opens Edit without the error an earlier action left behind', async () => {
+    const ui = userEvent.setup();
+    routeFetch((_url, o) => (o?.method === 'PATCH' ? { ok: false } : undefined));
+    render(<UserManagement currentUserId="9" />);
+    await ui.click(await screen.findByRole('button', { name: 'Reactivate gone@acme.example.com' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to reactivate user');
+
+    await ui.click(screen.getByRole('button', { name: 'Edit ada@acme.example.com' }));
+    expect(screen.getByRole('dialog', { name: 'Edit user' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
 describe('UserManagement: Reactivate', () => {
   it('reactivates an inactive user and announces it', async () => {
     const ui = userEvent.setup();

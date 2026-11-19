@@ -74,5 +74,8 @@ export function useUserMutation() {
   const reactivateUser = (id: string) =>
     request(`/api/users/${id}`, 'PATCH', 'Failed to reactivate user', { is_active: true });
 
-  return { loading, error, createUser, editUser, deleteUser, deactivateUser, reactivateUser, changeRole, resetPassword };
+  // Forget the last failure, e.g. before a dialog opens, so it is not shown there.
+  const clearError = () => setError(null);
+
+  return { loading, error, clearError, createUser, editUser, deleteUser, deactivateUser, reactivateUser, changeRole, resetPassword };
 }

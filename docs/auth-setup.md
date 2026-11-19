@@ -65,6 +65,8 @@ deactivated profile (`is_active = false`), on sign-in or refresh.
   is refused. The user signs in with the new address straight away; the old
   one stops working. Every edit, role change, deactivation and reactivation
   is written to the audit log with the old and new values.
+- Admins cannot change their own role or active status (the API answers
+  403), nor delete or deactivate themselves; their own details stay editable.
 - **Reset password** also signs the user out everywhere (all their refresh
   tokens are revoked by `public.revoke_user_sessions`), so whoever had the old
   password is cut off. Access tokens already issued stay valid until they

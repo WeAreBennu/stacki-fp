@@ -103,6 +103,29 @@ describe('DELETE /api/users/[id]', () => {
   });
 });
 
+describe('PATCH /api/users/[id] on your own account', () => {
+  const self = { id: USER_ID, email: 'a@b.com', role: 'admin' };
+
+  it.each([
+    [{ role: 'client' }, "You can't change your own role"],
+    [{ is_active: false }, "You can't deactivate or reactivate your own account"],
+    [{ first_name: 'Ada', role: 'client' }, "You can't change your own role"],
+  ])('refuses %o with 403 and changes nothing', async (body, error) => {
+    vi.mocked(updateUser).mockClear();
+    const response = await PATCH(ctx(self, body));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error });
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it('still lets an admin edit their own details', async () => {
+    vi.mocked(updateUser).mockResolvedValue({ ok: true, user: { id: USER_ID } } as any);
+    const response = await PATCH(ctx(self, { first_name: 'Ada', email: 'new@b.com' }));
+    expect(response.status).toBe(200);
+    expect(updateUser).toHaveBeenCalledWith(USER_ID, { first_name: 'Ada', email: 'new@b.com' }, USER_ID);
+  });
+});
+
 describe('DELETE /api/users/[id] on your own account', () => {
   it('refuses with 400 and does not delete', async () => {
     vi.mocked(deleteUser).mockClear();
