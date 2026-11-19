@@ -19,6 +19,8 @@ import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { DESTRUCTIVE_ALERT } from './flowStyles';
 import { applyRuleAction } from './ruleActions';
 import { SubmitWarnings } from './SubmitWarnings';
+import { SaveContactChoice } from './SaveContactChoice';
+import { useContactSaveBack } from './useContactSaveBack';
 import { validateFlowSubmission } from '@/lib/flows/validateFlowSubmission';
 import type { Section, SectionPath } from '@/lib/flows/types';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
@@ -89,7 +91,8 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
     current: effective.section,
     setPosition,
   });
-  const submit = useFlowSubmit({ load, answers, pages, setPosition, onSubmitted });
+  const contact = useContactSaveBack(load, answers);
+  const submit = useFlowSubmit({ load, answers, pages, setPosition, onSubmitted, beforeSend: contact.save });
   const items = outlineItems(pages, answers, submit.submitAttempted);
   const onRuleAction = async (action: RuleAction) => {
     const outcome = await applyRuleAction(action, answers, confirm);
@@ -152,7 +155,12 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
             onAddBuild={nav.addAndOpen}
             onSubmit={() => void submit.submit()}
             onRuleAction={(action) => void onRuleAction(action)}
-            beforeSubmit={<SubmitWarnings warnings={warnings} titleOf={(path) => sectionTitle(sections, path)} />}
+            beforeSubmit={
+              <>
+                <SubmitWarnings warnings={warnings} titleOf={(path) => sectionTitle(sections, path)} />
+                <SaveContactChoice choice={contact} />
+              </>
+            }
           />
         </div>
       </div>

@@ -7,7 +7,7 @@ export const sharedStart: ModuleSeed = {
   slug: 'shared-start',
   name: 'Start',
   description:
-    'Contacts, payment and delivery. The company fields are prefilled on a new draft from the client company (#198).',
+    'Contacts, payment and delivery. The company fields are prefilled on a new draft from the client company (#198), the phone and secondary contact from the account (#125).',
   steps: [
     {
       id: 'contacts',
@@ -19,6 +19,8 @@ export const sharedStart: ModuleSeed = {
         text('company_name', 'Company', optional),
         longText('company_address', 'Company address', optional),
         text('company_phone', 'Company phone', { type: 'tel', ...optional }),
+        // From the user's own account (#125); stored as entered.
+        text('your_phone', 'Your phone', { type: 'tel', ...optional }),
         yesNo('add_secondary', 'Add a secondary contact?'),
         group('secondary_contacts', 'Secondary contacts', [
           text('contact_name', 'Name'),

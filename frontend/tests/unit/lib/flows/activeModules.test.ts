@@ -25,6 +25,7 @@ vi.mock('@/lib/flows/flowService', () => ({
 vi.mock('@/lib/flows/flowDrafts', () => ({ getFlowDraft: vi.fn() }));
 vi.mock('@/lib/companies/companyQueries', () => ({ userCompany: vi.fn(async () => ({ id: 'c1' })), companyMainContact: vi.fn(async () => null) }));
 vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({ service: true })) }));
+vi.mock('@/lib/users/ownContact', () => ({ getOwnContact: vi.fn(async () => null) }));
 vi.mock('@/lib/flows/validateFlowSubmission', () => ({ validateFlowSubmission: vi.fn() }));
 vi.mock('@/lib/forms/formService', () => ({ submitForm: vi.fn() }));
 

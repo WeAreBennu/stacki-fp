@@ -17,6 +17,8 @@ import { companyMainContact, userCompany } from '@/lib/companies/companyQueries'
 import type { Company } from '@/lib/companies/types';
 import { lacksCompany, noCompanyResponse } from '@/lib/flows/companyGuard';
 import { createServerClient } from '@/lib/db/supabase';
+import { getOwnContact } from '@/lib/users/ownContact';
+import type { AccountContact } from '@/lib/validation/accountContact';
 import type { FlowAnswers, ModuleSchemas } from '@/lib/flows/types';
 
 export function jsonResponse(body: unknown, status: number): Response {
@@ -26,11 +28,17 @@ export function jsonResponse(body: unknown, status: number): Response {
   });
 }
 
-// A new draft starts with the header filled in from the user's company and
-// its main contact.
-async function newDraftAnswers(userId: string, company: Company | null, modules: ModuleSchemas): Promise<FlowAnswers> {
+// A new draft starts with the header filled in from the user's company, their
+// own contact details (#125) and, failing their own, the company main contact.
+interface DrafterContext {
+  userId: string;
+  company: Company | null;
+  own: AccountContact;
+}
+
+async function newDraftAnswers({ userId, company, own }: DrafterContext, modules: ModuleSchemas): Promise<FlowAnswers> {
   const mainContact = await companyMainContact(createServerClient(), company);
-  return prefillHeader(emptyAnswers(), { company, mainContact, drafterId: userId }, modules);
+  return prefillHeader(emptyAnswers(), { company, mainContact, drafterId: userId, own }, modules);
 }
 
 export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> {
@@ -49,9 +57,11 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
       (await latestModuleRevisions(moduleSlugsOf(BUILD_SHEET_FLOW)));
     // A new client draft: switched-off (#123) and internal (#121) parts never reach the browser.
     const modules = clientModules(activeModules(await loadPinnedModules(pins)));
+    // The saved contact goes to the browser too, for "save these changes to my account".
+    const own = await getOwnContact(createServerClient(), user.id);
     const answers = draft
       ? migrateFlowAnswers(draft.data, draft.flow_version ?? 1)
-      : await newDraftAnswers(user.id, company, modules);
+      : await newDraftAnswers({ userId: user.id, company, own }, modules);
 
     return jsonResponse(
       {
@@ -61,6 +71,7 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
         pins,
         answers,
         position: draft?.flow_position ?? null,
+        accountContact: own,
       },
       200,
     );

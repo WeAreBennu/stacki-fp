@@ -87,6 +87,10 @@ export interface Database {
           first_name: string | null;
           last_name: string | null;
           job_title: string | null;
+          phone: string | null;
+          secondary_contact_name: string | null;
+          secondary_contact_email: string | null;
+          secondary_contact_phone: string | null;
           is_active: boolean;
           must_change_password: boolean;
           created_at: string;
@@ -107,6 +111,10 @@ export interface Database {
           first_name?: string | null;
           last_name?: string | null;
           job_title?: string | null;
+          phone?: string | null;
+          secondary_contact_name?: string | null;
+          secondary_contact_email?: string | null;
+          secondary_contact_phone?: string | null;
           is_active?: boolean;
           must_change_password?: boolean;
         };

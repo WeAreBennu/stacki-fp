@@ -4,12 +4,14 @@
 // signed-out visitors to /auth/login and anyone who still has the account
 // step to finish to /auth/signup before this renders. Saves go through
 // PUT /api/profile, which only writes the caller's own row and audits it.
+// Contact details (#125) save through PUT /api/profile/contact, also audited.
 // Password users also change their password here (PUT /api/profile/password).
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import AccountSection from '@/components/account/AccountSection.astro';
 import { MyAccountForm } from '@/components/account/MyAccountForm';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { ChangePasswordForm } from '@/components/account/ChangePasswordForm';
+import { ContactDetailsForm } from '@/components/account/ContactDetailsForm';
 import { ROLE_LABELS } from '@/lib/layout/nav';
 import { signInModeFor, usesPassword } from '@/lib/auth/clientSignInMode';
 import { getClientSignInMode } from '@/lib/auth/clientSignInModeStore';
@@ -36,6 +38,10 @@ const showPassword = usesPassword(user.role, await signInModeFor(user.role, load
 
     <AccountSection id="details" title="Your details" description="Your name and job title as QP sees them, and your company.">
       <MyAccountForm client:load email={user.email} roleLabel={ROLE_LABELS[user.role]} />
+    </AccountSection>
+
+    <AccountSection id="contact" title="Contact details" description="Your phone and a secondary contact QP can reach when you are out. A new build sheet starts with them in its header.">
+      <ContactDetailsForm client:load />
     </AccountSection>
 
     {

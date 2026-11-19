@@ -122,17 +122,58 @@ present in the pinned module revision are filled.
 - The values are ordinary answers: the client may change them, and they are
   stored on the draft and the submission as entered. Editing the company
   later never changes a draft or a submission.
-- Main contact (#199): the header has no field for the person filling it in
-  (their own details come from their account) and no primary contact field.
-  So the company's main contact is prefilled as the first secondary contact
-  (name and email), with "Add a secondary contact?" answered yes. It is left
-  out when the person drafting is the main contact, or the main contact is
-  deactivated, and only filled when the pinned module has both fields.
-- #125 adds the person-level fields (own phone) by extending `HeaderSource`
-  and `headerGroups` in the same file.
+- Your phone (#125): the user's own phone from My account fills "Your
+  phone", the field right after Company phone.
+- Secondary contact (#125, #199): the first secondary contact (name, email,
+  phone), with "Add a secondary contact?" answered yes, is filled in this
+  order of precedence:
+  1. the user's own secondary contact from My account, when they saved one;
+  2. otherwise the company's main contact (name and email), unless the
+     person drafting is the main contact or the main contact is deactivated;
+  3. otherwise nothing.
+  Only filled when the pinned module has both fields.
 - `supabase/migrations/20261119150000_build_sheet_company_header.sql` adds the
   three fields to an existing database as a new shared-start revision; drafts
   stay on the revisions they are pinned to.
+  `supabase/migrations/20261121130000_build_sheet_own_phone.sql` does the same
+  for "Your phone".
+
+## Account contact details (#125)
+
+Company name, address and phone belong to the company (above), so a profile
+holds only person-level contact details:
+`supabase/migrations/20261121120000_profile_contact_details.sql` adds
+`profiles.phone` and a secondary (proxy) contact: `secondary_contact_name`,
+`secondary_contact_email`, `secondary_contact_phone`. There is no company
+address on a profile.
+
+- The CHECK limits (phone 50, name 200, email 255 and email format) and the
+  rules that the secondary name and email go together and a secondary phone
+  needs a name are mirrored by `frontend/src/lib/validation/accountContact.ts`.
+- My account (`/account`) has a Contact details section to edit them. It
+  saves through `PUT /api/profile/contact`, which writes only the caller's
+  own row with the service role and audits the change (UPDATE, resource type
+  `profile`, old and new values).
+- RLS: the columns follow the profiles row policies, so a client reads only
+  their own (staff read every profile). A trigger refuses a change to them
+  from any signed-in session, so the audited route is the only writer.
+- The header prefill (above) reads them on a new draft only. The values are
+  stored on the draft and the submission as entered; editing the account
+  later never changes either.
+
+### Save these changes to my account
+
+On the last page of the build sheet, above Submit, a "Save these changes to
+my account" checkbox appears when "Your phone" or the first secondary contact
+on the sheet differ from the account (`frontend/src/lib/flows/headerContact.ts`).
+When it is ticked, Submit first saves those values through the same audited
+`PUT /api/profile/contact`, then sends the order. If the values are not
+valid for the account, or the save fails, nothing is sent and a message says
+to fix them or untick the box. A field the sheet has no value for (an older
+module revision without "Your phone", or no secondary contact on this sheet)
+keeps the account's value, so leaving the secondary contact off one sheet
+does not clear it from the account. The QA preview has no account and never
+shows the checkbox.
 
 ## Open questions for QP (current defaults)
 
