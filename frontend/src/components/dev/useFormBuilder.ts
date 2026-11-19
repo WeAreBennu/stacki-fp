@@ -9,6 +9,8 @@ import { authFetch } from '@/lib/db/authFetch';
 import type { FormKind } from '@/lib/forms/types';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { checkFlowGuard, formatGuardViolations } from '@/lib/flows/flowGuard';
+import { flowUsagesOf } from '@/lib/flows/flowUsages';
+import { brokenReferences, describeReferences } from '@/lib/forms/fieldReferences';
 
 export function useFormBuilder(formId: string) {
   const [name, setName] = useState('');
@@ -65,6 +67,13 @@ export function useFormBuilder(formId: string) {
 
     // idAuto is builder-only: saved ids are fixed from here on.
     const savedSteps = steps.map((step) => ({ ...step, fields: step.fields.map(({ idAuto: _idAuto, ...field }) => field) }));
+
+    // Conditions, calculations, links and rules must read fields that exist (#123).
+    const broken = brokenReferences(savedSteps);
+    if (broken.length > 0) {
+      setError(`Broken references: ${describeReferences(broken)}`);
+      return false;
+    }
 
     // A module the build sheet flow reads must keep the fields it depends on.
     if (kind === 'module' && slug) {
@@ -123,7 +132,12 @@ export function useFormBuilder(formId: string) {
     }
   };
 
+  // Other sections of the build sheet that read a field of this module.
+  const flowUsages = (stepId: string, fieldId: string) =>
+    kind === 'module' && slug ? flowUsagesOf(BUILD_SHEET_FLOW, slug, stepId, fieldId) : [];
+
   return {
+    flowUsages,
     name,
     description,
     documentNumber,

@@ -21,7 +21,7 @@ describe('unit field schema checks', () => {
     const field = {
       units,
       validation: { min: 45, minUnit: 'um', max: 2, maxUnit: 'mil' },
-      calculate: { formula: 's.a', dependencies: ['s.a'], unit: 'mil' },
+      calculate: { formula: 'waferPrep.dicing.a', dependencies: ['waferPrep.dicing.a'], unit: 'mil' },
     };
 
     expect(messages(field)).toEqual([]);
@@ -39,7 +39,7 @@ describe('unit field schema checks', () => {
     const field = {
       units,
       validation: { min: 1, minUnit: 'mm', max: 2, maxUnit: 'in' },
-      calculate: { formula: 's.a', dependencies: ['s.a'], unit: 'nm' },
+      calculate: { formula: 'waferPrep.dicing.a', dependencies: ['waferPrep.dicing.a'], unit: 'nm' },
     };
 
     expect(messages(field)).toEqual([

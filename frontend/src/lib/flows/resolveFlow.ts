@@ -45,6 +45,8 @@ function buildSections(
     const visible = evaluateConditions(entry.showIf, { formData: {}, currentStep: 0, scope });
     if (!visible) return [];
     const schema = schemaOf(modules, entry.module);
+    // A module with every step switched off (#123) is a service turned off.
+    if (schema.steps.length === 0) return [];
     return [
       {
         path: `build:${build.id}:${entry.key}`,

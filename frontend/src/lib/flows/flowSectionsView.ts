@@ -4,6 +4,7 @@ import { resolveFlow } from '@/lib/flows/resolveFlow';
 import { sectionData } from '@/lib/flows/answers';
 import { BUILD_TYPE_LABELS, DIE_ARRIVAL_LABELS } from '@/lib/flows/buildSheet';
 import type { FormField } from '@/lib/forms/types';
+import { isUnsure, UNSURE_LABEL } from '@/lib/forms/unsure';
 import type {
   FlowAnswers,
   FlowDefinition,
@@ -52,12 +53,15 @@ function stepFields(section: Section, answers: FlowAnswers): FlowSectionView['fi
   const data = sectionData(answers, section.path);
   return section.steps.flatMap((step) =>
     step.fields
-      .filter((field) => hasValue(data[step.id]?.[field.id]))
       .map((field) => ({
         key: `${section.path}.${step.id}.${field.id}`,
         label: field.label,
-        value: optionLabelOf(field, data[step.id][field.id]),
-      })),
+        // An unsure answer (#122) shows as such: it has no value of its own.
+        value: isUnsure(field, data[step.id])
+          ? UNSURE_LABEL
+          : optionLabelOf(field, data[step.id]?.[field.id]),
+      }))
+      .filter((entry) => hasValue(entry.value)),
   );
 }
 

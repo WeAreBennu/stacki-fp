@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { StepFields } from '@/components/forms/StepFields';
+import { HelpContent } from '@/components/forms/HelpContent';
 import { setSectionData } from '@/lib/flows/answers';
 import type { FlowPage } from '@/lib/flows/pages';
 import { pageRuleResults, pageSteps, validatePageSteps, type PageErrors, type PageStep } from '@/lib/flows/pageSteps';
@@ -85,6 +86,7 @@ export function FlowPageView({
                   {entry.step.description && (
                     <p className="text-sm text-muted-foreground">{entry.step.description}</p>
                   )}
+                  {entry.step.help && <HelpContent help={entry.step.help} className="mt-2" />}
                 </div>
                 <StepFields
                   step={entry.step}

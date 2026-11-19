@@ -12,6 +12,7 @@ import { FormMetadata } from './FormMetadata';
 import { StepEditor } from './StepEditor';
 import { FormPreview } from './FormPreview';
 import { useFormBuilder } from './useFormBuilder';
+import { activeSteps } from '@/lib/forms/activeSchema';
 import { generateUniqueId } from '@/lib/forms/fieldUtils';
 
 interface FormBuilderProps {
@@ -35,6 +36,7 @@ export function FormBuilder({ formId }: FormBuilderProps) {
     setSteps,
     setError,
     saveForm,
+    flowUsages,
   } = useFormBuilder(formId);
 
   const addStep = () => {
@@ -132,6 +134,7 @@ export function FormBuilder({ formId }: FormBuilderProps) {
                 onDelete={() => deleteStep(index)}
                 onMoveUp={() => moveStep(index, 'up')}
                 onMoveDown={() => moveStep(index, 'down')}
+                flowUsages={flowUsages}
               />
             ))}
           </section>
@@ -144,7 +147,7 @@ export function FormBuilder({ formId }: FormBuilderProps) {
             <p className="mt-0.5 text-xs text-muted-foreground">Changes update as you type.</p>
           </div>
 
-          <FormPreview formId={formId} steps={steps} />
+          <FormPreview formId={formId} steps={activeSteps(steps)} />
         </div>
       </div>
     </div>

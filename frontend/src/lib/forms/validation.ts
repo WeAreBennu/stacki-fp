@@ -5,6 +5,8 @@ import { checkGroupRefs, checkSumTargets } from './groupSchemaRefs';
 import { checkUnitRefs } from './unitSchemaRefs';
 import { parseFormula } from './formula';
 import { checkRuleAnchors, rulesSchema } from './ruleSchema';
+import { brokenReferences, describeReferences } from './fieldReferences';
+import type { FormStep } from './types';
 
 const fieldTypeSchema = z.enum([
   'text',
@@ -19,6 +21,7 @@ const fieldTypeSchema = z.enum([
   'file',
   'unit',
   'group',
+  'info',
 ]);
 
 const comparisonOperatorSchema = z.enum([
@@ -106,6 +109,23 @@ const unitOptionSchema = z.object({
   conversionFactor: z.number().optional(),
 });
 
+// Help images are data URLs saved with the module (#122), so the schema
+// carries them with its version. Raster or SVG images only, kept small.
+export const HELP_IMAGE_MAX_CHARS = 700_000;
+const helpImageSchema = z
+  .object({
+    src: z
+      .string()
+      .max(HELP_IMAGE_MAX_CHARS, 'The image is too large (at most about 500 KB)')
+      .regex(/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/, 'The image must be a PNG, JPEG, WebP, GIF or SVG file'),
+    alt: z.string().trim().min(1, 'Describe the image for screen reader users (alt text)'),
+  })
+  .strict();
+
+const fieldHelpSchema = z
+  .object({ text: z.string().max(4000).optional(), image: helpImageSchema.optional() })
+  .strict();
+
 const rowToggleSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
@@ -134,6 +154,9 @@ const childFieldSchema: z.ZodType<any> = z.lazy(() =>
     .refine((field) => field.type !== 'group', {
       message: 'Groups cannot be nested inside a group',
     })
+    .refine((field) => field.type !== 'info' && !field.allowUnsure, {
+      message: 'A group child cannot be an info block or offer "not sure"',
+    })
     .refine((field) => !field.internal, {
       message: 'A group child cannot be internal; mark the group internal instead',
     })
@@ -147,8 +170,11 @@ const formFieldSchema = z
   id: z.string().min(1),
   type: fieldTypeSchema,
   label: z.string().min(1),
+  disabled: z.boolean().optional(),
   placeholder: z.string().optional(),
   helpText: z.string().optional(),
+  help: fieldHelpSchema.optional(),
+  allowUnsure: z.boolean().optional(),
   defaultValue: z.any().optional(),
   validation: fieldValidationSchema.optional(),
   showIf: showIfSchema.optional(),
@@ -190,6 +216,8 @@ const formStepSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   description: z.string().optional(),
+  disabled: z.boolean().optional(),
+  help: fieldHelpSchema.optional(),
   showIf: showIfSchema.optional(),
   fields: z.array(formFieldSchema),
   rules: rulesSchema(showIfSchema).optional(),
@@ -205,6 +233,12 @@ const stepsSchema = z
   .array(formStepSchema)
   .min(1, 'At least one step is required')
   .superRefine((steps, ctx) => {
+    // A condition, calculation, link, rule or sum check that reads a field
+    // this form no longer has would silently stop working (#123).
+    const broken = brokenReferences(steps as FormStep[]);
+    if (broken.length > 0) {
+      ctx.addIssue({ code: 'custom', message: `Broken references: ${describeReferences(broken)}` });
+    }
     const seen = new Set<string>();
     for (const field of steps.flatMap((step) => step.fields)) {
       if (seen.has(field.id)) {
