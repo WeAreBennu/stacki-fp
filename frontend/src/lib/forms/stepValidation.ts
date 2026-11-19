@@ -4,6 +4,7 @@
 import type { FormField, ValidationResult } from './types';
 import { checkUnitField } from './unitLimits';
 import { isUnitValue, numberOf } from './unitValues';
+import { isUnsure } from './unsure';
 
 export function validateStepFields(
   fields: FormField[],
@@ -12,6 +13,8 @@ export function validateStepFields(
   const errors: Record<string, string> = {};
 
   for (const field of fields) {
+    // An info block holds no answer; an unsure answer goes to QP (#122).
+    if (field.type === 'info' || isUnsure(field, stepData)) continue;
     const value = stepData?.[field.id];
 
     // A unit value without a number ({ value: '', unit: 'um' }) is empty too

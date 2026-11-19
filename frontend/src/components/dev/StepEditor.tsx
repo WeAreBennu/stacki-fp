@@ -12,6 +12,7 @@ import { eyebrow } from '@/components/ui/traveler';
 import type { FormStep, FormField } from '@/lib/forms/types';
 import { FieldEditor } from './FieldEditor';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
+import { HelpEditor, withHelp } from './HelpEditor';
 import { InternalToggle } from './InternalToggle';
 import { setInternal } from '@/lib/forms/internalFields';
 import { StepRulesEditor } from './StepRulesEditor';
@@ -160,6 +161,12 @@ export function StepEditor({
                 rows={2}
               />
             </div>
+            <HelpEditor
+              idBase={`step-${step.id}`}
+              textLabel="Section help"
+              help={step.help}
+              onChange={(help) => onUpdate(withHelp(step, help))}
+            />
           </div>
 
           <div className="mt-4">

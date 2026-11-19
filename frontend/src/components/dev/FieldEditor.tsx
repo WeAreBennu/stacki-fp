@@ -12,6 +12,7 @@ import { FieldEditorOptions, hasOptionsEditor } from './FieldEditorOptions';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
 import { OptionConditionsEditor } from './OptionConditionsEditor';
 import { GroupEditor } from './GroupEditor';
+import { FieldEditorHelp } from './FieldEditorHelp';
 import { InternalToggle } from './InternalToggle';
 import { setInternal } from '@/lib/forms/internalFields';
 
@@ -85,6 +86,9 @@ export function FieldEditor({
         {/* Basic Properties */}
         <FieldEditorBasic field={field} takenIds={takenIds} onUpdate={onUpdate} allowGroup={!nested} />
 
+        <div className="mt-4 border-t border-border pt-4">
+          <FieldEditorHelp field={field} nested={nested} onUpdate={onUpdate} />
+        </div>
         {/* Group children follow their group: internal is a top-level flag. */}
         {!nested && (
           <div className="mt-3">

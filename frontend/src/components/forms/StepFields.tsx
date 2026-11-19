@@ -10,6 +10,7 @@ import { fieldNotices } from '@/lib/forms/ruleNotices';
 import { linkSection, linkState } from '@/lib/forms/linkedFields';
 import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
 import { FieldRenderer } from './FieldRenderer';
+import { isUnsure, unsureKeyOf } from '@/lib/forms/unsure';
 
 export type StepFieldsLayout = 'stack' | 'columns';
 
@@ -65,6 +66,8 @@ export function StepFields({
             onRuleAction={onRuleAction}
             link={linkState(field, stepData[field.id], context)}
             onOpenLinkSource={openSource(field)}
+            unsure={isUnsure(field, stepData)}
+            onUnsureChange={(unsure) => onFieldChange(unsureKeyOf(field.id), unsure)}
           />
         </div>
       ))}
