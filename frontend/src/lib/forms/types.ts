@@ -20,7 +20,8 @@ export type FieldType =
   | 'textarea'
   | 'file'
   | 'unit' // number + unit dropdown (e.g., "10 mm")
-  | 'group'; // repeatable rows of child fields (see children/minRows/maxRows)
+  | 'group' // repeatable rows of child fields (see children/minRows/maxRows)
+  | 'info'; // content only (#122): label as title, help as body; holds no answer
 
 export type ComparisonOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'contains' | 'regex';
 
@@ -97,6 +98,20 @@ export interface UnitOption {
   conversionFactor?: number; // For unit conversion
 }
 
+// Field or step help (#122). `text` is plain text with a small markup:
+// blank lines split paragraphs, lines starting "- " make a list, and
+// [label](https://...) makes a link. `image` is a data URL uploaded in the
+// builder; its alt text is required.
+export interface HelpImage {
+  src: string;
+  alt: string;
+}
+
+export interface FieldHelp {
+  text?: string;
+  image?: HelpImage;
+}
+
 export interface RowToggle {
   id: string;
   label: string;
@@ -117,6 +132,11 @@ export interface FormField {
   label: string;
   placeholder?: string;
   helpText?: string;
+  // Rich help behind a disclosure button (#122); an info block shows it inline.
+  help?: FieldHelp;
+  // Offer "I'm not sure, QP will help" (#122): the field is then marked for
+  // QP instead of blocking submit. Top-level fields only.
+  allowUnsure?: boolean;
   defaultValue?: any;
   
   // Validation
@@ -169,7 +189,9 @@ export interface FormStep {
   id: string;
   title: string;
   description?: string;
-  
+  // Section help with an optional image (#122), shown under the description.
+  help?: FieldHelp;
+
   // Conditional step visibility
   showIf?: ShowIfCondition;
 

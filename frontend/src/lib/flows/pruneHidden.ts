@@ -4,6 +4,7 @@
 import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
 import type { EvaluationContext, FormStep } from '@/lib/forms/types';
 import type { StepData } from '@/lib/flows/types';
+import { unsureKeyOf } from '@/lib/forms/unsure';
 
 function prunedStep(
   step: FormStep,
@@ -13,7 +14,9 @@ function prunedStep(
   const out: Record<string, unknown> = { ...stepData };
   for (const field of step.fields) {
     if (field.calculate) continue;
-    if (!shouldShowField(field, context)) delete out[field.id];
+    if (shouldShowField(field, context)) continue;
+    delete out[field.id];
+    delete out[unsureKeyOf(field.id)];
   }
   return out;
 }

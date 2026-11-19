@@ -21,6 +21,9 @@ import { FieldError } from './FieldError';
 import { FieldNotices, noticesIdOf } from './FieldNotices';
 import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
 import { LinkNote } from './LinkNote';
+import { HelpDisclosure } from './HelpDisclosure';
+import { InfoBlock } from './InfoBlock';
+import { UnsureChoice } from './UnsureChoice';
 import type { LinkState } from '@/lib/forms/linkedFields';
 import { fieldHelp, fieldLabel, fieldsetClass, fieldStack, monoInput, requiredMark } from './fieldStyles';
 
@@ -41,6 +44,9 @@ interface FieldRendererProps {
   // Linked field (#120): its state, and how to confirm or open the source.
   link?: LinkState;
   onOpenLinkSource?: () => void;
+  // "I'm not sure" (#122): the choice, and how to change it (fields with allowUnsure).
+  unsure?: boolean;
+  onUnsureChange?: (unsure: boolean) => void;
 }
 
 const NO_NOTICES: readonly RuleResult[] = [];
@@ -58,6 +64,8 @@ export function FieldRenderer({
   onRuleAction,
   link,
   onOpenLinkSource,
+  unsure = false,
+  onUnsureChange,
 }: FieldRendererProps) {
   const [calculatedValue, setCalculatedValue] = useState<CalculatedValue | null>(null);
 
@@ -102,9 +110,13 @@ export function FieldRenderer({
     );
   }
 
-  // A linked field shows its source value and is read-only, like a calculated one.
+  // An info block holds no answer: just its title and content (#122).
+  if (field.type === 'info') return <InfoBlock field={field} />;
+
+  // A linked field shows its source value and is read-only, like a calculated
+  // one; an unsure answer leaves the input disabled until it is unchecked.
   const isLinked = activeLink?.kind === 'linked';
-  const readOnly = !!field.calculate || isLinked;
+  const readOnly = !!field.calculate || isLinked || unsure;
   const displayValue = isLinked ? activeLink.value : field.calculate ? calculatedValue : value;
 
   // radio and multi-option checkbox fields render several inputs for one
@@ -112,6 +124,13 @@ export function FieldRenderer({
   // doesn't associate with anything (no single element has that id), which
   // is invisible to screen readers. A fieldset/legend groups them properly.
   const isGroup = field.type === 'radio' || isCheckboxGroup(field);
+
+  const helpLines = (
+    <>
+      {field.helpText && <p className={fieldHelp}>{field.helpText}</p>}
+      {field.help && <HelpDisclosure id={field.id} label={field.label} help={field.help} />}
+    </>
+  );
 
   const labelContent = (
     <>
@@ -128,9 +147,7 @@ export function FieldRenderer({
             {labelContent}
           </legend>
 
-          {field.helpText && (
-            <p className={fieldHelp}>{field.helpText}</p>
-          )}
+          {helpLines}
 
           {renderField()}
         </fieldset>
@@ -138,15 +155,16 @@ export function FieldRenderer({
         <>
           <Label htmlFor={field.id} className={cn('gap-0', fieldLabel)}>{labelContent}</Label>
 
-          {field.helpText && (
-            <p className={fieldHelp}>{field.helpText}</p>
-          )}
+          {helpLines}
 
           {renderField()}
         </>
       )}
 
-      {error && <FieldError>{error}</FieldError>}
+      {error && !unsure && <FieldError>{error}</FieldError>}
+      {field.allowUnsure && onUnsureChange && (
+        <UnsureChoice fieldId={field.id} checked={unsure} onChange={onUnsureChange} />
+      )}
       {activeLink && (
         <LinkNote
           id={linkId}

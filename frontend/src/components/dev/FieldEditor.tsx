@@ -11,6 +11,7 @@ import { FieldEditorValidation } from './FieldEditorValidation';
 import { FieldEditorOptions, hasOptionsEditor } from './FieldEditorOptions';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
 import { GroupEditor } from './GroupEditor';
+import { FieldEditorHelp } from './FieldEditorHelp';
 
 interface FieldEditorProps {
   field: FormField;
@@ -81,6 +82,10 @@ export function FieldEditor({
 
         {/* Basic Properties */}
         <FieldEditorBasic field={field} takenIds={takenIds} onUpdate={onUpdate} allowGroup={!nested} />
+
+        <div className="mt-4 border-t border-border pt-4">
+          <FieldEditorHelp field={field} nested={nested} onUpdate={onUpdate} />
+        </div>
 
         {field.type === 'group' && !nested && (
           <div className="mt-4 border-t border-border pt-4">

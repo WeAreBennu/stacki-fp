@@ -17,6 +17,7 @@ import { validateGroupRules } from './groupRules';
 import { checkOptionMembership } from './optionMembership';
 import { toggleKeyOf, validateToggleState } from './groupToggles';
 import { evaluateStepRules } from './rules';
+import { unsureKeyOf, unsureMessage } from './unsure';
 import type { RuleResult } from './ruleTypes';
 
 export interface SubmissionValidationResult extends ValidationResult {
@@ -44,12 +45,36 @@ function findUnknownFieldErrors(
   return errors;
 }
 
-// Keys a step may carry: its fields, plus the toggle state of each group.
+// Keys a step may carry: its fields (an info block holds none), the toggle
+// state of each group and the "not sure" choice of a field that offers it.
 function addKnownKeys(stepId: string, fields: FormField[], knownKeys: Set<string>) {
   for (const field of fields) {
+    if (field.type === 'info') continue;
     knownKeys.add(`${stepId}.${field.id}`);
     if (field.type === 'group') knownKeys.add(`${stepId}.${toggleKeyOf(field.id)}`);
+    if (field.allowUnsure) knownKeys.add(`${stepId}.${unsureKeyOf(field.id)}`);
   }
+}
+
+// An unsure answer (#122) is not checked and keeps no value: it is flagged
+// for QP review, which never blocks. A choice that is not a boolean is refused.
+function checkUnsure(
+  field: FormField,
+  stepId: string,
+  stepData: Record<string, any>,
+  out: { errors: Record<string, string>; warnings: RuleResult[]; corrected: Record<string, any> },
+): boolean {
+  if (!field.allowUnsure) return false;
+  const key = unsureKeyOf(field.id);
+  const flag = stepData[key];
+  if (flag !== undefined && typeof flag !== 'boolean') {
+    out.errors[`${stepId}.${key}`] = `${field.label} has an invalid value`;
+    return false;
+  }
+  if (flag !== true) return false;
+  delete out.corrected[field.id];
+  out.warnings.push({ ruleId: 'unsure', key: `${stepId}.${field.id}`, severity: 'review', message: unsureMessage(field.label) });
+  return true;
 }
 
 // Empty group rows are never stored, also for a hidden group or step.
@@ -108,7 +133,12 @@ export function validateSubmission(
         continue;
       }
 
-      if (!evaluateConditions(field.showIf, context)) {
+      if (!evaluateConditions(field.showIf, context) || field.type === 'info') {
+        continue;
+      }
+
+      const stepData = data[step.id] || {};
+      if (checkUnsure(field, step.id, stepData, { errors, warnings, corrected: correctedData[step.id] })) {
         continue;
       }
 
