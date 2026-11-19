@@ -29,7 +29,11 @@ const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'file', label: 'File upload' },
   { value: 'unit', label: 'Unit (number + unit)' },
   { value: 'group', label: 'Repeatable rows (group)' },
+  { value: 'info', label: 'Info block (no answer)' },
 ];
+
+// Group children may be neither groups nor info blocks (validation.ts).
+const TOP_LEVEL_ONLY: ReadonlySet<FieldType> = new Set(['group', 'info']);
 
 // Changing a field to a group gives it an empty child list and the default
 // row limits (1 to 25 rows).
@@ -39,7 +43,7 @@ function changeType(field: FormField, type: FieldType): FormField {
 }
 
 export function FieldEditorBasic({ field, takenIds, onUpdate, allowGroup = true }: FieldEditorBasicProps) {
-  const types = FIELD_TYPES.filter((type) => allowGroup || type.value !== 'group');
+  const types = FIELD_TYPES.filter((type) => allowGroup || !TOP_LEVEL_ONLY.has(type.value));
   const labelId = `field-label-${field.id}`;
   const idInputId = `field-id-${field.id}`;
   const typeId = `field-type-${field.id}`;

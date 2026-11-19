@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/submissions/submissionService', () => ({ getMySubmissionByReference: vi.fn() }));
 vi.mock('@/lib/pdf', () => ({
+  CLIENT_AUDIENCE: { kind: 'client' },
   loadSubmissionSections: vi.fn().mockResolvedValue([{ title: 'Back grinding', fields: [] }]),
 }));
 
@@ -53,6 +54,6 @@ describe('GET /api/submissions/mine/[reference]/sections', () => {
       submittedAt: '2026-01-01T00:00:00Z',
       sections: [{ title: 'Back grinding', fields: [] }],
     });
-    expect(loadSubmissionSections).toHaveBeenCalledWith(SUBMISSION);
+    expect(loadSubmissionSections).toHaveBeenCalledWith(SUBMISSION, { kind: 'client' });
   });
 });

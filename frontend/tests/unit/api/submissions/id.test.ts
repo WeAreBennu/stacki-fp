@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry: vi.fn() }));
 vi.mock('@/lib/forms/formService', () => ({ getFormSchema: vi.fn() }));
 vi.mock('@/lib/flows/flowService', () => ({ loadPinnedModules: vi.fn() }));
+vi.mock('@/lib/submissions/internalDataService', () => ({
+  getInternalData: vi.fn(async () => ({ data: {}, version: 0 })),
+}));
 
 vi.mock('@/lib/submissions/submissionService', async importActual => ({
   ...(await importActual<typeof import('@/lib/submissions/submissionService')>()),
@@ -192,6 +195,7 @@ describe('GET /api/submissions/[id] flow sections', () => {
     const body = await (await GET(ctx(admin))).json();
     expect(loadPinnedModules).toHaveBeenCalledWith(pins);
     expect(body.flow_sections[0].path).toBe('start');
+    expect(body.internal).toEqual({ data: {}, version: 0, sections: [] });
   });
 
   it('leaves flow_sections out when the pinned modules cannot be loaded', async () => {

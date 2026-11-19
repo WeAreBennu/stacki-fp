@@ -21,6 +21,7 @@ const fieldTypeSchema = z.enum([
   'file',
   'unit',
   'group',
+  'info',
 ]);
 
 const comparisonOperatorSchema = z.enum([
@@ -108,6 +109,23 @@ const unitOptionSchema = z.object({
   conversionFactor: z.number().optional(),
 });
 
+// Help images are data URLs saved with the module (#122), so the schema
+// carries them with its version. Raster or SVG images only, kept small.
+export const HELP_IMAGE_MAX_CHARS = 700_000;
+const helpImageSchema = z
+  .object({
+    src: z
+      .string()
+      .max(HELP_IMAGE_MAX_CHARS, 'The image is too large (at most about 500 KB)')
+      .regex(/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/, 'The image must be a PNG, JPEG, WebP, GIF or SVG file'),
+    alt: z.string().trim().min(1, 'Describe the image for screen reader users (alt text)'),
+  })
+  .strict();
+
+const fieldHelpSchema = z
+  .object({ text: z.string().max(4000).optional(), image: helpImageSchema.optional() })
+  .strict();
+
 const rowToggleSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
@@ -136,6 +154,12 @@ const childFieldSchema: z.ZodType<any> = z.lazy(() =>
     .refine((field) => field.type !== 'group', {
       message: 'Groups cannot be nested inside a group',
     })
+    .refine((field) => field.type !== 'info' && !field.allowUnsure, {
+      message: 'A group child cannot be an info block or offer "not sure"',
+    })
+    .refine((field) => !field.internal, {
+      message: 'A group child cannot be internal; mark the group internal instead',
+    })
     .refine((field) => !(field.options ?? []).some((option: { showIf?: unknown }) => option.showIf), {
       message: 'Options of a group child cannot have conditions',
     })
@@ -149,6 +173,8 @@ const formFieldSchema = z
   disabled: z.boolean().optional(),
   placeholder: z.string().optional(),
   helpText: z.string().optional(),
+  help: fieldHelpSchema.optional(),
+  allowUnsure: z.boolean().optional(),
   defaultValue: z.any().optional(),
   validation: fieldValidationSchema.optional(),
   showIf: showIfSchema.optional(),
@@ -171,6 +197,7 @@ const formFieldSchema = z
   minRows: z.number().int().min(0).optional(),
   maxRows: z.number().int().min(1).max(25).optional(),
   rowToggles: z.array(rowToggleSchema).optional(),
+  internal: z.boolean().optional(),
   })
   .superRefine((field, ctx) => {
     if (field.calculate) checkFormula(field.calculate.formula, ctx);
@@ -190,9 +217,11 @@ const formStepSchema = z.object({
   title: z.string().min(1),
   description: z.string().optional(),
   disabled: z.boolean().optional(),
+  help: fieldHelpSchema.optional(),
   showIf: showIfSchema.optional(),
   fields: z.array(formFieldSchema),
   rules: rulesSchema(showIfSchema).optional(),
+  internal: z.boolean().optional(),
 }).superRefine((step, ctx) => {
   checkSumTargets(step, ctx);
   checkRuleAnchors(step, ctx);

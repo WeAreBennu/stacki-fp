@@ -18,6 +18,9 @@ import { SwitchOffToggle, setDisabled } from './SwitchOffToggle';
 import type { FieldReference } from '@/lib/forms/fieldReferences';
 
 const NONE: readonly FieldReference[] = [];
+import { FieldEditorHelp } from './FieldEditorHelp';
+import { InternalToggle } from './InternalToggle';
+import { setInternal } from '@/lib/forms/internalFields';
 
 interface FieldEditorProps {
   field: FormField;
@@ -97,9 +100,19 @@ export function FieldEditor({
         {/* Basic Properties */}
         <FieldEditorBasic field={field} takenIds={takenIds} onUpdate={onUpdate} allowGroup={!nested} />
 
-        {/* Used by, and switching off: top-level fields only. */}
+        <div className="mt-4 border-t border-border pt-4">
+          <FieldEditorHelp field={field} nested={nested} onUpdate={onUpdate} />
+        </div>
+
+        {/* Top-level fields only: internal, used by, and switching off. */}
         {!nested && (
           <div className="mt-3 space-y-3">
+            <InternalToggle
+              id={`${field.id}-internal`}
+              of="field"
+              checked={!!field.internal}
+              onChange={(internal) => onUpdate(setInternal(field, internal))}
+            />
             <UsedByList id={`${field.id}-used-by`} usages={usedBy} />
             <SwitchOffToggle
               id={`${field.id}-disabled`}

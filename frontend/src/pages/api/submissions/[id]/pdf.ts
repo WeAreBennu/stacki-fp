@@ -13,12 +13,17 @@ import { logger } from '@/lib/logging/logger';
 import {
   buildPdfInput,
   loadBrandAssets,
+  CLIENT_AUDIENCE,
   loadSubmissionSections,
+  type SectionsAudience,
   lookupReviewerEmail,
   pdfFilename,
   renderSubmissionPdf,
 } from '@/lib/pdf';
 import { ZodError } from 'zod';
+
+import { getInternalData } from '@/lib/submissions/internalDataService';
+import { createServerClient } from '@/lib/db/supabase';
 
 export const prerender = false;
 
@@ -43,7 +48,12 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
 
     const copy = isStaff && url.searchParams.get('copy') === 'internal' ? 'internal' : 'customer';
 
-    const sections = await loadSubmissionSections(submission);
+    // The internal copy shows the internal (QP only) fields; the customer copy never does (#121).
+    const audience: SectionsAudience =
+      copy === 'internal'
+        ? { kind: 'staff', internal: (await getInternalData(createServerClient(), submission.id)).data }
+        : CLIENT_AUDIENCE;
+    const sections = await loadSubmissionSections(submission, audience);
     const reviewedByEmail = copy === 'internal' ? await lookupReviewerEmail(submission.reviewed_by) : null;
     const pdfInput = buildPdfInput(submission, sections, copy, reviewedByEmail);
     const assets = await loadBrandAssets();

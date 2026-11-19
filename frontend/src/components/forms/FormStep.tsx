@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { FormStep as FormStepType, EvaluationContext } from '@/lib/forms/types';
 import { StepFields } from './StepFields';
+import { HelpContent } from './HelpContent';
 
 interface FormStepProps {
   step: FormStepType;
@@ -20,6 +21,7 @@ export function FormStep({ step, stepData, errors, onFieldChange, context }: For
         {step.description && (
           <p className="text-sm text-muted-foreground">{step.description}</p>
         )}
+        {step.help && <HelpContent help={step.help} />}
       </CardHeader>
 
       <CardContent>
