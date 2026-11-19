@@ -95,6 +95,9 @@ const fieldValidationSchema = z.object({
 const selectOptionSchema = z.object({
   label: z.string().min(1),
   value: z.string().min(1),
+  showIf: showIfSchema.optional(),
+  whenUnavailable: z.enum(['hide', 'disable']).optional(),
+  unavailableMessage: z.string().min(1).optional(),
 });
 
 const unitOptionSchema = z.object({
@@ -133,6 +136,9 @@ const childFieldSchema: z.ZodType<any> = z.lazy(() =>
     })
     .refine((field) => !field.internal, {
       message: 'A group child cannot be internal; mark the group internal instead',
+    })
+    .refine((field) => !(field.options ?? []).some((option: { showIf?: unknown }) => option.showIf), {
+      message: 'Options of a group child cannot have conditions',
     })
 );
 
