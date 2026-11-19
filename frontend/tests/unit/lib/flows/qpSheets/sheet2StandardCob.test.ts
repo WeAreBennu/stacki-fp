@@ -68,7 +68,8 @@ describe('QP sheet 2: standard chip on board with blanks', () => {
   it('flags a QP lid on these 310 um die for QP review (QP lids take at most 12 mil / 305 um), without blocking', () => {
     const result = submit(sheet2('qp'));
     expect(result.valid).toBe(true);
-    expect(result.warnings).toEqual([expect.objectContaining({
+    // Review flags only: the filled order's generic shipping split warns too.
+    expect(result.warnings.filter((w) => w.severity === 'review')).toEqual([expect.objectContaining({
       section: buildSection('sealing'), key: 'sealing.configurations[0].lid', severity: 'review',
       message: 'With a QP lid the die can be at most 12 mil (305 µm) thick.',
     })]);

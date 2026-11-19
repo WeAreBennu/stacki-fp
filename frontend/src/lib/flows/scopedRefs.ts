@@ -28,6 +28,12 @@ export function resolveReference(ref: string, context: EvaluationContext): unkno
     return context.scope?.build?.modules[p1]?.[p2]?.[p3];
   }
 
+  // Every build's value of one field, in build order (#200): read by a rule
+  // operand with aggregate "total". Sections inside a build see none.
+  if (parts.length === 4 && p0 === 'builds' && p1 && p2 && p3) {
+    return context.scope?.builds?.map((modules) => modules[p1]?.[p2]?.[p3]);
+  }
+
   console.warn(`Invalid field reference: ${ref}`);
   return undefined;
 }

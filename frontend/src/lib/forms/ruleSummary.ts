@@ -20,6 +20,7 @@ function anchorLabel(rule: FieldRule, step: FormStep): string {
 export function operandText(operand: RuleOperand): string {
   if ('value' in operand) return operand.unit ? `${operand.value} ${operand.unit}` : String(operand.value);
   if (!operand.aggregate) return operand.ref;
+  if (operand.aggregate === 'total') return `the total over all builds of ${operand.ref}`;
   return `${AGGREGATE_WORDS[operand.aggregate]} ${operand.ref}.${operand.child}`;
 }
 

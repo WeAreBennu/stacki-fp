@@ -11,9 +11,12 @@ export type RuleSeverity = 'error' | 'review' | 'warning';
 // A field reference reads one value (same syntax as showIf refs). With an
 // aggregate it reads a group's rows: "sum" adds a child up, "any" / "all"
 // hold when some / every filled row's child satisfies the comparison.
+// With aggregate "total" the ref reads a list ("builds.<key>.<step>.<field>",
+// one value per build) and stands for its sum.
 export type RuleOperand =
   | { ref: string; aggregate?: undefined }
   | { ref: string; aggregate: 'any' | 'all' | 'sum'; child: string }
+  | { ref: string; aggregate: 'total'; child?: undefined }
   | { value: number | string; unit?: string };
 
 export type RuleAction =

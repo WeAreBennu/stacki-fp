@@ -253,7 +253,7 @@ describe('POST /api/forms/[id]/rollback', () => {
 
     expect(getFormSchemaVersion).toHaveBeenCalledWith('form-1', 1);
     expect(response.status).toBe(400);
-    expect(body.violations).toHaveLength(3);
+    expect(body.violations).toHaveLength(4);
     expect(rollbackFormSchema).not.toHaveBeenCalled();
   });
 

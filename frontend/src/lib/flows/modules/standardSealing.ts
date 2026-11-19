@@ -4,6 +4,7 @@
 import type { ModuleSeed } from '../types';
 import { count, group, opt, optional, radio, select, text, upload, when } from './fields';
 import { sealingRules } from './sealingRules';
+import { sealQuantityRule } from './quantityRules';
 
 const lid = when('row.method', 'lid');
 
@@ -11,12 +12,12 @@ export const standardSealing: ModuleSeed = {
   slug: 'standard-sealing',
   name: 'Sealing',
   description:
-    'Sealing configurations and lead trim. Left out for now: configurations adding up to the build quantity, customer lids added to the materials list (rules layer).',
+    'Sealing configurations and lead trim. Left out for now: customer lids added to the materials list.',
   steps: [
     {
       id: 'sealing',
       title: 'Sealing',
-      rules: sealingRules(),
+      rules: [...sealingRules(), sealQuantityRule('configurations', 'config_quantity')],
       fields: [
         group('configurations', 'Sealing configurations', [
           count('config_quantity', 'Quantity'),

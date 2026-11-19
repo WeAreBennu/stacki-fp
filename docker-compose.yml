@@ -67,6 +67,7 @@ services:
       - ./supabase/migrations/20261118130000_build_sheet_module_rules.sql:/docker-entrypoint-initdb.d/migrations/20261118130000_build_sheet_module_rules.sql
       - ./supabase/migrations/20261118140000_build_sheet_rule_warnings.sql:/docker-entrypoint-initdb.d/migrations/20261118140000_build_sheet_rule_warnings.sql
       - ./supabase/migrations/20261118150000_link_die_info_to_wafer_prep.sql:/docker-entrypoint-initdb.d/migrations/20261118150000_link_die_info_to_wafer_prep.sql
+      - ./supabase/migrations/20261119130000_build_sheet_quantity_rules.sql:/docker-entrypoint-initdb.d/migrations/20261119130000_build_sheet_quantity_rules.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

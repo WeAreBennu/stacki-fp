@@ -6,15 +6,16 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 
-const sql = readFileSync(
-  resolve(import.meta.dirname, '../../../../supabase/migrations/20261118130000_build_sheet_module_rules.sql'),
-  'utf8',
+// Each migration sets whole step rule lists; a later one replaces an earlier row.
+const MIGRATIONS = ['20261118130000_build_sheet_module_rules', '20261119130000_build_sheet_quantity_rules'];
+const sqls = MIGRATIONS.map((name) =>
+  readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${name}.sql`), 'utf8'),
 );
 const ROW = /\('([a-z-]+)', '([a-z_]+)', '((?:[^']|'')*)'::jsonb\)/g;
 
 function migrationRows(): Record<string, unknown> {
   return Object.fromEntries(
-    [...sql.matchAll(ROW)].map(([, slug, stepId, json]) => [`${slug}/${stepId}`, JSON.parse(json.replace(/''/g, "'"))]),
+    sqls.flatMap((sql) => [...sql.matchAll(ROW)]).map(([, slug, stepId, json]) => [`${slug}/${stepId}`, JSON.parse(json.replace(/''/g, "'"))]),
   );
 }
 
@@ -24,7 +25,7 @@ function seedRules(): Record<string, unknown> {
   );
 }
 
-describe('20261118130000_build_sheet_module_rules', () => {
+describe('module rules migrations (20261118130000, 20261119130000)', () => {
   it('sets exactly the rules the module seeds carry', () => {
     expect(Object.keys(seedRules()).length).toBeGreaterThan(0);
     expect(migrationRows()).toEqual(seedRules());

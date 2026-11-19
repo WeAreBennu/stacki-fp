@@ -28,6 +28,13 @@ function childValues(ref: string, child: string, context: EvaluationContext): un
 
 const sumOf = (values: unknown[]): number => values.reduce<number>((total, v) => total + toComparable(v), 0);
 
+// The sum of a list ref's filled values; none filled is blank.
+function listTotal(ref: string, context: EvaluationContext): OperandValues | null {
+  const list = resolveReference(ref, context);
+  const values = Array.isArray(list) ? list.filter((v) => !isBlank(v)) : [];
+  return values.length === 0 ? null : { quantifier: 'one', values: [sumOf(values)] };
+}
+
 export function operandValues(operand: RuleOperand, context: EvaluationContext): OperandValues | null {
   if ('value' in operand) {
     const value = operand.unit ? { value: operand.value, unit: operand.unit } : operand.value;
@@ -37,6 +44,7 @@ export function operandValues(operand: RuleOperand, context: EvaluationContext):
     const value = resolveReference(operand.ref, context);
     return isBlank(value) ? null : { quantifier: 'one', values: [value] };
   }
+  if (operand.aggregate === 'total') return listTotal(operand.ref, context);
   const values = childValues(operand.ref, operand.child, context);
   if (values.length === 0) return null;
   if (operand.aggregate === 'sum') return { quantifier: 'one', values: [sumOf(values)] };

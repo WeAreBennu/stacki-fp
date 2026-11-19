@@ -2,6 +2,7 @@
 // shipping notice emails. The review page, missing-field summary, QP-only
 // fields and notifying the salesperson are sub-project 4.
 import type { ModuleSeed } from '../types';
+import { shippingSplitRule } from './quantityRules';
 import { count, group, longText, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
 
 const CARRIERS = [opt('fedex', 'FedEx'), opt('dhl', 'DHL'), opt('ups', 'UPS'), opt('courier', 'Courier')];
@@ -11,7 +12,7 @@ export const sharedEnding: ModuleSeed = {
   slug: 'shared-ending',
   name: 'Shipping and instructions',
   description:
-    'Instructions, rejects and shipping. Left out for now: rich text, saved addresses, quantity splits adding up to the total, the review page and QP-only fields (sub-projects 3 and 4, rules layer).',
+    'Instructions, rejects and shipping; split quantities should add up to all builds (warning). Left out for now: saved addresses (#198) and the review page.',
   steps: [
     {
       id: 'instructions',
@@ -26,6 +27,7 @@ export const sharedEnding: ModuleSeed = {
     {
       id: 'shipping',
       title: 'Shipping',
+      rules: [shippingSplitRule()],
       fields: [
         radio('shipping_method', 'Shipping method', [
           ...CARRIERS,

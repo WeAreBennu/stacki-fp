@@ -67,6 +67,10 @@ function targetsOf(def: FlowDefinition, from: string, ref: string): FieldTarget[
   if (parts.length === 4 && p0 === 'build' && p1 && p2 && p3) {
     return buildTargets(def, from, p1, p2, p3);
   }
+  // An order-wide total reads the field of every build type that has the key.
+  if (parts.length === 4 && p0 === 'builds' && p1 && p2 && p3) {
+    return Object.keys(def.layouts).flatMap((type) => buildTargets(def, `layout:${type}:${p1}`, p1, p2, p3));
+  }
   return [];
 }
 

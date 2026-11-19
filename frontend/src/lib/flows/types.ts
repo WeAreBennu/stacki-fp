@@ -36,6 +36,8 @@ export interface BuildMeta { type: BuildType; name: string; dieArrival: DieArriv
 export interface FlowScope {
   start: StepData; furnished: StepData; waferPrep: StepData | null;
   build?: { meta: BuildMeta; modules: Record<string, StepData> };
+  // Every build's module answers, for order-wide totals (#200: shipping).
+  builds?: Array<Record<string, StepData>>;
 }
 
 export interface ModuleSchema { slug: string; name: string; revision: number; steps: FormStep[] }

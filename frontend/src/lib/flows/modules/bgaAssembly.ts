@@ -1,6 +1,7 @@
 // BGA build sections opened by the assembly type (board: BGA, Flip Chip, COB):
 // flip chip, SMT, and the seal quantities that follow wire bond.
 import type { ModuleSeed } from '../types';
+import { sealQuantityRule } from './quantityRules';
 import { count, group, length, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
 
 export const bgaFlipChip: ModuleSeed = {
@@ -55,11 +56,12 @@ const overmolded = anySeal('overmolded');
 export const bgaSealing: ModuleSeed = {
   slug: 'bga-sealing',
   name: 'Sealing',
-  description: 'Seal quantity per method. Left out for now: seal quantities adding up to the build quantity (rules layer).',
+  description: 'Seal quantity per method; the quantities should add up to the build quantity (QP review).',
   steps: [
     {
       id: 'sealing',
       title: 'Sealing',
+      rules: [sealQuantityRule('seals', 'seal_quantity')],
       fields: [
         group('seals', 'Seal methods', [
           select('seal_method', 'Method', [
