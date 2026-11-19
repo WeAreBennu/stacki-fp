@@ -4,7 +4,12 @@ vi.mock('@/lib/submissions/submissionService', () => ({ getSubmission: vi.fn() }
 vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/lib/logging/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@sentry/astro', () => ({ captureException: vi.fn() }));
+vi.mock('@/lib/submissions/internalDataService', () => ({
+  getInternalData: vi.fn(async () => ({ data: { start: { qp: { a: 1 } } }, version: 1 })),
+}));
+vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({})) }));
 vi.mock('@/lib/pdf', () => ({
+  CLIENT_AUDIENCE: { kind: 'client' },
   buildPdfInput: vi.fn((submission, sections, copy, reviewedByEmail) => ({
     submission,
     sections,
@@ -106,6 +111,8 @@ describe('GET /api/submissions/[id]/pdf', () => {
 
     await GET(ctx({ id: 'admin-1', role: 'admin' }, '?copy=internal'));
     expect(asStaff).toHaveBeenLastCalledWith(expect.objectContaining({ copy: 'internal' }), expect.anything());
+    // #121: the internal copy carries the internal (QP only) values.
+    expect(vi.mocked(loadSubmissionSections).mock.lastCall?.[1]).toEqual({ kind: 'staff', internal: { start: { qp: { a: 1 } } } });
 
     await GET(ctx({ id: 'owner-1', role: 'client' }, '?copy=internal'));
     expect(asStaff).toHaveBeenLastCalledWith(expect.objectContaining({ copy: 'customer' }), expect.anything());

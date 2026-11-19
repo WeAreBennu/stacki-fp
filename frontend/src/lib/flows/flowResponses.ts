@@ -5,6 +5,7 @@ import type { AuthorizedUser } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { BUILD_SHEET_FLOW, moduleSlugsOf } from '@/lib/flows/buildSheet';
 import { emptyAnswers } from '@/lib/flows/answers';
+import { clientModules } from '@/lib/flows/clientModules';
 import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors';
 import { getFlowDraft } from '@/lib/flows/flowDrafts';
 import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flows/flowService';
@@ -28,7 +29,8 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
     const pins =
       draft?.module_revisions ??
       (await latestModuleRevisions(moduleSlugsOf(BUILD_SHEET_FLOW)));
-    const modules = await loadPinnedModules(pins);
+    // Internal (QP only) steps and fields never reach the browser (#121).
+    const modules = clientModules(await loadPinnedModules(pins));
     const answers = draft
       ? migrateFlowAnswers(draft.data, draft.flow_version ?? 1)
       : emptyAnswers();
