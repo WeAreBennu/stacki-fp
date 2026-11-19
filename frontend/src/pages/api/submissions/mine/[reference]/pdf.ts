@@ -11,6 +11,7 @@ import { logger } from '@/lib/logging/logger';
 import {
   buildPdfInput,
   loadBrandAssets,
+  CLIENT_AUDIENCE,
   loadSubmissionSections,
   pdfFilename,
   renderSubmissionPdf,
@@ -33,7 +34,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     const submission = await getMySubmissionByReference(reference, authResult.id);
     if (!submission) return notFound();
 
-    const sections = await loadSubmissionSections(submission as any);
+    const sections = await loadSubmissionSections(submission as any, CLIENT_AUDIENCE);
     const pdfInput = buildPdfInput(submission as any, sections, 'customer', null);
     const assets = await loadBrandAssets();
     const bytes = await renderSubmissionPdf(pdfInput, assets);

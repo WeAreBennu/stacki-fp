@@ -7,6 +7,7 @@ import type { FormSchema } from '@/lib/forms/types';
 import { submitForm } from '@/lib/forms/formService';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { flowAnswersSchema } from '@/lib/flows/flowAnswersSchema';
+import { clientModules } from '@/lib/flows/clientModules';
 import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors';
 import { getFlowDraft, saveFlowDraft } from '@/lib/flows/flowDrafts';
 import { jsonResponse } from '@/lib/flows/flowResponses';
@@ -78,7 +79,9 @@ export async function submitFlowResponse(
     const pins = draft?.module_revisions ?? parsePins(envelope.pins);
     if (!pins) return jsonResponse({ error: 'Pins required' }, 400);
 
-    const modules = await loadPinnedModules(pins);
+    // A client submits against what it was shown: internal (QP only) fields
+    // are unknown here, so they never block and a posted value is refused (#121).
+    const modules = clientModules(await loadPinnedModules(pins));
     const answers = migrateFlowAnswers(
       envelope.data,
       draft?.flow_version ?? BUILD_SHEET_FLOW.version,

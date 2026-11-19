@@ -140,6 +140,10 @@ export interface FormField {
   // shared by all rows (e.g. "Lot number is the same for all wafers").
   rowToggles?: RowToggle[];
 
+  // Internal (QP only, #121): never sent to clients; only admin and developer
+  // users see and edit it, on the submission detail page.
+  internal?: boolean;
+
   // Linked field (#120): shows, read-only, the value of a field asked earlier
   // while that source is active; editable otherwise.
   linkedTo?: FieldLink;
@@ -177,6 +181,9 @@ export interface FormStep {
 
   // Cross-field rules checked on this step (see ruleTypes.ts).
   rules?: FieldRule[];
+
+  // Internal (QP only, #121): the whole step is hidden from clients.
+  internal?: boolean;
 }
 
 export interface FormSchema {
