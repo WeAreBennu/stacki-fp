@@ -1,4 +1,4 @@
-// Finds every cross-section reference (conditions and rules) and the module field it reads.
+// Finds every cross-section reference (conditions, option conditions, links and rules) and the module field it reads.
 import { refsOfRule, refsOfShowIf } from '@/lib/forms/ruleRefs';
 import type { ShowIfCondition } from '@/lib/forms/types';
 import type { FlowDefinition, ModuleSeed } from '@/lib/flows/types';
@@ -22,6 +22,7 @@ function collectRefs(def: FlowDefinition, seeds: ModuleSeed[]): Array<{ from: st
       }
       for (const field of step.fields) {
         push(seed.slug, field.showIf);
+        for (const option of field.options ?? []) push(seed.slug, option.showIf);
         if (field.linkedTo) {
           for (const ref of [field.linkedTo.ref, ...refsOfShowIf(field.linkedTo.when)]) out.push({ from: seed.slug, ref });
         }

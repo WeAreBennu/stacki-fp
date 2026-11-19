@@ -13,6 +13,9 @@ interface ConditionalLogicEditorProps {
   allSteps: FormStep[];
   currentStepId: string;
   onUpdate: (conditions: ShowIfCondition | undefined) => void;
+  // What the conditions control, e.g. "Offer this option if" (#117).
+  heading?: string;
+  emptyText?: string;
 }
 
 function toGroup(conditions: ShowIfCondition | undefined): ConditionGroup {
@@ -26,6 +29,8 @@ export function ConditionalLogicEditor({
   allSteps,
   currentStepId,
   onUpdate,
+  heading = 'Show this field if',
+  emptyText = 'Always visible. Add a rule to show this only when another answer matches.',
 }: ConditionalLogicEditorProps) {
   const availableFields = getAvailableFields(allSteps, currentStepId);
 
@@ -44,11 +49,11 @@ export function ConditionalLogicEditor({
 
   return (
     <div className="space-y-3">
-      <Label className={eyebrow}>Show this field if</Label>
+      <Label className={eyebrow}>{heading}</Label>
 
       {group.rules.length === 0 && (
         <div className="rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground">
-          Always visible. Add a rule to show this only when another answer matches.
+          {emptyText}
         </div>
       )}
 

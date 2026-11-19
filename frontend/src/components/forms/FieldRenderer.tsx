@@ -5,9 +5,7 @@ import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
 import { computeCalculatedField, sameCalculatedValue, type CalculatedValue } from '@/lib/forms/calculatedField';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
@@ -21,6 +19,9 @@ import { FieldError } from './FieldError';
 import { FieldNotices, noticesIdOf } from './FieldNotices';
 import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
 import { LinkNote } from './LinkNote';
+import { OptionInputs, type OptionKind } from './OptionInputs';
+import { OptionsNotice } from './OptionsNotice';
+import { useOptionChoices } from './useOptionChoices';
 import type { LinkState } from '@/lib/forms/linkedFields';
 import { fieldHelp, fieldLabel, fieldsetClass, fieldStack, monoInput, requiredMark } from './fieldStyles';
 
@@ -79,7 +80,15 @@ export function FieldRenderer({
   const noticesId = noticesIdOf(field.id);
   const linkId = `${field.id}-link`;
   const activeLink = link && link.kind !== 'none' && field.linkedTo ? link : undefined;
-  const describedBy = [notices.length > 0 ? noticesId : '', activeLink ? linkId : ''].filter(Boolean).join(' ') || undefined;
+  const isLinked = activeLink?.kind === 'linked';
+  const readOnly = !!field.calculate || isLinked;
+  const choices = useOptionChoices(field, value, context, onChange, readOnly);
+  const optionsNoticeId = `${field.id}-options`;
+  const describedBy = [
+    notices.length > 0 ? noticesId : '',
+    activeLink ? linkId : '',
+    choices.cleared ? optionsNoticeId : '',
+  ].filter(Boolean).join(' ') || undefined;
   const invalid = !!error || notices.some((notice) => notice.severity !== 'warning');
   const fieldNotices = <FieldNotices id={noticesId} results={notices} onAction={onRuleAction} />;
 
@@ -103,8 +112,6 @@ export function FieldRenderer({
   }
 
   // A linked field shows its source value and is read-only, like a calculated one.
-  const isLinked = activeLink?.kind === 'linked';
-  const readOnly = !!field.calculate || isLinked;
   const displayValue = isLinked ? activeLink.value : field.calculate ? calculatedValue : value;
 
   // radio and multi-option checkbox fields render several inputs for one
@@ -147,6 +154,7 @@ export function FieldRenderer({
       )}
 
       {error && <FieldError>{error}</FieldError>}
+      {choices.conditional && <OptionsNotice id={optionsNoticeId} text={choices.notice} cleared={choices.cleared} />}
       {activeLink && (
         <LinkNote
           id={linkId}
@@ -159,6 +167,21 @@ export function FieldRenderer({
       {fieldNotices}
     </div>
   );
+
+  function optionInputs(kind: OptionKind) {
+    return (
+      <OptionInputs
+        kind={kind}
+        field={field}
+        shown={choices.shown}
+        value={displayValue}
+        onChange={onChange}
+        readOnly={readOnly}
+        invalid={invalid}
+        describedBy={describedBy}
+      />
+    );
+  }
 
   function renderField() {
     switch (field.type) {
@@ -223,59 +246,12 @@ export function FieldRenderer({
         );
 
       case 'select':
-        return (
-          <Select value={displayValue || ''} onValueChange={onChange} disabled={readOnly}>
-            <SelectTrigger id={field.id} aria-invalid={invalid} aria-describedby={describedBy}>
-              <SelectValue placeholder={field.placeholder || 'Choose...'} />
-            </SelectTrigger>
-            <SelectContent>
-              {field.options?.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        );
-
       case 'radio':
-        return (
-          <RadioGroup value={displayValue || ''} onValueChange={onChange} disabled={readOnly}>
-            {field.options?.map((option) => (
-              <div key={option.value} className="flex items-center gap-2">
-                <RadioGroupItem value={option.value} id={`${field.id}-${option.value}`} />
-                <Label htmlFor={`${field.id}-${option.value}`} className="font-normal">{option.label}</Label>
-              </div>
-            ))}
-          </RadioGroup>
-        );
+        return optionInputs(field.type);
 
       case 'checkbox':
         if (field.options && field.options.length > 0) {
-          // Multiple checkboxes
-          const selectedValues = Array.isArray(displayValue) ? displayValue : [];
-          
-          return (
-            <div className="flex flex-col gap-3">
-              {field.options.map((option) => (
-                <div key={option.value} className="flex items-center gap-2">
-                  <Checkbox
-                    id={`${field.id}-${option.value}`}
-                    checked={selectedValues.includes(option.value)}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        onChange([...selectedValues, option.value]);
-                      } else {
-                        onChange(selectedValues.filter((v: string) => v !== option.value));
-                      }
-                    }}
-                    disabled={readOnly}
-                  />
-                  <Label htmlFor={`${field.id}-${option.value}`} className="font-normal">{option.label}</Label>
-                </div>
-              ))}
-            </div>
-          );
+          return optionInputs('checkboxes');
         } else {
           // Single checkbox
           return (
