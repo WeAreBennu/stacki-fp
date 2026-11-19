@@ -10,8 +10,11 @@ import { FieldEditorBasic } from './FieldEditorBasic';
 import { FieldEditorValidation } from './FieldEditorValidation';
 import { FieldEditorOptions, hasOptionsEditor } from './FieldEditorOptions';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
+import { OptionConditionsEditor } from './OptionConditionsEditor';
 import { GroupEditor } from './GroupEditor';
 import { FieldEditorHelp } from './FieldEditorHelp';
+import { InternalToggle } from './InternalToggle';
+import { setInternal } from '@/lib/forms/internalFields';
 
 interface FieldEditorProps {
   field: FormField;
@@ -86,6 +89,17 @@ export function FieldEditor({
         <div className="mt-4 border-t border-border pt-4">
           <FieldEditorHelp field={field} nested={nested} onUpdate={onUpdate} />
         </div>
+        {/* Group children follow their group: internal is a top-level flag. */}
+        {!nested && (
+          <div className="mt-3">
+            <InternalToggle
+              id={`${field.id}-internal`}
+              of="field"
+              checked={!!field.internal}
+              onChange={(internal) => onUpdate(setInternal(field, internal))}
+            />
+          </div>
+        )}
 
         {field.type === 'group' && !nested && (
           <div className="mt-4 border-t border-border pt-4">
@@ -103,6 +117,17 @@ export function FieldEditor({
         {hasOptionsEditor(field) && (
           <div className="mt-4 border-t border-border pt-4">
             <FieldEditorOptions field={field} onUpdate={onUpdate} />
+            {/* Option conditions are refused on group children (validation.ts). */}
+            {!nested && field.type !== 'unit' && (
+              <div className="mt-4">
+                <OptionConditionsEditor
+                  field={field}
+                  allSteps={allSteps}
+                  currentStepId={currentStepId}
+                  onUpdate={onUpdate}
+                />
+              </div>
+            )}
           </div>
         )}
 

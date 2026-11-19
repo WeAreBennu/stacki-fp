@@ -90,6 +90,15 @@ export interface FieldValidation {
 export interface SelectOption {
   label: string;
   value: string;
+  // Conditional option (#117): offered only while this holds, same format
+  // as a field's showIf. Top-level fields only, not group children.
+  showIf?: ShowIfCondition;
+  // While the condition fails: 'hide' the option (default), or 'disable' it,
+  // shown greyed out with the reason so the user sees an answer caused it.
+  whenUnavailable?: 'hide' | 'disable';
+  // Why the option is unavailable: shown next to a disabled option, and when
+  // a chosen value is cleared or refused.
+  unavailableMessage?: string;
 }
 
 export interface UnitOption {
@@ -160,6 +169,10 @@ export interface FormField {
   // shared by all rows (e.g. "Lot number is the same for all wafers").
   rowToggles?: RowToggle[];
 
+  // Internal (QP only, #121): never sent to clients; only admin and developer
+  // users see and edit it, on the submission detail page.
+  internal?: boolean;
+
   // Linked field (#120): shows, read-only, the value of a field asked earlier
   // while that source is active; editable otherwise.
   linkedTo?: FieldLink;
@@ -199,6 +212,9 @@ export interface FormStep {
 
   // Cross-field rules checked on this step (see ruleTypes.ts).
   rules?: FieldRule[];
+
+  // Internal (QP only, #121): the whole step is hidden from clients.
+  internal?: boolean;
 }
 
 export interface FormSchema {

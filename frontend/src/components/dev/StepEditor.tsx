@@ -13,6 +13,8 @@ import type { FormStep, FormField } from '@/lib/forms/types';
 import { FieldEditor } from './FieldEditor';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
 import { HelpEditor, withHelp } from './HelpEditor';
+import { InternalToggle } from './InternalToggle';
+import { setInternal } from '@/lib/forms/internalFields';
 import { StepRulesEditor } from './StepRulesEditor';
 import { collectFieldIds, createNewField } from '@/lib/forms/fieldUtils';
 
@@ -164,6 +166,15 @@ export function StepEditor({
               textLabel="Section help"
               help={step.help}
               onChange={(help) => onUpdate(withHelp(step, help))}
+            />
+          </div>
+
+          <div className="mt-4">
+            <InternalToggle
+              id={`step-${step.id}-internal`}
+              of="step"
+              checked={!!step.internal}
+              onChange={(internal) => onUpdate(setInternal(step, internal))}
             />
           </div>
 

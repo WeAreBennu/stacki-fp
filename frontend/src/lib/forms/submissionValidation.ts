@@ -15,6 +15,7 @@ import { computeCalculatedField } from './calculatedField';
 import { stripEmptyRows, validateDraftGroup, validateGroupRows } from './groupValidation';
 import { validateGroupRules } from './groupRules';
 import { checkOptionMembership } from './optionMembership';
+import { checkUnavailableOptions } from './optionVisibility';
 import { toggleKeyOf, validateToggleState } from './groupToggles';
 import { evaluateStepRules } from './rules';
 import { unsureKeyOf, unsureMessage } from './unsure';
@@ -153,7 +154,9 @@ export function validateSubmission(
         continue;
       }
 
-      checkOptionMembership(field, data[step.id]?.[field.id], errors, `${step.id}.${field.id}`);
+      const key = `${step.id}.${field.id}`;
+      checkOptionMembership(field, data[step.id]?.[field.id], errors, key);
+      if (!(key in errors)) checkUnavailableOptions(field, data[step.id]?.[field.id], context, errors, key);
       activeFields.push(field);
     }
 

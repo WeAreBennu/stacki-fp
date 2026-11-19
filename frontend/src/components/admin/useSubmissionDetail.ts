@@ -33,7 +33,12 @@ export function useSubmissionDetail(submission: SubmissionWithUser) {
         .then(
           (body) =>
             !cancelled &&
-            setDetail({ ...submission, toggle_labels: body.toggle_labels, flow_sections: body.flow_sections })
+            setDetail({
+              ...submission,
+              toggle_labels: body.toggle_labels,
+              flow_sections: body.flow_sections,
+              internal: body.internal,
+            })
         )
         .catch(() => undefined);
     }
