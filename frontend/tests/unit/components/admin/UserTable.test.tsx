@@ -204,4 +204,27 @@ describe('UserTable', () => {
 
     expect(mockOnRoleChange).toHaveBeenCalledWith('3', 'admin');
   });
+
+  it('opens Edit from a row, but not on your own row', async () => {
+    const onEdit = vi.fn();
+    render(<UserTable users={mockUsers} currentUserId="1" onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} onEdit={onEdit} />);
+
+    expect(screen.queryByRole('button', { name: 'Edit dev@qp.local' })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Edit admin@qp.local' }));
+    expect(onEdit).toHaveBeenCalledWith(mockUsers[1]);
+  });
+
+  it('offers Reactivate only for an inactive user', async () => {
+    const onReactivate = vi.fn();
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} onReactivate={onReactivate} />);
+
+    expect(screen.queryByRole('button', { name: 'Reactivate admin@qp.local' })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reactivate client@example.com' }));
+    expect(onReactivate).toHaveBeenCalledWith('3');
+  });
+
+  it('shows no Edit or Reactivate without their handlers', () => {
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
+    expect(screen.queryByRole('button', { name: /^(Edit|Reactivate) / })).not.toBeInTheDocument();
+  });
 });

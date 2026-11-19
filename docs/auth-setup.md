@@ -4,8 +4,8 @@ Every portal account is added by an admin in the app (`/admin/users`). Nobody
 signs up: public signup is off in both modes below, and `/auth/signup` is only
 the "complete your account" step for someone who is already signed in.
 
-Only **admins** manage users (create, change role, deactivate, delete, reset
-passwords). Developers keep the form builder, modules and the rest of
+Only **admins** manage users (create, edit details and sign-in email, change
+role, deactivate, reactivate, delete, reset passwords). Developers keep the form builder, modules and the rest of
 `/admin`, but not `/admin/users`.
 
 Staff (admin, developer) always sign in with a password. How **clients** sign
@@ -57,6 +57,14 @@ deactivated profile (`is_active = false`), on sign-in or refresh.
   change again and is written to the audit log. Admins only.
 - Role and active status changes in `/admin/users` apply on the user's next
   request (the app reads `profiles` on every request).
+- **Edit** on a user's row corrects their first and last name, job title,
+  company and sign-in email. A new email is confirmed in a second step: it is
+  set on the sign-in (`auth.users`, through the admin API, already confirmed)
+  first and then on `profiles.email`; if the profile write fails the sign-in
+  email is put back, so the two never disagree. An email another account uses
+  is refused. The user signs in with the new address straight away; the old
+  one stops working. Every edit, role change, deactivation and reactivation
+  is written to the audit log with the old and new values.
 - **Reset password** also signs the user out everywhere (all their refresh
   tokens are revoked by `public.revoke_user_sessions`), so whoever had the old
   password is cut off. Access tokens already issued stay valid until they

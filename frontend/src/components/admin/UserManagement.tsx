@@ -1,6 +1,7 @@
 // User management (/admin/users): every account with its role, company and
-// status; create, change role, reset password (admins), deactivate and delete. Changes are announced in a status
-// line so screen reader users hear what happened.
+// status; create, edit details and email, change role, reset password
+// (admins), deactivate, reactivate and delete. Changes are announced in a
+// status line so screen reader users hear what happened.
 // Part of Milestone 2: Admin & Permissions
 
 import { useState } from 'react';
@@ -8,6 +9,8 @@ import { UserTable } from './UserTable';
 import { CreateUserDialog } from './CreateUserDialog';
 import { DeleteUserDialog } from './DeleteUserDialog';
 import { ResetPasswordDialog } from './ResetPasswordDialog';
+import { EditUserDialog } from './EditUserDialog';
+import { useEditUserFlow } from './useEditUserFlow';
 import { useUsers } from './useUsers';
 import { useUserMutation } from './useUserMutation';
 import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
@@ -34,6 +37,13 @@ export function UserManagement({ currentUserId, mode = 'password', canResetPassw
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const error = fetchError || mutation.error;
+  const edit = useEditUserFlow({
+    save: mutation.editUser,
+    onSaved: (message) => {
+      setNotice(message);
+      refetch();
+    },
+  });
   const active = users.filter((u) => u.is_active).length;
 
   const handleUserCreated = (email: string, role: UserRole) => {
@@ -79,6 +89,16 @@ export function UserManagement({ currentUserId, mode = 'password', canResetPassw
       // error already captured in mutation.error; keep the dialog open to retry
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleReactivate = async (userId: string) => {
+    try {
+      await mutation.reactivateUser(userId);
+      setNotice(`Reactivated ${users.find((u) => u.id === userId)!.email}`);
+      refetch();
+    } catch {
+      // error already captured in mutation.error
     }
   };
 
@@ -136,6 +156,11 @@ export function UserManagement({ currentUserId, mode = 'password', canResetPassw
               setDeleting(user);
             }}
             onDeactivate={handleUserDeactivated}
+            onReactivate={handleReactivate}
+            onEdit={(user) => {
+              setNotice('');
+              edit.open(user);
+            }}
             onRoleChange={handleRoleChange}
             canResetPassword={(user) => canResetPasswords && usesPassword(user.role, mode)}
             onResetPassword={(user) => {
@@ -162,6 +187,16 @@ export function UserManagement({ currentUserId, mode = 'password', canResetPassw
           error={mutation.error}
           onCancel={() => setResetting(null)}
           onConfirm={(password) => confirmReset(resetting, password)}
+        />
+      )}
+
+      {edit.editing && (
+        <EditUserDialog
+          user={edit.editing}
+          saving={edit.saving}
+          error={mutation.error}
+          onCancel={edit.close}
+          onSave={(changes) => edit.confirm(edit.editing!, changes)}
         />
       )}
 

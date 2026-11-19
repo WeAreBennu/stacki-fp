@@ -1,7 +1,7 @@
-// Create/delete/deactivate mutations for admin user management
+// Create/edit/delete/deactivate/reactivate mutations for admin user management
 
 import { useState } from 'react';
-import type { CreateUserInput, User, UserRole } from '@/lib/users/types';
+import type { CreateUserInput, UpdateUserInput, User, UserRole } from '@/lib/users/types';
 import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { authFetch } from '@/lib/db/authFetch';
 
@@ -35,8 +35,9 @@ export function useUserMutation() {
     }
   };
 
-  // Uses the server's message when it sends one (e.g. "You can't delete
-  // your own account"), otherwise the fallback.
+  // Uses the server's message when it sends one: the field rule that failed
+  // first (e.g. "Another account already uses that email"), then its summary
+  // (e.g. "You can't delete your own account"), otherwise the fallback.
   const request = async (url: string, method: string, fallback: string, body?: unknown): Promise<void> => {
     setError(null);
     try {
@@ -46,7 +47,7 @@ export function useUserMutation() {
       if (!response.ok) {
         // A body that is missing or not JSON falls back to the generic message.
         const data = await Promise.resolve().then(() => response.json()).catch(() => ({}));
-        throw new Error(data.error || fallback);
+        throw new Error(data.details?.[0]?.message || data.error || fallback);
       }
     } catch (err) {
       setError(getErrorMessage(err, fallback));
@@ -66,5 +67,12 @@ export function useUserMutation() {
   const resetPassword = (id: string, password: string) =>
     request(`/api/users/${id}/password`, 'POST', 'Failed to reset password', { password });
 
-  return { loading, error, createUser, deleteUser, deactivateUser, changeRole, resetPassword };
+  // Admin-only: names, job title, company, sign-in email (only changed fields).
+  const editUser = (id: string, changes: UpdateUserInput) =>
+    request(`/api/users/${id}`, 'PATCH', 'Failed to save changes', changes);
+
+  const reactivateUser = (id: string) =>
+    request(`/api/users/${id}`, 'PATCH', 'Failed to reactivate user', { is_active: true });
+
+  return { loading, error, createUser, editUser, deleteUser, deactivateUser, reactivateUser, changeRole, resetPassword };
 }

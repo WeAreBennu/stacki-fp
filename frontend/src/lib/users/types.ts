@@ -34,9 +34,16 @@ export interface CreateUserInput {
   company_name?: string;
 }
 
+// What an admin may change on a user (PATCH /api/users/[id]). A null text
+// field clears it; a field left out keeps its value.
 export interface UpdateUserInput {
   email?: string;
   role?: UserRole;
-  company_name?: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  job_title?: string | null;
+  company_name?: string | null;
   is_active?: boolean;
 }
+
+export type EditableUserField = keyof UpdateUserInput;
