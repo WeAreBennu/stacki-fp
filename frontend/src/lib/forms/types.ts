@@ -115,6 +115,9 @@ export interface FormField {
   idAuto?: boolean;
   type: FieldType;
   label: string;
+  // Switched off (#123): left out of new drafts without deleting it, so
+  // orders pinned to an earlier revision keep showing it.
+  disabled?: boolean;
   placeholder?: string;
   helpText?: string;
   defaultValue?: any;
@@ -169,7 +172,9 @@ export interface FormStep {
   id: string;
   title: string;
   description?: string;
-  
+  // Switched off (#123): left out of new drafts, see FormField.disabled.
+  disabled?: boolean;
+
   // Conditional step visibility
   showIf?: ShowIfCondition;
 

@@ -109,6 +109,11 @@ describe('group conditions in groups and in lists', () => {
           title: 'S',
           fields: [{ id: 'x', type: 'text', label: 'X', showIf: [sumOf('qty', 'gt', 1)] }],
         },
+        {
+          id: 'wafers',
+          title: 'Wafers',
+          fields: [{ id: 'rows', type: 'group', label: 'Rows', children: [{ id: 'qty', type: 'number', label: 'Qty' }] }],
+        },
       ],
     });
     expect(result.success).toBe(true);

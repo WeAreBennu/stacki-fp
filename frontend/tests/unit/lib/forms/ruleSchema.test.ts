@@ -40,7 +40,7 @@ describe('step rules schema', () => {
   it('accepts a linked field and rejects unknown link keys', () => {
     const linked = (linkedTo: unknown) =>
       createFormSchemaInput.safeParse({ name: 'F', steps: [{ id: 's', title: 'S', fields: [{ id: 'a', type: 'text', label: 'A', linkedTo }] }] });
-    expect(linked({ ref: 'waferPrep.x.y', source: 'Wafer prep', unit: 'um', when: [{ field: 'b.c', operator: 'eq', value: 1 }] }).success).toBe(true);
+    expect(linked({ ref: 'waferPrep.x.y', source: 'Wafer prep', unit: 'um', when: [{ field: 'start.b.c', operator: 'eq', value: 1 }] }).success).toBe(true);
     expect(linked({ ref: 'waferPrep.x.y', source: 'Wafer prep', extra: 1 }).success).toBe(false);
   });
 

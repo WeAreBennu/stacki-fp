@@ -5,6 +5,8 @@ import { checkGroupRefs, checkSumTargets } from './groupSchemaRefs';
 import { checkUnitRefs } from './unitSchemaRefs';
 import { parseFormula } from './formula';
 import { checkRuleAnchors, rulesSchema } from './ruleSchema';
+import { brokenReferences, describeReferences } from './fieldReferences';
+import type { FormStep } from './types';
 
 const fieldTypeSchema = z.enum([
   'text',
@@ -137,6 +139,7 @@ const formFieldSchema = z
   id: z.string().min(1),
   type: fieldTypeSchema,
   label: z.string().min(1),
+  disabled: z.boolean().optional(),
   placeholder: z.string().optional(),
   helpText: z.string().optional(),
   defaultValue: z.any().optional(),
@@ -179,6 +182,7 @@ const formStepSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   description: z.string().optional(),
+  disabled: z.boolean().optional(),
   showIf: showIfSchema.optional(),
   fields: z.array(formFieldSchema),
   rules: rulesSchema(showIfSchema).optional(),
@@ -193,6 +197,12 @@ const stepsSchema = z
   .array(formStepSchema)
   .min(1, 'At least one step is required')
   .superRefine((steps, ctx) => {
+    // A condition, calculation, link, rule or sum check that reads a field
+    // this form no longer has would silently stop working (#123).
+    const broken = brokenReferences(steps as FormStep[]);
+    if (broken.length > 0) {
+      ctx.addIssue({ code: 'custom', message: `Broken references: ${describeReferences(broken)}` });
+    }
     const seen = new Set<string>();
     for (const field of steps.flatMap((step) => step.fields)) {
       if (seen.has(field.id)) {

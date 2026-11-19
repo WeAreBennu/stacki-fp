@@ -14,6 +14,9 @@ import { FieldEditor } from './FieldEditor';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
 import { StepRulesEditor } from './StepRulesEditor';
 import { collectFieldIds, createNewField } from '@/lib/forms/fieldUtils';
+import { stepUsages, usagesOf, type FieldReference } from '@/lib/forms/fieldReferences';
+import { DeleteBlocked } from './UsedByList';
+import { SwitchOffToggle, setDisabled } from './SwitchOffToggle';
 
 interface StepEditorProps {
   step: FormStep;
@@ -24,7 +27,11 @@ interface StepEditorProps {
   onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  // Reads of this module's fields from other sections of the build sheet (#123).
+  flowUsages?: (stepId: string, fieldId: string) => FieldReference[];
 }
+
+const NO_FLOW_USAGES = () => [];
 
 export function StepEditor({
   step,
@@ -35,8 +42,21 @@ export function StepEditor({
   onDelete,
   onMoveUp,
   onMoveDown,
+  flowUsages = NO_FLOW_USAGES,
 }: StepEditorProps) {
   const [expanded, setExpanded] = useState(true);
+  const [deleteBlocked, setDeleteBlocked] = useState<FieldReference[]>([]);
+
+  const usedBy = (fieldId: string) => [...usagesOf(allSteps, step.id, fieldId), ...flowUsages(step.id, fieldId)];
+  // A step is in use when anything outside it reads one of its fields.
+  const tryDeleteStep = () => {
+    const usages = [
+      ...stepUsages(allSteps, step),
+      ...step.fields.flatMap((field) => flowUsages(step.id, field.id)),
+    ];
+    if (usages.length > 0) setDeleteBlocked(usages);
+    else onDelete();
+  };
 
   const updateField = (index: number, field: FormField) => {
     const newFields = [...step.fields];
@@ -123,7 +143,7 @@ export function StepEditor({
             <Button
               variant="destructive"
               size="sm"
-              onClick={onDelete}
+              onClick={tryDeleteStep}
               disabled={totalSteps === 1}
             >
               Delete
@@ -132,8 +152,21 @@ export function StepEditor({
         </div>
       </CardHeader>
 
+      {deleteBlocked.length > 0 && (
+        <div className="px-6 pb-3">
+          <DeleteBlocked what="step" usages={deleteBlocked} />
+        </div>
+      )}
+
       {expanded && (
         <CardContent className="space-y-6">
+          <SwitchOffToggle
+            id={`step-${step.id}-disabled`}
+            of="step"
+            checked={!!step.disabled}
+            onChange={(disabled) => onUpdate(setDisabled(step, disabled))}
+          />
+
           {/* Step Metadata */}
           <div className="space-y-4">
             <div>
@@ -196,6 +229,7 @@ export function StepEditor({
                     totalFields={step.fields.length}
                     allSteps={allSteps}
                     takenIds={takenIdsFor(field.id)}
+                    usedBy={usedBy(field.id)}
                     currentStepId={step.id}
                     onUpdate={(updatedField) => updateField(index, updatedField)}
                     onDelete={() => deleteField(index)}

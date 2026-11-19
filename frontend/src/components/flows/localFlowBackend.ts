@@ -4,6 +4,7 @@
 // the file's name and size.
 import { emptyAnswers } from '@/lib/flows/answers';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
+import { activeSteps } from '@/lib/forms/activeSchema';
 import type { FlowPosition, ModulePins, ModuleSchemas, ModuleSeed } from '@/lib/flows/types';
 import type { FlowBackend, FlowDraft } from './flowBackend';
 
@@ -23,7 +24,7 @@ export function previewModules(seeds: readonly ModuleSeed[]): { modules: ModuleS
   const modules: ModuleSchemas = {};
   const pins: ModulePins = {};
   for (const { slug, name, steps } of seeds) {
-    modules[slug] = { slug, name, revision: PREVIEW_REVISION, steps };
+    modules[slug] = { slug, name, revision: PREVIEW_REVISION, steps: activeSteps(steps) };
     pins[slug] = PREVIEW_REVISION;
   }
   return { modules, pins };
