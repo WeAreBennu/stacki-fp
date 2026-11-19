@@ -11,7 +11,7 @@
 import type { Page } from '@playwright/test';
 import { ACCOUNTS } from './support/accounts';
 import { passwordGrant } from './support/auth';
-import { profileByEmail, rest } from './support/db';
+import { companyBySlug, profileByEmail, rest } from './support/db';
 import { axeViolations, expect, test, waitForAccessCheck } from './support/fixtures';
 import { provisionUser, removeUsers, runEmail } from './support/provision';
 
@@ -63,14 +63,16 @@ test.describe('26. Admin edits a user', () => {
     await dialog.getByLabel('First name').fill('Grace');
     await dialog.getByLabel('Last name').fill('Hopper');
     await dialog.getByLabel('Job title').fill('Rear Admiral');
-    await dialog.getByLabel('Company').fill('Navy');
+    // Picked from the active companies (#198); optional for staff.
+    await dialog.getByLabel(/^Company/).selectOption({ label: 'Acme Semiconductor' });
     await dialog.getByRole('button', { name: 'Save changes' }).click();
 
     await expect(page.getByRole('status')).toHaveText(`Saved changes to ${ORIGINAL}`);
+    const acme = (await companyBySlug('acme-semiconductor')).id;
     const profile = await profileByEmail(ORIGINAL);
-    expect(profile).toMatchObject({ first_name: 'Grace', last_name: 'Hopper', job_title: 'Rear Admiral', company_name: 'Navy' });
+    expect(profile).toMatchObject({ first_name: 'Grace', last_name: 'Hopper', job_title: 'Rear Admiral', company_id: acme });
     const audit = await lastUserAudit(profile.id);
-    expect(audit.new_data).toEqual({ first_name: 'Grace', last_name: 'Hopper', job_title: 'Rear Admiral', company_name: 'Navy' });
+    expect(audit.new_data).toEqual({ first_name: 'Grace', last_name: 'Hopper', job_title: 'Rear Admiral', company_id: acme });
     expect(audit.old_data).toMatchObject({ first_name: 'Test', last_name: 'User', job_title: null });
   });
 

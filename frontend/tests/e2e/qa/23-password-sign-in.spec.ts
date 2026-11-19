@@ -64,7 +64,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     await dialog.getByLabel('Email').fill(CLIENT);
     await dialog.getByLabel('Role').selectOption('client');
     await dialog.getByLabel('Password').fill(TEMP);
-    await dialog.getByLabel('Company name').fill('Password Optics');
+    await dialog.getByLabel(/^Company/).selectOption({ label: 'Umbrella Photonics' });
     await dialog.getByRole('button', { name: 'Create User' }).click();
 
     await expect(admin.getByRole('status')).toHaveText(`Created ${CLIENT}`);

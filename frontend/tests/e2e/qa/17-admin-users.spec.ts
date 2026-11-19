@@ -5,7 +5,7 @@
 
 import type { Page } from '@playwright/test';
 import { ACCOUNTS } from './support/accounts';
-import { authAdmin, authUserExists, profileByEmail, rest } from './support/db';
+import { authAdmin, authUserExists, companyBySlug, profileByEmail, rest } from './support/db';
 import { RUN_ID } from './support/env';
 import { axeViolations, expect, test, waitForAccessCheck } from './support/fixtures';
 
@@ -66,18 +66,19 @@ test.describe('17. User management page', () => {
     // Password mode: a client gets a temporary password from the admin (see
     // 23-password-sign-in for the first sign-in; 22-email-links for invites).
     await dialog.getByLabel('Password').fill('Temp!Client#Pass1');
-    await dialog.getByLabel('Company name').fill(`${RUN_ID} Optics`);
+    // The company is picked from the list (#198), required for a client.
+    await dialog.getByLabel(/^Company/).selectOption({ label: 'Globex Devices' });
     await dialog.getByRole('button', { name: 'Create User' }).click();
 
     await expect(page.getByRole('status')).toHaveText(`Created ${NEW_EMAIL}`);
     await expect(dialog).toHaveCount(0);
     const row = userRow(page, NEW_EMAIL);
     await expect(row.getByRole('cell').nth(1)).toHaveText('client');
-    await expect(row).toContainText(`${RUN_ID} Optics`);
+    await expect(row.getByRole('link', { name: 'Globex Devices' })).toHaveAttribute('href', '/admin/companies/globex-devices');
     await expect(row).toContainText('Active');
 
     const profile = await profileByEmail(NEW_EMAIL);
-    expect(profile).toMatchObject({ role: 'client', is_active: true, company_name: `${RUN_ID} Optics` });
+    expect(profile).toMatchObject({ role: 'client', is_active: true, company_id: (await companyBySlug('globex-devices')).id });
   });
 
   test('Delete asks first: Cancel keeps the account, and the dialog passes axe', async ({ as }) => {

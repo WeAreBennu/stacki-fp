@@ -1,8 +1,11 @@
 // Throwaway accounts for specs that need their own user (so they never touch
 // the seeded QA accounts or GoTrue's per-address email limit), plus teardown.
 
-import { authAdmin, rest } from './db';
+import { authAdmin, companyBySlug, rest } from './db';
 import { RUN_ID } from './env';
+
+// Seeded companies (scripts/seed-qa-users.ts): staff in QP, clients in Umbrella.
+const companySlugFor = (role: ProvisionInput['role']) => (role === 'client' ? 'umbrella-photonics' : 'qp-technologies');
 
 export interface ProvisionInput {
   email: string;
@@ -26,7 +29,7 @@ export async function provisionUser({ email, role, password, complete = true }: 
       email,
       role,
       is_active: true,
-      company_name: `${RUN_ID} Co`,
+      company_id: (await companyBySlug(companySlugFor(role))).id,
       ...(complete ? { first_name: 'Test', last_name: 'User' } : {}),
     }),
   });

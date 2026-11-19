@@ -1,6 +1,6 @@
 // Issue #196: My account (/account). Every signed-in role opens it from the
-// header and edits their own names, company and job title; email and role
-// are shown read-only and the API refuses them. The first-time account step
+// header and edits their own names and job title; email, role and company
+// (#198) are shown read-only and the API refuses them. The first-time account step
 // (/auth/signup) is covered in 12-account-completion.
 
 import { ACCOUNTS, type AccountKey } from './support/accounts';
@@ -19,7 +19,6 @@ test.describe('24. My account', () => {
     updateProfile(dev2.email, {
       first_name: original.first_name,
       last_name: original.last_name,
-      company_name: original.company_name,
       job_title: original.job_title,
     }),
   );
@@ -46,6 +45,9 @@ test.describe('24. My account', () => {
     await page.goto('/account');
     await waitForHydration(page);
     await expect(page.getByRole('textbox', { name: /first name/i })).toBeVisible();
+    // The company is shown, never editable (#198).
+    await expect(page.getByRole('list', { name: 'Managed by QP' })).toContainText('QP Technologies');
+    await expect(page.getByRole('textbox', { name: /company/i })).toHaveCount(0);
     expect(await axeViolations(page, 'main')).toEqual([]);
   });
 
@@ -55,7 +57,6 @@ test.describe('24. My account', () => {
     await waitForHydration(page);
     await page.getByRole('textbox', { name: /first name/i }).fill('Dana');
     await page.getByRole('textbox', { name: /last name/i }).fill('Developer');
-    await page.getByRole('textbox', { name: /company/i }).fill('QP Technologies');
     await page.getByRole('textbox', { name: /job title/i }).fill(`Firmware Lead ${Date.now()}`);
     await page.getByRole('button', { name: 'Save changes' }).click();
 
@@ -81,9 +82,10 @@ test.describe('24. My account', () => {
   });
 
   test('the API refuses an email or role change from the account fields', async ({ api }) => {
-    const fields = { first_name: 'Dana', last_name: 'Developer', company_name: 'QP Technologies', job_title: null };
+    const fields = { first_name: 'Dana', last_name: 'Developer', job_title: null };
     expect((await api('dev2', 'PUT', '/api/profile', { ...fields, email: 'x@example.com' })).status()).toBe(400);
     expect((await api('dev2', 'PUT', '/api/profile', { ...fields, role: 'admin' })).status()).toBe(400);
+    expect((await api('dev2', 'PUT', '/api/profile', { ...fields, company_name: 'Elsewhere' })).status()).toBe(400);
     expect((await profileByEmail(dev2.email)).role).toBe('developer');
   });
 });
