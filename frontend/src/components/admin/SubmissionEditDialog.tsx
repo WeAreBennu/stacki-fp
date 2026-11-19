@@ -15,6 +15,7 @@ import { SubmissionVersionHistory } from '@/components/admin/SubmissionVersionHi
 import { SubmissionFormData } from '@/components/admin/SubmissionFormData';
 import { SubmissionEditFields } from '@/components/admin/SubmissionEditFields';
 import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPanel';
+import { InternalFieldsPanel } from '@/components/admin/InternalFieldsPanel';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
 import { useSubmissionPdfDownload } from '@/components/admin/useSubmissionPdfDownload';
@@ -107,6 +108,8 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
             <SubmissionFormData submission={detail} />
           </section>
+
+          {detail.internal && <InternalFieldsPanel submissionId={submission.id} internal={detail.internal} />}
 
           <SubmissionVersionHistory submissionId={submission.id} />
         </div>

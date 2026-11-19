@@ -134,6 +134,9 @@ const childFieldSchema: z.ZodType<any> = z.lazy(() =>
     .refine((field) => field.type !== 'group', {
       message: 'Groups cannot be nested inside a group',
     })
+    .refine((field) => !field.internal, {
+      message: 'A group child cannot be internal; mark the group internal instead',
+    })
     .refine((field) => !(field.options ?? []).some((option: { showIf?: unknown }) => option.showIf), {
       message: 'Options of a group child cannot have conditions',
     })
@@ -168,6 +171,7 @@ const formFieldSchema = z
   minRows: z.number().int().min(0).optional(),
   maxRows: z.number().int().min(1).max(25).optional(),
   rowToggles: z.array(rowToggleSchema).optional(),
+  internal: z.boolean().optional(),
   })
   .superRefine((field, ctx) => {
     if (field.calculate) checkFormula(field.calculate.formula, ctx);
@@ -189,6 +193,7 @@ const formStepSchema = z.object({
   showIf: showIfSchema.optional(),
   fields: z.array(formFieldSchema),
   rules: rulesSchema(showIfSchema).optional(),
+  internal: z.boolean().optional(),
 }).superRefine((step, ctx) => {
   checkSumTargets(step, ctx);
   checkRuleAnchors(step, ctx);

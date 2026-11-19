@@ -6,7 +6,7 @@ import type { APIRoute } from 'astro';
 import { getMySubmissionByReference } from '@/lib/submissions/submissionService';
 import { submissionReferenceSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
-import { loadSubmissionSections } from '@/lib/pdf';
+import { CLIENT_AUDIENCE, loadSubmissionSections } from '@/lib/pdf';
 import { ZodError } from 'zod';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 
@@ -24,7 +24,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     const submission = await getMySubmissionByReference(reference, authResult.id);
     if (!submission) return json({ error: 'Submission not found' }, 404);
 
-    const sections = await loadSubmissionSections(submission as any);
+    const sections = await loadSubmissionSections(submission as any, CLIENT_AUDIENCE);
 
     return json({
       documentNumber: submission.document_number ?? null,

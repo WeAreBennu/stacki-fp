@@ -4,6 +4,7 @@
 // the file's name and size.
 import { emptyAnswers } from '@/lib/flows/answers';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
+import { clientSteps } from '@/lib/forms/internalFields';
 import type { FlowPosition, ModulePins, ModuleSchemas, ModuleSeed } from '@/lib/flows/types';
 import type { FlowBackend, FlowDraft } from './flowBackend';
 
@@ -23,7 +24,8 @@ export function previewModules(seeds: readonly ModuleSeed[]): { modules: ModuleS
   const modules: ModuleSchemas = {};
   const pins: ModulePins = {};
   for (const { slug, name, steps } of seeds) {
-    modules[slug] = { slug, name, revision: PREVIEW_REVISION, steps };
+    // The preview is the client's view: internal (QP only) parts left out (#121).
+    modules[slug] = { slug, name, revision: PREVIEW_REVISION, steps: clientSteps(steps) };
     pins[slug] = PREVIEW_REVISION;
   }
   return { modules, pins };
