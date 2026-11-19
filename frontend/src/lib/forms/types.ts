@@ -89,6 +89,15 @@ export interface FieldValidation {
 export interface SelectOption {
   label: string;
   value: string;
+  // Conditional option (#117): offered only while this holds, same format
+  // as a field's showIf. Top-level fields only, not group children.
+  showIf?: ShowIfCondition;
+  // While the condition fails: 'hide' the option (default), or 'disable' it,
+  // shown greyed out with the reason so the user sees an answer caused it.
+  whenUnavailable?: 'hide' | 'disable';
+  // Why the option is unavailable: shown next to a disabled option, and when
+  // a chosen value is cleared or refused.
+  unavailableMessage?: string;
 }
 
 export interface UnitOption {

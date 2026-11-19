@@ -11,6 +11,7 @@ import { FieldEditorBasic } from './FieldEditorBasic';
 import { FieldEditorValidation } from './FieldEditorValidation';
 import { FieldEditorOptions, hasOptionsEditor } from './FieldEditorOptions';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
+import { OptionConditionsEditor } from './OptionConditionsEditor';
 import { GroupEditor } from './GroupEditor';
 import { DeleteBlocked, UsedByList } from './UsedByList';
 import { SwitchOffToggle, setDisabled } from './SwitchOffToggle';
@@ -125,6 +126,17 @@ export function FieldEditor({
         {hasOptionsEditor(field) && (
           <div className="mt-4 border-t border-border pt-4">
             <FieldEditorOptions field={field} onUpdate={onUpdate} />
+            {/* Option conditions are refused on group children (validation.ts). */}
+            {!nested && field.type !== 'unit' && (
+              <div className="mt-4">
+                <OptionConditionsEditor
+                  field={field}
+                  allSteps={allSteps}
+                  currentStepId={currentStepId}
+                  onUpdate={onUpdate}
+                />
+              </div>
+            )}
           </div>
         )}
 
