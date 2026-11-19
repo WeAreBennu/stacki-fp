@@ -10,7 +10,7 @@ const before: User = {
   id: 'u1',
   email: 'old@example.com',
   role: 'client',
-  company_name: 'Acme',
+  company_id: 'c1',
   first_name: null,
   last_name: 'Lovelace',
   job_title: null,
@@ -25,6 +25,7 @@ function deps(overrides: Partial<EditUserDeps> = {}): EditUserDeps {
     getProfile: vi.fn(async () => before),
     emailTaken: vi.fn(async () => false),
     setAuthEmail: vi.fn(async () => 'ok' as const),
+    companyAssignable: vi.fn(async () => true),
     updateProfile: vi.fn(async (_id, changes) => ({ ok: true as const, user: { ...before, ...changes } })),
     audit: vi.fn(async () => {}),
     ...overrides,
@@ -36,9 +37,9 @@ const run = (input: Parameters<typeof editUser>[0]['input'], d: EditUserDeps) =>
 
 describe('userChanges', () => {
   it('keeps only the fields whose value differs, with old and new values', () => {
-    expect(userChanges(before, { first_name: 'Ada', last_name: 'Lovelace', company_name: null })).toEqual({
-      old: { first_name: null, company_name: 'Acme' },
-      new: { first_name: 'Ada', company_name: null },
+    expect(userChanges(before, { first_name: 'Ada', last_name: 'Lovelace', company_id: null })).toEqual({
+      old: { first_name: null, company_id: 'c1' },
+      new: { first_name: 'Ada', company_id: null },
     });
   });
 });
@@ -60,9 +61,18 @@ describe('editUser: details', () => {
 
   it('writes and audits nothing when nothing changed', async () => {
     const d = deps();
-    expect(await run({ company_name: 'Acme' }, d)).toEqual({ ok: true, user: before });
+    expect(await run({ company_id: 'c1' }, d)).toEqual({ ok: true, user: before });
     expect(d.updateProfile).not.toHaveBeenCalled();
     expect(d.audit).not.toHaveBeenCalled();
+  });
+
+  it('refuses a change that leaves a client without an active company, writing nothing', async () => {
+    const d = deps();
+    expect(await run({ company_id: null }, d)).toEqual({ ok: false, reason: 'company_required' });
+    const inactive = deps({ companyAssignable: vi.fn(async () => false) });
+    expect(await run({ company_id: 'c2' }, inactive)).toEqual({ ok: false, reason: 'company_inactive' });
+    expect(d.updateProfile).not.toHaveBeenCalled();
+    expect(inactive.updateProfile).not.toHaveBeenCalled();
   });
 
   it('reports a user that does not exist', async () => {

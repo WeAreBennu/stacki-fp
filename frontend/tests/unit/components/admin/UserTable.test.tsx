@@ -17,7 +17,7 @@ describe('UserTable', () => {
       id: '1',
       email: 'dev@qp.local',
       role: 'developer',
-      company_name: 'QP', first_name: null, last_name: null, job_title: null,
+      company_id: 'co-qp', company: { id: 'co-qp', name: 'QP', slug: 'qp', is_active: true }, first_name: null, last_name: null, job_title: null,
       is_active: true,
       must_change_password: false,
       created_at: '2026-09-15T10:00:00Z',
@@ -27,7 +27,7 @@ describe('UserTable', () => {
       id: '2',
       email: 'admin@qp.local',
       role: 'admin',
-      company_name: 'QP', first_name: null, last_name: null, job_title: null,
+      company_id: 'co-qp', company: { id: 'co-qp', name: 'QP', slug: 'qp', is_active: true }, first_name: null, last_name: null, job_title: null,
       is_active: true,
       must_change_password: false,
       created_at: '2026-09-15T11:00:00Z',
@@ -37,7 +37,7 @@ describe('UserTable', () => {
       id: '3',
       email: 'client@example.com',
       role: 'client',
-      company_name: 'Example Corp', first_name: null, last_name: null, job_title: null,
+      company_id: 'co-example-corp', company: { id: 'co-example-corp', name: 'Example Corp', slug: 'example-corp', is_active: true }, first_name: null, last_name: null, job_title: null,
       is_active: false,
       must_change_password: false,
       created_at: '2026-09-15T12:00:00Z',
@@ -99,7 +99,7 @@ describe('UserTable', () => {
     render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     expect(screen.getAllByText('QP')).toHaveLength(2);
-    expect(screen.getByText('Example Corp')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Example Corp' })).toHaveAttribute('href', '/admin/companies/example-corp');
   });
 
   it('should render deactivate button for active users', () => {
@@ -115,7 +115,7 @@ describe('UserTable', () => {
         id: '1',
         email: 'inactive@example.com',
         role: 'client',
-        company_name: 'Test', first_name: null, last_name: null, job_title: null,
+        company_id: 'co-test', company: { id: 'co-test', name: 'Test', slug: 'test', is_active: true }, first_name: null, last_name: null, job_title: null,
         is_active: false,
         must_change_password: false,
         created_at: '2026-09-15T10:00:00Z',
@@ -161,7 +161,7 @@ describe('UserTable', () => {
         id: '1',
         email: 'nocompany@example.com',
         role: 'client',
-        company_name: null, first_name: null, last_name: null, job_title: null,
+        company_id: null, company: null, first_name: null, last_name: null, job_title: null,
         is_active: true,
         must_change_password: false,
         created_at: '2026-09-15T10:00:00Z',

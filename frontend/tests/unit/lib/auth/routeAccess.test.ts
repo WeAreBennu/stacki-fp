@@ -118,6 +118,8 @@ describe('routeAccess', () => {
       expect(routeAccess('/admin/users', dev)).toBe('/admin');
       expect(routeAccess('/admin/users/anything', dev)).toBe('/admin');
       expect(routeAccess('/admin/users', null)).toBe('/auth/login');
+      expect(routeAccess('/admin/companies/acme', admin)).toBeNull();
+      expect(routeAccess('/admin/companies', dev)).toBe('/admin');
     });
   });
 

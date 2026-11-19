@@ -7,7 +7,7 @@ import { EMPTY_ACCOUNT_VALUES } from '@/lib/users/accountForm';
 describe('AccountDetailsFields', () => {
   it('renders a labelled input per field, with the required ones marked', () => {
     render(<AccountDetailsFields values={EMPTY_ACCOUNT_VALUES} errors={{}} onChange={vi.fn()} />);
-    for (const name of [/first name/i, /last name/i, /company/i]) {
+    for (const name of [/first name/i, /last name/i]) {
       expect(screen.getByRole('textbox', { name })).toBeRequired();
     }
     expect(screen.getByRole('textbox', { name: /job title/i })).not.toBeRequired();

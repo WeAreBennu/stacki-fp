@@ -6,6 +6,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 
+const ACME_ID = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
+vi.mock('@/components/admin/useCompanyOptions', () => ({
+  useCompanyOptions: () => ({ options: [{ id: '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f', name: 'Acme Corp', is_active: true }] }),
+}));
+
 // Mock fetch
 global.fetch = vi.fn();
 
@@ -34,7 +39,7 @@ describe('CreateUserDialog', () => {
 
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/role/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/company name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/company/i)).toBeRequired();
   });
 
   it('should show no password field for the default client role', () => {
@@ -64,11 +69,12 @@ describe('CreateUserDialog', () => {
     await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
     await user.selectOptions(screen.getByLabelText(/role/i), 'client');
     await user.type(screen.getByLabelText(/email/i), 'client@example.com');
+    await user.selectOptions(screen.getByLabelText(/company/i), 'Acme Corp');
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     const [, options] = (global.fetch as any).mock.calls[0];
-    expect(JSON.parse(options.body)).toEqual({ email: 'client@example.com', role: 'client', company_name: '' });
+    expect(JSON.parse(options.body)).toEqual({ email: 'client@example.com', role: 'client', company_id: ACME_ID });
   });
 
   it('should render cancel and create buttons', () => {
@@ -117,14 +123,14 @@ describe('CreateUserDialog', () => {
     expect(roleSelect.value).toBe('admin');
   });
 
-  it('should update company name field on input', async () => {
+  it('should pick the company from the list', async () => {
     const user = userEvent.setup();
     render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
-    const companyInput = screen.getByLabelText(/company name/i) as HTMLInputElement;
-    await user.type(companyInput, 'Acme Corp');
+    const company = screen.getByLabelText(/company/i) as HTMLSelectElement;
+    await user.selectOptions(company, 'Acme Corp');
 
-    expect(companyInput.value).toBe('Acme Corp');
+    expect(company.value).toBe(ACME_ID);
   });
 
   it('should submit form with correct data', async () => {
@@ -139,7 +145,7 @@ describe('CreateUserDialog', () => {
     await user.type(screen.getByLabelText(/email/i), 'newuser@example.com');
     await user.selectOptions(screen.getByLabelText(/role/i), 'admin');
     await user.type(screen.getByLabelText(/password/i), 'SecurePass123!');
-    await user.type(screen.getByLabelText(/company name/i), 'Acme Corp');
+    await user.selectOptions(screen.getByLabelText(/company/i), 'Acme Corp');
 
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
@@ -151,7 +157,7 @@ describe('CreateUserDialog', () => {
           body: JSON.stringify({
             email: 'newuser@example.com',
             role: 'admin',
-            company_name: 'Acme Corp',
+            company_id: ACME_ID,
             password: 'SecurePass123!',
           }),
         })
@@ -171,6 +177,7 @@ describe('CreateUserDialog', () => {
     render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'newuser@example.com');
+    await user.selectOptions(screen.getByLabelText(/company/i), 'Acme Corp');
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
     await waitFor(() => {
@@ -188,6 +195,7 @@ describe('CreateUserDialog', () => {
     render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'existing@example.com');
+    await user.selectOptions(screen.getByLabelText(/company/i), 'Acme Corp');
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
     await waitFor(() => {
@@ -204,6 +212,7 @@ describe('CreateUserDialog', () => {
     render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'newuser@example.com');
+    await user.selectOptions(screen.getByLabelText(/company/i), 'Acme Corp');
 
     const submitButton = screen.getByRole('button', { name: /create user/i });
     await user.click(submitButton);
@@ -220,6 +229,7 @@ describe('CreateUserDialog', () => {
     render(<CreateUserDialog open={true} onClose={mockOnClose} onSuccess={mockOnSuccess} mode="email_link" />);
 
     await user.type(screen.getByLabelText(/email/i), 'newuser@example.com');
+    await user.selectOptions(screen.getByLabelText(/company/i), 'Acme Corp');
     await user.click(screen.getByRole('button', { name: /create user/i }));
 
     await waitFor(() => {

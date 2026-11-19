@@ -45,7 +45,7 @@ const magic = { token_hash: HASH, type: 'magiclink' };
 
 const signedIn = { data: { user: { id: 'u1' }, session: { access_token: 't' } }, error: null };
 const activeClient = {
-  id: 'u1', role: 'client', is_active: true, first_name: null, last_name: null, company_name: 'Acme', must_change_password: false,
+  id: 'u1', role: 'client', is_active: true, first_name: null, last_name: null, company_id: null, must_change_password: false,
 };
 
 describe('handleConfirmPost (POST /auth/confirm)', () => {

@@ -5,6 +5,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { createAuditLogEntry } = vi.hoisted(() => ({ createAuditLogEntry: vi.fn() }));
 vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry }));
+const { companyAssignable } = vi.hoisted(() => ({ companyAssignable: vi.fn() }));
+vi.mock('@/lib/companies/companyQueries', () => ({ companyAssignable }));
 
 import { editUserDeps } from '@/lib/users/editUserDeps';
 
@@ -86,6 +88,14 @@ describe('updateProfile', () => {
     expect(await deps.updateProfile('u1', { email: 'a@b.com' })).toEqual({ ok: false, code: '23505', message: 'dup' });
     from.mockReturnValue(builder({ data: null, error: { message: 'gone' } }));
     expect(await deps.updateProfile('u1', { email: 'a@b.com' })).toEqual({ ok: false, code: '', message: 'gone' });
+  });
+});
+
+describe('companyAssignable', () => {
+  it('asks the companies table on the same client', async () => {
+    companyAssignable.mockResolvedValue(true);
+    expect(await deps.companyAssignable('c1')).toBe(true);
+    expect(companyAssignable).toHaveBeenCalledWith(expect.objectContaining({ from }), 'c1');
   });
 });
 

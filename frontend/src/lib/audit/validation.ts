@@ -10,6 +10,7 @@ export const resourceTypeSchema = z.enum([
   'submission',
   'form',
   'profile',
+  'company',
   'permission',
 ]);
 

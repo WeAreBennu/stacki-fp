@@ -8,6 +8,7 @@ export type ResourceType =
   | 'submission' 
   | 'form' 
   | 'profile'
+  | 'company'
   | 'permission';
 
 export interface AuditLog {

@@ -6,8 +6,8 @@ vi.mock('@/lib/audit/auditService', () => ({ createAuditLogEntry }));
 
 import { getOwnAccount, updateOwnAccount } from '@/lib/users/updateOwnAccount';
 
-const before = { first_name: null, last_name: null, company_name: 'Acme', job_title: null };
-const input = { first_name: 'Ada', last_name: 'Lovelace', company_name: 'Acme Ltd', job_title: 'Engineer' };
+const before = { first_name: null, last_name: null, job_title: null };
+const input = { first_name: 'Ada', last_name: 'Lovelace', job_title: 'Engineer' };
 
 // Minimal PostgREST builder: every chain method returns itself, single() resolves.
 function builder(result: unknown) {
@@ -25,7 +25,7 @@ describe('getOwnAccount', () => {
     from.mockReturnValue(read);
     expect(await getOwnAccount('u1')).toEqual(before);
     expect(from).toHaveBeenCalledWith('profiles');
-    expect(read.select).toHaveBeenCalledWith('first_name, last_name, company_name, job_title');
+    expect(read.select).toHaveBeenCalledWith('first_name, last_name, job_title');
     expect(read.eq).toHaveBeenCalledWith('id', 'u1');
   });
 

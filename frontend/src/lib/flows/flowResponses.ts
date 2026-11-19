@@ -11,12 +11,22 @@ import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors
 import { getFlowDraft } from '@/lib/flows/flowDrafts';
 import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flows/flowService';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
+import { prefillHeader } from '@/lib/flows/headerPrefill';
+import { userCompany } from '@/lib/companies/companyQueries';
+import { createServerClient } from '@/lib/db/supabase';
+import type { FlowAnswers, ModuleSchemas } from '@/lib/flows/types';
 
 export function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+// A new draft starts with the header filled in from the user's company.
+async function newDraftAnswers(userId: string, modules: ModuleSchemas): Promise<FlowAnswers> {
+  const company = await userCompany(createServerClient(), userId);
+  return prefillHeader(emptyAnswers(), { company }, modules);
 }
 
 export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> {
@@ -34,7 +44,7 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
     const modules = clientModules(activeModules(await loadPinnedModules(pins)));
     const answers = draft
       ? migrateFlowAnswers(draft.data, draft.flow_version ?? 1)
-      : emptyAnswers();
+      : await newDraftAnswers(user.id, modules);
 
     return jsonResponse(
       {

@@ -1,4 +1,5 @@
-// Form fields for CreateUserDialog: email, role, password, company name.
+// Form fields for CreateUserDialog: email, role, password and company (picked
+// from the active companies, #198: required for a client, optional for staff).
 // Who gets a password follows the client sign-in mode: staff always, clients
 // only in `password` mode (a temporary one). In `email_link` mode a client
 // gets an invite email instead.
@@ -9,6 +10,8 @@ import { fieldLabel } from './adminStyles';
 import type { CreateUserInput } from '@/lib/users/types';
 import { usesPassword, type ClientSignInMode } from '@/lib/auth/clientSignInMode';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+import { CompanyPicker } from './CompanyPicker';
+import { useCompanyOptions } from './useCompanyOptions';
 
 interface CreateUserFieldsProps {
   formData: CreateUserInput;
@@ -27,6 +30,7 @@ function withRole(formData: CreateUserInput, role: CreateUserInput['role'], mode
 
 export function CreateUserFields({ formData, onChange, loading, mode }: CreateUserFieldsProps) {
   const hasPassword = usesPassword(formData.role, mode);
+  const companies = useCompanyOptions();
   return (
     <>
       <div className="space-y-1.5">
@@ -89,19 +93,15 @@ export function CreateUserFields({ formData, onChange, loading, mode }: CreateUs
         </div>
       )}
 
-      <div className="space-y-1.5">
-        <label htmlFor="company" className={label}>
-          Company name <span className="font-normal text-muted-foreground">(optional)</span>
-        </label>
-        <input
-          id="company"
-          type="text"
-          className={field}
-          value={formData.company_name}
-          onChange={e => onChange({ ...formData, company_name: e.target.value })}
-          disabled={loading}
-        />
-      </div>
+      <CompanyPicker
+        id="company"
+        value={formData.company_id ?? ''}
+        options={companies.options}
+        status={companies.status}
+        required={formData.role === 'client'}
+        disabled={loading}
+        onChange={company_id => onChange({ ...formData, company_id })}
+      />
     </>
   );
 }

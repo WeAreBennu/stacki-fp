@@ -6,7 +6,13 @@ vi.mock('@/lib/users/userService', () => ({
   createUser: vi.fn(),
 }));
 
+vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({})) }));
+vi.mock('@/lib/companies/companyQueries', () => ({ companyAssignable: vi.fn(async () => true) }));
+
 import { GET, POST } from '@/pages/api/users/index';
+import { companyAssignable } from '@/lib/companies/companyQueries';
+
+const COMPANY = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
 import { listUsers, createUser } from '@/lib/users/userService';
 
 function ctx(user: any, body?: any) {
@@ -59,13 +65,26 @@ describe('POST /api/users', () => {
       ctx({ id: '1', email: 'a@b.com', role: 'admin' }, {
         email: 'new@example.com',
         role: 'client',
+        company_id: COMPANY,
       })
     );
     expect(response.status).toBe(201);
+    expect(companyAssignable).toHaveBeenCalledWith({}, COMPANY);
     expect(createUser).toHaveBeenCalledWith(
-      { email: 'new@example.com', role: 'client' },
+      { email: 'new@example.com', role: 'client', company_id: COMPANY },
       { mode: 'email_link', inviteRedirectTo: 'http://localhost:4321/auth/confirm' }
     );
+  });
+
+  it('returns 400 naming the company when it is deactivated or gone', async () => {
+    vi.mocked(createUser).mockClear();
+    vi.mocked(companyAssignable).mockResolvedValueOnce(false);
+    const response = await POST(
+      ctx({ id: '1', email: 'a@b.com', role: 'admin' }, { email: 'new@example.com', role: 'client', company_id: COMPANY })
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).details[0].path).toEqual(['company_id']);
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it('returns 400 when a password is sent for a client', async () => {

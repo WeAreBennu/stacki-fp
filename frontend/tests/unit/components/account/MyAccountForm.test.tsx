@@ -7,7 +7,7 @@ vi.mock('@/lib/db/authFetch', () => ({ authFetch }));
 
 import { MyAccountForm } from '@/components/account/MyAccountForm';
 
-const loaded = { email: 'a@qp.local', first_name: 'Ada', last_name: 'Lovelace', company_name: 'QP', job_title: null };
+const loaded = { email: 'a@qp.local', first_name: 'Ada', last_name: 'Lovelace', company: 'QP', job_title: null };
 const reply = (body: unknown, ok = true) => ({ ok, json: async () => body });
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
@@ -29,20 +29,28 @@ describe('MyAccountForm', () => {
     expect(screen.getByText('Loading your account...')).toBeInTheDocument();
   });
 
-  it('shows email and role as read-only text, not inputs', async () => {
+  it('shows email, role and company as read-only text, not inputs', async () => {
     await renderLoaded();
     const readOnly = screen.getByRole('list', { name: 'Managed by QP' });
     expect(within(readOnly).getByText('a@qp.local')).toBeInTheDocument();
     expect(within(readOnly).getByText('Admin')).toBeInTheDocument();
+    expect(within(readOnly).getByText('QP')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /company/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /email/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /role/i })).not.toBeInTheDocument();
+  });
+
+  it('shows "None" for a user without a company', async () => {
+    authFetch.mockResolvedValueOnce(reply({ ...loaded, company: undefined }));
+    render(<MyAccountForm email="a@qp.local" roleLabel="Admin" />);
+    const readOnly = await screen.findByRole('list', { name: 'Managed by QP' });
+    expect(await within(readOnly).findByText('None')).toBeInTheDocument();
   });
 
   it('pre-fills the editable fields from the saved account', async () => {
     const first = await renderLoaded();
     expect(authFetch).toHaveBeenCalledWith('/api/profile');
     expect(first).toHaveValue('Ada');
-    expect(screen.getByRole('textbox', { name: /company/i })).toHaveValue('QP');
     expect(screen.getByRole('textbox', { name: /job title/i })).toHaveValue('');
   });
 
@@ -54,7 +62,7 @@ describe('MyAccountForm', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Your changes are saved.');
     expect(JSON.parse(authFetch.mock.calls[1][1].body)).toEqual({
-      first_name: 'Ada', last_name: 'Lovelace', company_name: 'QP', job_title: 'Engineer',
+      first_name: 'Ada', last_name: 'Lovelace', job_title: 'Engineer',
     });
     expect(screen.getByRole('textbox', { name: /job title/i })).toHaveValue('Engineer');
     expect(window.location.href).toBe('');
@@ -81,9 +89,9 @@ describe('MyAccountForm', () => {
 
   it('shows server-side field errors next to the field', async () => {
     await renderLoaded();
-    authFetch.mockResolvedValueOnce(reply({ error: 'Validation failed', details: { company_name: 'Company is required' } }, false));
+    authFetch.mockResolvedValueOnce(reply({ error: 'Validation failed', details: { last_name: 'Last name is required' } }, false));
     await save();
-    expect(await screen.findByText('Company is required')).toBeInTheDocument();
+    expect(await screen.findByText('Last name is required')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
   });
 

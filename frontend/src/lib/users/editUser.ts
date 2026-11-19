@@ -7,8 +7,13 @@
 // the sign-in email is put back, so the two never disagree; if even that
 // fails, the error says so for an operator to fix by hand. An email another
 // account uses is refused before anything is written.
+//
+// A company change (#198) must name an active company, and a client must
+// keep one: clearing a client's company, or making a user without one a
+// client, is refused (./companyRule.ts).
 
 import type { UpdateUserInput, User } from './types';
+import { companyRefusal, type CompanyRefusal } from './companyRule';
 
 type Fields = Partial<Record<keyof UpdateUserInput, unknown>>;
 export interface UserChanges { old: Fields; new: Fields }
@@ -21,10 +26,12 @@ export interface EditUserDeps {
   // Throws on any failure other than the email being taken.
   setAuthEmail: (id: string, email: string) => Promise<'ok' | 'taken'>;
   updateProfile: (id: string, changes: UpdateUserInput) => Promise<ProfileWrite>;
+  // The company exists and is active.
+  companyAssignable: (companyId: string) => Promise<boolean>;
   audit: (entry: { actorId: string; userId: string } & UserChanges) => Promise<void>;
 }
 
-export type EditUserResult = { ok: true; user: User } | { ok: false; reason: 'not_found' | 'email_taken' };
+export type EditUserResult = { ok: true; user: User } | { ok: false; reason: 'not_found' | 'email_taken' | CompanyRefusal };
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -60,6 +67,9 @@ export async function editUser(
 
   const changes = userChanges(before, input);
   if (Object.keys(changes.new).length === 0) return { ok: true, user: before };
+
+  const refusal = await companyRefusal(before, changes.new as UpdateUserInput, deps.companyAssignable);
+  if (refusal) return { ok: false, reason: refusal };
 
   const email = changes.new.email as string | undefined;
   if (email && !(await changeSignInEmail(deps, userId, email))) return { ok: false, reason: 'email_taken' };

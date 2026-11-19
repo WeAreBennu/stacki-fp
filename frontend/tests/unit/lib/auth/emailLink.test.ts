@@ -61,7 +61,6 @@ const client = (overrides: Partial<ConfirmProfile> = {}): ConfirmProfile => ({
   is_active: true,
   first_name: 'Ada',
   last_name: 'Lovelace',
-  company_name: 'Acme',
   must_change_password: false,
   ...overrides,
 });

@@ -23,7 +23,7 @@ function authHeaderOf(callIndex = 0): string | null {
 const input: CreateUserInput = {
   email: 'new@example.com',
   role: 'client',
-  company_name: 'Acme',
+  company_id: 'co-acme',
 };
 
 describe('useUserMutation', () => {

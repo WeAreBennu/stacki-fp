@@ -67,7 +67,7 @@ export function EditUserDialog({ user, saving, error = null, onCancel, onSave }:
           />
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <EditUserFields values={values} errors={errors} onChange={change} />
+            <EditUserFields user={user} values={values} errors={errors} onChange={change} />
             <DialogFooter className={dialogFooter}>
               <button type="button" className={outlineButton} onClick={onCancel} disabled={saving}>
                 Cancel

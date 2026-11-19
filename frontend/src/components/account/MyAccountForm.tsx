@@ -1,7 +1,7 @@
 // My account (/account): any signed-in user with a finished account edits
-// their own names, company and job title here, and stays on the page.
-// Email and role are shown but are managed by QP: accountProfileSchema
-// rejects them on the server too.
+// their own names and job title here, and stays on the page. Email, role
+// and company are shown but are managed by QP: accountProfileSchema rejects
+// them on the server too.
 
 import { useEffect, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
@@ -21,6 +21,7 @@ interface MyAccountFormProps {
 
 export function MyAccountForm({ email, roleLabel }: MyAccountFormProps) {
   const [values, setValues] = useState<AccountValues | null>(null);
+  const [company, setCompany] = useState<string | null | undefined>(undefined);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -29,7 +30,9 @@ export function MyAccountForm({ email, roleLabel }: MyAccountFormProps) {
   useEffect(() => {
     authFetch('/api/profile').then(async (response) => {
       if (!response.ok) return setFormError('Could not load your account. Refresh the page to try again.');
-      setValues(accountValues(await response.json()));
+      const data = await response.json();
+      setValues(accountValues(data));
+      setCompany(data.company ?? null);
     });
   }, []);
 
@@ -58,7 +61,7 @@ export function MyAccountForm({ email, roleLabel }: MyAccountFormProps) {
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       )}
-      <ManagedDetails email={email} roleLabel={roleLabel} />
+      <ManagedDetails email={email} roleLabel={roleLabel} company={company} />
       {values === null && !formError && <p className="text-sm text-muted-foreground">Loading your account...</p>}
       {values && (
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">

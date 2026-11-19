@@ -6,11 +6,22 @@ import userEvent from '@testing-library/user-event';
 import { UserManagement } from '@/components/admin/UserManagement';
 import type { User } from '@/lib/users/types';
 
+const ACME = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
+vi.mock('@/components/admin/useCompanyOptions', () => ({
+  useCompanyOptions: (current?: { id: string; name: string; is_active: boolean } | null) => ({
+    options: [
+      { id: '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f', name: 'Acme', is_active: true },
+      { id: '4a2b8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f', name: 'Globex', is_active: true },
+      ...(current && !current.is_active ? [{ id: current.id, name: current.name, is_active: false }] : []),
+    ],
+  }),
+}));
+
 global.fetch = vi.fn();
 
 const base = {
   role: 'client' as const,
-  company_name: 'Acme',
+  company_id: ACME, company: { id: ACME, name: 'Acme', slug: 'acme', is_active: true },
   first_name: 'Ada',
   last_name: null,
   job_title: null,
