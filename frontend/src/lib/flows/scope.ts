@@ -9,7 +9,8 @@ export function buildScope(answers: FlowAnswers, build?: Build): FlowScope {
     furnished: answers.furnished,
     waferPrep: answers.waferPrep,
   };
-  if (!build) return scope;
+  // Only sections outside a build read order-wide totals over the builds.
+  if (!build) return { ...scope, builds: answers.builds.map((b) => b.modules) };
   return {
     ...scope,
     build: {

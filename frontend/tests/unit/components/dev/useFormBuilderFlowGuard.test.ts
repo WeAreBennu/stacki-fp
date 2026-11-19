@@ -55,6 +55,7 @@ const intactModule: any = {
       description: '',
       fields: [
         { id: 'assembly_type', type: 'checkbox', label: 'Assembly', options: [option('wire_bond'), option('flip_chip'), option('smt')] },
+        { id: 'package_quantity', type: 'number', label: 'Quantity' },
         ...brokenModule.steps[0].fields,
       ],
     },

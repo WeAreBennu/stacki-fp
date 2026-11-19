@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 const operandSchema = z.union([
   z.object({ ref: z.string().min(1), aggregate: z.enum(['any', 'all', 'sum']), child: z.string().min(1) }).strict(),
+  z.object({ ref: z.string().min(1), aggregate: z.literal('total') }).strict(),
   z.object({ ref: z.string().min(1) }).strict(),
   z.object({ value: z.union([z.number(), z.string()]), unit: z.string().min(1).optional() }).strict(),
 ]);

@@ -125,6 +125,7 @@ describe("flowGuardError", () => {
           { id: "assembly_type", type: "checkbox", options: [{ value: "wire_bond" }, { value: "flip_chip" }, { value: "smt" }] },
           { id: "provider", type: "radio", options: [{ value: "qp" }, { value: "customer" }] },
           { id: "decapsulation", type: "radio", options: [{ value: "yes" }, { value: "no" }] },
+          { id: "package_quantity", type: "number" },
         ],
       },
     ] as any;
@@ -135,7 +136,7 @@ describe("flowGuardError", () => {
     const response = flowGuardError({ kind: "module", slug: "bga-package" } as any, steps) as Response;
     expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.violations).toHaveLength(3);
+    expect(body.violations).toHaveLength(4);
     expect(body.error).toMatch(/^Used by the build sheet flow: /);
   });
 });

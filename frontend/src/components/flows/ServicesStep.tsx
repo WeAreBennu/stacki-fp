@@ -1,4 +1,5 @@
 // Services step: wafer prep and build types, then the builds of each ticked type.
+import { BUILD_TYPE_DESCRIPTIONS, WAFER_PREP_DESCRIPTION } from '@/lib/flows/serviceDescriptions';
 import { CircleAlert } from 'lucide-react';
 import { BuildTypeGroup } from '@/components/flows/BuildTypeGroup';
 import { ServiceCheck } from '@/components/flows/ServiceCheck';
@@ -36,6 +37,7 @@ export function ServicesStep({ answers, errors, onChange, confirm }: ServicesSte
         <ServiceCheck
           id="services-wafer-prep"
           label="Wafer prep"
+          description={WAFER_PREP_DESCRIPTION}
           checked={answers.services.waferPrep}
           onCheckedChange={(on) => update((a) => changeWaferPrep(a, on, confirm))}
         />
@@ -44,6 +46,7 @@ export function ServicesStep({ answers, errors, onChange, confirm }: ServicesSte
             key={type}
             id={`services-type-${type}`}
             label={BUILD_TYPE_LABELS[type]}
+            description={BUILD_TYPE_DESCRIPTIONS[type]}
             checked={ticked.includes(type)}
             onCheckedChange={(on) => update((a) => changeBuildType(a, type, on, confirm))}
           />

@@ -75,6 +75,9 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
     unitGuard('die-info', 'die', 'die_width', 'Die width'),
     unitGuard('die-info', 'die', 'die_thickness', 'Die thickness'),
     unitGuard('wafer-prep', 'backgrind', 'final_thickness', 'Final thickness'),
+    ...['standard-package', 'overmold-package', 'bga-package'].map((module) => ({
+      module, stepId: 'package', fieldId: 'package_quantity', label: 'Quantity', type: 'number',
+    })),
     { module: 'wafer-prep', stepId: 'dicing', fieldId: 'die_size_x', label: 'Final die size X', type: 'number' },
     { module: 'wafer-prep', stepId: 'dicing', fieldId: 'die_size_y', label: 'Final die size Y', type: 'number' },
   ],
