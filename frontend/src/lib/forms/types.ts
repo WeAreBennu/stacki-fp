@@ -139,6 +139,9 @@ export interface FormField {
   idAuto?: boolean;
   type: FieldType;
   label: string;
+  // Switched off (#123): left out of new drafts without deleting it, so
+  // orders pinned to an earlier revision keep showing it.
+  disabled?: boolean;
   placeholder?: string;
   helpText?: string;
   // Rich help behind a disclosure button (#122); an info block shows it inline.
@@ -202,6 +205,8 @@ export interface FormStep {
   id: string;
   title: string;
   description?: string;
+  // Switched off (#123): left out of new drafts, see FormField.disabled.
+  disabled?: boolean;
   // Section help with an optional image (#122), shown under the description.
   help?: FieldHelp;
 

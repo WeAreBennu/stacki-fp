@@ -176,6 +176,7 @@ describe('createFormSchemaInput', () => {
             },
           ],
         },
+        { id: 'step_0', title: 'Step 0', fields: [{ id: 'a', type: 'text', label: 'A' }, { id: 'b', type: 'text', label: 'B' }, { id: 'has_age', type: 'checkbox', label: 'Has age' }] },
       ],
     });
 
@@ -213,6 +214,7 @@ describe('createFormSchemaInput', () => {
             },
           ],
         },
+        { id: 'step_0', title: 'Step 0', fields: [{ id: 'a', type: 'text', label: 'A' }, { id: 'b', type: 'text', label: 'B' }, { id: 'has_age', type: 'checkbox', label: 'Has age' }] },
       ],
     });
 
@@ -236,6 +238,7 @@ describe('createFormSchemaInput', () => {
             },
           ],
         },
+        { id: 'step_0', title: 'Step 0', fields: [{ id: 'a', type: 'text', label: 'A' }, { id: 'b', type: 'text', label: 'B' }, { id: 'has_age', type: 'checkbox', label: 'Has age' }] },
       ],
     });
 
@@ -288,7 +291,11 @@ describe('calculated field formulas', () => {
       {
         id: 'step_1',
         title: 'Step 1',
-        fields: [{ id: 'total', type: 'number' as const, label: 'Total', calculate: { formula, dependencies: [] } }],
+        fields: [
+          { id: 'a', type: 'number' as const, label: 'A' },
+          { id: 'b', type: 'number' as const, label: 'B' },
+          { id: 'total', type: 'number' as const, label: 'Total', calculate: { formula, dependencies: [] } },
+        ],
       },
     ],
   });
@@ -302,6 +309,6 @@ describe('calculated field formulas', () => {
 
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe('Invalid formula: Unexpected end of formula');
-    expect(result.error?.issues[0].path).toEqual(['steps', 0, 'fields', 0, 'calculate', 'formula']);
+    expect(result.error?.issues[0].path).toEqual(['steps', 0, 'fields', 2, 'calculate', 'formula']);
   });
 });

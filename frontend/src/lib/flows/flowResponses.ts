@@ -5,6 +5,7 @@ import type { AuthorizedUser } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { BUILD_SHEET_FLOW, moduleSlugsOf } from '@/lib/flows/buildSheet';
 import { emptyAnswers } from '@/lib/flows/answers';
+import { activeModules } from '@/lib/flows/activeModules';
 import { clientModules } from '@/lib/flows/clientModules';
 import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors';
 import { getFlowDraft } from '@/lib/flows/flowDrafts';
@@ -29,8 +30,8 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
     const pins =
       draft?.module_revisions ??
       (await latestModuleRevisions(moduleSlugsOf(BUILD_SHEET_FLOW)));
-    // Internal (QP only) steps and fields never reach the browser (#121).
-    const modules = clientModules(await loadPinnedModules(pins));
+    // A new client draft: switched-off (#123) and internal (#121) parts never reach the browser.
+    const modules = clientModules(activeModules(await loadPinnedModules(pins)));
     const answers = draft
       ? migrateFlowAnswers(draft.data, draft.flow_version ?? 1)
       : emptyAnswers();

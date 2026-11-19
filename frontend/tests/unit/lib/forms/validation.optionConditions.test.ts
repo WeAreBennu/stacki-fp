@@ -6,7 +6,7 @@ const build = (field: Record<string, unknown>) =>
 
 const conditional = {
   label: '1.0 mil', value: '1_0',
-  showIf: [{ field: 's1.pad', operator: 'gt', value: 50 }],
+  showIf: [{ field: 'start.die.pad', operator: 'gt', value: 50 }],
   whenUnavailable: 'disable',
   unavailableMessage: 'Needs a pad opening over 50 um.',
 };
