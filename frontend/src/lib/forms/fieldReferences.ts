@@ -33,6 +33,8 @@ function fieldRefs(stepId: string, field: FormField): FieldReference[] {
   const calc = field.calculate;
   return [
     ...refsOfShowIf(field.showIf).map(at('condition', name)),
+    ...(field.options ?? []).flatMap((option) =>
+      refsOfShowIf(option.showIf).map(at('condition', `Option "${option.label}" of field "${field.label}"`))),
     ...(field.children ?? []).flatMap((child) =>
       refsOfShowIf(child.showIf).map(at('condition', `Field "${field.label} / ${child.label}"`))),
     ...(calc ? [...new Set([...calc.dependencies, ...safeFormulaRefs(calc.formula)])].map(at('calculation', name)) : []),

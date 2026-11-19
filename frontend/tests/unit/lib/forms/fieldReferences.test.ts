@@ -84,3 +84,17 @@ describe('brokenReferences', () => {
     for (const seed of BUILD_SHEET_MODULES) expect([seed.slug, brokenReferences(seed.steps)]).toEqual([seed.slug, []]);
   });
 });
+
+describe('option conditions (#117)', () => {
+  it('count as using the field they read, and break when it goes', () => {
+    const wire: FormStep[] = [
+      { id: 'die', title: 'Die', fields: [{ id: 'pad', type: 'number', label: 'Pad' }] },
+      { id: 'bond', title: 'Bond', fields: [{
+        id: 'wire', type: 'select', label: 'Wire size',
+        options: [{ label: '1.0 mil', value: '1_0', showIf: [{ field: 'die.pad', operator: 'gt', value: 50 }] }, { label: '0.7 mil', value: '0_7' }],
+      }] },
+    ];
+    expect(usagesOf(wire, 'die', 'pad').map((r) => r.by)).toEqual(['Option "1.0 mil" of field "Wire size"']);
+    expect(brokenReferences([wire[1]]).map((r) => r.ref)).toEqual(['die.pad']);
+  });
+});
