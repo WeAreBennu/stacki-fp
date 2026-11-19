@@ -1,5 +1,6 @@
-// The signed-in user's own account page (/auth/signup): read and save first
-// name, last name, company and job title. Any authenticated role may call
+// The signed-in user's own account: read and save first name, last name,
+// company and job title, from the first-time account step (/auth/signup) and
+// from My account (/account). Any authenticated role may call
 // it, but it only ever reads or writes the caller's own row.
 //
 // After an admin set their password (mustChangePassword), the PUT must also

@@ -145,6 +145,28 @@ describe('routeAccess', () => {
     });
   });
 
+  describe('/account (My account)', () => {
+    it('requires sign-in', () => {
+      expect(routeAccess('/account', null)).toBe('/auth/login');
+    });
+
+    it('is open to every signed-in role', () => {
+      for (const user of [client, admin, dev]) {
+        expect(routeAccess('/account', user)).toBeNull();
+        expect(routeAccess('/account/', user)).toBeNull();
+      }
+    });
+
+    it('sends anyone who must finish the account step there first', () => {
+      expect(routeAccess('/account', newClient)).toBe('/auth/signup');
+      expect(routeAccess('/account', { ...admin, mustChangePassword: true })).toBe('/auth/signup');
+    });
+
+    it('does not match a path that only shares the prefix', () => {
+      expect(routeAccess('/accounts', null)).toBeNull();
+    });
+  });
+
   it('does not guard API routes (they return 401/403 themselves)', () => {
     expect(routeAccess('/api/forms', null)).toBeNull();
   });

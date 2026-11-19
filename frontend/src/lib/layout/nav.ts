@@ -1,7 +1,7 @@
 // What the app header shows for a signed-in user: the main nav links for
 // their role, which one is current, and how their role reads.
 
-import type { RouteUser } from '@/lib/auth/routeAccess';
+import { MY_ACCOUNT, needsAccountStep, type RouteUser } from '@/lib/auth/routeAccess';
 import type { UserRole } from '@/lib/users/types';
 
 export interface NavLink {
@@ -39,6 +39,14 @@ export function navFor(user: RouteUser): NavLink[] {
   if (user.mustChangePassword) return [];
   if (user.role === 'client') return user.profileComplete ? CLIENT_LINKS : [];
   return user.role === 'admin' ? ADMIN_LINKS : DEVELOPER_LINKS;
+}
+
+const ACCOUNT_LINK: NavLink = { href: MY_ACCOUNT, label: 'My account' };
+
+// Every role gets My account once the account step is done; before that,
+// the account step itself is the only page they can open.
+export function accountLinkFor(user: RouteUser): NavLink | null {
+  return needsAccountStep(user) ? null : ACCOUNT_LINK;
 }
 
 // "/admin" is current only on the dashboard itself; every other link also

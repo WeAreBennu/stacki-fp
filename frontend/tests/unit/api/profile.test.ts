@@ -82,6 +82,13 @@ describe('PUT /api/profile', () => {
     expect(updateOwnAccount).not.toHaveBeenCalled();
   });
 
+  it('rejects an email change from My account: email is admin-managed', async () => {
+    const staff = { ...client, role: 'developer', profileComplete: true };
+    const response = await PUT(ctx(staff, { ...account, email: 'new@example.com' }));
+    expect(response.status).toBe(400);
+    expect(updateOwnAccount).not.toHaveBeenCalled();
+  });
+
   it('saves the validated fields for the caller only and reports completion', async () => {
     updateOwnAccount.mockResolvedValue(account);
     const response = await PUT(ctx(client, { ...account, first_name: '  Ada ' }));
