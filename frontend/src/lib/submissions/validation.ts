@@ -51,6 +51,8 @@ export const submissionFiltersSchema = z.object({
   search: z.string().optional(),
   status: z.array(submissionStatusSchema).optional(),
   user_id: uuidSchema.optional(),
+  // A company slug (#199), as in /admin/companies/<slug>.
+  company: z.string().max(90).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Invalid company').optional(),
   date_from: z.string().datetime().optional(),
   date_to: z.string().datetime().optional(),
   page: z.number().int().positive().default(1),
@@ -63,9 +65,9 @@ export const submissionIdSchema = z.object({
 });
 
 // Customer-facing filters (issue #13): same shape as submissionFiltersSchema
-// but without user_id - a customer's requests are always scoped to their own
+// but without user_id and company - a customer's requests are always scoped to their own
 // id server-side (locals.user.id), never a client-supplied value.
-export const customerSubmissionFiltersSchema = submissionFiltersSchema.omit({ user_id: true });
+export const customerSubmissionFiltersSchema = submissionFiltersSchema.omit({ user_id: true, company: true });
 
 // Submission reference parameter schema: the human-readable identifier used
 // in customer-facing URLs instead of the row id (AGENTS.md - no ids in URLs).

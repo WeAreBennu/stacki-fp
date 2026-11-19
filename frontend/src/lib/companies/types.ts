@@ -10,6 +10,8 @@ export interface Company extends CompanyDetails {
   // URL slug: /admin/companies/<slug>. Set at creation, kept on rename.
   slug: string;
   is_active: boolean;
+  // The main contact (#199): one of the company's users, or null.
+  main_contact_id: string | null;
   created_at: string;
   updated_at: string;
 }

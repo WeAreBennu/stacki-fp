@@ -31,6 +31,11 @@ describe('company API replies', () => {
     expect(await reply(editCompanyResponse({ ok: true, company: ACME }))).toEqual({ status: 200, body: ACME });
     expect((await reply(editCompanyResponse({ ok: false, reason: 'not_found' }))).status).toBe(404);
     expect(await reply(editCompanyResponse({ ok: false, reason: 'name_taken' }))).toEqual({ status: 409, body: taken });
+    const notMember = 'The main contact must be one of the company users';
+    expect(await reply(editCompanyResponse({ ok: false, reason: 'not_member' }))).toEqual({
+      status: 400,
+      body: { error: notMember, details: [{ path: ['main_contact_id'], message: notMember }] },
+    });
   });
 
   it('answers a deletion, a missing company, or why it is in use', async () => {

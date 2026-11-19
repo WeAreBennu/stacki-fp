@@ -50,7 +50,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const siteUrl = canonicalSiteUrl(import.meta.env.PUBLIC_SITE_URL, new URL(request.url).origin);
-    const user = await createUser(validatedData, { mode, inviteRedirectTo: emailLinkRedirect(siteUrl) });
+    const user = await createUser(validatedData, { mode, inviteRedirectTo: emailLinkRedirect(siteUrl), actorId: authResult.id });
     return new Response(JSON.stringify(user), {
       status: 201,
       headers: { 'Content-Type': 'application/json' },

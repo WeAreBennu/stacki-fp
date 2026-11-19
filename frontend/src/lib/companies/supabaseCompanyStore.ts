@@ -1,7 +1,7 @@
 // The CompanyStore of the app: the companies table on the service-role
 // client (the API routes check the caller is an admin first), and the audit
 // log. Users of a company are the profiles pointing at it; its submissions
-// are the build sheets of those users.
+// are the build sheets made for it (build_sheets.company_id, #199).
 
 import type { createServerClient } from '@/lib/db/supabase';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
@@ -41,14 +41,16 @@ export function supabaseCompanyStore(supabase: ServiceClient): CompanyStore {
 
     async usage(id) {
       const users = rows<{ id: string }[]>(await supabase.from('profiles').select('id').eq('company_id', id), 'count users');
-      if (users.length === 0) return { users: 0, submissions: 0 };
-      const { count, error } = await supabase
-        .from('build_sheets')
-        .select('id', { count: 'exact', head: true })
-        .in('user_id', users.map((user) => user.id));
+      const { count, error } = await supabase.from('build_sheets').select('id', { count: 'exact', head: true }).eq('company_id', id);
       if (error) throw new Error(`Failed to count submissions: ${error.message}`);
       return { users: users.length, submissions: count ?? 0 };
     },
+
+    isMember: async (companyId, userId) =>
+      rows<{ id: string } | null>(
+        await supabase.from('profiles').select('id').eq('id', userId).eq('company_id', companyId).maybeSingle(),
+        'check the company user',
+      ) !== null,
 
     audit: ({ actorId, action, companyId, old, new: next }) =>
       createAuditLogEntry({

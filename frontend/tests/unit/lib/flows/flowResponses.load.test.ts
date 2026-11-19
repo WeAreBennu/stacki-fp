@@ -7,7 +7,8 @@ import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flo
 import { getFlowDraft } from '@/lib/flows/flowDrafts';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import * as Sentry from '@sentry/astro';
-import { userCompany } from '@/lib/companies/companyQueries';
+import { companyMainContact, userCompany } from '@/lib/companies/companyQueries';
+import { NO_COMPANY_MESSAGE } from '@/lib/flows/companyGuard';
 
 vi.mock('@sentry/astro', () => ({ captureException: vi.fn() }));
 
@@ -22,7 +23,7 @@ vi.mock('@/lib/flows/flowDrafts', () => ({
 }));
 
 vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({ service: true })) }));
-vi.mock('@/lib/companies/companyQueries', () => ({ userCompany: vi.fn() }));
+vi.mock('@/lib/companies/companyQueries', () => ({ userCompany: vi.fn(), companyMainContact: vi.fn() }));
 
 vi.mock('@/lib/flows/migrateFlowAnswers', () => ({
   migrateFlowAnswers: vi.fn((answers: unknown) => answers),
@@ -52,7 +53,8 @@ describe('loadFlowResponse', () => {
     vi.mocked(latestModuleRevisions).mockResolvedValue({ 'die-info': 2 });
     vi.mocked(loadPinnedModules).mockResolvedValue(modules as any);
     vi.mocked(getFlowForm).mockResolvedValue(flow);
-    vi.mocked(userCompany).mockResolvedValue(null);
+    vi.mocked(userCompany).mockResolvedValue({ id: 'c1', name: 'Acme Inc', main_contact_id: null } as any);
+    vi.mocked(companyMainContact).mockResolvedValue(null);
   });
 
   it('returns 404 when there is no build sheet flow', async () => {
@@ -85,11 +87,13 @@ describe('loadFlowResponse', () => {
       steps: [{ id: 'contacts', title: 'Contacts', fields: [{ id: 'company_name', type: 'text', label: 'Company' }] }],
     };
     vi.mocked(loadPinnedModules).mockResolvedValue({ 'shared-start': start } as any);
-    vi.mocked(userCompany).mockResolvedValue({ name: 'Acme Inc' } as any);
+    const contact = { id: 'u2', email: 'g@acme.example', first_name: 'Grace', last_name: null, is_active: true };
+    vi.mocked(companyMainContact).mockResolvedValue(contact);
 
     const body = await bodyOf(await loadFlowResponse(user));
 
     expect(userCompany).toHaveBeenCalledWith({ service: true }, 'user-1');
+    expect(companyMainContact).toHaveBeenCalledWith({ service: true }, expect.objectContaining({ name: 'Acme Inc' }));
     expect(body.answers.start).toEqual({ contacts: { company_name: 'Acme Inc' } });
   });
 
@@ -109,7 +113,7 @@ describe('loadFlowResponse', () => {
       position: { section: 'start', step: 2 },
     });
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 1 });
-    expect(userCompany).not.toHaveBeenCalled();
+    expect(companyMainContact).not.toHaveBeenCalled();
   });
 
   it('treats a draft without a flow version as version 1', async () => {
@@ -142,5 +146,22 @@ describe('loadFlowResponse', () => {
     expect(await bodyOf(response)).toEqual({
       error: 'An unexpected error occurred. Please try again.',
     });
+  });
+
+  it('refuses a client without a company with a message to contact QP (#199)', async () => {
+    vi.mocked(userCompany).mockResolvedValue(null);
+    vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
+
+    const response = await loadFlowResponse(user);
+
+    expect(response.status).toBe(403);
+    expect(await bodyOf(response)).toEqual({ error: NO_COMPANY_MESSAGE, reason: 'no_company' });
+    expect(getFlowForm).not.toHaveBeenCalled();
+  });
+
+  it('lets staff without a company open the build sheet', async () => {
+    vi.mocked(userCompany).mockResolvedValue(null);
+
+    expect((await loadFlowResponse({ id: 'admin-1', role: 'admin' } as any)).status).toBe(200);
   });
 });

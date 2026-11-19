@@ -39,7 +39,7 @@ const detailShape = Object.fromEntries(
 // A field left out stays out (the stored value is kept); null clears it.
 export type CompanyDetailsInput = Partial<Record<OptionalColumn, string | null>>;
 export type CreateCompanyInput = { name: string } & CompanyDetailsInput;
-export type UpdateCompanyInput = { name?: string; is_active?: boolean } & CompanyDetailsInput;
+export type UpdateCompanyInput = { name?: string; is_active?: boolean; main_contact_id?: string | null } & CompanyDetailsInput;
 
 const withoutUndefined = <T>(data: object) =>
   Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)) as T;
@@ -50,7 +50,13 @@ export const createCompanySchema = z
   .transform((data) => withoutUndefined<CreateCompanyInput>(data));
 
 export const updateCompanySchema = z
-  .object({ name: nameSchema.optional(), ...detailShape, is_active: z.boolean().optional() })
+  .object({
+    name: nameSchema.optional(),
+    ...detailShape,
+    is_active: z.boolean().optional(),
+    // One of the company's users (#199); null clears it.
+    main_contact_id: z.string().uuid('Choose one of the company users').nullable().optional(),
+  })
   .strict()
   .transform((data) => withoutUndefined<UpdateCompanyInput>(data))
   .refine((data) => Object.keys(data).length > 0, { message: 'At least one field must be provided for update' });

@@ -112,3 +112,32 @@ describe('audit', () => {
     });
   });
 });
+
+describe('main contact (#199)', () => {
+  it('finds the company a user is main contact of, or null', async () => {
+    const read = builder({ data: { id: 'c1' }, error: null });
+    from.mockReturnValue(read);
+    expect(await deps.mainContactCompany('u1')).toBe('c1');
+    expect(from).toHaveBeenCalledWith('companies');
+    expect(read.eq).toHaveBeenCalledWith('main_contact_id', 'u1');
+    from.mockReturnValue(builder({ data: null, error: null }));
+    expect(await deps.mainContactCompany('u1')).toBeNull();
+  });
+
+  it('throws when the main contact read fails', async () => {
+    from.mockReturnValue(builder({ data: null, error: { message: 'down' } }));
+    await expect(deps.mainContactCompany('u1')).rejects.toThrow('Failed to check the main contact: down');
+  });
+
+  it('audits the cleared main contact on the company', async () => {
+    await deps.auditMainContactCleared({ actorId: 'a1', userId: 'u1', companyId: 'c1' });
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      user_id: 'a1',
+      action: 'UPDATE',
+      resource_type: 'company',
+      resource_id: 'c1',
+      old_data: { main_contact_id: 'u1' },
+      new_data: { main_contact_id: null },
+    });
+  });
+});

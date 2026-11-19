@@ -19,8 +19,8 @@ import { createUser, resetUserPassword } from '@/lib/users/userService';
 import type { CreateUserInput } from '@/lib/users/types';
 
 const REDIRECT = 'http://localhost:4321/auth/confirm';
-const PASSWORD_MODE = { mode: 'password' as const, inviteRedirectTo: REDIRECT };
-const EMAIL_LINK_MODE = { mode: 'email_link' as const, inviteRedirectTo: REDIRECT };
+const PASSWORD_MODE = { mode: 'password' as const, inviteRedirectTo: REDIRECT, actorId: 'admin-1' };
+const EMAIL_LINK_MODE = { mode: 'email_link' as const, inviteRedirectTo: REDIRECT, actorId: 'admin-1' };
 
 function profileInsertResolves(result: { data: unknown; error: unknown }) {
   const insert = vi.fn().mockReturnValue({
@@ -62,6 +62,14 @@ describe('createUser', () => {
       company_id: 'co-1',
       is_active: true,
       must_change_password: true,
+    });
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      user_id: 'admin-1',
+      action: 'INSERT',
+      resource_type: 'user',
+      resource_id: 'new-user-id',
+      old_data: null,
+      new_data: { email: input.email, role: 'admin', company_id: 'co-1' },
     });
   });
 

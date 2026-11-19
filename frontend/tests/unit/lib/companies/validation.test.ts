@@ -44,6 +44,13 @@ describe('updateCompanySchema', () => {
     expect(updateCompanySchema.parse({ main_phone: ' 555 ', is_active: false })).toEqual({ main_phone: '555', is_active: false });
   });
 
+  it('takes a main contact as a user id, or null to clear it (#199)', () => {
+    const id = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
+    expect(updateCompanySchema.parse({ main_contact_id: id })).toEqual({ main_contact_id: id });
+    expect(updateCompanySchema.parse({ main_contact_id: null })).toEqual({ main_contact_id: null });
+    expect(messages(updateCompanySchema.safeParse({ main_contact_id: 'u1' }))).toEqual(['Choose one of the company users']);
+  });
+
   it('refuses an empty update and a blank name', () => {
     expect(messages(updateCompanySchema.safeParse({}))).toEqual(['At least one field must be provided for update']);
     expect(updateCompanySchema.safeParse({ name: ' ' }).success).toBe(false);

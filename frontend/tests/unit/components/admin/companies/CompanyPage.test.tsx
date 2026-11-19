@@ -6,6 +6,20 @@ import userEvent from '@testing-library/user-event';
 const { authFetch } = vi.hoisted(() => ({ authFetch: vi.fn() }));
 vi.mock('@/lib/db/authFetch', () => ({ authFetch }));
 vi.mock('@/components/auth/RequireAuth', () => ({ RequireAuth: ({ children }: { children: React.ReactNode }) => children }));
+// The Clients and Submissions sections load on their own (tested in clients/ and CompanySubmissions.test.tsx).
+const { clientsProps } = vi.hoisted(() => ({ clientsProps: vi.fn() }));
+vi.mock('@/components/admin/companies/clients/CompanyClients', () => ({
+  CompanyClients: (props: { onCompanyChanged: (c: unknown, n: string) => void; onNotice: (n: string) => void; company: unknown }) => {
+    clientsProps(props);
+    return (
+      <div>
+        <button type="button" onClick={() => props.onNotice('Added someone')}>notice</button>
+        <button type="button" onClick={() => props.onCompanyChanged(props.company, 'Main contact changed')}>contact</button>
+      </div>
+    );
+  },
+}));
+vi.mock('@/components/admin/companies/CompanySubmissions', () => ({ CompanySubmissions: ({ slug }: { slug: string }) => <p>submissions of {slug}</p> }));
 
 import { CompanyPage } from '@/components/admin/companies/CompanyPage';
 import { ACME } from '../../../lib/companies/fakeStore';
@@ -102,5 +116,22 @@ describe('CompanyPage', () => {
     await user.click(screen.getByRole('button', { name: 'Delete company' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('has Clients and Submissions sections that announce their changes (#199)', async () => {
+    const user = ui();
+    render(<CompanyPage company={ACME} mode="email_link" />);
+    expect(clientsProps).toHaveBeenCalledWith(expect.objectContaining({ mode: 'email_link', company: ACME }));
+    expect(screen.getByRole('region', { name: 'Submissions' })).toHaveTextContent('submissions of acme-inc');
+    const clients = screen.getByRole('region', { name: 'Clients' });
+    await user.click(within(clients).getByRole('button', { name: 'notice' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Added someone');
+    await user.click(within(clients).getByRole('button', { name: 'contact' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Main contact changed');
+  });
+
+  it('defaults to the password sign-in mode', () => {
+    render(<CompanyPage company={ACME} />);
+    expect(clientsProps).toHaveBeenCalledWith(expect.objectContaining({ mode: 'password' }));
   });
 });

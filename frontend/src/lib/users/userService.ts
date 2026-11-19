@@ -51,6 +51,8 @@ export interface CreateUserOptions {
   mode: ClientSignInMode;
   // Where an invited client's email link may lead (`<SITE_URL>/auth/confirm`).
   inviteRedirectTo: string;
+  // The admin creating the account, for the audit log.
+  actorId: string;
 }
 
 // Anyone who signs in with a password (staff; clients in `password` mode) gets
@@ -101,6 +103,16 @@ export async function createUser(input: CreateUserInput, options: CreateUserOpti
     const rollback = rollbackError ? ` (and the auth user could not be removed: ${rollbackError})` : '';
     throw new Error(`Failed to create profile: ${error.message}${rollback}`);
   }
+
+  // Audited, with the company the account joins (#199).
+  await createAuditLogEntry({
+    user_id: options.actorId,
+    action: 'INSERT',
+    resource_type: 'user',
+    resource_id: authData.user.id,
+    old_data: null,
+    new_data: { email: input.email, role: input.role, company_id: input.company_id ?? null },
+  });
 
   return data as User;
 }
