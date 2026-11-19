@@ -204,6 +204,24 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     expect(await authUserExists(NOBODY)).toBe(false);
   });
 
+  test('#192: a client has no password here: no Password section on My account, and a reset request sends no email', async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: await storageStateFor(await magicLinkSession(LINK_CLIENT)) });
+    const page = await ctx.newPage();
+    await page.goto('/account');
+    await waitForHydration(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Password' })).toHaveCount(0);
+
+    const since = new Date(Date.now() - 1_000);
+    await page.goto('/auth/forgot-password');
+    await waitForHydration(page);
+    await page.getByLabel(/^email/i).fill(LINK_CLIENT);
+    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await expect(page.getByText('If that email has an account, a reset link is on its way.')).toBeVisible();
+    expect(await receivedEmail(LINK_CLIENT, since)).toBe(false);
+    await ctx.close();
+  });
+
   test('Public signup is refused: the API says signups are disabled, and the UI has no way to sign up', async ({ page, browser }) => {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
       method: 'POST',

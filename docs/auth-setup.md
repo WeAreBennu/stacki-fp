@@ -38,7 +38,21 @@ deactivated profile (`is_active = false`), on sign-in or refresh.
   checked, for example during an outage, the form asks them to try again).
   `profiles.must_change_password` tracks this. Choosing the new password signs out every
   other session of that user and keeps the one they are using.
-- **Forgotten password**: there is no email reset. An admin uses **Reset
+- **Change password**: anyone who signs in with a password changes it on
+  My account (`/account`, "Password"): current password, new password,
+  confirm. The current one is checked on the server first (a sign-in with a
+  throwaway client), the new one follows the same strength rules, other
+  sessions are signed out, and the change is written to the audit log.
+  Clients in `email_link` mode see no password section.
+- **Forgotten password**: "Forgot your password?" on the sign-in page
+  (`/auth/forgot-password`) emails a reset link to anyone who signs in with a
+  password. The answer is the same whether or not the address has an
+  account, and a client in `email_link` mode gets no email. The link lands on
+  `/auth/confirm` (`type=recovery`), which signs them in, sets
+  `must_change_password` (audited) and holds them on `/auth/signup` until they
+  choose a new one. **This needs working email**: custom SMTP and the reset
+  template (see "Switch to email_link", steps 1 to 3); the built-in mailer is
+  rate limited and for testing only. Until then, an admin uses **Reset
   password** on the user's row: it sets a new temporary password, forces the
   change again and is written to the audit log. Admins only.
 - Role and active status changes in `/admin/users` apply on the user's next
@@ -128,6 +142,7 @@ Do these in order, per project:
    |----------|---------|------|
    | Invite user | `You have a QP Build Sheet Portal account` | `supabase/templates/invite.html` |
    | Magic link | `Your QP Build Sheet Portal sign-in link` | `supabase/templates/magic_link.html` |
+   | Reset password | `Reset your QP Build Sheet Portal password` | `supabase/templates/recovery.html` |
 
    The link in each must read `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=...`,
    not `{{ .ConfirmationURL }}`. The other templates are not sent by the app.

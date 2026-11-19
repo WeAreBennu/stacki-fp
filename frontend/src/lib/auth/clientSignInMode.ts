@@ -25,6 +25,12 @@ export function usesPassword(role: UserRole, mode: ClientSignInMode): boolean {
   return isStaffRole(role) || mode === 'password';
 }
 
+// The mode that applies to someone with `role`: staff always use a password,
+// so only a client's mode is read (through `loadMode`).
+export async function signInModeFor(role: UserRole, loadMode: () => Promise<ClientSignInMode>): Promise<ClientSignInMode> {
+  return isStaffRole(role) ? 'password' : loadMode();
+}
+
 // A client session that did not come from an email link is refused only in
 // email_link mode.
 export function requiresEmailLinkSession(role: UserRole, mode: ClientSignInMode): boolean {

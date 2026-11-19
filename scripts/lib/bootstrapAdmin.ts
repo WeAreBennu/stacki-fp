@@ -54,3 +54,10 @@ export function planBootstrap({ authUserId, profileId, promoteExisting }: Existi
   if (authUserId) return promoteExisting ? 'create-profile-for-existing-user' : 'refuse-user-exists';
   return 'create-user-and-profile';
 }
+
+// The bootstrap admin's profile row. must_change_password: the admin signs in
+// with the temporary password once, then has to choose their own
+// (/auth/signup) before anything else.
+export function adminProfileRow(id: string, email: string) {
+  return { id, email, role: 'admin', is_active: true, must_change_password: true } as const;
+}

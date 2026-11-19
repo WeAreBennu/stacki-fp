@@ -12,12 +12,15 @@
 //   --promote-existing     the user/profile may already exist: set the profile to admin
 //                          (creates the profile if only the auth user exists). No password is set.
 //
+// A new admin profile has must_change_password set, so the first sign-in with
+// the temporary password leads straight to choosing their own.
+//
 // Without --promote-existing it refuses when the auth user or the profile exists.
 // If the profile insert fails after the auth user was created, the auth user is
 // deleted again so nothing is left orphaned. The password is never logged.
 // SUPABASE_SERVICE_ROLE_KEY is accepted as an alias of SERVICE_ROLE_KEY.
 
-import { planBootstrap, parseBootstrapArgs } from './lib/bootstrapAdmin.ts';
+import { adminProfileRow, planBootstrap, parseBootstrapArgs } from './lib/bootstrapAdmin.ts';
 import { readEnvFile } from './lib/repoEnv.ts';
 
 const env = { ...readEnvFile(), ...process.env };
@@ -53,12 +56,10 @@ async function findProfileId(email: string): Promise<string | null> {
 }
 
 async function insertAdminProfile(id: string, email: string): Promise<void> {
-  // TODO: once must_change_password exists on profiles (parallel branch), set it to true here so the
-  // temporary password has to be changed on first sign-in. Not referenced yet: the column may not exist.
   await call('/rest/v1/profiles', {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ id, email, role: 'admin', is_active: true }),
+    body: JSON.stringify(adminProfileRow(id, email)),
   });
 }
 

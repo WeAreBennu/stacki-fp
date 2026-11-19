@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBootstrapArgs, planBootstrap } from '../../../../scripts/lib/bootstrapAdmin';
+import { adminProfileRow, parseBootstrapArgs, planBootstrap } from '../../../../scripts/lib/bootstrapAdmin';
 
 const PASSWORD = 'correct-horse-battery';
 
@@ -49,5 +49,13 @@ describe('planBootstrap', () => {
     const existing = { authUserId: 'u', profileId: null };
     expect(planBootstrap({ ...existing, promoteExisting: false })).toBe('refuse-user-exists');
     expect(planBootstrap({ ...existing, promoteExisting: true })).toBe('create-profile-for-existing-user');
+  });
+});
+
+describe('adminProfileRow', () => {
+  it('makes an active admin who must choose a new password on first sign-in', () => {
+    expect(adminProfileRow('u1', 'boss@qp.com')).toEqual({
+      id: 'u1', email: 'boss@qp.com', role: 'admin', is_active: true, must_change_password: true,
+    });
   });
 });

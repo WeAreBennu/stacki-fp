@@ -103,7 +103,7 @@ export function CompleteAccountForm() {
         <fieldset className="flex flex-col gap-4">
           <legend className="text-sm font-semibold">Choose your new password</legend>
           <p className="text-xs text-muted-foreground">
-            Replace the temporary password you were given. At least 12 characters, with uppercase, lowercase, a number
+            Replace your temporary or forgotten password. At least 12 characters, with uppercase, lowercase, a number
             and a special character.
           </p>
           {PASSWORD_FIELDS.map(renderPasswordField)}
