@@ -68,6 +68,12 @@ export const waferPrep: ModuleSeed = {
         text('backside_description', 'Describe the backside material and its thickness', {
           showIf: when('backgrind.backside_material', 'yes'),
         }),
+        // QP only (#230). Staff see it whatever the backgrind answer: the
+        // staff editor does not evaluate showIf.
+        checks('qp_processing', 'QP processing', [
+          opt('laser_groove', 'Laser groove needed'),
+          opt('backside_metallization', 'Backside metallization needed'),
+        ], { ...optional, internal: true }),
       ],
     },
     ...waferPrepDicingSteps,
