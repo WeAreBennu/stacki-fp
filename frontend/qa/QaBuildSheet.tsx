@@ -3,8 +3,11 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { FlowBackendContext } from '@/components/flows/flowBackend';
+import { DraftSavedNotice } from '@/components/flows/DraftSavedNotice';
 import { FlowRunner } from '@/components/flows/FlowRunner';
+import { useDraftSavedFlag } from '@/components/flows/useDraftSavedFlag';
 import { clearPreview, localFlowBackend, memoryStore, type KeyValueStore } from '@/components/flows/localFlowBackend';
+import { draftSavedHref } from '@/lib/flows/draftSaved';
 
 // localStorage keeps answers across reloads; private windows or blocked
 // storage fall back to memory, which lasts until the tab closes.
@@ -19,6 +22,12 @@ function browserStore(): KeyValueStore {
   }
 }
 
+// The preview has no submission history, so Save Draft reloads the preview,
+// which resumes the draft and confirms the save above it.
+function reloadAfterDraftSaved(): void {
+  window.location.assign(draftSavedHref(window.location.pathname));
+}
+
 function startOver(store: KeyValueStore): void {
   clearPreview(store);
   window.location.reload();
@@ -27,6 +36,7 @@ function startOver(store: KeyValueStore): void {
 export function QaBuildSheet() {
   const store = useMemo(browserStore, []);
   const backend = useMemo(() => localFlowBackend(store), [store]);
+  const draftSaved = useDraftSavedFlag();
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
@@ -48,8 +58,13 @@ export function QaBuildSheet() {
         </Button>
       </div>
       <main className="min-h-0 flex-1">
+        {draftSaved && (
+          <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-8">
+            <DraftSavedNotice />
+          </div>
+        )}
         <FlowBackendContext.Provider value={backend}>
-          <FlowRunner />
+          <FlowRunner onDraftSaved={reloadAfterDraftSaved} />
         </FlowBackendContext.Provider>
       </main>
     </div>

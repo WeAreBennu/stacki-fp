@@ -16,20 +16,20 @@ import { hasRuleErrors } from '@/lib/forms/ruleNotices';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
 import type { FlowAnswers } from '@/lib/flows/types';
 import { DESTRUCTIVE_ALERT, FLOW_NAV } from './flowStyles';
+import { SaveDraftButton, type SaveDraft } from './SaveDraftButton';
 
 interface FlowPageViewProps {
   page: FlowPage;
   formId: string;
   answers: FlowAnswers;
   onChange(next: FlowAnswers): void;
-  onBack(): void;
+  saveDraft: SaveDraft;
   onDone(): void;
   onRuleAction?: (action: RuleAction) => void;
   // True once a submit was tried: the page then shows its field errors.
   showErrors: boolean;
-  // Shown above the Back / Next buttons (the last page lists open warnings).
+  // Shown above the Save Draft / Next buttons (the last page lists open warnings).
   beforeNav?: ReactNode;
-  isFirst: boolean;
   isLast: boolean;
   submitting: boolean;
 }
@@ -52,7 +52,7 @@ function scrollToFirstInvalid(container: HTMLElement | null): void {
 const hasErrors = (errors: PageErrors): boolean => Object.values(errors).some((fields) => Object.keys(fields).length > 0);
 
 export function FlowPageView({
-  page, formId, answers, onChange, onBack, onDone, onRuleAction, beforeNav, showErrors, isFirst, isLast, submitting,
+  page, formId, answers, onChange, saveDraft, onDone, onRuleAction, beforeNav, showErrors, isLast, submitting,
 }: FlowPageViewProps) {
   const card = useRef<HTMLDivElement>(null);
   const steps = pageSteps(page, answers, formId);
@@ -116,9 +116,7 @@ export function FlowPageView({
       {beforeNav}
 
       <div className={FLOW_NAV}>
-        <Button variant="outline" onClick={onBack} disabled={isFirst}>
-          Back
-        </Button>
+        <SaveDraftButton saveDraft={saveDraft} />
         <Button onClick={onDone} disabled={submitting}>
           {nextLabel}
         </Button>

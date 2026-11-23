@@ -114,6 +114,26 @@ test.describe('13. Build sheet flow', () => {
     await expect(outline(page).getByRole('heading', { name: 'Overmold 1' })).toBeVisible();
   });
 
+  test('Save Draft saves at once, confirms on submission history, and the sheet resumes', async ({ as }) => {
+    const page = await as('client1');
+    await openBuildSheet(page);
+    await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0);
+    // The page's only question until it is answered yes.
+    await page.getByRole('radio', { name: 'No' }).click();
+    await page.getByRole('button', { name: 'Save Draft' }).click();
+
+    await expect(page).toHaveURL(/\/submissions$/);
+    const notice = page.getByRole('status').filter({ hasText: 'Draft saved.' });
+    await expect(notice).toBeFocused();
+    expect(await axeViolations(page)).toEqual([]);
+    expect(JSON.stringify((await clientDraft(formId))?.data.furnished)).toContain('"sending_materials":"no"');
+
+    await notice.getByRole('link', { name: 'Continue your build sheet' }).click();
+    await waitForAccessCheck(page);
+    await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
+  });
+
   test('submit lands on the section that needs attention, then submits', async ({ as }) => {
     const draft = await clientDraft(formId);
     const { modules } = await latestModules();

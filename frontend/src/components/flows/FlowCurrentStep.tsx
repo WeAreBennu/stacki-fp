@@ -1,6 +1,7 @@
 // Renders the view for the current position: services, add-another-build, or a build sheet page.
 import { AddAnotherBuild } from '@/components/flows/AddAnotherBuild';
 import type { Confirm } from '@/components/flows/serviceChanges';
+import type { SaveDraft } from '@/components/flows/SaveDraftButton';
 import { FlowPageView } from '@/components/flows/FlowPageView';
 import { FlowServicesView } from '@/components/flows/FlowServicesView';
 import type { FlowPage } from '@/lib/flows/pages';
@@ -13,12 +14,14 @@ interface FlowCurrentStepProps {
   pages: FlowPage[];
   answers: FlowAnswers;
   position: FlowPosition;
-  isFirst: boolean;
   submitting: boolean;
   // True once a submit was tried: pages then show their errors.
   submitAttempted: boolean;
   confirm: Confirm;
   onChange(next: FlowAnswers): void;
+  // Save Draft on the services screen and the pages.
+  saveDraft: SaveDraft;
+  // Back on the add-another-build choice only; the outline handles going back elsewhere.
   onBack(): void;
   onNext(): void;
   onAddBuild(type: BuildType): void;
@@ -29,12 +32,12 @@ interface FlowCurrentStepProps {
 }
 
 export function FlowCurrentStep(props: FlowCurrentStepProps) {
-  const { formId, pages, answers, position, isFirst, submitting, submitAttempted, confirm } = props;
+  const { formId, pages, answers, position, submitting, submitAttempted, confirm, saveDraft } = props;
   const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit } = props;
 
   if (position.section === 'services') {
     return (
-      <FlowServicesView answers={answers} onChange={onChange} confirm={confirm} onBack={onBack} onNext={onNext} />
+      <FlowServicesView answers={answers} onChange={onChange} confirm={confirm} saveDraft={saveDraft} onNext={onNext} />
     );
   }
   if (position.section === 'addBuild') {
@@ -51,12 +54,11 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
       formId={formId}
       answers={answers}
       onChange={onChange}
-      onBack={onBack}
+      saveDraft={saveDraft}
       onDone={isLast ? onSubmit : onNext}
       onRuleAction={onRuleAction}
       beforeNav={isLast ? beforeSubmit : undefined}
       showErrors={submitAttempted}
-      isFirst={isFirst}
       isLast={isLast}
       submitting={submitting}
     />

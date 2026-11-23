@@ -1,4 +1,4 @@
-// Services screen of the runner: its own Next (blocked by services errors) and Back.
+// Services screen of the runner: its own Next (blocked by services errors) and Save Draft.
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ServicesStep } from '@/components/flows/ServicesStep';
@@ -6,16 +6,17 @@ import type { Confirm } from '@/components/flows/serviceChanges';
 import type { FlowAnswers } from '@/lib/flows/types';
 import { servicesErrors } from '@/lib/flows/validateSection';
 import { FLOW_NAV } from './flowStyles';
+import { SaveDraftButton, type SaveDraft } from './SaveDraftButton';
 
 interface FlowServicesViewProps {
   answers: FlowAnswers;
   onChange(next: FlowAnswers): void;
   confirm: Confirm;
-  onBack(): void;
+  saveDraft: SaveDraft;
   onNext(): void;
 }
 
-export function FlowServicesView({ answers, onChange, confirm, onBack, onNext }: FlowServicesViewProps) {
+export function FlowServicesView({ answers, onChange, confirm, saveDraft, onNext }: FlowServicesViewProps) {
   const [tried, setTried] = useState(false);
   const found = servicesErrors(answers);
   const next = () => {
@@ -34,7 +35,7 @@ export function FlowServicesView({ answers, onChange, confirm, onBack, onNext }:
         />
       </div>
       <div className={FLOW_NAV}>
-        <Button variant="outline" onClick={onBack}>Back</Button>
+        <SaveDraftButton saveDraft={saveDraft} />
         <Button onClick={next}>Next</Button>
       </div>
     </div>

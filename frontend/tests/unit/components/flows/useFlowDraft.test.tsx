@@ -55,9 +55,11 @@ describe('useFlowDraft', () => {
   it('posts the exact body and records the save time', async () => {
     const load = makeLoad();
     const { result } = renderHook(() => useFlowDraft(load, 0));
+    let saved: boolean | undefined;
     await act(async () => {
-      await result.current.saveNow();
+      saved = await result.current.saveNow();
     });
+    expect(saved).toBe(true);
     expect(mocked).toHaveBeenCalledWith('/api/forms/f1/draft', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -70,9 +72,11 @@ describe('useFlowDraft', () => {
   it('sets error when the save response is not ok', async () => {
     mocked.mockResolvedValue({ ok: false } as Response);
     const { result } = renderHook(() => useFlowDraft(makeLoad(), 0));
+    let saved: boolean | undefined;
     await act(async () => {
-      await result.current.saveNow();
+      saved = await result.current.saveNow();
     });
+    expect(saved).toBe(false);
     expect(result.current.error).toBe('Failed to save draft');
     expect(result.current.lastSavedAt).toBeNull();
   });
