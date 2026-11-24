@@ -11,7 +11,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     # The job's own local Supabase (docker compose). These are Supabase's
     # public self-host demo keys, not secrets; tests/setup.ts uses the same.
@@ -45,14 +45,16 @@ jobs:
       # http://localhost:8000 and the standard Supabase local-dev demo
       # keys/JWT secret (public, documented in Supabase's own self-host
       # quickstart - not a real secret), so this just needs to match them.
-      # db/kong/rest/auth/mailhog are started: tests/integration/db/rls-active-user.test.ts
-      # uses the GoTrue admin API (via Kong's /auth/v1 route) to create and sign
-      # in real test users. mailhog is required too - GoTrue's default
-      # GOTRUE_SMTP_HOST is 'mailhog' (docker-compose.yml), and admin.createUser
-      # attempts to send mail even with email_confirm: true; without the
-      # container up, that SMTP connection fails DNS resolution and the whole
-      # admin API call errors out. storage/realtime aren't touched by anything
-      # under test.
+      # db/kong/rest/auth/mailhog/storage are started:
+      # - tests/integration/db/rls-active-user.test.ts uses the GoTrue admin API
+      #   (via Kong's /auth/v1 route) to create and sign in real test users.
+      # - mailhog is required too: GoTrue's default GOTRUE_SMTP_HOST is
+      #   'mailhog' (docker-compose.yml), and admin.createUser attempts to send
+      #   mail even with email_confirm: true; without the container up, that
+      #   SMTP connection fails DNS resolution and the whole admin API call
+      #   errors out. The QA E2E suite also reads real emails from MailHog.
+      # - storage is required by scripts/sweep-qa-data.ts and the QA file
+      #   upload specs (05-fill-submit). realtime is not touched by any test.
       - name: Start local Supabase
         env:
           POSTGRES_PASSWORD: postgres
@@ -140,7 +142,7 @@ jobs:
           # Starting it only after Postgres is confirmed ready avoids that
           # race (docker-compose.yml also sets restart: on-failure as a
           # backstop for the same issue in local dev).
-          docker compose up -d kong rest auth mailhog
+          docker compose up -d kong rest auth mailhog storage
 
           # Same false-positive-readiness lesson as auth below: a non-000
           # code (even a 502 while rest itself is still starting behind
@@ -174,6 +176,19 @@ jobs:
           done
           [ "$ready" = 1 ] || fail "Auth API via Kong did not return 200 within 120s (last HTTP $code)"
 
+          echo "Waiting for Storage API via Kong..."
+          ready=0
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/storage/v1/status -H "apikey: $ANON_KEY" || echo "000")
+            if [ "$code" = "200" ]; then
+              echo "Kong/Storage is healthy (HTTP $code)"
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$ready" = 1 ] || fail "Storage API via Kong did not return 200 within 120s (last HTTP $code)"
+
       # Single run that both gates CI on test failures and prints the
       # coverage report. Previously a second full run (`test:coverage ||
       # true`) happened AFTER `docker compose down -v`, so every
@@ -190,10 +205,6 @@ jobs:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'test-service-key' }}
-
-      - name: Dump Supabase logs on failure
-        if: failure()
-        run: docker compose logs --tail 100 db rest auth kong
 
       # Codecov upload removed: no CODECOV_TOKEN secret configured yet,
       # and fail_ci_if_error: true was hard-failing CI on every run.
@@ -249,6 +260,41 @@ jobs:
           path: frontend/playwright-report/
           retention-days: 30
 
+      # Seeds the local QA accounts and build sheet modules using the job's
+      # public local-dev demo keys (never real secrets).
+      - name: Seed QA accounts and build sheet modules
+        if: github.event_name != 'pull_request'
+        env:
+          SUPABASE_URL: ${{ env.LOCAL_SUPABASE_URL }}
+          SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
+        run: |
+          bun run scripts/seed-qa-users.ts
+          bun run scripts/seed-build-sheet-modules.ts
+
+      # Blocking. Runs the full QA E2E suite (auth, roles, form builder, fill
+      # and submit, isolation, admin screens, version history, audit log, build
+      # sheet flow, email links) against the seeded local Supabase stack.
+      - name: Run QA E2E tests
+        id: qa-e2e
+        if: github.event_name != 'pull_request'
+        working-directory: ./frontend
+        run: bun run test:e2e:qa
+        env:
+          PUBLIC_SUPABASE_URL: ${{ env.LOCAL_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ env.LOCAL_SUPABASE_URL }}
+          ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
+
+      - name: Upload QA Playwright report
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && (steps.qa-e2e.outcome == 'success' || steps.qa-e2e.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-qa
+          path: frontend/playwright-report/
+          retention-days: 30
+
       # Blocking. astro.config.mjs sets output: 'server' (needed for the API
       # routes) and builds with @astrojs/cloudflare.
       #
@@ -265,6 +311,10 @@ jobs:
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
           PUBLIC_SENTRY_DSN: ${{ secrets.PUBLIC_SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+      - name: Dump Supabase logs on failure
+        if: failure()
+        run: docker compose logs --tail 100 db rest auth kong storage
 
       - name: Stop local Supabase
         if: always()

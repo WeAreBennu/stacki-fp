@@ -34,7 +34,7 @@ bun run test --watch
 
 ### E2E Tests
 ```bash
-# Run all E2E tests
+# Run default E2E tests
 bun run test:e2e
 
 # Run with UI
@@ -45,6 +45,21 @@ bun run test:e2e --project=chromium
 
 # Debug mode
 bun run test:e2e --debug
+```
+
+### QA E2E Suite
+The QA suite (`tests/e2e/qa`) covers end-to-end flows against the local Supabase stack: authentication, role boundaries, form builder, fill and submit, client isolation, admin screens, version history, audit log, build sheet flow, and email links.
+
+```bash
+# 1. Start the local Supabase stack from the repo root
+docker compose up -d
+
+# 2. Seed the QA accounts and build sheet modules (from the repo root)
+bun run scripts/seed-qa-users.ts
+bun run scripts/seed-build-sheet-modules.ts
+
+# 3. Run the QA E2E suite (from frontend/)
+bun run test:e2e:qa
 ```
 
 ### Accessibility Tests
@@ -169,13 +184,25 @@ git commit --no-verify
 
 ## CI/CD Pipeline
 
-GitHub Actions runs on every push/PR:
-1. Type check
-2. Unit tests with coverage
-3. E2E tests (all browsers)
-4. Accessibility tests
-5. Security scans
-6. Build verification
+GitHub Actions (`.github/workflows/ci.yml`) splits checks by trigger:
+
+- **Every `pull_request` to `main`**:
+  1. Start local Supabase (`db`, `kong`, `rest`, `auth`, `mailhog`, `storage`)
+  2. Unit and integration tests with 100% coverage enforcement
+  3. Dependency security audit (`bun audit`) and outdated dependency check
+- **Every `push` to `main` and manual `workflow_dispatch`** (in addition to the above):
+  1. Install Playwright browsers
+  2. Run the default E2E and accessibility suite (`bun run test:e2e`) and upload `playwright-report`
+  3. Seed the QA accounts and build sheet modules into the job's local Supabase using public local-dev demo keys
+  4. Run the full QA E2E suite (`bun run test:e2e:qa`) and upload `playwright-report-qa`
+  5. Production build verification (`bun run build`)
+
+### Why the QA E2E suite runs on `push` to `main` (and `workflow_dispatch`) rather than on `pull_request`
+
+The QA suite matches the existing CI policy for Playwright and build steps:
+- Running Playwright browser installation and the full QA suite (~29 specs, including MailHog email-link verification and GoTrue's 60-second per-address email rate-limit waits) on every PR push would add 5 to 10+ minutes and significant runner minutes to every iterative commit.
+- Every pull request is still gated by unit and database/RLS integration tests at 100% coverage plus dependency security audits.
+- Running both E2E suites on `push` to `main` catches regressions immediately upon merge, and `workflow_dispatch` lets developers run the full E2E and QA E2E pipeline on any branch before merging when changing auth, form flows, or E2E specs.
 
 ## Accessibility Testing
 
