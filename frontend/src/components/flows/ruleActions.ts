@@ -15,6 +15,12 @@ export async function applyRuleAction(
   answers: FlowAnswers,
   confirm: Confirm,
 ): Promise<RuleActionOutcome> {
-  if (action.kind === 'addService') return { answers: await changeWaferPrep(answers, true, confirm) };
+  if (action.kind === 'addService') {
+    return {
+      answers: await changeWaferPrep(answers, true, confirm),
+      jumpTo: action.service,
+      jumpField: 'backgrind',
+    };
+  }
   return { answers, jumpTo: action.section, jumpField: action.field };
 }
