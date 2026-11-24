@@ -17,14 +17,23 @@ interface FileUploadFieldProps {
   onChange: (value: UploadedFileRef | UploadedFileRef[] | null) => void;
   formId?: string;
   disabled?: boolean;
+  disabledReason?: string;
 }
 
-export function FileUploadField({ field, value, onChange, formId, disabled }: FileUploadFieldProps) {
+export function FileUploadField({
+  field,
+  value,
+  onChange,
+  formId,
+  disabled,
+  disabledReason,
+}: FileUploadFieldProps) {
   const backend = useFlowBackend();
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const uploaded = Array.isArray(value) ? value : value ? [value] : [];
+  const reasonId = disabled && disabledReason ? `${field.id}-disabled-reason` : undefined;
 
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
@@ -69,8 +78,14 @@ export function FileUploadField({ field, value, onChange, formId, disabled }: Fi
         multiple={field.multiple}
         disabled={disabled || uploading}
         aria-invalid={!!uploadError}
+        aria-describedby={reasonId}
       />
 
+      {reasonId && (
+        <p id={reasonId} className="text-xs text-muted-foreground">
+          {disabledReason}
+        </p>
+      )}
       {uploading && <p className="text-xs text-muted-foreground">Uploading...</p>}
       {uploadError && <FieldError>{uploadError}</FieldError>}
 

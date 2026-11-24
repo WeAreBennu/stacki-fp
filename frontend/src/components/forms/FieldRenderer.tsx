@@ -48,6 +48,8 @@ interface FieldRendererProps {
   // "I'm not sure" (#122): the choice, and how to change it (fields with allowUnsure).
   unsure?: boolean;
   onUnsureChange?: (unsure: boolean) => void;
+  uploadsDisabled?: boolean;
+  uploadsDisabledReason?: string;
 }
 
 const NO_NOTICES: readonly RuleResult[] = [];
@@ -67,6 +69,8 @@ export function FieldRenderer({
   onOpenLinkSource,
   unsure = false,
   onUnsureChange,
+  uploadsDisabled,
+  uploadsDisabledReason,
 }: FieldRendererProps) {
   const [calculatedValue, setCalculatedValue] = useState<CalculatedValue | null>(null);
 
@@ -114,6 +118,8 @@ export function FieldRenderer({
         error={error}
         rowErrors={rowErrors}
         context={context}
+        uploadsDisabled={uploadsDisabled}
+        uploadsDisabledReason={uploadsDisabledReason}
       />
       {fieldNotices}
       </div>
@@ -306,7 +312,8 @@ export function FieldRenderer({
             value={displayValue}
             onChange={onChange}
             formId={context.formId}
-            disabled={readOnly}
+            disabled={readOnly || uploadsDisabled}
+            disabledReason={uploadsDisabled ? uploadsDisabledReason : undefined}
           />
         );
 

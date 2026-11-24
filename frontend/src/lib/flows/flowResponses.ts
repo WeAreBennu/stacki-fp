@@ -17,7 +17,7 @@ import { companyMainContact, userCompany } from '@/lib/companies/companyQueries'
 import type { Company } from '@/lib/companies/types';
 import { lacksCompany, noCompanyResponse } from '@/lib/flows/companyGuard';
 import { createServerClient } from '@/lib/db/supabase';
-import { getOwnContact } from '@/lib/users/ownContact';
+import { getOwnContact, getOwnIdentity } from '@/lib/users/ownContact';
 import type { AccountContact } from '@/lib/validation/accountContact';
 import type { FlowAnswers, ModuleSchemas } from '@/lib/flows/types';
 
@@ -37,8 +37,12 @@ interface DrafterContext {
 }
 
 async function newDraftAnswers({ userId, company, own }: DrafterContext, modules: ModuleSchemas): Promise<FlowAnswers> {
-  const mainContact = await companyMainContact(createServerClient(), company);
-  return prefillHeader(emptyAnswers(), { company, mainContact, drafterId: userId, own }, modules);
+  const db = createServerClient();
+  const [mainContact, drafter] = await Promise.all([
+    companyMainContact(db, company),
+    getOwnIdentity(db, userId),
+  ]);
+  return prefillHeader(emptyAnswers(), { company, mainContact, drafterId: userId, drafter, own }, modules);
 }
 
 export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> {

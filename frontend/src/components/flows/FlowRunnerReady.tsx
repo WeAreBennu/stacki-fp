@@ -9,9 +9,11 @@ import { useConfirm } from '@/components/flows/useConfirm';
 import { useFlowDraft } from '@/components/flows/useFlowDraft';
 import { useFlowNavigation } from '@/components/flows/useFlowNavigation';
 import { useFlowSubmit, type SubmitNotice } from '@/components/flows/useFlowSubmit';
+import { useItarAcknowledgement } from '@/components/flows/useItarAcknowledgement';
 import { useSaveDraft } from '@/components/flows/useSaveDraft';
 import { branchingFieldsOf } from '@/lib/flows/branching';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
+import { ITAR_UPLOADS_DISABLED_MESSAGE } from '@/lib/flows/itar';
 import { effectivePosition, navOrder } from '@/lib/flows/navigation';
 import { canJump, sectionStatus } from '@/lib/flows/sectionStatus';
 import { groupPages, PAGE_GROUP_LABELS, pageStatus, type FlowPage } from '@/lib/flows/pages';
@@ -75,6 +77,7 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
   const { answers, setAnswers, position, setPosition, lastSavedAt, error, saveNow } = useFlowDraft(load);
   const [visitedPages, setVisitedPages] = useState<Set<PositionSection>>(() => new Set());
   const { confirm, dialog } = useConfirm();
+  const itar = useItarAcknowledgement(load.answers, answers, setAnswers);
   const { saveDraft, errorRef } = useSaveDraft(saveNow, onDraftSaved);
   const branching = useMemo(() => branchingFieldsOf(BUILD_SHEET_FLOW, load.modules), [load.modules]);
   const sections = useMemo(
@@ -141,19 +144,22 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
         )}
       </header>
       {/* ITAR-controlled data is out of scope for the portal (no encryption,
-          no export controls), so it is sent to QP some other way. */}
-      <aside
-        aria-label="ITAR-controlled data"
-        className="flex items-stretch overflow-hidden rounded-md border border-border bg-card text-sm"
-      >
-        <div className="grid place-items-center bg-highlight px-3 text-highlight-foreground">
-          <TriangleAlert aria-hidden="true" className="size-5" />
-        </div>
-        <p className="flex-1 px-4 py-3">
-          <strong className="font-semibold">Do not enter ITAR-controlled data in this form.</strong> If any of it is
-          ITAR controlled, send it to QP separately, outside this portal.
-        </p>
-      </aside>
+          no export controls), so it is sent to QP some other way. Shown only
+          once the customer has acknowledged ITAR on this build sheet. */}
+      {itar.acknowledged && (
+        <aside
+          aria-label="ITAR-controlled data"
+          className="flex items-stretch overflow-hidden rounded-md border border-border bg-card text-sm"
+        >
+          <div className="grid place-items-center bg-highlight px-3 text-highlight-foreground">
+            <TriangleAlert aria-hidden="true" className="size-5" />
+          </div>
+          <p className="flex-1 px-4 py-3">
+            <strong className="font-semibold">Do not enter ITAR-controlled data in this form.</strong> If any of it is
+            ITAR controlled, send it to QP separately, outside this portal.
+          </p>
+        </aside>
+      )}
       {error && (
         <Alert ref={errorRef} tabIndex={-1} variant="destructive" className={DESTRUCTIVE_ALERT}>
           <CircleAlert aria-hidden="true" />
@@ -178,13 +184,15 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
             branchingFields={branching}
             onNextBlocked={() => markVisited(effective.section)}
             confirm={confirm}
-            onChange={setAnswers}
+            onChange={itar.onAnswersChange}
             saveDraft={saveDraft}
             onBack={nav.goBack}
             onNext={goNext}
             onAddBuild={nav.addAndOpen}
             onSubmit={() => void submit.submit()}
             onRuleAction={(action) => void onRuleAction(action)}
+            uploadsDisabled={itar.acknowledged}
+            uploadsDisabledReason={ITAR_UPLOADS_DISABLED_MESSAGE}
             beforeSubmit={
               <>
                 <SubmitWarnings warnings={warnings} titleOf={(path) => sectionTitle(sections, path)} />
@@ -201,6 +209,7 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
         </Alert>
       )}
       {dialog}
+      {itar.dialog}
     </div>
   );
 }

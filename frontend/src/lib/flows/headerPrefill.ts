@@ -7,12 +7,13 @@
 // are saved on the draft and the submission as entered, so a later company
 // edit never changes old ones.
 //
-// Person-level fields come from the drafter's own account (#125): their
-// phone ("Your phone") and their secondary contact, which goes in as the
-// first secondary contact with "Add a secondary contact?" answered yes.
-// A user with no secondary contact of their own gets the company's main
-// contact there instead (#199), unless the main contact is the person
-// drafting or deactivated. The user's own contact always wins.
+// Person-level fields come from the drafter's own account (#125, #222): their
+// name ("Your name"), email ("Your email"), phone ("Your phone") and their
+// secondary contact, which goes in as the first secondary contact with "Add a
+// secondary contact?" answered yes. A user with no secondary contact of their
+// own gets the company's main contact there instead (#199), unless the main
+// contact is the person drafting or deactivated. The user's own contact always
+// wins.
 
 import { mainAddress } from '@/lib/companies/address';
 import { memberName } from '@/lib/companies/clients/memberLabels';
@@ -24,15 +25,20 @@ import type { FlowAnswers, ModuleSchemas } from './types';
 export const HEADER_MODULE = 'shared-start';
 export const HEADER_STEP = 'contacts';
 export const HEADER_FIELD_IDS = ['company_name', 'company_address', 'company_phone'];
+export const OWN_NAME_FIELD_ID = 'your_name';
+export const OWN_EMAIL_FIELD_ID = 'your_email';
 export const OWN_PHONE_FIELD_ID = 'your_phone';
+export const OWN_FIELD_IDS = [OWN_NAME_FIELD_ID, OWN_EMAIL_FIELD_ID, OWN_PHONE_FIELD_ID] as const;
 
 export type HeaderContact = Pick<User, 'id' | 'email' | 'first_name' | 'last_name' | 'is_active'>;
+export type DrafterIdentity = Pick<User, 'email' | 'first_name' | 'last_name'>;
 
 export interface HeaderSource {
   company: Company | null;
   mainContact: HeaderContact | null;
-  // The user the new draft is for, and their own contact details (#125).
+  // The user the new draft is for, and their own contact details (#125, #222).
   drafterId: string;
+  drafter?: DrafterIdentity | null;
   own: AccountContact | null;
 }
 
@@ -53,7 +59,19 @@ function contactGroup({ mainContact, drafterId, own }: HeaderSource): HeaderGrou
   return secondaryGroup({ contact_name: memberName(mainContact), contact_email: mainContact.email });
 }
 
-const ownPhoneGroup = (own: AccountContact | null): HeaderGroup[] => (own?.phone ? [{ [OWN_PHONE_FIELD_ID]: own.phone }] : []);
+function ownName(drafter: DrafterIdentity | null | undefined): string {
+  if (!drafter) return '';
+  return [drafter.first_name, drafter.last_name].map((part) => part?.trim()).filter(Boolean).join(' ');
+}
+
+function ownGroups(drafter: DrafterIdentity | null | undefined, own: AccountContact | null): HeaderGroup[] {
+  const values = {
+    [OWN_NAME_FIELD_ID]: ownName(drafter),
+    [OWN_EMAIL_FIELD_ID]: drafter?.email?.trim() ?? '',
+    [OWN_PHONE_FIELD_ID]: own?.phone ?? '',
+  };
+  return Object.entries(values).filter(([, value]) => value).map(([id, value]) => ({ [id]: value }));
+}
 
 function companyGroups(company: Company | null): HeaderGroup[] {
   if (!company) return [];
@@ -62,7 +80,7 @@ function companyGroups(company: Company | null): HeaderGroup[] {
 }
 
 export function headerGroups(source: HeaderSource): HeaderGroup[] {
-  return [...companyGroups(source.company), ...ownPhoneGroup(source.own), ...contactGroup(source)];
+  return [...companyGroups(source.company), ...ownGroups(source.drafter, source.own), ...contactGroup(source)];
 }
 
 function headerFieldIds(modules: ModuleSchemas): Set<string> {

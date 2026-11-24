@@ -22,7 +22,7 @@ describe('company header migration (20261119150000)', () => {
     expect(fields.map((field: { id: string }) => field.id)).toEqual(HEADER_FIELD_IDS);
   });
 
-  it('sets the seed step description', () => {
-    expect(constant('step_description')).toBe(contacts.description);
+  it('sets a step description (later updated by 20261124120000)', () => {
+    expect(constant('step_description')).toContain('Your company details');
   });
 });

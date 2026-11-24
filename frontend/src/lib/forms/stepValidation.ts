@@ -8,7 +8,8 @@ import { isUnsure } from './unsure';
 
 export function validateStepFields(
   fields: FormField[],
-  stepData: Record<string, any>
+  stepData: Record<string, any>,
+  options?: { skipFileRequired?: boolean },
 ): ValidationResult {
   const errors: Record<string, string> = {};
 
@@ -22,6 +23,7 @@ export function validateStepFields(
       ? value.length === 0
       : isUnitValue(value) ? numberOf(value.value) === null : !value;
     if (field.validation?.required && isEmpty) {
+      if (field.type === 'file' && options?.skipFileRequired) continue;
       errors[field.id] = field.validation.requiredMessage || `${field.label} is required`;
       continue;
     }

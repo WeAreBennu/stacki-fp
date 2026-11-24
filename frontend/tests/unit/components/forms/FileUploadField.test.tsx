@@ -117,4 +117,23 @@ describe('FileUploadField', () => {
     await user.click(screen.getByRole('button', { name: /remove a\.png/i }));
     expect(onChange).toHaveBeenCalledWith(null);
   });
+
+  it('disables the input and explains why when disabledReason is provided', () => {
+    render(
+      <FileUploadField
+        field={singleField}
+        value={null}
+        onChange={vi.fn()}
+        formId="form-1"
+        disabled
+        disabledReason="File uploads are disabled for ITAR builds."
+      />,
+    );
+
+    const input = screen.getByLabelText(/photo/i);
+    expect(input).toBeDisabled();
+    const reason = screen.getByText('File uploads are disabled for ITAR builds.');
+    expect(reason).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-describedby', reason.id);
+  });
 });
