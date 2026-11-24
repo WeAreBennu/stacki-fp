@@ -24,6 +24,7 @@ describe('slugify', () => {
   it('falls back to "form" when nothing usable is left', () => {
     expect(slugify('!!!')).toBe('form');
     expect(slugify('')).toBe('form');
+    expect(slugify('!!!', 'company')).toBe('company');
   });
 });
 

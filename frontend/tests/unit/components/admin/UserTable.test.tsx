@@ -17,7 +17,7 @@ describe('UserTable', () => {
       id: '1',
       email: 'dev@qp.local',
       role: 'developer',
-      company_name: 'QP', first_name: null, last_name: null, job_title: null,
+      company_id: 'co-qp', company: { id: 'co-qp', name: 'QP', slug: 'qp', is_active: true }, first_name: null, last_name: null, job_title: null,
       is_active: true,
       must_change_password: false,
       created_at: '2026-09-15T10:00:00Z',
@@ -27,7 +27,7 @@ describe('UserTable', () => {
       id: '2',
       email: 'admin@qp.local',
       role: 'admin',
-      company_name: 'QP', first_name: null, last_name: null, job_title: null,
+      company_id: 'co-qp', company: { id: 'co-qp', name: 'QP', slug: 'qp', is_active: true }, first_name: null, last_name: null, job_title: null,
       is_active: true,
       must_change_password: false,
       created_at: '2026-09-15T11:00:00Z',
@@ -37,7 +37,7 @@ describe('UserTable', () => {
       id: '3',
       email: 'client@example.com',
       role: 'client',
-      company_name: 'Example Corp', first_name: null, last_name: null, job_title: null,
+      company_id: 'co-example-corp', company: { id: 'co-example-corp', name: 'Example Corp', slug: 'example-corp', is_active: true }, first_name: null, last_name: null, job_title: null,
       is_active: false,
       must_change_password: false,
       created_at: '2026-09-15T12:00:00Z',
@@ -99,7 +99,7 @@ describe('UserTable', () => {
     render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
 
     expect(screen.getAllByText('QP')).toHaveLength(2);
-    expect(screen.getByText('Example Corp')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Example Corp' })).toHaveAttribute('href', '/admin/companies/example-corp');
   });
 
   it('should render deactivate button for active users', () => {
@@ -115,7 +115,7 @@ describe('UserTable', () => {
         id: '1',
         email: 'inactive@example.com',
         role: 'client',
-        company_name: 'Test', first_name: null, last_name: null, job_title: null,
+        company_id: 'co-test', company: { id: 'co-test', name: 'Test', slug: 'test', is_active: true }, first_name: null, last_name: null, job_title: null,
         is_active: false,
         must_change_password: false,
         created_at: '2026-09-15T10:00:00Z',
@@ -161,7 +161,7 @@ describe('UserTable', () => {
         id: '1',
         email: 'nocompany@example.com',
         role: 'client',
-        company_name: null, first_name: null, last_name: null, job_title: null,
+        company_id: null, company: null, first_name: null, last_name: null, job_title: null,
         is_active: true,
         must_change_password: false,
         created_at: '2026-09-15T10:00:00Z',
@@ -203,5 +203,28 @@ describe('UserTable', () => {
     await user.selectOptions(select, 'admin');
 
     expect(mockOnRoleChange).toHaveBeenCalledWith('3', 'admin');
+  });
+
+  it('opens Edit from a row, but not on your own row', async () => {
+    const onEdit = vi.fn();
+    render(<UserTable users={mockUsers} currentUserId="1" onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} onEdit={onEdit} />);
+
+    expect(screen.queryByRole('button', { name: 'Edit dev@qp.local' })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Edit admin@qp.local' }));
+    expect(onEdit).toHaveBeenCalledWith(mockUsers[1]);
+  });
+
+  it('offers Reactivate only for an inactive user', async () => {
+    const onReactivate = vi.fn();
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} onReactivate={onReactivate} />);
+
+    expect(screen.queryByRole('button', { name: 'Reactivate admin@qp.local' })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reactivate client@example.com' }));
+    expect(onReactivate).toHaveBeenCalledWith('3');
+  });
+
+  it('shows no Edit or Reactivate without their handlers', () => {
+    render(<UserTable users={mockUsers} onDeactivate={mockOnDeactivate} onDelete={mockOnDelete} onRoleChange={mockOnRoleChange} />);
+    expect(screen.queryByRole('button', { name: /^(Edit|Reactivate) / })).not.toBeInTheDocument();
   });
 });

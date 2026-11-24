@@ -23,7 +23,7 @@ function authHeaderOf(callIndex = 0): string | null {
 const input: CreateUserInput = {
   email: 'new@example.com',
   role: 'client',
-  company_name: 'Acme',
+  company_id: 'co-acme',
 };
 
 describe('useUserMutation', () => {
@@ -189,6 +189,57 @@ describe('useUserMutation', () => {
       });
 
       expect(result.current.error).toBe('Failed to change role');
+    });
+  });
+
+  describe('editUser', () => {
+    it('PATCHes only the given changes', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true });
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await result.current.editUser('7', { first_name: 'Ada', email: 'ada@example.com' });
+      });
+
+      const [url, options] = (global.fetch as any).mock.calls[0];
+      expect(url).toBe('/api/users/7');
+      expect(options.method).toBe('PATCH');
+      expect(JSON.parse(options.body)).toEqual({ first_name: 'Ada', email: 'ada@example.com' });
+    });
+
+    it('uses the rule the server names over its summary, e.g. a taken email', async () => {
+      const message = 'Another account already uses that email';
+      (global.fetch as any).mockResolvedValue({ ok: false, json: async () => ({ error: 'x', details: [{ message }] }) });
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await expect(result.current.editUser('7', { email: 'a@b.com' })).rejects.toThrow(message);
+      });
+      expect(result.current.error).toBe(message);
+    });
+  });
+
+  describe('reactivateUser', () => {
+    it('PATCHes is_active true', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true });
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await result.current.reactivateUser('7');
+      });
+
+      const [url, options] = (global.fetch as any).mock.calls[0];
+      expect(url).toBe('/api/users/7');
+      expect(JSON.parse(options.body)).toEqual({ is_active: true });
+    });
+
+    it('falls back to its own message on failure', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: false });
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await expect(result.current.reactivateUser('7')).rejects.toThrow('Failed to reactivate user');
+      });
     });
   });
 });

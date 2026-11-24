@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
+import { accountLinkFor, isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
 import { syncNav } from '@/lib/layout/syncNav';
 
 const hrefs = (links: { href: string }[]) => links.map((l) => l.href);
@@ -20,14 +20,27 @@ describe('navFor', () => {
 
   it('gives an admin the staff pages, ending with the form list', () => {
     expect(hrefs(navFor({ role: 'admin', profileComplete: true, mustChangePassword: false }))).toEqual([
-      '/admin', '/admin/submissions', '/admin/users', '/admin/audit', '/dev/forms',
+      '/admin', '/admin/submissions', '/admin/users', '/admin/companies', '/admin/audit', '/dev/forms',
     ]);
   });
 
-  it('gives a developer the staff pages without Users (admins manage users)', () => {
+  it('gives a developer the staff pages without Users or Companies (admins manage them)', () => {
     expect(hrefs(navFor({ role: 'developer', profileComplete: true, mustChangePassword: false }))).toEqual([
       '/admin', '/admin/submissions', '/admin/audit', '/dev/forms',
     ]);
+  });
+});
+
+describe('accountLinkFor', () => {
+  it('links every signed-in role with a finished account to My account', () => {
+    for (const role of ['client', 'admin', 'developer'] as const) {
+      expect(accountLinkFor({ role, profileComplete: true, mustChangePassword: false })).toEqual({ href: '/account', label: 'My account' });
+    }
+  });
+
+  it('gives no link to someone who must finish the account step first', () => {
+    expect(accountLinkFor({ role: 'client', profileComplete: false, mustChangePassword: false })).toBeNull();
+    expect(accountLinkFor({ role: 'admin', profileComplete: true, mustChangePassword: true })).toBeNull();
   });
 });
 
@@ -73,6 +86,20 @@ describe('syncNav', () => {
     expect(users.getAttribute('aria-current')).toBe('page');
     expect(users.className).toBe('border-band-foreground font-semibold text-band-foreground');
     expect(document.querySelector('body > a')?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('marks the My account link current on its page and clears it elsewhere', () => {
+    document.body.innerHTML = `
+      <nav aria-label="Site"><a href="/forms">Build sheet</a></nav>
+      <a href="/account" data-account-link>My account</a>`;
+    const account = document.querySelector<HTMLAnchorElement>('[data-account-link]')!;
+
+    syncNav(document.body, '/account');
+    expect(account.getAttribute('aria-current')).toBe('page');
+
+    syncNav(document.body, '/forms');
+    expect(account.hasAttribute('aria-current')).toBe(false);
+    expect(document.querySelector('nav a')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('does nothing on a page without the site nav', () => {

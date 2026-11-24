@@ -116,6 +116,12 @@ describe('submission validation (coverage)', () => {
       expect(submissionFiltersSchema.safeParse({ page: 0 }).success).toBe(false);
     });
 
+    it('takes a company as a slug only (#199)', () => {
+      expect(submissionFiltersSchema.parse({ company: 'acme-inc' }).company).toBe('acme-inc');
+      expect(submissionFiltersSchema.safeParse({ company: 'Acme Inc' }).success).toBe(false);
+      expect(submissionFiltersSchema.safeParse({ company: ID }).success).toBe(true);
+    });
+
     it('rejects an invalid user id and an invalid date', () => {
       expect(submissionFiltersSchema.safeParse({ user_id: 'x' }).success).toBe(false);
       expect(submissionFiltersSchema.safeParse({ date_from: 'yesterday' }).success).toBe(false);

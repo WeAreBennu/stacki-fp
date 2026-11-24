@@ -22,7 +22,7 @@ export function CreateUserDialog({ open, onClose, onSuccess, mode }: CreateUserD
   const [formData, setFormData] = useState<CreateUserInput>({
     email: '',
     role: 'client',
-    company_name: '',
+    company_id: '',
   });
   const { loading, error, createUser } = useUserMutation();
 

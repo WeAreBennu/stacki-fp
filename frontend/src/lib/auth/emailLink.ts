@@ -1,5 +1,6 @@
-// Email sign-in links (invite and magic link) land on /auth/confirm with a
-// hashed token: `/auth/confirm?token_hash=<hash>&type=<invite|magiclink>`
+// Email sign-in links (invite, magic link and password recovery) land on
+// /auth/confirm with a hashed token:
+// `/auth/confirm?token_hash=<hash>&type=<invite|magiclink|recovery>`
 // (supabase/templates/*.html). The server verifies the token, so the link
 // works in any browser, unlike a PKCE link tied to the requesting one.
 //
@@ -17,12 +18,12 @@
 import { homeFor } from './routeAccess';
 import { ACCOUNT_DEACTIVATED, LINK_INVALID, NO_ACCOUNT, loginPathFor } from './signInRefusal';
 import { isProfileComplete, type CompletionFields } from '@/lib/users/profileCompletion';
-import { mustChangePasswordNow, type ClientSignInMode } from './clientSignInMode';
+import { mustChangePasswordNow, usesPassword, type ClientSignInMode } from './clientSignInMode';
 
 export const EMAIL_CONFIRM_PATH = '/auth/confirm';
 
 // The `type` values our email templates emit. Anything else is refused.
-export const EMAIL_LINK_TYPES = ['invite', 'magiclink'] as const;
+export const EMAIL_LINK_TYPES = ['invite', 'magiclink', 'recovery'] as const;
 export type EmailLinkType = (typeof EMAIL_LINK_TYPES)[number];
 
 export interface EmailLinkToken {
@@ -44,8 +45,14 @@ export function parseEmailLink(params: URLSearchParams): EmailLinkToken | null {
 }
 
 // Copy for the GET page, from the link alone (nothing is verified to show it).
+const HEADINGS: Record<EmailLinkType, string> = {
+  invite: 'Accept your invite to the QP Build Sheet Portal',
+  magiclink: 'Sign in to the QP Build Sheet Portal',
+  recovery: 'Reset your QP Build Sheet Portal password',
+};
+
 export function interstitialHeading(type: EmailLinkType): string {
-  return type === 'invite' ? 'Accept your invite to the QP Build Sheet Portal' : 'Sign in to the QP Build Sheet Portal';
+  return HEADINGS[type];
 }
 
 export interface RequestOriginHeaders {
@@ -135,6 +142,18 @@ export interface ConfirmDeps {
   verify: (token: EmailLinkToken) => Promise<VerifyResult>;
   loadProfile: (userId: string) => Promise<ConfirmProfile | null>;
   mode: ClientSignInMode;
+  // Recovery links only: sets must_change_password (and audits it), so the
+  // account step makes them choose a new password before anything else.
+  requirePasswordChange: (userId: string) => Promise<void>;
+}
+
+// A recovery link signs in, then holds the user on the new-password step
+// (/auth/signup). Someone without a password (a client in email_link mode)
+// never gets this email; a link that arrives anyway is refused.
+async function confirmRecovery(profile: ConfirmProfile, userId: string, deps: ConfirmDeps): Promise<ConfirmOutcome> {
+  if (!usesPassword(profile.role, deps.mode)) return INVALID_LINK_OUTCOME;
+  await deps.requirePasswordChange(userId);
+  return confirmOutcome({ ...profile, must_change_password: true }, deps.mode);
 }
 
 // The whole /auth/confirm decision, with the I/O passed in.
@@ -143,5 +162,7 @@ export async function confirmEmailLink(params: URLSearchParams, deps: ConfirmDep
   if (!token) return INVALID_LINK_OUTCOME;
   const verified = await deps.verify(token);
   if (!verified.ok) return verifyFailureOutcome(verified.errorMessage);
-  return confirmOutcome(await deps.loadProfile(verified.userId), deps.mode);
+  const profile = await deps.loadProfile(verified.userId);
+  if (token.type === 'recovery' && profile?.is_active) return confirmRecovery(profile, verified.userId, deps);
+  return confirmOutcome(profile, deps.mode);
 }

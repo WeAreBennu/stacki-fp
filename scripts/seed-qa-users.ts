@@ -1,8 +1,9 @@
 // Seeds the 10 QA accounts (3 per role, plus client4) used by frontend/tests/e2e/qa and
 // frontend/tests/MANUAL_QA_CHECKLIST.md.
 //
-// Idempotent: creates missing auth users, then resets every account's
-// password and profile (role, company, names, is_active) to its seeded state,
+// Idempotent: upserts the QA companies (#198) by slug, creates missing auth
+// users, then resets every account's password and profile (role, company,
+// names, is_active) to its seeded state,
 // so a run interrupted mid role-change or deactivation test is repaired.
 // client4 is always reset to no name: it is the account-completion target
 // (first magic-link sign-in lands on /auth/signup).
@@ -20,18 +21,41 @@ import { assertLocalOrAllowed } from './lib/supabaseTarget.ts';
 
 type Role = 'developer' | 'admin' | 'client';
 interface QaAccount {
-  email: string; password: string; role: Role; company_name: string;
+  // company: the slug of one of QA_COMPANIES.
+  email: string; password: string; role: Role; company: string;
   first_name: string | null; last_name: string | null;
 }
 
-const QP = 'QP Technologies';
+// Every key on every row: PostgREST upserts need the same columns per row.
+const company = (name: string, slug: string, details: Record<string, string> = {}) => ({
+  name, slug, is_active: true, main_phone: null, contact_email: null, notes: null,
+  ...Object.fromEntries(['billing', 'shipping'].flatMap(kind =>
+    ['line1', 'line2', 'city', 'region', 'postal_code', 'country'].map(part => [`${kind}_${part}`, null]))),
+  ...details,
+});
+
+// Acme carries full details: a new build sheet of client1 starts with its
+// name, billing address and main phone in the header.
+export const QA_COMPANIES = [
+  company('QP Technologies', 'qp-technologies'),
+  company('Acme Semiconductor', 'acme-semiconductor', {
+    main_phone: '+1 512 555 0100', contact_email: 'purchasing@acme.example.com',
+    billing_line1: '100 Wafer Way', billing_city: 'Austin', billing_region: 'TX', billing_postal_code: '78701', billing_country: 'USA',
+    shipping_line1: 'Dock 4, 100 Wafer Way', shipping_city: 'Austin', shipping_region: 'TX', shipping_postal_code: '78701', shipping_country: 'USA',
+  }),
+  company('Globex Devices', 'globex-devices'),
+  company('Initech Microsystems', 'initech-microsystems'),
+  company('Umbrella Photonics', 'umbrella-photonics'),
+];
+
+const QP = 'qp-technologies';
 export const QA_ACCOUNTS: QaAccount[] = [
-  ...[1, 2, 3].map(n => ({ email: `dev${n}@qp.local`, password: 'DevPassword123!', role: 'developer' as Role, company_name: QP, first_name: 'Dev', last_name: `User ${n}` })),
-  ...[1, 2, 3].map(n => ({ email: `admin${n}@qp.local`, password: 'AdminPassword123!', role: 'admin' as Role, company_name: QP, first_name: 'Admin', last_name: `User ${n}` })),
-  { email: 'client1@acme.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Acme Semiconductor', first_name: 'Casey', last_name: 'Acme' },
-  { email: 'client2@globex.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Globex Devices', first_name: 'Jordan', last_name: 'Globex' },
-  { email: 'client3@initech.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Initech Microsystems', first_name: 'Riley', last_name: 'Initech' },
-  { email: 'client4@umbrella.example.com', password: 'ClientPassword123!', role: 'client', company_name: 'Umbrella Photonics', first_name: null, last_name: null },
+  ...[1, 2, 3].map(n => ({ email: `dev${n}@qp.local`, password: 'DevPassword123!', role: 'developer' as Role, company: QP, first_name: 'Dev', last_name: `User ${n}` })),
+  ...[1, 2, 3].map(n => ({ email: `admin${n}@qp.local`, password: 'AdminPassword123!', role: 'admin' as Role, company: QP, first_name: 'Admin', last_name: `User ${n}` })),
+  { email: 'client1@acme.example.com', password: 'ClientPassword123!', role: 'client', company: 'acme-semiconductor', first_name: 'Casey', last_name: 'Acme' },
+  { email: 'client2@globex.example.com', password: 'ClientPassword123!', role: 'client', company: 'globex-devices', first_name: 'Jordan', last_name: 'Globex' },
+  { email: 'client3@initech.example.com', password: 'ClientPassword123!', role: 'client', company: 'initech-microsystems', first_name: 'Riley', last_name: 'Initech' },
+  { email: 'client4@umbrella.example.com', password: 'ClientPassword123!', role: 'client', company: 'umbrella-photonics', first_name: null, last_name: null },
 ];
 
 function readEnvFile(): Record<string, string> {
@@ -61,7 +85,18 @@ async function existingUserIds(): Promise<Map<string, string>> {
   return new Map((body.users ?? []).map((u: any) => [String(u.email).toLowerCase(), u.id]));
 }
 
+// Upserts the QA companies by slug; answers each slug's company id.
+async function seedQaCompanies(): Promise<Map<string, string>> {
+  const rows = await call('/rest/v1/companies?on_conflict=slug', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify(QA_COMPANIES),
+  });
+  return new Map(rows.map((row: { slug: string; id: string }) => [row.slug, row.id]));
+}
+
 export async function seedQaUsers(): Promise<void> {
+  const companyIds = await seedQaCompanies();
   const ids = await existingUserIds();
   for (const u of QA_ACCOUNTS) {
     let id = ids.get(u.email);
@@ -77,7 +112,7 @@ export async function seedQaUsers(): Promise<void> {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({
-        id, email: u.email, role: u.role, company_name: u.company_name,
+        id, email: u.email, role: u.role, company_id: companyIds.get(u.company),
         first_name: u.first_name, last_name: u.last_name, job_title: null, is_active: true,
         must_change_password: false,
       }),

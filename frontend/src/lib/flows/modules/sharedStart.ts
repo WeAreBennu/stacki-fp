@@ -1,19 +1,26 @@
 // Shared start of every build sheet (board: SHARED START). Services and die
 // arrival are asked by the flow's own Services step, not here.
 import type { ModuleSeed } from '../types';
-import { email, group, opt, optional, radio, text, when, yesNo } from './fields';
+import { email, group, longText, opt, optional, radio, text, when, yesNo } from './fields';
 
 export const sharedStart: ModuleSeed = {
   slug: 'shared-start',
   name: 'Start',
   description:
-    'Contacts, payment and delivery. Left out for now: contact details prefilled from the account (sub-project 3).',
+    'Contacts, payment and delivery. The company fields are prefilled on a new draft from the client company (#198), the phone and secondary contact from the account (#125).',
   steps: [
     {
       id: 'contacts',
       title: 'Contacts',
-      description: 'Your own contact details come from your account.',
+      description:
+        'Your company details are filled in from your company. Changes here apply to this build sheet only. Your own contact details come from your account.',
       fields: [
+        // Prefilled on a new draft (src/lib/flows/headerPrefill.ts); stored as entered.
+        text('company_name', 'Company', optional),
+        longText('company_address', 'Company address', optional),
+        text('company_phone', 'Company phone', { type: 'tel', ...optional }),
+        // From the user's own account (#125); stored as entered.
+        text('your_phone', 'Your phone', { type: 'tel', ...optional }),
         yesNo('add_secondary', 'Add a secondary contact?'),
         group('secondary_contacts', 'Secondary contacts', [
           text('contact_name', 'Name'),

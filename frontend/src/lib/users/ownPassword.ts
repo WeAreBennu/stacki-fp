@@ -1,6 +1,6 @@
-// Choosing your own password after an admin set a temporary one
-// (profiles.must_change_password). Runs on the account page (/auth/signup)
-// through PUT /api/profile.
+// Choosing your own password after an admin set a temporary one, or after a
+// password reset link (both set profiles.must_change_password). Runs on the
+// account page (/auth/signup) through PUT /api/profile.
 //
 // The new password must differ from the temporary one. The temporary hash is
 // not readable, so the check signs in with the new password: if that works,
@@ -17,8 +17,9 @@ import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@/lib/db/supabase';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
 import { passwordSchema } from './validation';
+import { SAME_PASSWORD_MESSAGE } from '@/lib/validation/newPassword';
 
-export const SAME_PASSWORD_MESSAGE = 'Choose a password different from the temporary one';
+export { SAME_PASSWORD_MESSAGE };
 export const PROBE_FAILED_MESSAGE = 'Could not check your new password. Try again.';
 
 // What the probe sign-in says about the new password. Only a clear "invalid

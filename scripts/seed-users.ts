@@ -18,21 +18,33 @@ const testUsers = [
     email: 'dev@qp.local',
     password: 'DevPassword123!',
     role: 'developer',
-    company_name: 'QP Technologies',
+    company: 'QP Technologies',
   },
   {
     email: 'admin@qp.local',
     password: 'AdminPassword123!',
     role: 'admin',
-    company_name: 'QP Technologies',
+    company: 'QP Technologies',
   },
   {
     email: 'client@example.com',
     password: 'ClientPassword123!',
     role: 'client',
-    company_name: 'Example Corp',
+    company: 'Example Corp',
   },
 ];
+
+// The company of each seeded user (#198), found or added by its name.
+async function companyId(name: string): Promise<string> {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const { data, error } = await supabaseAdmin
+    .from('companies')
+    .upsert({ name, slug }, { onConflict: 'slug' })
+    .select('id')
+    .single();
+  if (error || !data) throw new Error(`Failed to seed company ${name}: ${error?.message}`);
+  return data.id;
+}
 
 async function seedUsers() {
   console.log('Seeding test users...\n');
@@ -66,7 +78,7 @@ async function seedUsers() {
         id: authData.user.id,
         email: user.email,
         role: user.role,
-        company_name: user.company_name,
+        company_id: await companyId(user.company),
         is_active: true,
       });
 

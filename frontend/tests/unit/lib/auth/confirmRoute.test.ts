@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { verifyOtp, getUser, sessionCookieWrites } = vi.hoisted(() => ({
+const { verifyOtp, getUser, requirePasswordChange, sessionCookieWrites } = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
   getUser: vi.fn(),
+  requirePasswordChange: vi.fn(),
   sessionCookieWrites: [] as [string, string, Record<string, unknown>][],
 }));
 
@@ -19,6 +20,7 @@ vi.mock('@/lib/auth/sessionClient', () => ({
   }),
 }));
 vi.mock('@/lib/users/userService', () => ({ getUser }));
+vi.mock('@/lib/users/requirePasswordChange', () => ({ requirePasswordChange }));
 vi.mock('@/lib/auth/clientSignInModeStore', () => ({ getClientSignInMode: async () => 'email_link' }));
 
 import { handleConfirmPost } from '@/lib/auth/confirmRoute';
@@ -43,7 +45,7 @@ const magic = { token_hash: HASH, type: 'magiclink' };
 
 const signedIn = { data: { user: { id: 'u1' }, session: { access_token: 't' } }, error: null };
 const activeClient = {
-  id: 'u1', role: 'client', is_active: true, first_name: null, last_name: null, company_name: 'Acme', must_change_password: false,
+  id: 'u1', role: 'client', is_active: true, first_name: null, last_name: null, company_id: null, must_change_password: false,
 };
 
 describe('handleConfirmPost (POST /auth/confirm)', () => {
@@ -116,13 +118,30 @@ describe('handleConfirmPost (POST /auth/confirm)', () => {
   });
 
   it('refuses an unknown type, and ignores non-text fields, without calling GoTrue', async () => {
-    expect(await handleConfirmPost(post({ token_hash: HASH, type: 'recovery' }), cookies)).toBe('/auth/login?reason=link_invalid');
+    expect(await handleConfirmPost(post({ token_hash: HASH, type: 'signup' }), cookies)).toBe('/auth/login?reason=link_invalid');
 
     const form = new FormData();
     form.set('token_hash', new Blob(['x']));
     form.set('type', 'magiclink');
     expect(await handleConfirmPost(postWith(form, { origin: SITE }), cookies)).toBe('/auth/login?reason=link_invalid');
     expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it('a recovery link signs staff in and holds them on the new-password step', async () => {
+    verifyOtp.mockResolvedValue(signedIn);
+    getUser.mockResolvedValue({ ...activeClient, role: 'admin' });
+    expect(await handleConfirmPost(post({ token_hash: HASH, type: 'recovery' }), cookies)).toBe('/auth/signup');
+    expect(verifyOtp).toHaveBeenCalledWith({ token_hash: HASH, type: 'recovery' });
+    expect(requirePasswordChange).toHaveBeenCalledWith('u1');
+    expect(cookies.set).toHaveBeenCalled();
+  });
+
+  it('a recovery link for a client without a password (email_link mode) keeps no session', async () => {
+    verifyOtp.mockResolvedValue(signedIn);
+    getUser.mockResolvedValue(activeClient);
+    expect(await handleConfirmPost(post({ token_hash: HASH, type: 'recovery' }), cookies)).toBe('/auth/login?reason=link_invalid');
+    expect(requirePasswordChange).not.toHaveBeenCalled();
+    expect(cookies.set).not.toHaveBeenCalled();
   });
 
   it('redirects to login on an outage instead of failing', async () => {

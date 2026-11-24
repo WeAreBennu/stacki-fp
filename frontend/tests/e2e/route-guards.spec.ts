@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 // Every signed-in page is guarded server-side (routeAccess): a signed-out
 // visitor lands on the login page, never a blank page or an error.
 const PROTECTED = [
+  '/account',
   '/forms',
   '/forms/any-form-slug',
   '/admin',

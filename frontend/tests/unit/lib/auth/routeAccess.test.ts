@@ -118,6 +118,8 @@ describe('routeAccess', () => {
       expect(routeAccess('/admin/users', dev)).toBe('/admin');
       expect(routeAccess('/admin/users/anything', dev)).toBe('/admin');
       expect(routeAccess('/admin/users', null)).toBe('/auth/login');
+      expect(routeAccess('/admin/companies/acme', admin)).toBeNull();
+      expect(routeAccess('/admin/companies', dev)).toBe('/admin');
     });
   });
 
@@ -142,6 +144,28 @@ describe('routeAccess', () => {
 
     it('sends clients to their own home page', () => {
       expect(routeAccess('/dev/forms', client)).toBe('/forms');
+    });
+  });
+
+  describe('/account (My account)', () => {
+    it('requires sign-in', () => {
+      expect(routeAccess('/account', null)).toBe('/auth/login');
+    });
+
+    it('is open to every signed-in role', () => {
+      for (const user of [client, admin, dev]) {
+        expect(routeAccess('/account', user)).toBeNull();
+        expect(routeAccess('/account/', user)).toBeNull();
+      }
+    });
+
+    it('sends anyone who must finish the account step there first', () => {
+      expect(routeAccess('/account', newClient)).toBe('/auth/signup');
+      expect(routeAccess('/account', { ...admin, mustChangePassword: true })).toBe('/auth/signup');
+    });
+
+    it('does not match a path that only shares the prefix', () => {
+      expect(routeAccess('/accounts', null)).toBeNull();
     });
   });
 

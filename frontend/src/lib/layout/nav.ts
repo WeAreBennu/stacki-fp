@@ -1,7 +1,7 @@
 // What the app header shows for a signed-in user: the main nav links for
 // their role, which one is current, and how their role reads.
 
-import type { RouteUser } from '@/lib/auth/routeAccess';
+import { MY_ACCOUNT, needsAccountStep, type RouteUser } from '@/lib/auth/routeAccess';
 import type { UserRole } from '@/lib/users/types';
 
 export interface NavLink {
@@ -16,15 +16,17 @@ const CLIENT_LINKS: NavLink[] = [
 
 // Admins open the form list too: it is where Assign Access and module
 // editing live (routeAccess keeps creating and editing forms developer-only).
-// Users is admin-only: developers do not manage accounts.
+// Users and Companies are admin-only: developers do not manage accounts.
 const ADMIN_LINKS: NavLink[] = [
   { href: '/admin', label: 'Dashboard' },
   { href: '/admin/submissions', label: 'Submissions' },
   { href: '/admin/users', label: 'Users' },
+  { href: '/admin/companies', label: 'Companies' },
   { href: '/admin/audit', label: 'Audit log' },
   { href: '/dev/forms', label: 'Forms' },
 ];
-const DEVELOPER_LINKS: NavLink[] = ADMIN_LINKS.filter((link) => link.href !== '/admin/users');
+const ADMIN_ONLY = ['/admin/users', '/admin/companies'];
+const DEVELOPER_LINKS: NavLink[] = ADMIN_LINKS.filter((link) => !ADMIN_ONLY.includes(link.href));
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   client: 'Client',
@@ -39,6 +41,14 @@ export function navFor(user: RouteUser): NavLink[] {
   if (user.mustChangePassword) return [];
   if (user.role === 'client') return user.profileComplete ? CLIENT_LINKS : [];
   return user.role === 'admin' ? ADMIN_LINKS : DEVELOPER_LINKS;
+}
+
+const ACCOUNT_LINK: NavLink = { href: MY_ACCOUNT, label: 'My account' };
+
+// Every role gets My account once the account step is done; before that,
+// the account step itself is the only page they can open.
+export function accountLinkFor(user: RouteUser): NavLink | null {
+  return needsAccountStep(user) ? null : ACCOUNT_LINK;
 }
 
 // "/admin" is current only on the dashboard itself; every other link also

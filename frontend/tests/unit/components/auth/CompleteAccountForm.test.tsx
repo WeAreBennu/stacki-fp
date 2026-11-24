@@ -7,7 +7,7 @@ vi.mock('@/lib/db/authFetch', () => ({ authFetch }));
 
 import { CompleteAccountForm } from '@/components/auth/CompleteAccountForm';
 
-const loaded = { email: 'client1@acme.example.com', first_name: null, last_name: null, company_name: 'Acme', job_title: null };
+const loaded = { email: 'client1@acme.example.com', first_name: null, last_name: null, company: 'Acme', job_title: null };
 const reply = (body: unknown, ok = true) => ({ ok, json: async () => body });
 
 async function renderLoaded() {
@@ -22,16 +22,24 @@ describe('CompleteAccountForm', () => {
     Object.defineProperty(window, 'location', { value: { href: '' }, writable: true });
   });
 
-  it('shows the signed-in email and pre-fills the company set by the admin', async () => {
+  it('shows the signed-in email and the company set by the admin, which is not editable', async () => {
     await renderLoaded();
     expect(authFetch).toHaveBeenCalledWith('/api/profile');
     expect(screen.getByText('client1@acme.example.com')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: /company/i })).toHaveValue('Acme');
+    expect(screen.getByText(/for Acme/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /company/i })).not.toBeInTheDocument();
+  });
+
+  it('names no company for a user without one', async () => {
+    authFetch.mockResolvedValueOnce(reply({ ...loaded, company: undefined }));
+    render(<CompleteAccountForm />);
+    expect(await screen.findByText('client1@acme.example.com')).toBeInTheDocument();
+    expect(screen.queryByText(/ for /)).not.toBeInTheDocument();
   });
 
   it('labels every field and marks the required ones', async () => {
     await renderLoaded();
-    for (const name of [/first name/i, /last name/i, /company/i]) {
+    for (const name of [/first name/i, /last name/i]) {
       expect(screen.getByRole('textbox', { name })).toBeRequired();
     }
     expect(screen.getByRole('textbox', { name: /job title/i })).not.toBeRequired();
@@ -58,17 +66,17 @@ describe('CompleteAccountForm', () => {
     const [url, options] = authFetch.mock.calls[1];
     expect(url).toBe('/api/profile');
     expect(options.method).toBe('PUT');
-    expect(JSON.parse(options.body)).toEqual({ first_name: 'Ada', last_name: 'Lovelace', company_name: 'Acme', job_title: 'Engineer' });
+    expect(JSON.parse(options.body)).toEqual({ first_name: 'Ada', last_name: 'Lovelace', job_title: 'Engineer' });
   });
 
   it('shows server-side field errors next to the field', async () => {
     const first = await renderLoaded();
     await userEvent.type(first, 'Ada');
     await userEvent.type(screen.getByRole('textbox', { name: /last name/i }), 'Lovelace');
-    authFetch.mockResolvedValueOnce(reply({ error: 'Validation failed', details: { company_name: 'Company is required' } }, false));
+    authFetch.mockResolvedValueOnce(reply({ error: 'Validation failed', details: { last_name: 'Last name is required' } }, false));
     await userEvent.click(screen.getByRole('button', { name: /save and continue/i }));
 
-    expect(await screen.findByText('Company is required')).toBeInTheDocument();
+    expect(await screen.findByText('Last name is required')).toBeInTheDocument();
     expect(window.location.href).toBe('');
   });
 
@@ -128,7 +136,6 @@ describe('CompleteAccountForm', () => {
       expect(JSON.parse(authFetch.mock.calls[1][1].body)).toEqual({
         first_name: 'Ada',
         last_name: 'Lovelace',
-        company_name: 'Acme',
         job_title: null,
         new_password: STRONG,
       });

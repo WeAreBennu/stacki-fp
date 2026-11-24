@@ -5,6 +5,7 @@ import { createServerClient } from '@/lib/db/supabase';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
 
 import { buildSearchPattern } from './searchPattern';
+import { companyFilterOf, noCompanyList } from './companyFilter';
 
 const supabase = createServerClient();
 import type {
@@ -19,10 +20,10 @@ import type {
   CustomerSubmissionListResponse,
 } from './types';
 
-// Same shape as SubmissionFilters minus user_id: a customer's own user id is
+// Same shape as SubmissionFilters minus user_id and company: a customer's own user id is
 // always supplied separately (the first argument below), never as a filter
 // a caller could override.
-type CustomerSubmissionFilters = Omit<SubmissionFilters, 'user_id'>;
+type CustomerSubmissionFilters = Omit<SubmissionFilters, 'user_id' | 'company'>;
 
 // Thrown when expectedVersion doesn't match the row's current version -
 // someone else edited it first. currentSubmission is the latest row, so
@@ -43,10 +44,16 @@ export async function listSubmissions(
   const page = filters.page || 1;
   const limit = filters.limit || 50;
   const offset = (page - 1) * limit;
+  const company = filters.company ? await companyFilterOf(supabase, filters.company) : undefined;
+  if (company === null) return noCompanyList(page, limit);
 
   let query = supabase
     .from('build_sheets')
     .select('*', { count: 'exact' });
+
+  if (company) {
+    query = query.eq('company_id', company.id);
+  }
 
   if (filters.status && filters.status.length > 0) {
     query = query.in('status', filters.status);
@@ -102,6 +109,7 @@ export async function listSubmissions(
     page,
     limit,
     totalPages: Math.ceil((count || 0) / limit),
+    ...(company ? { company } : {}),
   };
 }
 

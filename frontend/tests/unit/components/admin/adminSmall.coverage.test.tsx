@@ -68,7 +68,7 @@ describe('UserTable role colours (coverage)', () => {
   it('leaves an unrecognised role uncoloured', () => {
     render(
       <UserTable
-        users={[{ id: 'x', email: 'odd@example.com', role: 'guest', company_name: null, is_active: true } as never]}
+        users={[{ id: 'x', email: 'odd@example.com', role: 'guest', company_id: null, company: null, is_active: true } as never]}
         onDelete={vi.fn()}
         onDeactivate={vi.fn()}
         onRoleChange={vi.fn()}

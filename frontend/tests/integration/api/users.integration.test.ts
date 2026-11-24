@@ -46,8 +46,7 @@ describe('User API Integration Tests', () => {
       const newUser = {
         email: `test-${Date.now()}@example.com`,
         password: 'TestPassword123!',
-        role: 'client',
-        company_name: 'Test Company',
+        role: 'developer',
       };
 
       const response = await fetch(`${API_BASE_URL}/api/users`, {
@@ -62,7 +61,6 @@ describe('User API Integration Tests', () => {
       expect(data).toHaveProperty('id');
       expect(data.email).toBe(newUser.email);
       expect(data.role).toBe(newUser.role);
-      expect(data.company_name).toBe(newUser.company_name);
       expect(data.is_active).toBe(true);
 
       testUserId = data.id;
@@ -125,7 +123,7 @@ describe('User API Integration Tests', () => {
       }
 
       const updates = {
-        company_name: 'Updated Company',
+        job_title: 'Updated Title',
       };
 
       const response = await fetch(`${API_BASE_URL}/api/users/${testUserId}`, {
@@ -137,7 +135,7 @@ describe('User API Integration Tests', () => {
       const data = await response.json();
 
       expect(response.status).toBe(200);
-      expect(data.company_name).toBe(updates.company_name);
+      expect(data.job_title).toBe(updates.job_title);
     });
   });
 

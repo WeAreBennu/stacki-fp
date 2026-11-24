@@ -1,6 +1,7 @@
 // Password sign-in: for everyone in `password` mode, for QP staff only in
 // `email_link` mode. There, a client who gets through Supabase is refused by
-// the server (see resolveUser) and signed straight back out.
+// the server (see resolveUser) and signed straight back out. "Forgot your
+// password?" leads to /auth/forgot-password.
 
 import { useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
@@ -111,6 +112,10 @@ export function PasswordLoginForm() {
       <Button type="submit" size="lg" className="w-full" disabled={loading}>
         {loading ? 'Signing in...' : 'Sign in'}
       </Button>
+
+      <a href="/auth/forgot-password" className="text-center text-sm font-semibold underline underline-offset-4">
+        Forgot your password?
+      </a>
     </form>
   );
 }

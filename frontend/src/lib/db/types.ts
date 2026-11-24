@@ -4,30 +4,124 @@
 export interface Database {
   public: {
     Tables: {
-      customers: {
+      // Client companies (#198): supabase/migrations/20261119140000_companies.sql
+      companies: {
         Row: {
           id: string;
-          email: string;
-          company_name: string | null;
+          name: string;
+          slug: string;
+          billing_line1: string | null;
+          billing_line2: string | null;
+          billing_city: string | null;
+          billing_region: string | null;
+          billing_postal_code: string | null;
+          billing_country: string | null;
+          shipping_line1: string | null;
+          shipping_line2: string | null;
+          shipping_city: string | null;
+          shipping_region: string | null;
+          shipping_postal_code: string | null;
+          shipping_country: string | null;
+          main_phone: string | null;
+          contact_email: string | null;
+          notes: string | null;
+          main_contact_id: string | null;
+          is_active: boolean;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
-          email: string;
-          company_name?: string | null;
+          name: string;
+          slug: string;
+          billing_line1?: string | null;
+          billing_line2?: string | null;
+          billing_city?: string | null;
+          billing_region?: string | null;
+          billing_postal_code?: string | null;
+          billing_country?: string | null;
+          shipping_line1?: string | null;
+          shipping_line2?: string | null;
+          shipping_city?: string | null;
+          shipping_region?: string | null;
+          shipping_postal_code?: string | null;
+          shipping_country?: string | null;
+          main_phone?: string | null;
+          contact_email?: string | null;
+          notes?: string | null;
+          main_contact_id?: string | null;
+          is_active?: boolean;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
-          id?: string;
-          email?: string;
-          company_name?: string | null;
+          name?: string;
+          slug?: string;
+          billing_line1?: string | null;
+          billing_line2?: string | null;
+          billing_city?: string | null;
+          billing_region?: string | null;
+          billing_postal_code?: string | null;
+          billing_country?: string | null;
+          shipping_line1?: string | null;
+          shipping_line2?: string | null;
+          shipping_city?: string | null;
+          shipping_region?: string | null;
+          shipping_postal_code?: string | null;
+          shipping_country?: string | null;
+          main_phone?: string | null;
+          contact_email?: string | null;
+          notes?: string | null;
+          main_contact_id?: string | null;
+          is_active?: boolean;
           updated_at?: string;
+        };
+      };
+      // Account profiles (only the columns the app relies on are listed).
+      profiles: {
+        Row: {
+          id: string;
+          email: string;
+          role: 'client' | 'admin' | 'developer';
+          company_id: string | null;
+          first_name: string | null;
+          last_name: string | null;
+          job_title: string | null;
+          phone: string | null;
+          secondary_contact_name: string | null;
+          secondary_contact_email: string | null;
+          secondary_contact_phone: string | null;
+          is_active: boolean;
+          must_change_password: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          email: string;
+          role: 'client' | 'admin' | 'developer';
+          company_id?: string | null;
+          is_active?: boolean;
+          must_change_password?: boolean;
+        };
+        Update: {
+          email?: string;
+          role?: 'client' | 'admin' | 'developer';
+          company_id?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
+          job_title?: string | null;
+          phone?: string | null;
+          secondary_contact_name?: string | null;
+          secondary_contact_email?: string | null;
+          secondary_contact_phone?: string | null;
+          is_active?: boolean;
+          must_change_password?: boolean;
         };
       };
       build_sheets: {
         Row: {
+          company_id: string | null;
           id: string;
           customer_id: string;
           sheet_type: 'air-cavity' | 'solid-state' | 'hybrid' | 'custom';
@@ -39,6 +133,7 @@ export interface Database {
           version: number;
         };
         Insert: {
+          company_id?: string | null;
           id?: string;
           customer_id: string;
           sheet_type: 'air-cavity' | 'solid-state' | 'hybrid' | 'custom';
@@ -85,7 +180,20 @@ export interface Database {
       };
     };
     Views: {};
-    Functions: {};
+    Functions: {
+      company_members: {
+        Args: { target_company: string };
+        Returns: {
+          id: string;
+          email: string;
+          first_name: string | null;
+          last_name: string | null;
+          role: string;
+          is_active: boolean;
+          last_sign_in_at: string | null;
+        }[];
+      };
+    };
     Enums: {};
   };
 }

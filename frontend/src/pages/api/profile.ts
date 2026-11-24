@@ -1,5 +1,6 @@
-// The signed-in user's own account page (/auth/signup): read and save first
-// name, last name, company and job title. Any authenticated role may call
+// The signed-in user's own account: read and save first name, last name
+// and job title, and read (never write) their company name (#198), from the first-time account step (/auth/signup) and
+// from My account (/account). Any authenticated role may call
 // it, but it only ever reads or writes the caller's own row.
 //
 // After an admin set their password (mustChangePassword), the PUT must also
@@ -15,6 +16,8 @@ import { homeFor } from '@/lib/auth/routeAccess';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { changeOwnPassword, ownPasswordDeps, passwordStep } from '@/lib/users/ownPassword';
 import { requestAccessToken } from '@/lib/auth/sessionClient';
+import { userCompany } from '@/lib/companies/companyQueries';
+import { createServerClient } from '@/lib/db/supabase';
 
 export const prerender = false;
 
@@ -26,10 +29,11 @@ export const GET: APIRoute = async ({ locals }) => {
   if (user instanceof Response) return user;
 
   try {
-    const account = await getOwnAccount(user.id);
+    const [account, company] = await Promise.all([getOwnAccount(user.id), userCompany(createServerClient(), user.id)]);
     return json({
       email: user.email,
       ...account,
+      company: company?.name ?? null,
       profileComplete: isProfileComplete({ role: user.role, ...account }),
       mustChangePassword: user.mustChangePassword,
     });

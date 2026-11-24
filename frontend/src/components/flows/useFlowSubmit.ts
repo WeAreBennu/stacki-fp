@@ -23,9 +23,12 @@ interface SubmitArgs {
   pages: FlowPage[];
   setPosition(next: FlowPosition): void;
   onSubmitted(): void;
+  // Runs once the order passed the checks, just before it is sent; an error
+  // text stops the submit (the account save-back, #125).
+  beforeSend(): Promise<string | null>;
 }
 
-export function useFlowSubmit({ load, answers, pages, setPosition, onSubmitted }: SubmitArgs) {
+export function useFlowSubmit({ load, answers, pages, setPosition, onSubmitted, beforeSend }: SubmitArgs) {
   const backend = useFlowBackend();
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -49,6 +52,8 @@ export function useFlowSubmit({ load, answers, pages, setPosition, onSubmitted }
     setSubmitting(true);
     setNotice(null);
     try {
+      const refused = await beforeSend();
+      if (refused) return setNotice({ tone: 'error', text: refused });
       const result = await backend.submit(load.formId, { data: answers, pins: load.pins });
       if (result.ok) {
         onSubmitted();

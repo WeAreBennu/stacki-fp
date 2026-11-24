@@ -19,8 +19,8 @@ import { createUser, resetUserPassword } from '@/lib/users/userService';
 import type { CreateUserInput } from '@/lib/users/types';
 
 const REDIRECT = 'http://localhost:4321/auth/confirm';
-const PASSWORD_MODE = { mode: 'password' as const, inviteRedirectTo: REDIRECT };
-const EMAIL_LINK_MODE = { mode: 'email_link' as const, inviteRedirectTo: REDIRECT };
+const PASSWORD_MODE = { mode: 'password' as const, inviteRedirectTo: REDIRECT, actorId: 'admin-1' };
+const EMAIL_LINK_MODE = { mode: 'email_link' as const, inviteRedirectTo: REDIRECT, actorId: 'admin-1' };
 
 function profileInsertResolves(result: { data: unknown; error: unknown }) {
   const insert = vi.fn().mockReturnValue({
@@ -40,9 +40,9 @@ describe('createUser', () => {
       email: 'newuser@example.com',
       password: 'Password123!',
       role: 'admin',
-      company_name: 'New Company',
+      company_id: 'co-1',
     };
-    const mockProfile = { id: 'new-user-id', email: input.email, role: 'admin', company_name: 'New Company', is_active: true };
+    const mockProfile = { id: 'new-user-id', email: input.email, role: 'admin', company_id: 'co-1', is_active: true };
     mockSupabase.auth.admin.createUser.mockResolvedValue({ data: { user: { id: 'new-user-id' } }, error: null });
     const insert = profileInsertResolves({ data: mockProfile, error: null });
 
@@ -59,9 +59,17 @@ describe('createUser', () => {
       id: 'new-user-id',
       email: input.email,
       role: 'admin',
-      company_name: 'New Company',
+      company_id: 'co-1',
       is_active: true,
       must_change_password: true,
+    });
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      user_id: 'admin-1',
+      action: 'INSERT',
+      resource_type: 'user',
+      resource_id: 'new-user-id',
+      old_data: null,
+      new_data: { email: input.email, role: 'admin', company_id: 'co-1' },
     });
   });
 
@@ -99,7 +107,7 @@ describe('createUser', () => {
     expect(mockSupabase.auth.admin.inviteUserByEmail).toHaveBeenCalledWith('c@example.com', { redirectTo: REDIRECT });
     expect(mockSupabase.auth.admin.createUser).not.toHaveBeenCalled();
     expect(insert).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'c1', role: 'client', company_name: null, must_change_password: false })
+      expect.objectContaining({ id: 'c1', role: 'client', company_id: null, must_change_password: false })
     );
   });
 

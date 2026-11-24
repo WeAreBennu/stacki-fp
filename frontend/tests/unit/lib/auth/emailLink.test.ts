@@ -20,6 +20,7 @@ describe('interstitialHeading', () => {
   it('names the action from the link type alone', () => {
     expect(interstitialHeading('invite')).toBe('Accept your invite to the QP Build Sheet Portal');
     expect(interstitialHeading('magiclink')).toBe('Sign in to the QP Build Sheet Portal');
+    expect(interstitialHeading('recovery')).toBe('Reset your QP Build Sheet Portal password');
   });
 });
 
@@ -60,13 +61,12 @@ const client = (overrides: Partial<ConfirmProfile> = {}): ConfirmProfile => ({
   is_active: true,
   first_name: 'Ada',
   last_name: 'Lovelace',
-  company_name: 'Acme',
   must_change_password: false,
   ...overrides,
 });
 
 describe('parseEmailLink', () => {
-  it.each(['invite', 'magiclink'])('accepts a token hash with type=%s', (type) => {
+  it.each(['invite', 'magiclink', 'recovery'])('accepts a token hash with type=%s', (type) => {
     expect(parseEmailLink(params(`token_hash=${HASH}&type=${type}`))).toEqual({ tokenHash: HASH, type });
   });
 
@@ -79,7 +79,6 @@ describe('parseEmailLink', () => {
     ['an empty token', 'token_hash=&type=invite'],
     ['no type', `token_hash=${HASH}`],
     ['an unknown type', `token_hash=${HASH}&type=signup`],
-    ['a recovery type', `token_hash=${HASH}&type=recovery`],
     ['a token with odd characters', 'token_hash=abc%3Cscript%3E&type=invite'],
     ['an over-long token', `token_hash=${'a'.repeat(257)}&type=invite`],
   ])('refuses %s', (_label, query) => {
@@ -175,7 +174,7 @@ describe('confirmEmailLink', () => {
 
   it('does not call GoTrue for a malformed link', async () => {
     const verify = vi.fn();
-    expect(await confirmEmailLink(params('type=invite'), { verify, loadProfile: vi.fn(), mode: 'email_link' })).toEqual(invalid);
+    expect(await confirmEmailLink(params('type=invite'), { verify, loadProfile: vi.fn(), mode: 'email_link', requirePasswordChange: vi.fn() })).toEqual(invalid);
     expect(verify).not.toHaveBeenCalled();
   });
 
@@ -185,6 +184,7 @@ describe('confirmEmailLink', () => {
       verify: vi.fn().mockResolvedValue({ ok: false, errorMessage: 'Email link is invalid or has expired' }),
       loadProfile,
       mode: 'email_link',
+      requirePasswordChange: vi.fn(),
     });
     expect(outcome).toEqual(invalid);
     expect(loadProfile).not.toHaveBeenCalled();
@@ -194,10 +194,45 @@ describe('confirmEmailLink', () => {
     const verify = vi.fn().mockResolvedValue({ ok: true, userId: 'user-1' });
     const loadProfile = vi.fn().mockResolvedValue(client({ first_name: null }));
 
-    const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=invite`), { verify, loadProfile, mode: 'email_link' });
+    const outcome = await confirmEmailLink(params(`token_hash=${HASH}&type=invite`), { verify, loadProfile, mode: 'email_link', requirePasswordChange: vi.fn() });
 
     expect(verify).toHaveBeenCalledWith({ tokenHash: HASH, type: 'invite' });
     expect(loadProfile).toHaveBeenCalledWith('user-1');
     expect(outcome).toEqual({ location: '/auth/signup', keepSession: true });
+  });
+});
+
+describe('confirmEmailLink with a password recovery link', () => {
+  const recovery = params(`token_hash=${HASH}&type=recovery`);
+  const run = (profile: ConfirmProfile | null, mode: 'password' | 'email_link' = 'password') => {
+    const requirePasswordChange = vi.fn().mockResolvedValue(undefined);
+    const deps = { verify: vi.fn().mockResolvedValue({ ok: true, userId: 'user-1' }), loadProfile: vi.fn().mockResolvedValue(profile), mode, requirePasswordChange };
+    return { requirePasswordChange, outcome: confirmEmailLink(recovery, deps) };
+  };
+
+  it('flags the account to choose a new password and sends it to that step, keeping the session', async () => {
+    const { requirePasswordChange, outcome } = run(client());
+    expect(await outcome).toEqual({ location: '/auth/signup', keepSession: true });
+    expect(requirePasswordChange).toHaveBeenCalledWith('user-1');
+  });
+
+  it('works for staff in email_link mode too', async () => {
+    const { outcome } = run(client({ role: 'admin' }), 'email_link');
+    expect(await outcome).toEqual({ location: '/auth/signup', keepSession: true });
+  });
+
+  it('refuses a client who has no password in email_link mode, without flagging anything', async () => {
+    const { requirePasswordChange, outcome } = run(client(), 'email_link');
+    expect(await outcome).toEqual({ location: '/auth/login?reason=link_invalid', keepSession: false });
+    expect(requirePasswordChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no profile', null, '/auth/login?reason=no_account'],
+    ['a deactivated account', client({ is_active: false }), '/auth/login?reason=account_deactivated'],
+  ])('refuses %s like any other link', async (_label, profile, location) => {
+    const { requirePasswordChange, outcome } = run(profile);
+    expect(await outcome).toEqual({ location, keepSession: false });
+    expect(requirePasswordChange).not.toHaveBeenCalled();
   });
 });

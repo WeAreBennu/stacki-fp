@@ -5,6 +5,7 @@
 // ./emailLink.ts.
 
 import { getUser } from '@/lib/users/userService';
+import { requirePasswordChange } from '@/lib/users/requirePasswordChange';
 import { createCookieJar } from './cookieJar';
 import { createSessionClient, type CookieWriter } from './sessionClient';
 import { getClientSignInMode } from './clientSignInModeStore';
@@ -41,6 +42,7 @@ export async function handleConfirmPost(request: Request, cookies: CookieWriter)
       },
       loadProfile: getUser,
       mode: await getClientSignInMode(),
+      requirePasswordChange,
     };
     const outcome = await confirmEmailLink(await formParams(request), deps);
     if (outcome.keepSession) jar.flushTo(cookies);
