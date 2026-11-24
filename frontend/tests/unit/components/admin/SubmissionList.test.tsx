@@ -47,7 +47,7 @@ describe('SubmissionList', () => {
 
     render(<SubmissionList />);
 
-    expect(await screen.findByText(/pending edit request/i)).toBeInTheDocument();
+    expect(await screen.findByText(/edit requested/i)).toBeInTheDocument();
   });
 
   it('should render loading state initially', () => {

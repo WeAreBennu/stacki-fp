@@ -7,7 +7,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ListFetchError } from './ListFetchError';
 import { CompanyFilterNote } from './CompanyFilterNote';
 import { companyFromUrl } from '@/lib/submissions/companyFromUrl';
-import { StatusMark } from './StatusMark';
+import { StatusMark, MarkDot, markClass } from './StatusMark';
 import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
 import { ArrowLeft, ArrowRight, Download, Search } from 'lucide-react';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
@@ -413,20 +413,19 @@ export function SubmissionList() {
                           />
                         </td>
                         <td className={cn(td, mono)} title={submission.id}>{shortId}</td>
-                        <td className={cn(td, mono)}>
-                          {formatDocumentReference(submission)}
-                          {submission.pending_edit_request && (
-                            <span
-                              role="status"
-                              title="Client has requested an edit"
-                              className="ml-2 inline-flex size-2 rounded-full bg-warning align-middle"
-                            >
-                              <span className="sr-only">Pending edit request</span>
-                            </span>
-                          )}
-                        </td>
+                        <td className={cn(td, mono)}>{formatDocumentReference(submission)}</td>
                         <td className={cn(td, 'max-w-64 truncate font-mono text-xs')}>{submission.user_email}</td>
-                        <td className={td}><StatusMark status={submission.status} /></td>
+                        <td className={td}>
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusMark status={submission.status} />
+                            {submission.pending_edit_request && (
+                              <span role="status" className={cn(markClass, 'text-warning')}>
+                                <MarkDot />
+                                Edit requested
+                              </span>
+                            )}
+                          </div>
+                        </td>
                         <td className={cn(td, mono)}>{isoDate(submission.created_at)}</td>
                         <td className={cn(td, 'text-right')}>
                           <button
