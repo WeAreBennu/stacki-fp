@@ -56,9 +56,14 @@ test.describe('13. Build sheet flow', () => {
     await expect(outline(page).getByRole('heading', { name: 'Standard assembly 1' })).toBeVisible();
     await expect(outline(page).getByRole('heading', { name: 'Overmold 1' })).toBeVisible();
 
-    // Moving on saves the draft (it also autosaves every 30 seconds).
+    // Moving on saves the draft (it also autosaves every 30 seconds). Next is
+    // pressed from the bottom of the page: the new section opens at its top
+    // with focus on its heading (#216).
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
+    const furnished = page.getByRole('heading', { name: 'Furnished materials', level: 2 });
+    await expect(furnished).toBeFocused();
+    await expect(furnished).toBeInViewport();
     await expect.poll(async () => (await clientDraft(formId))?.data.builds.length).toBe(2);
   });
 
@@ -70,6 +75,8 @@ test.describe('13. Build sheet flow', () => {
     await dieInfo.nth(1).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Overmold 1: Die info' })).toBeVisible();
+    // An outline jump also moves focus to the opened page's heading (#216).
+    await expect(page.getByRole('heading', { name: 'Overmold 1', level: 2, exact: true })).toBeFocused();
 
     await outline(page).getByRole('button', { name: /^Services and builds,/ }).focus();
     await page.keyboard.press('Enter');
