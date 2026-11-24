@@ -1,9 +1,12 @@
-// Admin submission list: search, status filters, bulk status changes,
-// CSV export of the current page, paging, and the edit dialog.
+// Admin submission list: search, status filters, a company filter from the
+// URL (?company=<slug>, #199), bulk status changes, CSV export of the
+// current page, paging, and the edit dialog.
 // Part of Issue #15 - Implement Admin Submission Management
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ListFetchError } from './ListFetchError';
+import { CompanyFilterNote } from './CompanyFilterNote';
+import { companyFromUrl } from '@/lib/submissions/companyFromUrl';
 import { StatusMark } from './StatusMark';
 import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
 import { ArrowLeft, ArrowRight, Download, Search } from 'lucide-react';
@@ -50,6 +53,7 @@ interface SubmissionListResponse {
   page: number;
   limit: number;
   totalPages: number;
+  company?: { name: string } | null;
 }
 
 export function SubmissionList() {
@@ -65,6 +69,9 @@ export function SubmissionList() {
   // first client render must match the server so hydration does not mismatch.
   const [statusFilter, setStatusFilter] = useState<SubmissionStatus[]>([]);
   const [filterReady, setFilterReady] = useState(false);
+  // The company slug from the URL, and its name once loaded (null: no such company).
+  const [company, setCompany] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState<string | null | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -76,6 +83,7 @@ export function SubmissionList() {
     const search = window.location.search;
     const status = statusFromUrl(search);
     setStatusFilter(status);
+    setCompany(companyFromUrl(search));
     const saved = readSubmissionList(window.location.pathname, search);
     if (saved && isDefaultListView(1, '', status, status)) {
       setSubmissions(saved.submissions);
@@ -122,6 +130,10 @@ export function SubmissionList() {
         params.append('status', statusFilter.join(','));
       }
 
+      if (company) {
+        params.append('company', company);
+      }
+
       const response = await authFetch(`/api/submissions?${params}`);
       if (!response.ok) throw new Error('Failed to fetch submissions');
 
@@ -131,6 +143,7 @@ export function SubmissionList() {
       setSubmissions(data.submissions);
       setTotal(data.total);
       setTotalPages(data.totalPages);
+      setCompanyName(data.company === null ? null : data.company?.name);
       if (cacheable) {
         writeSubmissionList(window.location.pathname, search, {
           submissions: data.submissions,
@@ -255,6 +268,7 @@ export function SubmissionList() {
       </header>
 
       <section aria-label="Search and filter" className="space-y-4">
+        {company && <CompanyFilterNote slug={company} name={companyName} />}
         <form
           role="search"
           className="flex max-w-2xl flex-col gap-1.5"

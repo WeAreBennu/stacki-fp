@@ -13,7 +13,7 @@ import type { Browser, Page } from '@playwright/test';
 import { hasSessionCookie, magicLinkSession, passwordGrant, storageStateFor } from './support/auth';
 import { ACCOUNTS } from './support/accounts';
 import { setClientSignInMode } from './support/mode';
-import { authUserExists, profileByEmail, updateProfile } from './support/db';
+import { authUserExists, companyBySlug, profileByEmail, updateProfile } from './support/db';
 import { ANON_KEY, APP_URL, SUPABASE_URL } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { MAGIC_LINK_SENT, loginWithPassword, requestMagicLink, requestMagicLinkEmail } from './support/login';
@@ -85,6 +85,8 @@ async function createInUi(page: Page, input: { email: string; role: 'client' | '
   await dialog.getByLabel('Email').fill(input.email);
   await dialog.getByLabel('Role').selectOption(input.role);
   if (input.password) await dialog.getByLabel('Password').fill(input.password);
+  // A client needs a company (#198).
+  if (input.role === 'client') await dialog.getByLabel(/^Company/).selectOption({ label: 'Umbrella Photonics' });
   await dialog.getByRole('button', { name: 'Create User' }).click();
   await expect(dialog).toHaveCount(0);
 }
@@ -128,7 +130,6 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     await waitForHydration(page);
     await page.getByRole('textbox', { name: /first name/i }).fill('Ivy');
     await page.getByRole('textbox', { name: /last name/i }).fill('Invited');
-    await page.getByRole('textbox', { name: /company/i }).fill('Invited Optics');
     await page.getByRole('button', { name: 'Save and continue' }).click();
 
     await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
@@ -204,6 +205,24 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     expect(await authUserExists(NOBODY)).toBe(false);
   });
 
+  test('#192: a client has no password here: no Password section on My account, and a reset request sends no email', async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: await storageStateFor(await magicLinkSession(LINK_CLIENT)) });
+    const page = await ctx.newPage();
+    await page.goto('/account');
+    await waitForHydration(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Password' })).toHaveCount(0);
+
+    const since = new Date(Date.now() - 1_000);
+    await page.goto('/auth/forgot-password');
+    await waitForHydration(page);
+    await page.getByLabel(/^email/i).fill(LINK_CLIENT);
+    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await expect(page.getByText('If that email has an account, a reset link is on its way.')).toBeVisible();
+    expect(await receivedEmail(LINK_CLIENT, since)).toBe(false);
+    await ctx.close();
+  });
+
   test('Public signup is refused: the API says signups are disabled, and the UI has no way to sign up', async ({ page, browser }) => {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
       method: 'POST',
@@ -230,7 +249,8 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
   test("A deactivated user's invite link and magic link do not sign them in", async ({ api, browser, page }) => {
     test.slow(); // two emails to one address: may wait out GoTrue's 60s limit
     const inviteSince = new Date(Date.now() - 5_000);
-    expect((await api('admin1', 'POST', '/api/users', { email: DEACTIVATED, role: 'client' })).status()).toBe(201);
+    const company_id = (await companyBySlug('umbrella-photonics')).id;
+    expect((await api('admin1', 'POST', '/api/users', { email: DEACTIVATED, role: 'client', company_id })).status()).toBe(201);
     const invite = await waitForEmailLink(DEACTIVATED, inviteSince);
     await deleteMessage(invite.id);
     await updateProfile(DEACTIVATED, { is_active: false });

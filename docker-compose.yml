@@ -69,6 +69,11 @@ services:
       - ./supabase/migrations/20261118150000_link_die_info_to_wafer_prep.sql:/docker-entrypoint-initdb.d/migrations/20261118150000_link_die_info_to_wafer_prep.sql
       - ./supabase/migrations/20261119120000_build_sheet_internal_data.sql:/docker-entrypoint-initdb.d/migrations/20261119120000_build_sheet_internal_data.sql
       - ./supabase/migrations/20261119130000_build_sheet_quantity_rules.sql:/docker-entrypoint-initdb.d/migrations/20261119130000_build_sheet_quantity_rules.sql
+      - ./supabase/migrations/20261119140000_companies.sql:/docker-entrypoint-initdb.d/migrations/20261119140000_companies.sql
+      - ./supabase/migrations/20261119150000_build_sheet_company_header.sql:/docker-entrypoint-initdb.d/migrations/20261119150000_build_sheet_company_header.sql
+      - ./supabase/migrations/20261120120000_company_clients.sql:/docker-entrypoint-initdb.d/migrations/20261120120000_company_clients.sql
+      - ./supabase/migrations/20261121120000_profile_contact_details.sql:/docker-entrypoint-initdb.d/migrations/20261121120000_profile_contact_details.sql
+      - ./supabase/migrations/20261121130000_build_sheet_own_phone.sql:/docker-entrypoint-initdb.d/migrations/20261121130000_build_sheet_own_phone.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -165,8 +170,10 @@ services:
       # {{ .SiteURL }}/auth/confirm?token_hash=...&type=..., not to /verify.
       GOTRUE_MAILER_TEMPLATES_INVITE: http://mail-templates/invite.html
       GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://mail-templates/magic_link.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://mail-templates/recovery.html
       GOTRUE_MAILER_SUBJECTS_INVITE: You have a QP Build Sheet Portal account
       GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Your QP Build Sheet Portal sign-in link
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Reset your QP Build Sheet Portal password
       
       GOTRUE_EXTERNAL_PHONE_ENABLED: ${ENABLE_PHONE_SIGNUP:-false}
       GOTRUE_SMS_AUTOCONFIRM: ${ENABLE_PHONE_AUTOCONFIRM:-true}

@@ -19,7 +19,7 @@ const cookies = { set: vi.fn() };
 const authUser = { data: { user: { id: 'u1' } }, error: null };
 const profile = {
   id: 'u1', email: 'c@example.com', role: 'client', is_active: true,
-  first_name: 'Ada', last_name: 'Lovelace', company_name: 'Acme', must_change_password: false,
+  first_name: 'Ada', last_name: 'Lovelace', company_id: null, must_change_password: false,
 };
 const tokenWith = (amr: unknown) =>
   `h.${btoa(JSON.stringify({ amr })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.s`;

@@ -1,8 +1,9 @@
 // The portal's flow backend: the build sheet API for the flow, its draft and
-// submit, and Supabase Storage for uploaded files.
+// submit, the user's contact details (#125), and Supabase Storage for uploaded files.
 import { authFetch } from '@/lib/db/authFetch';
 import { supabase } from '@/lib/db/supabase';
 import { uploadBuildSheetFile } from '@/lib/storage/buildSheetUploads';
+import { sendJson } from '@/lib/http/sendJson';
 import type { FlowBackend, FlowLoad, FlowLoadState } from './flowBackend';
 
 const FLOW_URL = '/api/flows/build-sheet';
@@ -14,7 +15,8 @@ async function load(): Promise<FlowLoadState> {
     if (response.ok) {
       return { state: 'ready', data: (await response.json()) as FlowLoad };
     }
-    if (response.status === 409) {
+    // 409: the pinned version is gone; 403: a client with no company (#199).
+    if (response.status === 409 || response.status === 403) {
       const body = (await response.json()) as { error: string };
       return { state: 'error', message: body.error };
     }
@@ -45,6 +47,11 @@ export const apiFlowBackend: FlowBackend = {
     if (response.ok) return { ok: true };
     const refused = (await response.json()) as { error?: string };
     return { ok: false, error: refused.error };
+  },
+
+  // The same audited route as My account (PUT /api/profile/contact).
+  async saveContact(contact) {
+    return (await sendJson('/api/profile/contact', 'PUT', contact, authFetch)).ok;
   },
 
   async uploadFiles({ formId, fieldId }, files) {

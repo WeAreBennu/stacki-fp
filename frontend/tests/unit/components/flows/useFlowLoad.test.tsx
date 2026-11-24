@@ -34,6 +34,13 @@ describe('useFlowLoad', () => {
     );
   });
 
+  it('shows the message to contact QP when the client has no company (403, #199)', async () => {
+    const message = 'Your account is not linked to a company. Contact QP.';
+    mocked.mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: message }) } as unknown as Response);
+    const { result } = renderHook(() => useFlowLoad());
+    await waitFor(() => expect(result.current).toEqual({ state: 'error', message }));
+  });
+
   it('shows the generic message on other non-ok responses', async () => {
     mocked.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) } as unknown as Response);
     const { result } = renderHook(() => useFlowLoad());

@@ -5,13 +5,18 @@ import { createServerClient } from '@/lib/db/supabase';
 import { type User, type CreateUserInput, type UpdateUserInput } from './types';
 import { usesPassword, type ClientSignInMode } from '@/lib/auth/clientSignInMode';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
+import { editUser, type EditUserResult } from './editUser';
+import { editUserDeps } from './editUserDeps';
+
+// Each user with their company's name and slug (#198), for the user table.
+export const USER_WITH_COMPANY = '*, company:companies(id, name, slug, is_active)';
 
 export async function listUsers(): Promise<User[]> {
   const supabase = createServerClient();
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select(USER_WITH_COMPANY)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -46,6 +51,8 @@ export interface CreateUserOptions {
   mode: ClientSignInMode;
   // Where an invited client's email link may lead (`<SITE_URL>/auth/confirm`).
   inviteRedirectTo: string;
+  // The admin creating the account, for the audit log.
+  actorId: string;
 }
 
 // Anyone who signs in with a password (staff; clients in `password` mode) gets
@@ -84,7 +91,7 @@ export async function createUser(input: CreateUserInput, options: CreateUserOpti
       id: authData.user.id,
       email: input.email,
       role: input.role,
-      company_name: input.company_name || null,
+      company_id: input.company_id ?? null,
       is_active: true,
       must_change_password: Boolean(input.password) && usesPassword(input.role, options.mode),
     })
@@ -97,24 +104,23 @@ export async function createUser(input: CreateUserInput, options: CreateUserOpti
     throw new Error(`Failed to create profile: ${error.message}${rollback}`);
   }
 
+  // Audited, with the company the account joins (#199).
+  await createAuditLogEntry({
+    user_id: options.actorId,
+    action: 'INSERT',
+    resource_type: 'user',
+    resource_id: authData.user.id,
+    old_data: null,
+    new_data: { email: input.email, role: input.role, company_id: input.company_id ?? null },
+  });
+
   return data as User;
 }
 
-export async function updateUser(id: string, input: UpdateUserInput): Promise<User> {
-  const supabase = createServerClient();
-
-  const { data, error } = await supabase
-    .from('profiles')
-    .update(input)
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) {
-    throw new Error(`Failed to update user: ${error.message}`);
-  }
-
-  return data as User;
+// An admin (actorId) changes a user's details, email or status: see
+// ./editUser.ts for the order of writes and the rollback. Audited.
+export function updateUser(id: string, input: UpdateUserInput, actorId: string): Promise<EditUserResult> {
+  return editUser({ userId: id, actorId, input }, editUserDeps(createServerClient()));
 }
 
 // An admin sets a new temporary password for someone: the only recovery path
@@ -146,8 +152,8 @@ export async function resetUserPassword(input: { userId: string; password: strin
   });
 }
 
-export async function deactivateUser(id: string): Promise<User> {
-  return updateUser(id, { is_active: false });
+export function deactivateUser(id: string, actorId: string): Promise<EditUserResult> {
+  return updateUser(id, { is_active: false }, actorId);
 }
 
 export async function deleteUser(id: string): Promise<void> {

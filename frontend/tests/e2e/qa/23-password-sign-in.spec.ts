@@ -64,7 +64,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     await dialog.getByLabel('Email').fill(CLIENT);
     await dialog.getByLabel('Role').selectOption('client');
     await dialog.getByLabel('Password').fill(TEMP);
-    await dialog.getByLabel('Company name').fill('Password Optics');
+    await dialog.getByLabel(/^Company/).selectOption({ label: 'Umbrella Photonics' });
     await dialog.getByRole('button', { name: 'Create User' }).click();
 
     await expect(admin.getByRole('status')).toHaveText(`Created ${CLIENT}`);
@@ -83,7 +83,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
 
     // The temporary password cannot be "chosen" again.
     await chooseNewPassword(page, TEMP);
-    await expect(page.getByText('Choose a password different from the temporary one')).toBeVisible();
+    await expect(page.getByText('Choose a password different from your current one')).toBeVisible();
 
     await chooseNewPassword(page, CHOSEN);
     await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });

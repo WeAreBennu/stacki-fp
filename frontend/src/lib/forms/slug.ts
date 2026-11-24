@@ -1,12 +1,14 @@
-// Human-readable URL slugs for forms. Page URLs never carry database ids
-// (AGENTS.md): a form lives at /forms/<slug>, generated from its name once
-// at creation and kept stable so shared links never break.
+// Human-readable URL slugs for forms and companies. Page URLs never carry
+// database ids (AGENTS.md): a form lives at /forms/<slug> and a company at
+// /admin/companies/<slug>, generated from the name once at creation and kept
+// stable so shared links never break.
 
 const MAX_LENGTH = 80;
 const MAX_ATTEMPTS = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function slugify(name: string): string {
+// fallback: the slug of a name with no letters or digits.
+export function slugify(name: string, fallback = 'form'): string {
   const slug = name
     .normalize('NFKD')
     .replace(/ß/g, 'ss')
@@ -16,7 +18,7 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, MAX_LENGTH)
     .replace(/-+$/, '');
-  return slug || 'form';
+  return slug || fallback;
 }
 
 export async function uniqueSlug(base: string, isTaken: (slug: string) => Promise<boolean>): Promise<string> {

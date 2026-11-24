@@ -20,6 +20,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
       search: url.searchParams.get('search') || undefined,
       status: url.searchParams.get('status')?.split(',') || undefined,
       user_id: url.searchParams.get('user_id') || undefined,
+      company: url.searchParams.get('company') || undefined,
       date_from: url.searchParams.get('date_from') || undefined,
       date_to: url.searchParams.get('date_to') || undefined,
       page: url.searchParams.get('page') ? parseInt(url.searchParams.get('page')!) : 1,

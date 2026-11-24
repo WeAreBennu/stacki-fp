@@ -6,6 +6,7 @@
 import { createContext, useContext } from 'react';
 import type { FlowAnswers, FlowPosition, ModulePins, ModuleSchemas } from '@/lib/flows/types';
 import type { UploadedFileRef } from '@/lib/forms/types';
+import type { AccountContact } from '@/lib/validation/accountContact';
 import { apiFlowBackend } from './apiFlowBackend';
 
 export type FlowLoad = {
@@ -15,6 +16,8 @@ export type FlowLoad = {
   pins: ModulePins;
   answers: FlowAnswers;
   position: FlowPosition | null;
+  // The user's saved contact details (#125); absent where there is no account (QA preview).
+  accountContact?: AccountContact;
 };
 
 export type FlowLoadState =
@@ -42,6 +45,9 @@ export interface FlowBackend {
   saveDraft(formId: string, draft: FlowDraft): Promise<void>;
   // Throws on a network failure; a refused submit resolves with ok: false.
   submit(formId: string, body: { data: FlowAnswers; pins: ModulePins }): Promise<SubmitResult>;
+  // Saves the user's contact details to their account (#125); resolves false
+  // when they were not saved. Absent where there is no account (QA preview).
+  saveContact?(contact: AccountContact): Promise<boolean>;
   // Throws when any file was not stored. Returns one ref per file, in order.
   uploadFiles(target: UploadTarget, files: readonly File[]): Promise<UploadedFileRef[]>;
 }

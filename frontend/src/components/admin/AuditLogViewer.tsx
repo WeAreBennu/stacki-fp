@@ -254,7 +254,7 @@ export function AuditLogViewer() {
 
           <fieldset className="flex flex-wrap items-center gap-2">
             <legend className={cn(eyebrow, 'mb-1.5 w-full')}>Resource</legend>
-            {(['user', 'submission', 'form', 'profile', 'permission'] as ResourceType[]).map(resource => (
+            {(['user', 'submission', 'form', 'profile', 'company', 'permission'] as ResourceType[]).map(resource => (
               <button
                 key={resource}
                 type="button"

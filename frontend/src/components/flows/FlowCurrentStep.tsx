@@ -4,6 +4,7 @@ import type { Confirm } from '@/components/flows/serviceChanges';
 import type { SaveDraft } from '@/components/flows/SaveDraftButton';
 import { FlowPageView } from '@/components/flows/FlowPageView';
 import { FlowServicesView } from '@/components/flows/FlowServicesView';
+import { useStepEntry } from '@/components/flows/useStepEntry';
 import type { FlowPage } from '@/lib/flows/pages';
 import type { BuildType, FlowAnswers, FlowPosition } from '@/lib/flows/types';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
@@ -31,7 +32,13 @@ interface FlowCurrentStepProps {
   beforeSubmit?: ReactNode;
 }
 
+// Wraps the current view so a change of section scrolls to it and focuses its heading.
 export function FlowCurrentStep(props: FlowCurrentStepProps) {
+  const container = useStepEntry(props.position.section);
+  return <div ref={container}><CurrentView {...props} /></div>;
+}
+
+function CurrentView(props: FlowCurrentStepProps) {
   const { formId, pages, answers, position, submitting, submitAttempted, confirm, saveDraft } = props;
   const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit } = props;
 

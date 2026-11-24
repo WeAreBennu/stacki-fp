@@ -42,7 +42,7 @@ export interface Profile {
   email: string;
   role: string;
   is_active: boolean;
-  company_name: string | null;
+  company_id: string | null;
   first_name: string | null;
   last_name: string | null;
   job_title: string | null;
@@ -53,6 +53,28 @@ export async function profileByEmail(email: string): Promise<Profile> {
   const rows = await rest<Profile[]>(`profiles?email=eq.${encodeURIComponent(email)}&select=*`);
   if (!rows[0]) throw new Error(`no profile for ${email}: run scripts/seed-qa-users.ts`);
   return rows[0];
+}
+
+export interface CompanyRow {
+  id: string;
+  name: string;
+  slug: string;
+  is_active: boolean;
+  main_phone: string | null;
+}
+
+// A company (#198) by its slug, e.g. one seeded by scripts/seed-qa-users.ts.
+export async function companyBySlug(slug: string): Promise<CompanyRow> {
+  const rows = await rest<CompanyRow[]>(`companies?slug=eq.${encodeURIComponent(slug)}&select=*`);
+  if (!rows[0]) throw new Error(`no company ${slug}: run scripts/seed-qa-users.ts`);
+  return rows[0];
+}
+
+// The company of a profile, or null.
+export async function companyOfProfile(profile: Pick<Profile, 'company_id'>): Promise<CompanyRow | null> {
+  if (!profile.company_id) return null;
+  const rows = await rest<CompanyRow[]>(`companies?id=eq.${profile.company_id}&select=*`);
+  return rows[0] ?? null;
 }
 
 export async function updateProfile(email: string, patch: Partial<Profile>): Promise<void> {

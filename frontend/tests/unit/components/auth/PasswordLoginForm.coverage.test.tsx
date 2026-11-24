@@ -35,6 +35,11 @@ describe('PasswordLoginForm (coverage)', () => {
     vi.clearAllMocks();
   });
 
+  it('links to the forgot-password page', () => {
+    render(<PasswordLoginForm />);
+    expect(screen.getByRole('link', { name: 'Forgot your password?' })).toHaveAttribute('href', '/auth/forgot-password');
+  });
+
   it('does nothing visible when Supabase returns no user and no error', async () => {
     mockSignIn.mockResolvedValue({ data: { user: null }, error: null });
 

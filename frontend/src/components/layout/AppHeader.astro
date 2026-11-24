@@ -1,16 +1,18 @@
 ---
 // App header on every page, rendered on the server from Astro.locals.user so
 // it never flashes in after load. Signed in: the QP logo, the role's main
-// nav, who is signed in and Sign out. Signed out: the logo and a Sign in link
+// nav, who is signed in, My account (once the account step is done) and
+// Sign out. Signed out: the logo and a Sign in link
 // (left off the login page itself). Solid Crimson band with the white brand
 // pattern at 10%; focus on the band is white.
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { homeFor } from '@/lib/auth/routeAccess';
-import { isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
+import { accountLinkFor, isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
 
 const user = Astro.locals.user;
 const path = Astro.url.pathname;
 const links = user ? navFor(user) : [];
+const accountLink = user ? accountLinkFor(user) : null;
 const home = user ? homeFor(user) : '/';
 const onLogin = path.startsWith('/auth/login');
 const bandFocus = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-band-foreground';
@@ -66,6 +68,20 @@ const headerKey = user ? user.email : 'signed-out';
               {ROLE_LABELS[user.role]}
             </span>
           </p>
+          {accountLink && (
+            <a
+              href={accountLink.href}
+              data-account-link
+              aria-current={isCurrent(accountLink.href, path) ? 'page' : undefined}
+              class:list={[
+                'inline-flex min-h-8 items-center text-sm font-semibold underline-offset-4 hover:underline',
+                'aria-[current=page]:underline aria-[current=page]:decoration-2',
+                bandFocus,
+              ]}
+            >
+              {accountLink.label}
+            </a>
+          )}
           <SignOutButton client:load />
         </>
       ) : (

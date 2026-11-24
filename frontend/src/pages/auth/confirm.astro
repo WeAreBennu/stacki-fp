@@ -1,6 +1,6 @@
 ---
-// Lands every email sign-in link (invite and magic link):
-//   /auth/confirm?token_hash=<hash>&type=<invite|magiclink>
+// Lands every email link (invite, magic link and password recovery):
+//   /auth/confirm?token_hash=<hash>&type=<invite|magiclink|recovery>
 // GET shows "Continue signing in" and verifies nothing: no cookie is set and
 // the one-time token is not used, so an email scanner fetching the link does
 // no harm. The button POSTs the token back here, and only that same-site POST

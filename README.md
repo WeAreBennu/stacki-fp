@@ -29,7 +29,7 @@ There is no public signup: an admin creates accounts. Seed the 10 local QA accou
 bun run scripts/seed-qa-users.ts
 ```
 
-Staff sign in with a password; clients sign in with a magic link from MailHog. The accounts and passwords are on the wiki's [Manual QA](https://github.com/WeAreBennu/stacki-fp/wiki/Manual-QA) page.
+Staff sign in with a password. Clients use a password too while the client sign-in mode is `password` (the default), or a magic link from MailHog in `email_link` mode. The accounts and passwords are on the wiki's [Manual QA](https://github.com/WeAreBennu/stacki-fp/wiki/Manual-QA) page.
 
 ### After pulling new migrations
 
@@ -73,7 +73,7 @@ Out of scope: ITAR-controlled data (clients send it to QP separately, outside th
 
 ## Documentation
 
-- [Wiki](https://github.com/WeAreBennu/stacki-fp/wiki): architecture, database schema, auth model, CI/CD and manual QA (the most detailed, kept current)
+- [Wiki](https://github.com/WeAreBennu/stacki-fp/wiki): how each process works from start to finish and how it is tested, for QP admins, developers and agents; plus architecture, database and RLS, CI, deploy and manual QA. Check it with `bun scripts/check-wiki.ts wiki` (see its Maintaining this Wiki page)
 - [AGENTS.md](AGENTS.md): project rules and conventions
 - [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md): local services, auth and storage testing, writing migrations
 - [frontend/TESTING_README.md](frontend/TESTING_README.md): testing guide

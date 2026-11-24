@@ -4,8 +4,8 @@ Every portal account is added by an admin in the app (`/admin/users`). Nobody
 signs up: public signup is off in both modes below, and `/auth/signup` is only
 the "complete your account" step for someone who is already signed in.
 
-Only **admins** manage users (create, change role, deactivate, delete, reset
-passwords). Developers keep the form builder, modules and the rest of
+Only **admins** manage users (create, edit details and sign-in email, change
+role, deactivate, reactivate, delete, reset passwords). Developers keep the form builder, modules and the rest of
 `/admin`, but not `/admin/users`.
 
 Staff (admin, developer) always sign in with a password. How **clients** sign
@@ -38,11 +38,35 @@ deactivated profile (`is_active = false`), on sign-in or refresh.
   checked, for example during an outage, the form asks them to try again).
   `profiles.must_change_password` tracks this. Choosing the new password signs out every
   other session of that user and keeps the one they are using.
-- **Forgotten password**: there is no email reset. An admin uses **Reset
+- **Change password**: anyone who signs in with a password changes it on
+  My account (`/account`, "Password"): current password, new password,
+  confirm. The current one is checked on the server first (a sign-in with a
+  throwaway client), the new one follows the same strength rules, other
+  sessions are signed out, and the change is written to the audit log.
+  Clients in `email_link` mode see no password section.
+- **Forgotten password**: "Forgot your password?" on the sign-in page
+  (`/auth/forgot-password`) emails a reset link to anyone who signs in with a
+  password. The answer is the same whether or not the address has an
+  account, and a client in `email_link` mode gets no email. The link lands on
+  `/auth/confirm` (`type=recovery`), which signs them in, sets
+  `must_change_password` (audited) and holds them on `/auth/signup` until they
+  choose a new one. **This needs working email**: custom SMTP and the reset
+  template (see "Switch to email_link", steps 1 to 3); the built-in mailer is
+  rate limited and for testing only. Until then, an admin uses **Reset
   password** on the user's row: it sets a new temporary password, forces the
   change again and is written to the audit log. Admins only.
 - Role and active status changes in `/admin/users` apply on the user's next
   request (the app reads `profiles` on every request).
+- **Edit** on a user's row corrects their first and last name, job title,
+  company and sign-in email. A new email is confirmed in a second step: it is
+  set on the sign-in (`auth.users`, through the admin API, already confirmed)
+  first and then on `profiles.email`; if the profile write fails the sign-in
+  email is put back, so the two never disagree. An email another account uses
+  is refused. The user signs in with the new address straight away; the old
+  one stops working. Every edit, role change, deactivation and reactivation
+  is written to the audit log with the old and new values.
+- Admins cannot change their own role or active status (the API answers
+  403), nor delete or deactivate themselves; their own details stay editable.
 - **Reset password** also signs the user out everywhere (all their refresh
   tokens are revoked by `public.revoke_user_sessions`), so whoever had the old
   password is cut off. Access tokens already issued stay valid until they
@@ -128,6 +152,7 @@ Do these in order, per project:
    |----------|---------|------|
    | Invite user | `You have a QP Build Sheet Portal account` | `supabase/templates/invite.html` |
    | Magic link | `Your QP Build Sheet Portal sign-in link` | `supabase/templates/magic_link.html` |
+   | Reset password | `Reset your QP Build Sheet Portal password` | `supabase/templates/recovery.html` |
 
    The link in each must read `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=...`,
    not `{{ .ConfirmationURL }}`. The other templates are not sent by the app.

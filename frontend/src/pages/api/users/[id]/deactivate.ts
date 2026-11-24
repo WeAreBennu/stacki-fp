@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro';
 import { deactivateUser } from '@/lib/users/userService';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
+import { editUserResponse } from '@/lib/users/editUserResponse';
 
 export const prerender = false;
 
@@ -29,12 +30,7 @@ export const POST: APIRoute = async ({ params, locals }) => {
       });
     }
 
-    const user = await deactivateUser(id);
-
-    return new Response(JSON.stringify(user), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return editUserResponse(await deactivateUser(id, authResult.id));
   } catch (error) {
     return safeApiErrorResponse(error, 400);
   }

@@ -8,6 +8,9 @@ const { getOwnAccount, updateOwnAccount, changeOwnPassword, requestAccessToken }
 }));
 vi.mock('@/lib/users/updateOwnAccount', () => ({ getOwnAccount, updateOwnAccount }));
 vi.mock('@/lib/auth/sessionClient', () => ({ requestAccessToken }));
+const { userCompany } = vi.hoisted(() => ({ userCompany: vi.fn() }));
+vi.mock('@/lib/companies/companyQueries', () => ({ userCompany }));
+vi.mock('@/lib/db/supabase', () => ({ createServerClient: () => ({ service: true }) }));
 vi.mock('@/lib/users/ownPassword', async (original) => ({
   ...(await original<object>()),
   changeOwnPassword,
@@ -19,7 +22,7 @@ import { GET, PUT } from '@/pages/api/profile';
 const client = { id: 'u1', email: 'c@example.com', role: 'client', profileComplete: false, mustChangePassword: false };
 const flagged = { ...client, mustChangePassword: true };
 const NEW_PASSWORD = 'Brand-New-Pass1';
-const account = { first_name: 'Ada', last_name: 'Lovelace', company_name: 'Acme', job_title: null };
+const account = { first_name: 'Ada', last_name: 'Lovelace', job_title: null };
 
 const ctx = (user: unknown, body?: unknown) =>
   ({
@@ -37,17 +40,26 @@ describe('GET /api/profile', () => {
     expect((await GET(ctx(null))).status).toBe(401);
   });
 
-  it('returns the caller\'s own account fields with email and completion state', async () => {
+  it('returns the caller\'s own account fields with email, company and completion state', async () => {
     getOwnAccount.mockResolvedValue({ ...account, first_name: null });
+    userCompany.mockResolvedValue({ name: 'Acme' });
     const response = await GET(ctx(client));
     expect(getOwnAccount).toHaveBeenCalledWith('u1');
+    expect(userCompany).toHaveBeenCalledWith({ service: true }, 'u1');
     expect(await response.json()).toEqual({
       email: 'c@example.com',
       ...account,
+      company: 'Acme',
       first_name: null,
       profileComplete: false,
       mustChangePassword: false,
     });
+  });
+
+  it('returns a null company for a user without one', async () => {
+    getOwnAccount.mockResolvedValue(account);
+    userCompany.mockResolvedValue(null);
+    expect((await (await GET(ctx(client))).json()).company).toBeNull();
   });
 
   it('returns 500 without leaking the error when the read fails', async () => {
@@ -79,6 +91,13 @@ describe('PUT /api/profile', () => {
 
   it('rejects attempts to set admin-managed fields', async () => {
     expect((await PUT(ctx(client, { ...account, role: 'admin' }))).status).toBe(400);
+    expect(updateOwnAccount).not.toHaveBeenCalled();
+  });
+
+  it('rejects an email change from My account: email is admin-managed', async () => {
+    const staff = { ...client, role: 'developer', profileComplete: true };
+    const response = await PUT(ctx(staff, { ...account, email: 'new@example.com' }));
+    expect(response.status).toBe(400);
     expect(updateOwnAccount).not.toHaveBeenCalled();
   });
 

@@ -74,6 +74,35 @@ describe('submissionService', () => {
       expect(result.limit).toBe(50);
     });
 
+    it('filters by company slug and names the company (#199)', async () => {
+      const mockEq = vi.fn().mockReturnThis();
+      const mockRange = vi.fn().mockResolvedValue({ data: [], error: null, count: 0 });
+      const company = { id: 'c1', name: 'Acme', slug: 'acme' };
+      mockSupabase.from.mockImplementation((table: string) =>
+        table === 'companies'
+          ? { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: company, error: null }) }
+          : { select: vi.fn().mockReturnThis(), eq: mockEq, order: vi.fn().mockReturnThis(), range: mockRange }
+      );
+
+      const result = await listSubmissions({ company: 'acme' });
+
+      expect(mockEq).toHaveBeenCalledWith('company_id', 'c1');
+      expect(result.company).toEqual(company);
+    });
+
+    it('answers an empty list without a query for an unknown company slug', async () => {
+      mockSupabase.from.mockImplementation(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+      }));
+
+      const result = await listSubmissions({ company: 'nope', page: 1, limit: 10 });
+
+      expect(result).toEqual({ submissions: [], total: 0, page: 1, limit: 10, totalPages: 0, company: null });
+      expect(mockSupabase.from).not.toHaveBeenCalledWith('build_sheets');
+    });
+
     it('searches search_text with a single escaped ilike, never or()', async () => {
       const mockIlike = vi.fn().mockReturnThis();
       const mockOr = vi.fn().mockReturnThis();

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   createModeCache,
+  signInModeFor,
   mustChangePasswordNow,
   parseClientSignInMode,
   requiresEmailLinkSession,
@@ -70,5 +71,18 @@ describe('createModeCache', () => {
 
     await expect(mode()).rejects.toThrow('db down');
     expect(await mode()).toBe('email_link');
+  });
+});
+
+describe('signInModeFor', () => {
+  it('is password for staff without reading the mode', async () => {
+    const load = vi.fn();
+    expect(await signInModeFor('admin', load)).toBe('password');
+    expect(await signInModeFor('developer', load)).toBe('password');
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("reads the clients' mode for a client", async () => {
+    expect(await signInModeFor('client', async () => 'email_link')).toBe('email_link');
   });
 });

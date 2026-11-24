@@ -1,0 +1,55 @@
+---
+// My account: any signed-in user with a finished account (client, admin or
+// developer) views and edits their own details here. routeAccess sends
+// signed-out visitors to /auth/login and anyone who still has the account
+// step to finish to /auth/signup before this renders. Saves go through
+// PUT /api/profile, which only writes the caller's own row and audits it.
+// Contact details (#125) save through PUT /api/profile/contact, also audited.
+// Password users also change their password here (PUT /api/profile/password).
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AccountSection from '@/components/account/AccountSection.astro';
+import { MyAccountForm } from '@/components/account/MyAccountForm';
+import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { ChangePasswordForm } from '@/components/account/ChangePasswordForm';
+import { ContactDetailsForm } from '@/components/account/ContactDetailsForm';
+import { ROLE_LABELS } from '@/lib/layout/nav';
+import { signInModeFor, usesPassword } from '@/lib/auth/clientSignInMode';
+import { getClientSignInMode } from '@/lib/auth/clientSignInModeStore';
+
+export const prerender = false;
+
+// The middleware has already redirected anyone signed out.
+const user = Astro.locals.user!;
+// Only someone who signs in with a password has one to change. If the mode
+// cannot be read, the section is left out (PUT /api/profile/password checks
+// again either way).
+const loadMode = () => getClientSignInMode().catch(() => 'email_link' as const);
+const showPassword = usesPassword(user.role, await signInModeFor(user.role, loadMode));
+---
+
+<BaseLayout title="My account - QP Build Sheet Portal">
+  <main class="mx-auto flex w-full max-w-[720px] flex-col gap-6 px-4 py-8 sm:px-6">
+    <div class={pageHeader}>
+      <div>
+        <p class={eyebrow}>Account</p>
+        <h1 class={pageTitle}>My account</h1>
+      </div>
+    </div>
+
+    <AccountSection id="details" title="Your details" description="Your name and job title as QP sees them, and your company.">
+      <MyAccountForm client:load email={user.email} roleLabel={ROLE_LABELS[user.role]} />
+    </AccountSection>
+
+    <AccountSection id="contact" title="Contact details" description="Your phone and a secondary contact QP can reach when you are out. A new build sheet starts with them in its header.">
+      <ContactDetailsForm client:load />
+    </AccountSection>
+
+    {
+      showPassword && (
+        <AccountSection id="password" title="Password" description="Change the password you sign in with. Your other devices are signed out.">
+          <ChangePasswordForm client:load />
+        </AccountSection>
+      )
+    }
+  </main>
+</BaseLayout>
