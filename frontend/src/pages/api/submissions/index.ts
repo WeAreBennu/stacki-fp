@@ -3,6 +3,7 @@
 
 import type { APIRoute } from 'astro';
 import { listSubmissions } from '@/lib/submissions/submissionService';
+import { annotatePendingEditRequests } from '@/lib/submissions/annotatePendingEditRequests';
 import { submissionFiltersSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
@@ -32,6 +33,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
 
     // Fetch submissions
     const result = await listSubmissions(validatedFilters);
+    result.submissions = await annotatePendingEditRequests(result.submissions);
 
     return new Response(JSON.stringify(result), {
       status: 200,

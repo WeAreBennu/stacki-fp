@@ -33,6 +33,23 @@ describe('SubmissionList', () => {
     clearPageCache();
   });
 
+  it('shows a pending-edit-request indicator on a flagged submission (#88)', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: [{ ...mockSubmissions[0], pending_edit_request: true }],
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    render(<SubmissionList />);
+
+    expect(await screen.findByText(/pending edit request/i)).toBeInTheDocument();
+  });
+
   it('should render loading state initially', () => {
     (global.fetch as any).mockImplementation(
       () => new Promise(() => {}) // Never resolves

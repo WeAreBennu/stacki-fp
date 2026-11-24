@@ -413,7 +413,18 @@ export function SubmissionList() {
                           />
                         </td>
                         <td className={cn(td, mono)} title={submission.id}>{shortId}</td>
-                        <td className={cn(td, mono)}>{formatDocumentReference(submission)}</td>
+                        <td className={cn(td, mono)}>
+                          {formatDocumentReference(submission)}
+                          {submission.pending_edit_request && (
+                            <span
+                              role="status"
+                              title="Client has requested an edit"
+                              className="ml-2 inline-flex size-2 rounded-full bg-warning align-middle"
+                            >
+                              <span className="sr-only">Pending edit request</span>
+                            </span>
+                          )}
+                        </td>
                         <td className={cn(td, 'max-w-64 truncate font-mono text-xs')}>{submission.user_email}</td>
                         <td className={td}><StatusMark status={submission.status} /></td>
                         <td className={cn(td, mono)}>{isoDate(submission.created_at)}</td>

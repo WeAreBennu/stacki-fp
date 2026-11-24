@@ -12,6 +12,7 @@ import { StatusMark } from '@/components/admin/StatusMark';
 import { isoDateTime } from '@/lib/format/isoDate';
 import { cn } from '@/lib/utils';
 import { SubmissionVersionHistory } from '@/components/admin/SubmissionVersionHistory';
+import { EditRequestsPanel } from '@/components/admin/EditRequestsPanel';
 import { SubmissionFormData } from '@/components/admin/SubmissionFormData';
 import { SubmissionEditFields } from '@/components/admin/SubmissionEditFields';
 import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPanel';
@@ -110,6 +111,8 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
           </section>
 
           {detail.internal && <InternalFieldsPanel submissionId={submission.id} internal={detail.internal} />}
+
+          <EditRequestsPanel submissionId={submission.id} />
 
           <SubmissionVersionHistory submissionId={submission.id} />
         </div>
