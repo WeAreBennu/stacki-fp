@@ -29,10 +29,17 @@ describe('POST /api/users/[id]/deactivate', () => {
     expect(deactivateUser).not.toHaveBeenCalled();
   });
 
-  it('deactivates the user for an admin', async () => {
-    vi.mocked(deactivateUser).mockResolvedValue({ id: '1', is_active: false } as any);
+  it('deactivates the user for an admin, as that admin', async () => {
+    vi.mocked(deactivateUser).mockResolvedValue({ ok: true, user: { id: '1', is_active: false } } as any);
     const response = await POST(ctx({ id: '1', email: 'a@b.com', role: 'admin' }));
     expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id: '1', is_active: false });
+    expect(deactivateUser).toHaveBeenCalledWith('123e4567-e89b-12d3-a456-426614174000', '1');
+  });
+
+  it('returns 404 when the user does not exist', async () => {
+    vi.mocked(deactivateUser).mockResolvedValue({ ok: false, reason: 'not_found' });
+    expect((await POST(ctx({ id: '1', email: 'a@b.com', role: 'admin' }))).status).toBe(404);
   });
 });
 

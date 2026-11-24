@@ -5,6 +5,8 @@ import { createServerClient } from '@/lib/db/supabase';
 import { type User, type CreateUserInput, type UpdateUserInput } from './types';
 import { usesPassword, type ClientSignInMode } from '@/lib/auth/clientSignInMode';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
+import { editUser, type EditUserResult } from './editUser';
+import { editUserDeps } from './editUserDeps';
 
 export async function listUsers(): Promise<User[]> {
   const supabase = createServerClient();
@@ -100,21 +102,10 @@ export async function createUser(input: CreateUserInput, options: CreateUserOpti
   return data as User;
 }
 
-export async function updateUser(id: string, input: UpdateUserInput): Promise<User> {
-  const supabase = createServerClient();
-
-  const { data, error } = await supabase
-    .from('profiles')
-    .update(input)
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) {
-    throw new Error(`Failed to update user: ${error.message}`);
-  }
-
-  return data as User;
+// An admin (actorId) changes a user's details, email or status: see
+// ./editUser.ts for the order of writes and the rollback. Audited.
+export function updateUser(id: string, input: UpdateUserInput, actorId: string): Promise<EditUserResult> {
+  return editUser({ userId: id, actorId, input }, editUserDeps(createServerClient()));
 }
 
 // An admin sets a new temporary password for someone: the only recovery path
@@ -146,8 +137,8 @@ export async function resetUserPassword(input: { userId: string; password: strin
   });
 }
 
-export async function deactivateUser(id: string): Promise<User> {
-  return updateUser(id, { is_active: false });
+export function deactivateUser(id: string, actorId: string): Promise<EditUserResult> {
+  return updateUser(id, { is_active: false }, actorId);
 }
 
 export async function deleteUser(id: string): Promise<void> {

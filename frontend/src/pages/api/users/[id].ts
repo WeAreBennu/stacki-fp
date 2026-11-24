@@ -7,6 +7,8 @@ import { updateUserSchema, userIdSchema } from '@/lib/users/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
+import { editUserResponse } from '@/lib/users/editUserResponse';
+import { selfEditRefusal } from '@/lib/users/selfEditRefusal';
 
 export const prerender = false;
 
@@ -57,12 +59,15 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
     const body = await request.json();
     const validatedData = updateUserSchema.parse(body);
 
-    const user = await updateUser(validatedParams.id, validatedData);
+    const refusal = selfEditRefusal(authResult.id, validatedParams.id, validatedData);
+    if (refusal) {
+      return new Response(JSON.stringify({ error: refusal }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
 
-    return new Response(JSON.stringify(user), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return editUserResponse(await updateUser(validatedParams.id, validatedData, authResult.id));
   } catch (error) {
     if (error instanceof ZodError) {
       return new Response(JSON.stringify({ 

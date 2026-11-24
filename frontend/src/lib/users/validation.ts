@@ -72,16 +72,39 @@ export function createUserSchemaFor(mode: ClientSignInMode) {
 // An admin setting a new temporary password for someone.
 export const resetPasswordSchema = z.object({ password: passwordSchema }).strict();
 
-// Update user input schema
-export const updateUserSchema = z.object({
-  email: emailSchema.optional(),
-  role: userRoleSchema.optional(),
-  company_name: companyNameSchema,
-  is_active: z.boolean().optional(),
-}).refine(
-  (data) => Object.keys(data).length > 0,
-  { message: 'At least one field must be provided for update' }
-);
+// An admin editing a user (PATCH /api/users/[id]). Every field is optional:
+// one left out keeps its value. Text limits mirror the profiles CHECK
+// constraints; a blank name, job title or company clears it (NULL). The email
+// is trimmed and lowercased, as the sign-in (auth.users) stores it.
+const optionalText = (label: string, max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} must be ${max} characters or fewer`)
+    .nullable()
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value || null));
+
+const editEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1, 'Email is required')
+  .email('Invalid email format')
+  .max(255, 'Email must be less than 255 characters');
+
+export const updateUserSchema = z
+  .object({
+    email: editEmailSchema.optional(),
+    role: userRoleSchema.optional(),
+    first_name: optionalText('First name', 100),
+    last_name: optionalText('Last name', 100),
+    job_title: optionalText('Job title', 100),
+    company_name: optionalText('Company', 200),
+    is_active: z.boolean().optional(),
+  })
+  .transform((data) => Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)) as typeof data)
+  .refine((data) => Object.keys(data).length > 0, { message: 'At least one field must be provided for update' });
 
 // User ID parameter schema
 export const userIdSchema = z.object({
