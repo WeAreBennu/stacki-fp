@@ -6,8 +6,10 @@
 import type { createServerClient } from '@/lib/db/supabase';
 import type { createAuditLogEntry } from '@/lib/audit/auditService';
 import { CONTACT_COLUMNS, type AccountContact } from '@/lib/validation/accountContact';
+import type { User } from './types';
 
 type ServiceClient = ReturnType<typeof createServerClient>;
+export type OwnIdentity = Pick<User, 'email' | 'first_name' | 'last_name'>;
 
 export interface OwnContactDeps {
   db: ServiceClient;
@@ -20,6 +22,12 @@ export async function getOwnContact(db: ServiceClient, userId: string): Promise<
   const { data, error } = await db.from('profiles').select(FIELDS).eq('id', userId).single();
   if (error) throw new Error(`Failed to load contact details: ${error.message}`);
   return data as unknown as AccountContact;
+}
+
+export async function getOwnIdentity(db: ServiceClient, userId: string): Promise<OwnIdentity | null> {
+  const { data, error } = await db.from('profiles').select('email, first_name, last_name').eq('id', userId).maybeSingle();
+  if (error) throw new Error(`Failed to load account identity: ${error.message}`);
+  return data as OwnIdentity | null;
 }
 
 export async function updateOwnContact({ db, audit }: OwnContactDeps, userId: string, input: AccountContact): Promise<AccountContact> {

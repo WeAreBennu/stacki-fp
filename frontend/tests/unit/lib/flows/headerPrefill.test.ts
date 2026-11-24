@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { emptyAnswers } from '@/lib/flows/answers';
-import { HEADER_FIELD_IDS, OWN_PHONE_FIELD_ID, headerGroups, prefillHeader, type HeaderSource } from '@/lib/flows/headerPrefill';
+import {
+  HEADER_FIELD_IDS,
+  OWN_EMAIL_FIELD_ID,
+  OWN_FIELD_IDS,
+  OWN_NAME_FIELD_ID,
+  OWN_PHONE_FIELD_ID,
+  headerGroups,
+  prefillHeader,
+  type HeaderSource,
+} from '@/lib/flows/headerPrefill';
 import { EMPTY_CONTACT } from '@/lib/validation/accountContact';
 import { ACME } from '../companies/fakeStore';
 
@@ -39,10 +48,23 @@ describe('headerGroups', () => {
   });
 });
 
-describe('headerGroups, person-level fields from the account (#125)', () => {
-  it('takes the own phone of the user', () => {
-    expect(headerGroups(source({ company: null, own: { ...EMPTY_CONTACT, phone: '+1 512 555 0111' } }))).toEqual([{ your_phone: '+1 512 555 0111' }]);
-    expect(headerGroups(source({ company: null, own: EMPTY_CONTACT }))).toEqual([]);
+describe('headerGroups, person-level fields from the account (#125, #222)', () => {
+  it('takes the own name, email and phone of the user', () => {
+    const drafter = { email: 'ada@acme.example', first_name: 'Ada', last_name: 'Lovelace' };
+    const own = { ...EMPTY_CONTACT, phone: '+1 512 555 0111' };
+    expect(headerGroups(source({ company: null, drafter, own }))).toEqual([
+      { your_name: 'Ada Lovelace' },
+      { your_email: 'ada@acme.example' },
+      { your_phone: '+1 512 555 0111' },
+    ]);
+    expect(headerGroups(source({ company: null, drafter: { email: 'ada@acme.example', first_name: ' Ada ', last_name: null }, own: EMPTY_CONTACT }))).toEqual([
+      { your_name: 'Ada' },
+      { your_email: 'ada@acme.example' },
+    ]);
+    expect(headerGroups(source({ company: null, drafter: { email: 'ada@acme.example', first_name: null, last_name: null }, own: EMPTY_CONTACT }))).toEqual([
+      { your_email: 'ada@acme.example' },
+    ]);
+    expect(headerGroups(source({ company: null, drafter: null, own: EMPTY_CONTACT }))).toEqual([]);
   });
 
   it('prefers the own secondary contact of the user over the company main contact', () => {
@@ -66,10 +88,24 @@ describe('prefillHeader', () => {
     });
   });
 
-  it('fills the own phone after the company fields', () => {
+  it('fills the own name, email and phone after the company fields', () => {
+    const drafter = { email: 'ada@acme.example', first_name: 'Ada', last_name: 'Lovelace' };
     const own = { ...proxy, phone: '+1 512 555 0111' };
-    const answers = prefillHeader(emptyAnswers(), source({ own }), modules([...HEADER_FIELD_IDS, OWN_PHONE_FIELD_ID, ...CONTACT_IDS]));
-    expect(answers.start.contacts).toMatchObject({ company_phone: '+1 512 555 0100', your_phone: '+1 512 555 0111', ...contact('Alan Turing', 'alan@acme.example') });
+    const answers = prefillHeader(emptyAnswers(), source({ drafter, own }), modules([...HEADER_FIELD_IDS, ...OWN_FIELD_IDS, ...CONTACT_IDS]));
+    expect(answers.start.contacts).toMatchObject({
+      company_phone: '+1 512 555 0100',
+      [OWN_NAME_FIELD_ID]: 'Ada Lovelace',
+      [OWN_EMAIL_FIELD_ID]: 'ada@acme.example',
+      [OWN_PHONE_FIELD_ID]: '+1 512 555 0111',
+      ...contact('Alan Turing', 'alan@acme.example'),
+    });
+  });
+
+  it('skips own name and email on older module revisions that only have your_phone', () => {
+    const drafter = { email: 'ada@acme.example', first_name: 'Ada', last_name: 'Lovelace' };
+    const own = { ...EMPTY_CONTACT, phone: '+1 512 555 0111' };
+    const answers = prefillHeader(emptyAnswers(), source({ company: null, drafter, own }), modules([OWN_PHONE_FIELD_ID]));
+    expect(answers.start.contacts).toEqual({ your_phone: '+1 512 555 0111' });
   });
 
   it('fills only the header fields the pinned module has, a contact only with both its fields', () => {

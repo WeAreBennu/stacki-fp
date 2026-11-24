@@ -18,8 +18,10 @@ describe('own phone header migration (20261121130000)', () => {
   it('adds exactly the seed field, after Company phone', () => {
     const field = JSON.parse(sql.match(/own_phone CONSTANT JSONB := '([^']*)'/)![1]);
     const at = fields.findIndex((candidate) => candidate.id === OWN_PHONE_FIELD_ID);
+    const afterCompanyPhone = fields.findIndex((candidate) => candidate.id === 'company_phone');
     expect(field).toEqual(fields[at]);
-    expect(fields[at - 1].id).toBe('company_phone');
+    expect(afterCompanyPhone).toBeGreaterThanOrEqual(0);
+    expect(at).toBeGreaterThan(afterCompanyPhone);
     expect(sql).toContain(`a.field->>'id' = 'company_phone'`);
   });
 });
