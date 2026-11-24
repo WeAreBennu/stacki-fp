@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 import { flowFormId } from './support/buildSheet';
 import { removeForms } from './support/cleanup';
 import { createForm, createSubmission, formPath, submission } from './support/data';
-import { profileByEmail, rest } from './support/db';
+import { companyOfProfile, profileByEmail, rest } from './support/db';
 import { RUN_ID } from './support/env';
 import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { formAData, FORM_A_STEPS } from './support/schemas';
@@ -73,12 +73,12 @@ test.describe('20. QA Map changes: client companies', () => {
   test('[QA-MAP:companies-crud] create a company with its contact info', async ({ as }) => {
     const page = await as('admin1');
     await go(page, '/admin/companies');
-    await page.getByRole('button', { name: /create company|add company|new company/i }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel(/^name/i).fill(COMPANY);
+    await page.getByRole('button', { name: 'Add company' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add company' });
+    await dialog.getByLabel(/^Company name/i).fill(COMPANY);
     await dialog.getByLabel(/email/i).fill('orders@initech-wafer.example.com');
     await dialog.getByLabel(/phone/i).fill('555-0100');
-    await dialog.getByRole('button', { name: /create|save/i }).click();
+    await dialog.getByRole('button', { name: 'Add company' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('row').filter({ hasText: COMPANY })).toContainText('orders@initech-wafer.example.com');
   });
@@ -86,21 +86,23 @@ test.describe('20. QA Map changes: client companies', () => {
   test('[QA-MAP:companies-crud] edit a company, and the change survives a reload', async ({ as }) => {
     const page = await as('admin1');
     await go(page, '/admin/companies');
-    await page.getByRole('row').filter({ hasText: COMPANY }).getByRole('button', { name: /edit/i }).click();
-    const dialog = page.getByRole('dialog');
+    // Edited on the company's own page (/admin/companies/<slug>).
+    await page.getByRole('row').filter({ hasText: COMPANY }).getByRole('link', { name: COMPANY }).click();
+    await page.getByRole('button', { name: 'Edit details' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit company' });
     await dialog.getByLabel(/phone/i).fill('555-0199');
-    await dialog.getByRole('button', { name: /save/i }).click();
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
-    await page.reload();
+    await go(page, '/admin/companies');
     await expect(page.getByRole('row').filter({ hasText: COMPANY })).toContainText('555-0199');
   });
 
   test('[QA-MAP:companies-crud] a company lists the client users that belong to it', async ({ as }) => {
     const page = await as('admin1');
     await go(page, '/admin/companies');
-    const client = await profileByEmail(CLIENT);
-    expect(client.company_name).toBeTruthy();
-    await page.getByRole('row').filter({ hasText: client.company_name! }).getByRole('link', { name: client.company_name! }).click();
+    const company = await companyOfProfile(await profileByEmail(CLIENT));
+    expect(company).toBeTruthy();
+    await page.getByRole('row').filter({ hasText: company!.name }).getByRole('link', { name: company!.name }).click();
     await expect(page.getByRole('main')).toContainText(CLIENT);
   });
 
@@ -115,10 +117,13 @@ test.describe('20. QA Map changes: client companies', () => {
   test('[QA-MAP:companies-crud] delete asks first, then removes the company', async ({ as }) => {
     const page = await as('admin1');
     await go(page, '/admin/companies');
-    await page.getByRole('row').filter({ hasText: COMPANY }).getByRole('button', { name: /delete/i }).click();
-    const confirm = page.getByRole('alertdialog').or(page.getByRole('dialog'));
+    await page.getByRole('row').filter({ hasText: COMPANY }).getByRole('link', { name: COMPANY }).click();
+    await page.getByRole('button', { name: 'Delete company' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Delete this company?' });
     await expect(confirm).toContainText(COMPANY);
-    await confirm.getByRole('button', { name: /delete/i }).click();
+    await confirm.getByRole('button', { name: 'Delete company' }).click();
+    await expect(page).toHaveURL(/\/admin\/companies$/);
+    await waitForHydration(page);
     await expect(page.getByRole('row').filter({ hasText: COMPANY })).toHaveCount(0);
   });
 
@@ -134,14 +139,15 @@ test.describe('20. QA Map changes: client companies', () => {
 test.describe('20. QA Map changes: build sheet and builder', () => {
   test('[QA-MAP:company-autofill] the build sheet fills the client company contact info in for them', async ({ fresh }) => {
     const client = await profileByEmail(CLIENT);
-    expect(client.company_name).toBeTruthy();
+    const company = await companyOfProfile(client);
+    expect(company).toBeTruthy();
     await rest(`form_drafts?form_id=eq.${ids.flow}&user_id=eq.${client.id}`, { method: 'DELETE' });
 
     const page = await fresh('client2');
     await go(page, '/forms/build-sheet');
     await page.getByRole('navigation', { name: 'Build sheet sections' }).getByRole('button', { name: /^Start,/ }).click();
     await expect(page.getByRole('heading', { name: /Contacts/, level: 2 })).toBeVisible();
-    await expect(page.getByRole('main')).toContainText(client.company_name!);
+    await expect(page.getByRole('textbox', { name: 'Company', exact: true })).toHaveValue(company!.name);
   });
 
   test('[QA-MAP:flow-edit] the QP Build Sheet flow card has an Edit action', async ({ as }) => {

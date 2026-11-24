@@ -26,12 +26,11 @@ export const passwordSchema = z
   .regex(/[0-9]/, 'Password must contain at least one number')
   .regex(/[^a-zA-Z0-9]/, 'Password must contain at least one special character');
 
-// Company name validation
-const companyNameSchema = z
-  .string()
-  .min(1, 'Company name cannot be empty')
-  .max(255, 'Company name must be less than 255 characters')
-  .optional();
+// A user's company (#198), picked from the list: its id. Clients must have
+// one; staff may. '' from a picker's empty choice means none.
+export const COMPANY_REQUIRED_MESSAGE = "Choose the client's company";
+const companyIdSchema = z.string().uuid('Choose a company from the list');
+const noneToUndefined = (value: unknown) => (value === '' || value === null ? undefined : value);
 
 // UUID validation
 const uuidSchema = z
@@ -48,9 +47,12 @@ export function createUserSchemaFor(mode: ClientSignInMode) {
       email: emailSchema,
       password: z.string().optional(),
       role: userRoleSchema,
-      company_name: companyNameSchema,
+      company_id: z.preprocess(noneToUndefined, companyIdSchema.optional()),
     })
     .superRefine((data, ctx) => {
+      if (data.role === 'client' && !data.company_id) {
+        ctx.addIssue({ code: 'custom', path: ['company_id'], message: COMPANY_REQUIRED_MESSAGE });
+      }
       if (!usesPassword(data.role, mode)) {
         if (data.password !== undefined) {
           ctx.addIssue({
@@ -100,7 +102,8 @@ export const updateUserSchema = z
     first_name: optionalText('First name', 100),
     last_name: optionalText('Last name', 100),
     job_title: optionalText('Job title', 100),
-    company_name: optionalText('Company', 200),
+    // null (or '' from the picker) clears it.
+    company_id: z.preprocess((value) => (value === '' ? null : value), companyIdSchema.nullable().optional()),
     is_active: z.boolean().optional(),
   })
   .transform((data) => Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)) as typeof data)

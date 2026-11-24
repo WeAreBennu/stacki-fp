@@ -4,6 +4,7 @@
 
 import type { createServerClient } from '@/lib/db/supabase';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
+import { companyAssignable } from '@/lib/companies/companyQueries';
 import type { EditUserDeps } from './editUser';
 import type { User } from './types';
 
@@ -38,6 +39,8 @@ export function editUserDeps(supabase: ServiceClient): EditUserDeps {
       if (error) return { ok: false, code: error.code ?? '', message: error.message };
       return { ok: true, user: data as User };
     },
+
+    companyAssignable: (companyId) => companyAssignable(supabase, companyId),
 
     audit: ({ actorId, userId, old, new: next }) =>
       createAuditLogEntry({

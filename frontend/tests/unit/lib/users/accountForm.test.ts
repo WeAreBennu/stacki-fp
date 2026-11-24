@@ -6,7 +6,6 @@ describe('ACCOUNT_FIELDS', () => {
     expect(ACCOUNT_FIELDS.map((field) => [field.name, field.required])).toEqual([
       ['first_name', true],
       ['last_name', true],
-      ['company_name', true],
       ['job_title', false],
     ]);
   });
@@ -21,10 +20,9 @@ describe('ACCOUNT_FIELDS', () => {
 
 describe('accountValues', () => {
   it('turns a loaded account into input values, with missing or null fields blank', () => {
-    expect(accountValues({ first_name: 'Ada', last_name: null, company_name: 'Acme' })).toEqual({
+    expect(accountValues({ first_name: 'Ada', last_name: null, company_name: 'Acme' } as never)).toEqual({
       first_name: 'Ada',
       last_name: '',
-      company_name: 'Acme',
       job_title: '',
     });
   });

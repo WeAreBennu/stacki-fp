@@ -15,6 +15,7 @@ vi.mock('@/lib/flows/flowService', () => ({
   getFlowForm: vi.fn(), latestModuleRevisions: vi.fn(), loadPinnedModules: vi.fn(),
 }));
 vi.mock('@/lib/flows/flowDrafts', () => ({ getFlowDraft: vi.fn() }));
+vi.mock('@/lib/companies/companyQueries', () => ({ userCompany: vi.fn(async () => null) }));
 vi.mock('@/lib/flows/validateFlowSubmission', () => ({ validateFlowSubmission: vi.fn() }));
 vi.mock('@/lib/forms/formService', () => ({ submitForm: vi.fn() }));
 

@@ -7,6 +7,10 @@ import userEvent from '@testing-library/user-event';
 import { UserManagement } from '@/components/admin/UserManagement';
 import type { User } from '@/lib/users/types';
 
+vi.mock('@/components/admin/useCompanyOptions', () => ({
+  useCompanyOptions: () => ({ options: [{ id: '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f', name: 'Acme Corp', is_active: true }] }),
+}));
+
 // Mock fetch
 global.fetch = vi.fn();
 
@@ -16,7 +20,7 @@ const mockUsers: User[] = [
     id: '1',
     email: 'dev@qp.local',
     role: 'developer',
-    company_name: 'QP', first_name: null, last_name: null, job_title: null,
+    company_id: 'co-qp', company: { id: 'co-qp', name: 'QP', slug: 'qp', is_active: true }, first_name: null, last_name: null, job_title: null,
     is_active: true,
     must_change_password: false,
     created_at: '2026-09-15T10:00:00Z',
@@ -26,7 +30,7 @@ const mockUsers: User[] = [
     id: '2',
     email: 'admin@qp.local',
     role: 'admin',
-    company_name: 'QP', first_name: null, last_name: null, job_title: null,
+    company_id: 'co-qp', company: { id: 'co-qp', name: 'QP', slug: 'qp', is_active: true }, first_name: null, last_name: null, job_title: null,
     is_active: true,
     must_change_password: false,
     created_at: '2026-09-15T11:00:00Z',
@@ -133,6 +137,7 @@ describe('UserManagement', () => {
     await user.click(createButtons[0]); // Click the header button
     
     await user.type(screen.getByLabelText(/email/i), 'new@example.com');
+    await user.selectOptions(screen.getByLabelText(/company/i), 'Acme Corp');
     
     // The header's "Create user" button becomes aria-hidden while the
     // Radix dialog is open (background content is correctly hidden from
@@ -360,7 +365,7 @@ describe('UserManagement traveler page', () => {
   const people: User[] = [
     { ...mockUsers[0], first_name: 'Dana', last_name: 'Dev' },
     mockUsers[1],
-    { ...mockUsers[1], id: '3', email: 'gone@example.com', role: 'client', is_active: false, company_name: null },
+    { ...mockUsers[1], id: '3', email: 'gone@example.com', role: 'client', is_active: false, company_id: null, company: null },
   ];
 
   const routeFetch = (overrides: (url: string, options?: any) => any = () => undefined) =>
@@ -444,6 +449,7 @@ describe('UserManagement traveler page', () => {
     await user.click(await screen.findByRole('button', { name: 'Create user' }));
 
     await user.type(screen.getByLabelText('Email'), 'new@acme.example.com');
+    await user.selectOptions(screen.getByLabelText(/^Company/), 'Acme Corp');
     await user.click(screen.getByRole('button', { name: 'Create user' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Created new@acme.example.com. An invite email is on its way.');

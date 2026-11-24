@@ -4,10 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { CreateUserFields } from '@/components/admin/CreateUserFields';
 import type { CreateUserInput } from '@/lib/users/types';
 
+const ACME_ID = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
+vi.mock('@/components/admin/useCompanyOptions', () => ({
+  useCompanyOptions: () => ({ options: [{ id: '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f', name: 'Acme Corp', is_active: true }] }),
+}));
+
 const formData: CreateUserInput = {
   email: '',
   role: 'client',
-  company_name: '',
+  company_id: '',
 };
 const staffData: CreateUserInput = { ...formData, password: '', role: 'admin' };
 
@@ -18,7 +23,7 @@ describe('CreateUserFields', () => {
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/role/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/company name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/company/i)).not.toBeRequired();
   });
 
   it.each(['admin', 'developer'] as const)('shows the password field and rules for %s', role => {
@@ -95,15 +100,21 @@ describe('CreateUserFields', () => {
     expect(onChange).toHaveBeenCalledWith({ ...formData, role: 'admin' });
   });
 
-  it('reports a company name change via onChange', async () => {
+  it('reports a company choice via onChange, required for a client', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
     render(<CreateUserFields formData={formData} onChange={onChange} loading={false} mode="email_link" />);
 
-    await user.type(screen.getByLabelText(/company name/i), 'A');
+    expect(screen.getByLabelText(/company/i)).toBeRequired();
+    await user.selectOptions(screen.getByLabelText(/company/i), 'Acme Corp');
 
-    expect(onChange).toHaveBeenCalledWith({ ...formData, company_name: 'A' });
+    expect(onChange).toHaveBeenCalledWith({ ...formData, company_id: ACME_ID });
+  });
+
+  it('shows no company chosen when the form has none', () => {
+    render(<CreateUserFields formData={{ email: '', role: 'client' }} onChange={vi.fn()} loading={false} mode="email_link" />);
+    expect(screen.getByLabelText(/company/i)).toHaveValue('');
   });
 
   it('disables all fields while loading', () => {
@@ -112,6 +123,6 @@ describe('CreateUserFields', () => {
     expect(screen.getByLabelText(/email/i)).toBeDisabled();
     expect(screen.getByLabelText(/password/i)).toBeDisabled();
     expect(screen.getByLabelText(/role/i)).toBeDisabled();
-    expect(screen.getByLabelText(/company name/i)).toBeDisabled();
+    expect(screen.getByLabelText(/company/i)).toBeDisabled();
   });
 });

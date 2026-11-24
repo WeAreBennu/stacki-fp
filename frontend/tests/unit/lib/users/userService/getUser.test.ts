@@ -24,7 +24,7 @@ describe('getUser', () => {
       id: '1',
       email: 'dev@qp.local',
       role: 'developer',
-      company_name: 'QP Technologies',
+      company_id: null,
       is_active: true,
       created_at: '2026-09-15T00:00:00Z',
       updated_at: '2026-09-15T00:00:00Z',

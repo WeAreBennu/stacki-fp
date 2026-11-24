@@ -1,0 +1,12 @@
+---
+// Client companies (#198): list, search and add. Admins only (routeAccess
+// and RequireAuth); the API routes check the role again.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { CompaniesPage } from '@/components/admin/companies/CompaniesPage';
+
+export const prerender = false;
+---
+
+<BaseLayout title="Companies">
+  <CompaniesPage client:load />
+</BaseLayout>

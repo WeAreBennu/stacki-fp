@@ -23,7 +23,7 @@ describe('updateUserSchema: names and job title', () => {
     expect(messages({ [field]: 'a'.repeat(101) })[0]).toMatch(/100 characters or fewer/);
   });
 
-  it.each(['first_name', 'last_name', 'job_title', 'company_name'])('clears %s when given an empty or blank value', (field) => {
+  it.each(['first_name', 'last_name', 'job_title'])('clears %s when given an empty or blank value', (field) => {
     expect(parse({ [field]: '  ' })).toEqual({ success: true, data: { [field]: null } });
     expect(parse({ [field]: null })).toEqual({ success: true, data: { [field]: null } });
   });
@@ -34,9 +34,12 @@ describe('updateUserSchema: names and job title', () => {
 });
 
 describe('updateUserSchema: company and email', () => {
-  it('accepts a company of 200 characters and refuses 201 (the column CHECK)', () => {
-    expect(parse({ company_name: 'c'.repeat(200) }).success).toBe(true);
-    expect(messages({ company_name: 'c'.repeat(201) })[0]).toBe('Company must be 200 characters or fewer');
+  it('takes a company id, and clears the company on null or an empty choice', () => {
+    const id = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
+    expect(parse({ company_id: id })).toEqual({ success: true, data: { company_id: id } });
+    expect(parse({ company_id: '' })).toEqual({ success: true, data: { company_id: null } });
+    expect(parse({ company_id: null })).toEqual({ success: true, data: { company_id: null } });
+    expect(messages({ company_id: 'Acme' })[0]).toBe('Choose a company from the list');
   });
 
   it('trims and lowercases the email, as the sign-in stores it', () => {

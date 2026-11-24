@@ -1,0 +1,27 @@
+---
+// One client company (#198), routed by its slug: page URLs never carry
+// database ids. Admins only (routeAccess and RequireAuth). The slug is set
+// from the name at creation and kept on rename, so links stay valid.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { CompanyPage } from '@/components/admin/companies/CompanyPage';
+import { companyBySlug } from '@/lib/companies/companyQueries';
+import { createServerClient } from '@/lib/db/supabase';
+import { eyebrow } from '@/components/ui/traveler';
+
+export const prerender = false;
+
+const company = await companyBySlug(createServerClient(), Astro.params.slug ?? '');
+if (!company) Astro.response.status = 404;
+---
+
+<BaseLayout title={company ? company.name : 'Company not found'}>
+  {company ? (
+    <CompanyPage client:load company={company} />
+  ) : (
+    <main class="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-4 py-12 sm:px-8">
+      <p class={eyebrow}>Not found</p>
+      <h1 class="text-title-2">Company not found</h1>
+      <p class="text-sm"><a href="/admin/companies" class="text-primary underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">Go to the companies</a></p>
+    </main>
+  )}
+</BaseLayout>

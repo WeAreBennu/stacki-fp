@@ -41,8 +41,8 @@ function allowRoles(user: RouteUser, roles: UserRole[]): string | null {
 // Rules for a page that needs a signed-in user who finished the account step.
 function guardedPage(path: string, user: RouteUser): string | null {
   if (under(path, '/forms') || under(path, '/submissions') || under(path, MY_ACCOUNT)) return null;
-  // Only admins manage users; developers keep the rest of /admin.
-  if (under(path, '/admin/users')) return allowRoles(user, ['admin']);
+  // Only admins manage users and companies; developers keep the rest of /admin.
+  if (under(path, '/admin/users') || under(path, '/admin/companies')) return allowRoles(user, ['admin']);
   if (under(path, '/admin')) return allowRoles(user, STAFF);
 
   const isList = path.replace(/\/+$/, '') === '/dev/forms';

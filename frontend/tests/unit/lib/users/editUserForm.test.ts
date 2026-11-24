@@ -2,11 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { editUserValues, editUserChanges } from '@/lib/users/editUserForm';
 import type { User } from '@/lib/users/types';
 
+const ACME = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
+
 const user: User = {
   id: 'u1',
   email: 'ada@example.com',
   role: 'client',
-  company_name: 'Acme',
+  company_id: ACME,
   first_name: 'Ada',
   last_name: null,
   job_title: null,
@@ -22,21 +24,29 @@ describe('editUserValues', () => {
       first_name: 'Ada',
       last_name: '',
       job_title: '',
-      company_name: 'Acme',
+      company_id: ACME,
       email: 'ada@example.com',
     });
   });
 
   it('fills every missing detail as empty', () => {
-    const blank = { ...user, first_name: null, company_name: null };
-    expect(editUserValues(blank)).toMatchObject({ first_name: '', company_name: '' });
+    const blank = { ...user, first_name: null, company_id: null };
+    expect(editUserValues(blank)).toMatchObject({ first_name: '', company_id: '' });
   });
 });
 
 describe('editUserChanges', () => {
   it('returns only the fields that differ from the user', () => {
-    const values = { ...editUserValues(user), last_name: ' Lovelace ', company_name: '' };
-    expect(editUserChanges(user, values)).toEqual({ ok: true, changes: { last_name: 'Lovelace', company_name: null } });
+    const values = { ...editUserValues(user), last_name: ' Lovelace ', company_id: '' };
+    const staff = { ...user, role: 'admin' as const };
+    expect(editUserChanges(staff, values)).toEqual({ ok: true, changes: { last_name: 'Lovelace', company_id: null } });
+  });
+
+  it('keeps a client with a company', () => {
+    expect(editUserChanges(user, { ...editUserValues(user), company_id: '' })).toEqual({
+      ok: false,
+      errors: { company_id: "Choose the client's company" },
+    });
   });
 
   it('treats an email that differs only in case or spaces as unchanged', () => {

@@ -8,12 +8,15 @@ import { createAuditLogEntry } from '@/lib/audit/auditService';
 import { editUser, type EditUserResult } from './editUser';
 import { editUserDeps } from './editUserDeps';
 
+// Each user with their company's name and slug (#198), for the user table.
+export const USER_WITH_COMPANY = '*, company:companies(id, name, slug, is_active)';
+
 export async function listUsers(): Promise<User[]> {
   const supabase = createServerClient();
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select(USER_WITH_COMPANY)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -86,7 +89,7 @@ export async function createUser(input: CreateUserInput, options: CreateUserOpti
       id: authData.user.id,
       email: input.email,
       role: input.role,
-      company_name: input.company_name || null,
+      company_id: input.company_id ?? null,
       is_active: true,
       must_change_password: Boolean(input.password) && usesPassword(input.role, options.mode),
     })

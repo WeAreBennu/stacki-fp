@@ -20,11 +20,11 @@ describe('navFor', () => {
 
   it('gives an admin the staff pages, ending with the form list', () => {
     expect(hrefs(navFor({ role: 'admin', profileComplete: true, mustChangePassword: false }))).toEqual([
-      '/admin', '/admin/submissions', '/admin/users', '/admin/audit', '/dev/forms',
+      '/admin', '/admin/submissions', '/admin/users', '/admin/companies', '/admin/audit', '/dev/forms',
     ]);
   });
 
-  it('gives a developer the staff pages without Users (admins manage users)', () => {
+  it('gives a developer the staff pages without Users or Companies (admins manage them)', () => {
     expect(hrefs(navFor({ role: 'developer', profileComplete: true, mustChangePassword: false }))).toEqual([
       '/admin', '/admin/submissions', '/admin/audit', '/dev/forms',
     ]);

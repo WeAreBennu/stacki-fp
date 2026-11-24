@@ -9,13 +9,17 @@ import { ResetPasswordDialog } from '@/components/admin/ResetPasswordDialog';
 import { UserManagement } from '@/components/admin/UserManagement';
 import type { User } from '@/lib/users/types';
 
+vi.mock('@/components/admin/useCompanyOptions', () => ({
+  useCompanyOptions: () => ({ options: [{ id: '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f', name: 'Acme Corp', is_active: true }] }),
+}));
+
 global.fetch = vi.fn();
 
 const user = (overrides: Partial<User>): User => ({
   id: '1',
   email: 'x@example.com',
   role: 'client',
-  company_name: null,
+  company_id: null,
   first_name: null,
   last_name: null,
   job_title: null,
@@ -39,7 +43,7 @@ const routeFetch = (overrides: (url: string, options?: any) => any = () => undef
 describe('CreateUserFields in password mode', () => {
   it('asks for a temporary password for a client, shared by the admin', () => {
     render(
-      <CreateUserFields formData={{ email: '', role: 'client', company_name: '' }} onChange={vi.fn()} loading={false} mode="password" />
+      <CreateUserFields formData={{ email: '', role: 'client', company_id: '' }} onChange={vi.fn()} loading={false} mode="password" />
     );
     expect(screen.getByLabelText('Password')).toBeRequired();
     expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/No email is sent/);
@@ -50,7 +54,7 @@ describe('CreateUserFields in password mode', () => {
     const onChange = vi.fn();
     render(
       <CreateUserFields
-        formData={{ email: '', role: 'admin', company_name: '', password: 'Secret123!abc' }}
+        formData={{ email: '', role: 'admin', company_id: '', password: 'Secret123!abc' }}
         onChange={onChange}
         loading={false}
         mode="password"
@@ -105,6 +109,7 @@ describe('UserManagement in password mode', () => {
     render(<UserManagement currentUserId="1" mode="password" canResetPasswords />);
     await userEvent.click(await screen.findByRole('button', { name: 'Create user' }));
     await userEvent.type(screen.getByLabelText('Email'), 'new@acme.example.com');
+    await userEvent.selectOptions(screen.getByLabelText(/^Company/), 'Acme Corp');
     await userEvent.type(screen.getByLabelText('Password'), 'Str0ng!Password#');
     await userEvent.click(screen.getByRole('button', { name: 'Create user' }));
 

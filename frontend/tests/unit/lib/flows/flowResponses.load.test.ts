@@ -7,6 +7,7 @@ import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flo
 import { getFlowDraft } from '@/lib/flows/flowDrafts';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import * as Sentry from '@sentry/astro';
+import { userCompany } from '@/lib/companies/companyQueries';
 
 vi.mock('@sentry/astro', () => ({ captureException: vi.fn() }));
 
@@ -19,6 +20,9 @@ vi.mock('@/lib/flows/flowService', () => ({
 vi.mock('@/lib/flows/flowDrafts', () => ({
   getFlowDraft: vi.fn(),
 }));
+
+vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({ service: true })) }));
+vi.mock('@/lib/companies/companyQueries', () => ({ userCompany: vi.fn() }));
 
 vi.mock('@/lib/flows/migrateFlowAnswers', () => ({
   migrateFlowAnswers: vi.fn((answers: unknown) => answers),
@@ -48,6 +52,7 @@ describe('loadFlowResponse', () => {
     vi.mocked(latestModuleRevisions).mockResolvedValue({ 'die-info': 2 });
     vi.mocked(loadPinnedModules).mockResolvedValue(modules as any);
     vi.mocked(getFlowForm).mockResolvedValue(flow);
+    vi.mocked(userCompany).mockResolvedValue(null);
   });
 
   it('returns 404 when there is no build sheet flow', async () => {
@@ -74,6 +79,20 @@ describe('loadFlowResponse', () => {
     });
   });
 
+  it("prefills a new draft's header from the user's company", async () => {
+    const start = {
+      slug: 'shared-start', name: 'Start', revision: 2,
+      steps: [{ id: 'contacts', title: 'Contacts', fields: [{ id: 'company_name', type: 'text', label: 'Company' }] }],
+    };
+    vi.mocked(loadPinnedModules).mockResolvedValue({ 'shared-start': start } as any);
+    vi.mocked(userCompany).mockResolvedValue({ name: 'Acme Inc' } as any);
+
+    const body = await bodyOf(await loadFlowResponse(user));
+
+    expect(userCompany).toHaveBeenCalledWith({ service: true }, 'user-1');
+    expect(body.answers.start).toEqual({ contacts: { company_name: 'Acme Inc' } });
+  });
+
   it('uses the draft pins, migrated answers and saved position when a draft exists', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
     vi.mocked(migrateFlowAnswers).mockReturnValueOnce({ migrated: true });
@@ -90,6 +109,7 @@ describe('loadFlowResponse', () => {
       position: { section: 'start', step: 2 },
     });
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 1 });
+    expect(userCompany).not.toHaveBeenCalled();
   });
 
   it('treats a draft without a flow version as version 1', async () => {

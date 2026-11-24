@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import type { User } from '@/lib/users/types';
 import { UserRowActions, type UserRowHandlers } from './UserRowActions';
 import { MarkDot, markClass } from './StatusMark';
-import { cellSub, emptyBlock, table, td, th, tr } from './adminStyles';
+import { cellSub, emptyBlock, linkButton, table, td, th, tr } from './adminStyles';
 
 interface UserTableProps extends UserRowHandlers {
   users: User[];
@@ -60,7 +60,15 @@ export function UserTable({ users, currentUserId, ...handlers }: UserTableProps)
                 <td className={td}>
                   <span className={cn(tag, ROLE_TEXT[user.role])}>{user.role}</span>
                 </td>
-                <td className={td}>{user.company_name || <span className="text-muted-foreground">-</span>}</td>
+                <td className={td}>
+                  {user.company ? (
+                    <a href={`/admin/companies/${user.company.slug}`} className={linkButton}>
+                      {user.company.name}
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
+                </td>
                 <td className={td}>
                   <span className={cn(markClass, user.is_active ? 'text-success' : 'text-muted-foreground')}>
                     <MarkDot />

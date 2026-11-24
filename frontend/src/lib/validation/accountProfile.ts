@@ -1,5 +1,6 @@
-// Fields a user may set on their own account page. Strict: role, email and
-// activation are admin-managed and must never be writable from this form.
+// Fields a user may set on their own account page. Strict: role, email,
+// activation and company (#198) are admin-managed and must never be writable
+// from this form.
 // Limits mirror the profiles column CHECK constraints.
 
 import { z } from 'zod';
@@ -11,7 +12,6 @@ export const accountProfileSchema = z
   .object({
     first_name: required('First name', 100),
     last_name: required('Last name', 100),
-    company_name: required('Company', 200),
     job_title: z
       .string()
       .trim()

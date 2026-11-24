@@ -32,8 +32,8 @@ async function signIn(email: string): Promise<SupabaseClient> {
   return client;
 }
 
-const companyOf = async (id: string) =>
-  (await supabaseAdmin.from('profiles').select('company_name').eq('id', id).single()).data?.company_name;
+const jobTitleOf = async (id: string) =>
+  (await supabaseAdmin.from('profiles').select('job_title').eq('id', id).single()).data?.job_title;
 
 beforeAll(async () => {
   for (const user of Object.values(users)) {
@@ -59,8 +59,8 @@ describe('profiles: only admins manage other accounts', () => {
     const { data: read } = await dev.from('profiles').select('id').eq('id', users.target.id);
     expect(read).toHaveLength(1);
 
-    await dev.from('profiles').update({ company_name: 'dev was here' }).eq('id', users.target.id);
-    expect(await companyOf(users.target.id)).not.toBe('dev was here');
+    await dev.from('profiles').update({ job_title: 'dev was here' }).eq('id', users.target.id);
+    expect(await jobTitleOf(users.target.id)).not.toBe('dev was here');
 
     await dev.from('profiles').delete().eq('id', users.target.id);
     expect((await supabaseAdmin.from('profiles').select('id').eq('id', users.target.id)).data).toHaveLength(1);
@@ -74,7 +74,7 @@ describe('profiles: only admins manage other accounts', () => {
 
   it('an admin can update another profile', async () => {
     const admin = await signIn(users.admin.email);
-    await admin.from('profiles').update({ company_name: 'admin set this' }).eq('id', users.target.id);
-    expect(await companyOf(users.target.id)).toBe('admin set this');
+    await admin.from('profiles').update({ job_title: 'admin set this' }).eq('id', users.target.id);
+    expect(await jobTitleOf(users.target.id)).toBe('admin set this');
   });
 });

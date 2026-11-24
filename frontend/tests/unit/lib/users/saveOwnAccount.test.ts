@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { saveOwnAccount } from '@/lib/users/saveOwnAccount';
 
 const reply = (body: unknown, ok = true) => ({ ok, json: async () => body });
-const body = { first_name: 'Ada', last_name: 'Lovelace', company_name: 'Acme', job_title: null };
+const body = { first_name: 'Ada', last_name: 'Lovelace', job_title: null };
 
 describe('saveOwnAccount', () => {
   it('PUTs the fields as JSON to /api/profile and returns the reply', async () => {

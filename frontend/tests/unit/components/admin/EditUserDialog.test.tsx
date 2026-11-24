@@ -4,11 +4,23 @@ import userEvent from '@testing-library/user-event';
 import { EditUserDialog } from '@/components/admin/EditUserDialog';
 import type { User } from '@/lib/users/types';
 
+const ACME = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
+const GLOBEX = '4a2b8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
+vi.mock('@/components/admin/useCompanyOptions', () => ({
+  useCompanyOptions: (current?: { id: string; name: string; is_active: boolean } | null) => ({
+    options: [
+      { id: '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f', name: 'Acme', is_active: true },
+      { id: '4a2b8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f', name: 'Globex', is_active: true },
+      ...(current && !current.is_active ? [{ id: current.id, name: current.name, is_active: false }] : []),
+    ],
+  }),
+}));
+
 const user: User = {
   id: '7',
   email: 'ada@acme.example.com',
   role: 'client',
-  company_name: 'Acme',
+  company_id: ACME, company: { id: ACME, name: 'Acme', slug: 'acme', is_active: true },
   first_name: 'Ada',
   last_name: null,
   job_title: null,
@@ -33,7 +45,8 @@ describe('EditUserDialog: details', () => {
     expect(screen.getByLabelText('First name')).toHaveValue('Ada');
     expect(screen.getByLabelText('Last name')).toHaveValue('');
     expect(screen.getByLabelText('Job title')).toHaveValue('');
-    expect(screen.getByLabelText('Company')).toHaveValue('Acme');
+    expect(screen.getByLabelText(/^Company/)).toHaveValue(ACME);
+    expect(screen.getByLabelText(/^Company/)).toBeRequired();
     expect(screen.getByLabelText('Email')).toHaveValue('ada@acme.example.com');
   });
 
@@ -41,9 +54,24 @@ describe('EditUserDialog: details', () => {
     const { onSave, ui } = setup();
     await ui.type(screen.getByLabelText('Last name'), 'Lovelace');
     await ui.type(screen.getByLabelText('Job title'), 'Engineer');
-    await ui.type(screen.getByLabelText('Company'), ' Ltd');
+    await ui.selectOptions(screen.getByLabelText(/^Company/), 'Globex');
     await ui.click(screen.getByRole('button', { name: 'Save changes' }));
-    expect(onSave).toHaveBeenCalledWith({ last_name: 'Lovelace', job_title: 'Engineer', company_name: 'Acme Ltd' });
+    expect(onSave).toHaveBeenCalledWith({ last_name: 'Lovelace', job_title: 'Engineer', company_id: GLOBEX });
+  });
+
+  it('keeps a client with a company, and lets staff have none', async () => {
+    const { onSave, ui } = setup();
+    await ui.selectOptions(screen.getByLabelText(/^Company/), '');
+    await ui.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByLabelText(/^Company/)).toHaveAccessibleDescription("Choose the client's company");
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps a deactivated current company as a marked option', () => {
+    setup({ user: { ...user, role: 'admin', company: { id: 'old', name: 'Initech', slug: 'initech', is_active: false }, company_id: null } });
+    expect(screen.getByLabelText(/^Company/)).not.toBeRequired();
+    expect(screen.getByRole('option', { name: 'Initech (deactivated)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'No company' })).toBeInTheDocument();
   });
 
   it('closes without saving when nothing changed', async () => {

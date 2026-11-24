@@ -34,7 +34,7 @@ const showPassword = usesPassword(user.role, await signInModeFor(user.role, load
       </div>
     </div>
 
-    <AccountSection id="details" title="Your details" description="Your name, company and job title as QP sees them.">
+    <AccountSection id="details" title="Your details" description="Your name and job title as QP sees them, and your company.">
       <MyAccountForm client:load email={user.email} roleLabel={ROLE_LABELS[user.role]} />
     </AccountSection>
 

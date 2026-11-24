@@ -9,7 +9,7 @@ import { axeViolations, expect, expectRedirect, test, waitForHydration } from '.
 import { loginWithPassword } from './support/login';
 
 const client4 = ACCOUNTS.client4;
-const RESET = { first_name: null, last_name: null, job_title: null, company_name: 'Umbrella Photonics' };
+const RESET = { first_name: null, last_name: null, job_title: null };
 
 test.describe('12. Account completion and staying signed in', () => {
   test.describe.configure({ mode: 'serial' });
@@ -37,7 +37,9 @@ test.describe('12. Account completion and staying signed in', () => {
     await page.goto('/auth/signup');
     await waitForHydration(page);
     await expect(page.getByRole('textbox', { name: /first name/i })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: /company/i })).toHaveValue('Umbrella Photonics');
+    // The admin set the company (#198): shown, not asked.
+    await expect(page.getByRole('main')).toContainText('for Umbrella Photonics');
+    await expect(page.getByRole('textbox', { name: /company/i })).toHaveCount(0);
     expect(await axeViolations(page, 'main')).toEqual([]);
   });
 

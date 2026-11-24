@@ -1,8 +1,9 @@
 // "Complete your account" (/auth/signup). Reached only by a signed-in user
 // who must finish it first (enforced server-side by routeAccess): a client
 // whose profile is incomplete, or anyone whose password an admin set. There
-// is no public signup. Saves first/last name, company and job title, and,
-// after an admin set the password, the user's own new password.
+// is no public signup. Shows the company the admin set (#198), saves
+// first/last name and job title, and, after an admin set the password, the
+// user's own new password.
 
 import { useEffect, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
@@ -25,6 +26,7 @@ const PASSWORD_FIELDS: { name: NewPasswordField; label: string }[] = [
 
 export function CompleteAccountForm() {
   const [email, setEmail] = useState<string | null>(null);
+  const [company, setCompany] = useState<string | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const [values, setValues] = useState<AccountValues>(EMPTY_ACCOUNT_VALUES);
   const [passwords, setPasswords] = useState<Passwords>({ new_password: '', confirm_password: '' });
@@ -37,6 +39,7 @@ export function CompleteAccountForm() {
       if (!response.ok) return setFormError('Could not load your account. Refresh the page to try again.');
       const data = await response.json();
       setEmail(data.email);
+      setCompany(data.company ?? null);
       setMustChangePassword(data.mustChangePassword === true);
       setValues(accountValues(data));
     });
@@ -96,6 +99,7 @@ export function CompleteAccountForm() {
       {email && (
         <p className="text-sm">
           Signed in as <span className="font-mono">{email}</span>
+          {company && <> for {company}</>}
         </p>
       )}
       <AccountDetailsFields values={values} errors={errors} onChange={(name, value) => setValues({ ...values, [name]: value })} />

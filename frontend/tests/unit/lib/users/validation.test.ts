@@ -12,13 +12,14 @@ import {
 
 // email_link mode: clients get an invite email and no password (PR #186).
 const createUserSchema = createUserSchemaFor('email_link');
+const COMPANY = '3f1f8e8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f';
 
 describe('createUserSchema', () => {
   it('should validate valid user input', () => {
     const validInput = {
       email: 'test@example.com',
       role: 'client' as const,
-      company_name: 'Acme Corp',
+      company_id: COMPANY,
     };
 
     const result = createUserSchema.safeParse(validInput);
@@ -151,7 +152,7 @@ describe('createUserSchema', () => {
     roles.forEach(role => {
       const input = {
         email: 'test@example.com',
-        ...(role === 'client' ? {} : { password: 'SecurePass123!' }),
+        ...(role === 'client' ? { company_id: COMPANY } : { password: 'SecurePass123!' }),
         role,
       };
       const result = createUserSchema.safeParse(input);
@@ -178,7 +179,7 @@ describe('createUserSchema: passwords are staff-only', () => {
   });
 
   it('rejects a password for a client, even a strong one', () => {
-    const result = createUserSchema.safeParse({ ...base, role: 'client' });
+    const result = createUserSchema.safeParse({ ...base, role: 'client', company_id: COMPANY });
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toEqual([
@@ -192,7 +193,23 @@ describe('createUserSchema: passwords are staff-only', () => {
   });
 
   it('accepts a client with no password', () => {
-    expect(createUserSchema.safeParse({ email: base.email, role: 'client' }).success).toBe(true);
+    expect(createUserSchema.safeParse({ email: base.email, role: 'client', company_id: COMPANY }).success).toBe(true);
+  });
+});
+
+describe('createUserSchema: company', () => {
+  it('requires a company for a client, and treats an empty choice as none', () => {
+    for (const company_id of [undefined, '', null]) {
+      const result = createUserSchema.safeParse({ email: 'c@example.com', role: 'client', company_id });
+      expect(result.error?.issues).toEqual([expect.objectContaining({ path: ['company_id'], message: "Choose the client's company" })]);
+    }
+  });
+
+  it('lets staff have a company or none, and refuses anything but a company id', () => {
+    const staff = { email: 'a@example.com', role: 'admin', password: 'SecurePass123!' };
+    expect(createUserSchema.parse({ ...staff, company_id: '' }).company_id).toBeUndefined();
+    expect(createUserSchema.parse({ ...staff, company_id: COMPANY }).company_id).toBe(COMPANY);
+    expect(createUserSchema.safeParse({ ...staff, company_id: 'Acme' }).error?.issues[0].message).toBe('Choose a company from the list');
   });
 });
 
@@ -200,7 +217,7 @@ describe('createUserSchemaFor(password): clients get a temporary password', () =
   const schema = createUserSchemaFor('password');
 
   it('requires a password for a client', () => {
-    const result = schema.safeParse({ email: 'c@example.com', role: 'client' });
+    const result = schema.safeParse({ email: 'c@example.com', role: 'client', company_id: COMPANY });
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toEqual([expect.objectContaining({ path: ['password'], message: 'Password is required' })]);
@@ -213,7 +230,7 @@ describe('createUserSchemaFor(password): clients get a temporary password', () =
   });
 
   it('accepts a client with a strong temporary password', () => {
-    expect(schema.safeParse({ email: 'c@example.com', role: 'client', password: 'SecurePass123!' }).success).toBe(true);
+    expect(schema.safeParse({ email: 'c@example.com', role: 'client', password: 'SecurePass123!', company_id: COMPANY }).success).toBe(true);
   });
 });
 
@@ -244,9 +261,9 @@ describe('updateUserSchema', () => {
     expect(result.success).toBe(true);
   });
 
-  it('should validate company name update', () => {
+  it('should validate company update', () => {
     const validInput = {
-      company_name: 'New Company',
+      company_id: COMPANY,
     };
 
     const result = updateUserSchema.safeParse(validInput);
@@ -266,7 +283,7 @@ describe('updateUserSchema', () => {
     const validInput = {
       email: 'newemail@example.com',
       role: 'admin' as const,
-      company_name: 'New Company',
+      company_id: COMPANY,
     };
 
     const result = updateUserSchema.safeParse(validInput);

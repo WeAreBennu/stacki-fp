@@ -40,9 +40,9 @@ describe('createUser', () => {
       email: 'newuser@example.com',
       password: 'Password123!',
       role: 'admin',
-      company_name: 'New Company',
+      company_id: 'co-1',
     };
-    const mockProfile = { id: 'new-user-id', email: input.email, role: 'admin', company_name: 'New Company', is_active: true };
+    const mockProfile = { id: 'new-user-id', email: input.email, role: 'admin', company_id: 'co-1', is_active: true };
     mockSupabase.auth.admin.createUser.mockResolvedValue({ data: { user: { id: 'new-user-id' } }, error: null });
     const insert = profileInsertResolves({ data: mockProfile, error: null });
 
@@ -59,7 +59,7 @@ describe('createUser', () => {
       id: 'new-user-id',
       email: input.email,
       role: 'admin',
-      company_name: 'New Company',
+      company_id: 'co-1',
       is_active: true,
       must_change_password: true,
     });
@@ -99,7 +99,7 @@ describe('createUser', () => {
     expect(mockSupabase.auth.admin.inviteUserByEmail).toHaveBeenCalledWith('c@example.com', { redirectTo: REDIRECT });
     expect(mockSupabase.auth.admin.createUser).not.toHaveBeenCalled();
     expect(insert).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'c1', role: 'client', company_name: null, must_change_password: false })
+      expect.objectContaining({ id: 'c1', role: 'client', company_id: null, must_change_password: false })
     );
   });
 
