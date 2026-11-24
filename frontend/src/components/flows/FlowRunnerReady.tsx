@@ -1,8 +1,9 @@
 // The loaded build sheet: draft state, page routing, outline and submit.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FlowCurrentStep } from '@/components/flows/FlowCurrentStep';
+import type { FieldFocusRequest } from '@/components/flows/useStepEntry';
 import { FlowOutline, type OutlineItem } from '@/components/flows/FlowOutline';
 import type { FlowLoad } from '@/components/flows/useFlowLoad';
 import { useConfirm } from '@/components/flows/useConfirm';
@@ -98,10 +99,18 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
   const contact = useContactSaveBack(load, answers);
   const submit = useFlowSubmit({ load, answers, pages, setPosition, onSubmitted, beforeSend: contact.save });
   const items = outlineItems(pages, answers, submit.submitAttempted);
+  const [focusField, setFocusField] = useState<FieldFocusRequest | null>(null);
+  const focusNonce = useRef(0);
   const onRuleAction = async (action: RuleAction) => {
     const outcome = await applyRuleAction(action, answers, confirm);
     if (outcome.answers !== answers) setAnswers(outcome.answers);
-    if (outcome.jumpTo) nav.jump(outcome.jumpTo);
+    if (outcome.jumpTo) {
+      if (outcome.jumpField) {
+        focusNonce.current += 1;
+        setFocusField({ id: outcome.jumpField, nonce: focusNonce.current });
+      }
+      nav.jump(outcome.jumpTo);
+    }
   };
   const notice = submit.notice;
 
@@ -159,6 +168,8 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
             onAddBuild={nav.addAndOpen}
             onSubmit={() => void submit.submit()}
             onRuleAction={(action) => void onRuleAction(action)}
+            focusField={focusField}
+            onFieldFocused={() => setFocusField(null)}
             beforeSubmit={
               <>
                 <SubmitWarnings warnings={warnings} titleOf={(path) => sectionTitle(sections, path)} />

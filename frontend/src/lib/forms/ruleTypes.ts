@@ -21,7 +21,7 @@ export type RuleOperand =
 
 export type RuleAction =
   | { kind: 'addService'; service: 'waferPrep'; label: string }
-  | { kind: 'goTo'; section: 'start' | 'furnished' | 'waferPrep'; label: string };
+  | { kind: 'goTo'; section: 'start' | 'furnished' | 'waferPrep'; field?: string; label: string };
 
 export interface FieldRule {
   // Stable id: stored with submission warnings and edited in the builder.
