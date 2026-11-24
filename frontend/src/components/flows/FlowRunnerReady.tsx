@@ -131,13 +131,11 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
   const onRuleAction = async (action: RuleAction) => {
     const outcome = await applyRuleAction(action, answers, confirm);
     if (outcome.answers !== answers) setAnswers(outcome.answers);
-    if (outcome.jumpTo) {
-      if (outcome.jumpField) {
-        focusNonce.current += 1;
-        setFocusField({ id: outcome.jumpField, nonce: focusNonce.current });
-      }
-      jump(outcome.jumpTo);
+    if (outcome.jumpField) {
+      focusNonce.current += 1;
+      setFocusField({ id: outcome.jumpField, nonce: focusNonce.current });
     }
+    jump(outcome.jumpTo);
   };
   const notice = submit.notice;
 
