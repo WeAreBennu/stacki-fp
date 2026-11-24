@@ -53,11 +53,11 @@ function outlineItems(
   pages: FlowPage[],
   answers: FlowAnswers,
   submitAttempted: boolean,
-  visited: ReadonlySet<PositionSection>,
+  blocked: ReadonlySet<PositionSection>,
   branching: ReadonlySet<string>,
 ): OutlineItem[] {
   return pages.map((page) => {
-    const show = submitAttempted || visited.has(page.key);
+    const show = submitAttempted || blocked.has(page.key);
     return {
       path: page.key,
       title: page.title,
@@ -76,7 +76,7 @@ interface FlowRunnerReadyProps {
 
 export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerReadyProps) {
   const { answers, setAnswers, position, setPosition, lastSavedAt, error, saveNow } = useFlowDraft(load);
-  const [visitedPages, setVisitedPages] = useState<Set<PositionSection>>(() => new Set());
+  const [blockedPages, setBlockedPages] = useState<Set<PositionSection>>(() => new Set());
   const { confirm, dialog } = useConfirm();
   const itar = useItarAcknowledgement(load.answers, answers, setAnswers);
   const { saveDraft, errorRef } = useSaveDraft(saveNow, onDraftSaved);
@@ -94,8 +94,8 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
   const effective = effectivePosition(sections, answers, position);
   const started = useRef(false);
 
-  const markVisited = (section: PositionSection) => {
-    setVisitedPages((prev) => (prev.has(section) ? prev : new Set(prev).add(section)));
+  const markBlocked = (section: PositionSection) => {
+    setBlockedPages((prev) => new Set(prev).add(section));
   };
 
   // Save the draft when the section changes, but not on the first render.
@@ -115,17 +115,9 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
     current: effective.section,
     setPosition,
   });
-  const goNext = () => {
-    markVisited(effective.section);
-    nav.goNext();
-  };
-  const jump = (path: SectionPath) => {
-    markVisited(effective.section);
-    nav.jump(path);
-  };
   const contact = useContactSaveBack(load, answers);
   const submit = useFlowSubmit({ load, answers, pages, setPosition, onSubmitted, beforeSend: contact.save });
-  const items = outlineItems(pages, answers, submit.submitAttempted, visitedPages, branching);
+  const items = outlineItems(pages, answers, submit.submitAttempted, blockedPages, branching);
   const [focusField, setFocusField] = useState<FieldFocusRequest | null>(null);
   const focusNonce = useRef(0);
   const onRuleAction = async (action: RuleAction) => {
@@ -135,7 +127,7 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
       focusNonce.current += 1;
       setFocusField({ id: outcome.jumpField, nonce: focusNonce.current });
     }
-    jump(outcome.jumpTo);
+    nav.jump(outcome.jumpTo);
   };
   const notice = submit.notice;
 
@@ -178,7 +170,7 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
           items={items}
           current={effective.section}
           canJump={canJump(sections, answers)}
-          onJump={jump}
+          onJump={nav.jump}
         />
         <div className="min-w-0">
           <FlowCurrentStep
@@ -187,14 +179,14 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
             answers={answers}
             position={effective}
             submitting={submit.submitting}
-            submitAttempted={submit.submitAttempted || visitedPages.has(effective.section)}
+            submitAttempted={submit.submitAttempted}
             branchingFields={branching}
-            onNextBlocked={() => markVisited(effective.section)}
+            onNextBlocked={() => markBlocked(effective.section)}
             confirm={confirm}
             onChange={itar.onAnswersChange}
             saveDraft={saveDraft}
             onBack={nav.goBack}
-            onNext={goNext}
+            onNext={nav.goNext}
             onAddBuild={nav.addAndOpen}
             onSubmit={() => void submit.submit()}
             onRuleAction={(action) => void onRuleAction(action)}

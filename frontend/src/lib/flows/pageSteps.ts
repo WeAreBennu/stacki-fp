@@ -61,6 +61,22 @@ export function validatePageSteps(steps: readonly PageStep[]): PageErrors {
   return errors;
 }
 
+// Live entry errors shown as the user types: value constraints (min, max,
+// unit limits, pattern) and pending links, without flagging blank required fields.
+export function validatePageEntryErrors(steps: readonly PageStep[]): PageErrors {
+  const errors: PageErrors = {};
+  for (const { key, step, data, context } of steps) {
+    const fields = step.fields.filter((field) => shouldShowField(field, context));
+    const stepData = data[step.id] ?? {};
+    const found = {
+      ...validateStepFields(fields, stepData, { skipRequired: true }).errors,
+      ...pendingLinkErrors(fields, stepData, context),
+    };
+    if (Object.keys(found).length > 0) errors[key] = found;
+  }
+  return errors;
+}
+
 // Rule results per page step key, recomputed as the user types.
 export function pageRuleResults(steps: readonly PageStep[]): Record<string, RuleResult[]> {
   return Object.fromEntries(steps.map((entry) => [entry.key, evaluateStepRules(entry.step, entry.context)]));

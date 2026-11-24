@@ -192,15 +192,15 @@ describe('FlowRunner', () => {
     expect(screen.getByRole('button', { name: 'Services and builds, Needs attention, has errors' })).toBeInTheDocument();
   });
 
-  it('flags a section with ! in the left rail after moving on with entry errors and allows submit', async () => {
+  it('keeps blank non-branching required fields calm on Next and allows submit', async () => {
     const user = userEvent.setup();
     renderRunner(answersWith({ services: { waferPrep: true } }), { section: 'start', step: 0 });
     await screen.findByRole('heading', { name: 'Shared Start' });
     // Leave Shared Start empty (non-branching required field) and click Next.
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByRole('group', { name: 'Services' })).toBeInTheDocument();
-    const startBtn = screen.getByRole('button', { name: 'Shared Start, Needs attention, has errors' });
-    expect(startBtn).toHaveTextContent('!');
+    // Blank non-branching required fields stay calm rather than flagging every skipped step with "!".
+    expect(screen.getByRole('button', { name: 'Shared Start, Not started' })).toBeInTheDocument();
 
     // Jump to Ending and submit with non-branching entry errors across the order.
     await user.click(screen.getByRole('button', { name: /^Shared Ending,/ }));
