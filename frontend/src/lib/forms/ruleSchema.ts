@@ -13,7 +13,12 @@ const operandSchema = z.union([
 const actionSchema = z.union([
   z.object({ kind: z.literal('addService'), service: z.literal('waferPrep'), label: z.string().min(1) }).strict(),
   z
-    .object({ kind: z.literal('goTo'), section: z.enum(['start', 'furnished', 'waferPrep']), label: z.string().min(1) })
+    .object({
+      kind: z.literal('goTo'),
+      section: z.enum(['start', 'furnished', 'waferPrep']),
+      field: z.string().min(1).optional(),
+      label: z.string().min(1),
+    })
     .strict(),
 ]);
 

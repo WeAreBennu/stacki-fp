@@ -7,7 +7,7 @@ import { rowErrorsFor } from '@/lib/forms/groupRows';
 import { toggleKeyOf } from '@/lib/forms/groupToggles';
 import type { EvaluationContext, FormField, FormStep } from '@/lib/forms/types';
 import { fieldNotices } from '@/lib/forms/ruleNotices';
-import { linkSection, linkState } from '@/lib/forms/linkedFields';
+import { linkField, linkSection, linkState } from '@/lib/forms/linkedFields';
 import type { RuleAction, RuleResult } from '@/lib/forms/ruleTypes';
 import { FieldRenderer } from './FieldRenderer';
 import { isUnsure, unsureKeyOf } from '@/lib/forms/unsure';
@@ -57,13 +57,13 @@ export function StepFields({
   const openSource = (field: FormField) => {
     const section = linkSection(field);
     if (!section || !onRuleAction) return undefined;
-    return () => onRuleAction({ kind: 'goTo', section, label: '' });
+    return () => onRuleAction({ kind: 'goTo', section, field: linkField(field), label: '' });
   };
 
   return (
     <div className={LAYOUT_CLASSES[layout]}>
       {visibleFields.map(field => (
-        <div key={field.id} className={cellClass(field)}>
+        <div key={field.id} data-field-id={field.id} className={cellClass(field)}>
           <FieldRenderer
             field={field}
             value={stepData[field.id]}

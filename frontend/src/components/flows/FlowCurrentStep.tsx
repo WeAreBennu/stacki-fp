@@ -4,7 +4,7 @@ import type { Confirm } from '@/components/flows/serviceChanges';
 import type { SaveDraft } from '@/components/flows/SaveDraftButton';
 import { FlowPageView } from '@/components/flows/FlowPageView';
 import { FlowServicesView } from '@/components/flows/FlowServicesView';
-import { useStepEntry } from '@/components/flows/useStepEntry';
+import { useStepEntry, type FieldFocusRequest } from '@/components/flows/useStepEntry';
 import type { FlowPage } from '@/lib/flows/pages';
 import type { BuildType, FlowAnswers, FlowPosition } from '@/lib/flows/types';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
@@ -28,15 +28,18 @@ interface FlowCurrentStepProps {
   onAddBuild(type: BuildType): void;
   onSubmit(): void;
   onRuleAction?: (action: RuleAction) => void;
+  focusField?: FieldFocusRequest | null;
+  onFieldFocused?: () => void;
   // Shown on the last page only, above Submit.
   beforeSubmit?: ReactNode;
   uploadsDisabled?: boolean;
   uploadsDisabledReason?: string;
 }
 
-// Wraps the current view so a change of section scrolls to it and focuses its heading.
+// Wraps the current view so a change of section scrolls to it and focuses its
+// heading, or focuses a specific target field when requested.
 export function FlowCurrentStep(props: FlowCurrentStepProps) {
-  const container = useStepEntry(props.position.section);
+  const container = useStepEntry(props.position.section, props.focusField, props.onFieldFocused);
   return <div ref={container}><CurrentView {...props} /></div>;
 }
 

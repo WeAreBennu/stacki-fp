@@ -5,6 +5,7 @@
 // The window parts this needs, passed in so tests can stand in for them.
 export interface ScrollView {
   scrollY: number;
+  innerHeight?: number;
   scrollTo(options: ScrollToOptions): void;
   matchMedia?: (query: string) => Pick<MediaQueryList, 'matches'>;
 }
@@ -15,6 +16,8 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 // The step's heading, or the legend of the services step, which has none.
 const START_SELECTOR = 'h2, legend';
+const FOCUSABLE_SELECTOR =
+  'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function scrollBehavior(view: ScrollView): ScrollBehavior {
   return view.matchMedia?.(REDUCED_MOTION).matches ? 'auto' : 'smooth';
@@ -25,6 +28,18 @@ function scrollToTopOf(element: Element, view: ScrollView): void {
   view.scrollTo({ top, behavior: scrollBehavior(view) });
 }
 
+function scrollToCenterOf(element: Element, view: ScrollView): void {
+  const rect = element.getBoundingClientRect();
+  const offset = view.innerHeight ? Math.max(TOP_GAP, (view.innerHeight - rect.height) / 2) : TOP_GAP;
+  const top = Math.max(0, rect.top + view.scrollY - offset);
+  view.scrollTo({ top, behavior: scrollBehavior(view) });
+}
+
+function focusElement(element: HTMLElement): void {
+  if (!element.hasAttribute('tabindex')) element.tabIndex = -1;
+  element.focus({ preventScroll: true });
+}
+
 // A page reopened after a failed submit focuses its first invalid field
 // itself (FlowPageView), so the step is left as it is then.
 export function enterStep(container: HTMLElement | null, view: ScrollView): void {
@@ -32,6 +47,23 @@ export function enterStep(container: HTMLElement | null, view: ScrollView): void
   const start = container.querySelector<HTMLElement>(START_SELECTOR);
   scrollToTopOf(start ?? container, view);
   if (!start) return;
-  if (!start.hasAttribute('tabindex')) start.tabIndex = -1;
-  start.focus({ preventScroll: true });
+  focusElement(start);
+}
+
+// Scrolls a specific field into view and focuses its control (or the field
+// wrapper itself when the control is disabled, such as a calculated field).
+export function focusStepField(container: HTMLElement | null, fieldId: string, view: ScrollView): boolean {
+  if (!container) return false;
+  const wrapper = Array.from(container.querySelectorAll<HTMLElement>('[data-field-id]')).find(
+    (el) => el.dataset.fieldId === fieldId,
+  );
+  if (!wrapper) return false;
+  scrollToCenterOf(wrapper, view);
+  const control = wrapper.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+  if (control) {
+    control.focus({ preventScroll: true });
+  } else {
+    focusElement(wrapper);
+  }
+  return true;
 }

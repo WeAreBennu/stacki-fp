@@ -7,7 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 
 // Each migration sets whole step rule lists; a later one replaces an earlier row.
-const MIGRATIONS = ['20261118130000_build_sheet_module_rules', '20261119130000_build_sheet_quantity_rules'];
+const MIGRATIONS = [
+  '20261118130000_build_sheet_module_rules',
+  '20261119130000_build_sheet_quantity_rules',
+  '20261124130000_build_sheet_sealing_goto_field',
+];
 const sqls = MIGRATIONS.map((name) =>
   readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${name}.sql`), 'utf8'),
 );

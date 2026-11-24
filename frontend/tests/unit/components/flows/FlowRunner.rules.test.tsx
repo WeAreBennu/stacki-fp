@@ -98,4 +98,51 @@ describe('FlowRunner rule actions', () => {
     expect(screen.getByText('Materials now gives Done. You entered Mine.')).toBeInTheDocument();
     expect(vi.mocked(authFetch).mock.calls.some(([url]) => String(url).endsWith('/submit'))).toBe(false);
   });
+
+  it('scrolls to and focuses the source field when opening a linked field source', async () => {
+    const user = userEvent.setup();
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const modules = testModules();
+    const start = modules['shared-start'];
+    modules['shared-start'] = {
+      ...start,
+      steps: [{ ...start.steps[0], fields: [{ ...start.steps[0].fields[0], linkedTo: { ref: 'furnished.main.note', source: 'Materials' } }] }],
+    } as (typeof modules)[string];
+    const done = { main: { note: 'Done' } };
+    const answers = answersWith({ start: { main: {} }, furnished: done, ending: done, builds: [standard] });
+    vi.mocked(authFetch).mockImplementation(async (url: string) =>
+      url === '/api/flows/build-sheet'
+        ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'start', step: 0 } })
+        : reply(),
+    );
+    render(<FlowRunner onDraftSaved={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Open Materials' }));
+    const targetInput = await screen.findByLabelText(/Note/);
+    expect(document.activeElement).toBe(targetInput);
+    expect(scrollTo).toHaveBeenCalled();
+    scrollTo.mockRestore();
+  });
+
+  it('falls back to the section heading when a goTo target field is not on the page', async () => {
+    const user = userEvent.setup();
+    const modules = testModules();
+    const start = modules['shared-start'];
+    modules['shared-start'] = {
+      ...start,
+      steps: [{
+        ...start.steps[0],
+        rules: [rule('missing', { kind: 'goTo', section: 'furnished', field: 'missing_field', label: 'Go to missing' })],
+      }],
+    } as (typeof modules)[string];
+    const answers = answersWith({ start: { main: { note: 'Done' } }, builds: [standard] });
+    vi.mocked(authFetch).mockImplementation(async (url: string) =>
+      url === '/api/flows/build-sheet'
+        ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'start', step: 0 } })
+        : reply(),
+    );
+    render(<FlowRunner onDraftSaved={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Go to missing' }));
+    const heading = await screen.findByRole('heading', { name: 'Furnished Materials' });
+    expect(document.activeElement).toBe(heading);
+  });
 });

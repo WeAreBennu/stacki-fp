@@ -20,7 +20,7 @@ const lidThickness = (from: 'client' | 'wafer_prep', thickness: string): FieldRu
   action:
     from === 'client'
       ? { kind: 'addService', service: 'waferPrep', label: 'Add back grinding' }
-      : { kind: 'goTo', section: 'waferPrep', label: 'Change the final thickness' },
+      : { kind: 'goTo', section: 'waferPrep', field: 'final_thickness', label: 'Change the final thickness' },
 });
 
 export const sealingRules = (): FieldRule[] => [

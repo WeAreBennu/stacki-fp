@@ -7,6 +7,7 @@ import type { FlowAnswers, SectionPath } from '@/lib/flows/types';
 export interface RuleActionOutcome {
   answers: FlowAnswers;
   jumpTo?: SectionPath;
+  jumpField?: string;
 }
 
 export async function applyRuleAction(
@@ -15,5 +16,5 @@ export async function applyRuleAction(
   confirm: Confirm,
 ): Promise<RuleActionOutcome> {
   if (action.kind === 'addService') return { answers: await changeWaferPrep(answers, true, confirm) };
-  return { answers, jumpTo: action.section };
+  return { answers, jumpTo: action.section, jumpField: action.field };
 }

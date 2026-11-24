@@ -78,3 +78,9 @@ export function linkSection(field: FormField): 'start' | 'furnished' | 'waferPre
   const root = field.linkedTo?.ref.split('.')[0] ?? '';
   return FIXED_SECTIONS.has(root) ? (root as 'start' | 'furnished' | 'waferPrep') : undefined;
 }
+
+// The target field id inside a fixed-section link ref (section.step.field).
+export function linkField(field: FormField): string | undefined {
+  const parts = field.linkedTo?.ref.split('.') ?? [];
+  return parts.length >= 3 ? parts[2] : undefined;
+}
