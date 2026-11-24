@@ -6,7 +6,7 @@ import type { FlowAnswers, SectionPath } from '@/lib/flows/types';
 
 export interface RuleActionOutcome {
   answers: FlowAnswers;
-  jumpTo?: SectionPath;
+  jumpTo: SectionPath;
   jumpField?: string;
 }
 
