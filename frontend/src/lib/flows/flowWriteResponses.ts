@@ -98,7 +98,7 @@ export async function submitFlowResponse(
     );
     const result = validateFlowSubmission(BUILD_SHEET_FLOW, modules, answers);
     if (!result.valid) {
-      return validationFailed(result.errors);
+      return validationFailed(result.blockingErrors);
     }
 
     const id = await submitForm({

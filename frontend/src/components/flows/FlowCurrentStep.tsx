@@ -16,8 +16,10 @@ interface FlowCurrentStepProps {
   answers: FlowAnswers;
   position: FlowPosition;
   submitting: boolean;
-  // True once a submit was tried: pages then show their errors.
+  // True once the current page was left or submit was tried: pages then show their errors.
   submitAttempted: boolean;
+  branchingFields?: ReadonlySet<string>;
+  onNextBlocked?: () => void;
   confirm: Confirm;
   onChange(next: FlowAnswers): void;
   // Save Draft on the services screen and the pages.
@@ -44,12 +46,20 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
 }
 
 function CurrentView(props: FlowCurrentStepProps) {
-  const { formId, pages, answers, position, submitting, submitAttempted, confirm, saveDraft } = props;
+  const { formId, pages, answers, position, submitting, submitAttempted, branchingFields, onNextBlocked, confirm, saveDraft } = props;
   const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit, uploadsDisabled, uploadsDisabledReason } = props;
 
   if (position.section === 'services') {
     return (
-      <FlowServicesView answers={answers} onChange={onChange} confirm={confirm} saveDraft={saveDraft} onNext={onNext} />
+      <FlowServicesView
+        answers={answers}
+        onChange={onChange}
+        confirm={confirm}
+        saveDraft={saveDraft}
+        onNext={onNext}
+        onNextBlocked={onNextBlocked}
+        showErrors={submitAttempted}
+      />
     );
   }
   if (position.section === 'addBuild') {
@@ -69,6 +79,8 @@ function CurrentView(props: FlowCurrentStepProps) {
       saveDraft={saveDraft}
       onDone={isLast ? onSubmit : onNext}
       onRuleAction={onRuleAction}
+      branchingFields={branchingFields}
+      onNextBlocked={onNextBlocked}
       beforeNav={isLast ? beforeSubmit : undefined}
       showErrors={submitAttempted}
       isLast={isLast}

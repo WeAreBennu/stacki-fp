@@ -44,7 +44,7 @@ export function useFlowSubmit({ load, answers, pages, setPosition, onSubmitted, 
     }
     const result = validateFlowSubmission(BUILD_SHEET_FLOW, load.modules, answers);
     if (!result.valid) {
-      const target = firstPageWithErrors(pages, result.errors);
+      const target = firstPageWithErrors(pages, result.blockingErrors);
       if (target) setPosition({ section: target, step: 0 });
       setNotice({ tone: 'error', text: ATTENTION });
       return;

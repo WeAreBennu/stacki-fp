@@ -1,6 +1,7 @@
 // Validates a whole order: envelope shape, then each visible section in order.
 // Returns the cleaned envelope (hidden sections and layout keys dropped).
 import { emptyAnswers, setSectionData } from '@/lib/flows/answers';
+import { blockingSectionErrors, branchingFieldsOf } from '@/lib/flows/branching';
 import { flowAnswersSchema } from '@/lib/flows/flowAnswersSchema';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
 import { validateSection, type SectionValidation } from '@/lib/flows/validateSection';
@@ -16,8 +17,12 @@ import type {
 export type FlowWarning = RuleResult & { section: SectionPath };
 
 export interface FlowValidationResult {
+  // True when no blocking errors remain (non-branching entry errors do not block submit).
   valid: boolean;
+  // All validation errors per section (entry errors and blocking errors), used to flag sections.
   errors: Record<string, Record<string, string>>;
+  // Errors that block submission: envelope shape, services errors, unknown fields, and unanswered branching questions.
+  blockingErrors: Record<string, Record<string, string>>;
   data: FlowAnswers | null;
   warnings: FlowWarning[];
 }
@@ -29,7 +34,21 @@ function envelopeErrors(raw: unknown): FlowValidationResult | null {
   for (const issue of parsed.error.issues) {
     issues[issue.path.join('.')] = issue.message;
   }
-  return { valid: false, errors: { envelope: issues }, data: null, warnings: [] };
+  return {
+    valid: false,
+    errors: { envelope: issues },
+    blockingErrors: { envelope: issues },
+    data: null,
+    warnings: [],
+  };
+}
+
+function unknownFieldErrors(errors: Record<string, string>): Record<string, string> {
+  const unknown: Record<string, string> = {};
+  for (const [key, message] of Object.entries(errors)) {
+    if (message.startsWith('Unknown field: ')) unknown[key] = message;
+  }
+  return unknown;
 }
 
 export function validateFlowSubmission(
@@ -40,6 +59,7 @@ export function validateFlowSubmission(
   const shape = envelopeErrors(raw);
   if (shape) return shape;
   const answers = flowAnswersSchema.parse(raw) as FlowAnswers;
+  const branching = branchingFieldsOf(def, modules);
 
   let cleaned: FlowAnswers = {
     ...emptyAnswers(),
@@ -53,6 +73,7 @@ export function validateFlowSubmission(
     })),
   };
   const errors: Record<string, Record<string, string>> = {};
+  const blockingErrors: Record<string, Record<string, string>> = {};
   const warnings: FlowWarning[] = [];
 
   // Fixed sections first: build sections then read the server-checked start,
@@ -68,10 +89,16 @@ export function validateFlowSubmission(
 
   for (const section of resolveFlow(def, modules, checked)) {
     const result = section.build ? validateSection(section, answers) : (fixed.get(section.path) as SectionValidation);
-    if (Object.keys(result.errors).length > 0) errors[section.path] = result.errors;
+    const blocking = {
+      ...unknownFieldErrors(result.errors),
+      ...blockingSectionErrors(section, answers, branching),
+    };
+    const merged = { ...blocking, ...result.errors };
+    if (Object.keys(merged).length > 0) errors[section.path] = merged;
+    if (Object.keys(blocking).length > 0) blockingErrors[section.path] = blocking;
     warnings.push(...result.warnings.map((w) => ({ ...w, section: section.path })));
     cleaned = setSectionData(cleaned, section.path, result.data);
   }
 
-  return { valid: Object.keys(errors).length === 0, errors, data: cleaned, warnings };
+  return { valid: Object.keys(blockingErrors).length === 0, errors, blockingErrors, data: cleaned, warnings };
 }

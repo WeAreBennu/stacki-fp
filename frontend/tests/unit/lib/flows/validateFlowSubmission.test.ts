@@ -63,7 +63,7 @@ describe('validateFlowSubmission', () => {
     expect(result.data?.builds[0]?.modules.flipChip).toEqual(note);
   });
 
-  it('keys section errors by section path', () => {
+  it('keys non-branching section errors by section path without blocking submit', () => {
     const result = run(
       answersWith({
         start: note,
@@ -72,15 +72,37 @@ describe('validateFlowSubmission', () => {
         builds: [{ ...standardBuild(), modules: { ...standardBuild().modules, dieInfo: {} } }],
       }),
     );
-    expect(result.valid).toBe(false);
+    expect(result.valid).toBe(true);
+    expect(result.blockingErrors).toEqual({});
     expect(Object.keys(result.errors)).toEqual(['build:b_aaaaaaaaaa:dieInfo']);
     expect(result.errors['build:b_aaaaaaaaaa:dieInfo']).toEqual({ 'main.note': expect.any(String) });
   });
 
-  it('reports the order rule under services', () => {
+  it('blocks submit when a visible branching question is unanswered', () => {
+    const bga: Build = {
+      id: 'b_bbbbbbbbbb',
+      type: 'bgaFcCob',
+      name: 'Bga',
+      dieArrival: 'gel_pak',
+      modules: { dieInfo: note, package: {}, marking: note },
+    };
+    const result = run(answersWith({ start: note, furnished: note, ending: note, builds: [bga] }));
+    expect(result.valid).toBe(false);
+    expect(result.blockingErrors).toEqual({
+      'build:b_bbbbbbbbbb:package': { 'package.assembly_type': 'Assembly type is required' },
+    });
+    expect(result.errors['build:b_bbbbbbbbbb:package']).toEqual({
+      'package.assembly_type': 'Assembly type is required',
+    });
+  });
+
+  it('reports the order rule under services as a blocking error', () => {
     const result = run(emptyAnswers());
     expect(result.valid).toBe(false);
     expect(result.errors.services).toEqual({
+      'services.order': 'Choose wafer prep or at least one assembly build',
+    });
+    expect(result.blockingErrors.services).toEqual({
       'services.order': 'Choose wafer prep or at least one assembly build',
     });
   });
@@ -90,6 +112,7 @@ describe('validateFlowSubmission', () => {
     expect(result.valid).toBe(false);
     expect(result.data).toBeNull();
     expect(result.errors.envelope).toBeDefined();
+    expect(result.blockingErrors.envelope).toBeDefined();
   });
 
   it('reports envelope issues by their joined path', () => {
@@ -99,7 +122,7 @@ describe('validateFlowSubmission', () => {
     expect(Object.keys(result.errors.envelope ?? {})).toContain('builds.0.id');
   });
 
-  it('collects rule warnings per section, and rule errors block the order', () => {
+  it('collects rule warnings and rule errors per section without blocking submit', () => {
     const withRules = testModules();
     const marking = withRules['marking'];
     withRules['marking'] = {
@@ -116,7 +139,8 @@ describe('validateFlowSubmission', () => {
     expect(result.warnings).toEqual([
       { ruleId: 'w', key: 'main.note', severity: 'warning', message: 'Check note', section: 'build:b_aaaaaaaaaa:marking' },
     ]);
-    expect(result.valid).toBe(false);
+    expect(result.valid).toBe(true);
+    expect(result.blockingErrors).toEqual({});
     expect(result.errors['build:b_aaaaaaaaaa:marking']).toEqual({ 'main.note': 'Differs' });
   });
 });

@@ -28,7 +28,10 @@ const DIAMOND_CLASSES: Record<SectionStatus, string> = {
 };
 
 const ITEM =
-  'grid w-full min-h-11 grid-cols-[16px_1fr] items-start gap-x-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors duration-150 hover:bg-accent aria-[current=step]:bg-card aria-[current=step]:font-semibold aria-[current=step]:shadow-[inset_0_0_0_1px_var(--primary)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent';
+  'grid w-full min-h-11 grid-cols-[16px_1fr_auto] items-start gap-x-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors duration-150 hover:bg-accent aria-[current=step]:bg-card aria-[current=step]:font-semibold aria-[current=step]:shadow-[inset_0_0_0_1px_var(--primary)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent';
+
+const ERROR_BADGE =
+  'mt-0.5 inline-flex size-5 items-center justify-center rounded-full bg-destructive text-xs leading-none font-bold text-destructive-foreground';
 
 interface OutlineListProps {
   items: OutlineItem[];
@@ -65,11 +68,15 @@ export function OutlineList({ items, current, canJump, onJump }: OutlineListProp
           <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
             {run.items.map((item) => {
               const enabled = canJump || ALWAYS_OPEN.includes(item.path);
+              const hasErrors = item.status === 'needs_attention';
+              const label = hasErrors
+                ? `${item.title}, ${STATUS_TEXT[item.status]}, has errors`
+                : `${item.title}, ${STATUS_TEXT[item.status]}`;
               return (
                 <li key={item.path}>
                   <button
                     type="button"
-                    aria-label={`${item.title}, ${STATUS_TEXT[item.status]}`}
+                    aria-label={label}
                     aria-current={item.path === current ? 'step' : undefined}
                     disabled={!enabled}
                     onClick={() => onJump(item.path)}
@@ -77,6 +84,11 @@ export function OutlineList({ items, current, canJump, onJump }: OutlineListProp
                   >
                     <span aria-hidden="true" className={`${DIAMOND} ${DIAMOND_CLASSES[item.status]}`} />
                     <span>{item.title}</span>
+                    {hasErrors && (
+                      <span aria-hidden="true" className={ERROR_BADGE}>
+                        !
+                      </span>
+                    )}
                     <span className="col-start-2 text-xs leading-4 font-normal text-muted-foreground">
                       {STATUS_TEXT[item.status]}
                     </span>
