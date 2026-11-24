@@ -285,4 +285,39 @@ describe('FormFileUpload', () => {
 
     expect(clickSpy).toHaveBeenCalled();
   });
+
+  it('should disable input, button, and drag-and-drop and show disabledReason when disabled', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <FormFileUpload
+        {...defaultProps}
+        onChange={onChange}
+        disabled
+        disabledReason="File uploads are disabled for ITAR builds."
+      />,
+    );
+
+    const input = screen.getByLabelText(/upload files file input/i) as HTMLInputElement;
+    const uploadButton = screen.getByRole('button', { name: /upload a file/i });
+    const reason = screen.getByText('File uploads are disabled for ITAR builds.');
+
+    expect(input).toBeDisabled();
+    expect(uploadButton).toBeDisabled();
+    expect(reason).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-describedby', reason.id);
+
+    const dropzone = input.parentElement as HTMLElement;
+    const file = createFile('test.txt', 512);
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(file);
+
+    dropzone.dispatchEvent(new Event('dragenter', { bubbles: true }));
+    const dropEvent = new Event('drop', { bubbles: true });
+    Object.defineProperty(dropEvent, 'dataTransfer', { value: dataTransfer });
+    dropzone.dispatchEvent(dropEvent);
+
+    await user.click(uploadButton);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

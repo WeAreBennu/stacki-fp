@@ -30,6 +30,8 @@ interface FlowCurrentStepProps {
   onRuleAction?: (action: RuleAction) => void;
   // Shown on the last page only, above Submit.
   beforeSubmit?: ReactNode;
+  uploadsDisabled?: boolean;
+  uploadsDisabledReason?: string;
 }
 
 // Wraps the current view so a change of section scrolls to it and focuses its heading.
@@ -40,7 +42,7 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
 
 function CurrentView(props: FlowCurrentStepProps) {
   const { formId, pages, answers, position, submitting, submitAttempted, confirm, saveDraft } = props;
-  const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit } = props;
+  const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit, uploadsDisabled, uploadsDisabledReason } = props;
 
   if (position.section === 'services') {
     return (
@@ -68,6 +70,8 @@ function CurrentView(props: FlowCurrentStepProps) {
       showErrors={submitAttempted}
       isLast={isLast}
       submitting={submitting}
+      uploadsDisabled={uploadsDisabled}
+      uploadsDisabledReason={uploadsDisabledReason}
     />
   );
 }

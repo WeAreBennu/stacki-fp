@@ -2,6 +2,7 @@
 // context it renders and validates against, and the check run on Next.
 // Pure: reads its arguments only.
 import { sectionData } from '@/lib/flows/answers';
+import { isItarOrder } from '@/lib/flows/itar';
 import { linkedSectionData } from '@/lib/flows/sectionLinks';
 import { pendingLinkErrors } from '@/lib/forms/linkedFields';
 import type { FlowPage } from '@/lib/flows/pages';
@@ -45,7 +46,7 @@ function stepErrors({ step, data, context }: PageStep): Record<string, string> {
   const fields = step.fields.filter((field) => shouldShowField(field, context));
   const stepData = data[step.id] ?? {};
   return {
-    ...validateStepFields(fields, stepData).errors,
+    ...validateStepFields(fields, stepData, { skipFileRequired: isItarOrder(context.scope) }).errors,
     ...validateGroupFields(fields, stepData, data),
     ...pendingLinkErrors(fields, stepData, context),
   };

@@ -32,6 +32,8 @@ interface FlowPageViewProps {
   beforeNav?: ReactNode;
   isLast: boolean;
   submitting: boolean;
+  uploadsDisabled?: boolean;
+  uploadsDisabledReason?: string;
 }
 
 const NO_ERRORS: Record<string, string> = {};
@@ -52,7 +54,19 @@ function scrollToFirstInvalid(container: HTMLElement | null): void {
 const hasErrors = (errors: PageErrors): boolean => Object.values(errors).some((fields) => Object.keys(fields).length > 0);
 
 export function FlowPageView({
-  page, formId, answers, onChange, saveDraft, onDone, onRuleAction, beforeNav, showErrors, isLast, submitting,
+  page,
+  formId,
+  answers,
+  onChange,
+  saveDraft,
+  onDone,
+  onRuleAction,
+  beforeNav,
+  showErrors,
+  isLast,
+  submitting,
+  uploadsDisabled,
+  uploadsDisabledReason,
 }: FlowPageViewProps) {
   const card = useRef<HTMLDivElement>(null);
   const steps = pageSteps(page, answers, formId);
@@ -97,6 +111,8 @@ export function FlowPageView({
                   layout="columns"
                   ruleResults={ruleResults[entry.key]}
                   onRuleAction={onRuleAction}
+                  uploadsDisabled={uploadsDisabled}
+                  uploadsDisabledReason={uploadsDisabledReason}
                 />
               </section>
             ))}

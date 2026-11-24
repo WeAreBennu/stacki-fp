@@ -16,6 +16,8 @@ interface FormFileUploadProps {
   required?: boolean;
   helpText?: string;
   error?: string;
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 export function FormFileUpload({
@@ -30,6 +32,8 @@ export function FormFileUpload({
   required,
   helpText,
   error,
+  disabled = false,
+  disabledReason,
 }: FormFileUploadProps) {
   const [dragActive, setDragActive] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -73,6 +77,7 @@ export function FormFileUpload({
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (disabled) return;
     if (e.type === 'dragenter' || e.type === 'dragover') {
       setDragActive(true);
     } else {
@@ -85,6 +90,7 @@ export function FormFileUpload({
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
+    if (disabled) return;
     handleFiles(e.dataTransfer.files);
   };
 
@@ -110,6 +116,8 @@ export function FormFileUpload({
   };
 
   const displayError = validationError || error;
+  const reasonId = disabled && disabledReason ? `${name}-disabled-reason` : undefined;
+  const describedBy = [displayError ? `${name}-error` : '', reasonId ?? ''].filter(Boolean).join(' ') || undefined;
 
   return (
     <FormField label={label} name={name} required={required} helpText={helpText} error={displayError}>
@@ -117,7 +125,11 @@ export function FormFileUpload({
         <div
           className={cn(
             'relative rounded-lg border border-dashed p-6 transition-colors duration-150',
-            dragActive ? 'border-primary bg-accent' : 'border-input hover:border-primary'
+            disabled
+              ? 'cursor-not-allowed border-input bg-muted/40 opacity-60'
+              : dragActive
+                ? 'border-primary bg-accent'
+                : 'border-input hover:border-primary'
           )}
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
@@ -130,15 +142,22 @@ export function FormFileUpload({
             id={name}
             accept={accept}
             multiple={multiple}
+            disabled={disabled}
             onChange={handleChange}
             className="sr-only"
             aria-label={`${label} file input`}
-            aria-describedby={displayError ? `${name}-error` : undefined}
+            aria-describedby={describedBy}
           />
           <div className="flex flex-col items-center gap-1 text-center text-muted-foreground">
             <Upload className="size-4" aria-hidden="true" />
             <div className="flex flex-wrap items-center justify-center gap-1 text-sm">
-              <Button type="button" variant="link" onClick={handleClick} className="h-auto p-0 font-semibold">
+              <Button
+                type="button"
+                variant="link"
+                disabled={disabled}
+                onClick={handleClick}
+                className="h-auto p-0 font-semibold"
+              >
                 Upload {multiple ? 'files' : 'a file'}
               </Button>
               <p>or drag and drop</p>
@@ -155,6 +174,12 @@ export function FormFileUpload({
             )}
           </div>
         </div>
+
+        {reasonId && (
+          <p id={reasonId} className="text-xs text-muted-foreground">
+            {disabledReason}
+          </p>
+        )}
 
         {value.length > 0 && (
           <ul className="flex flex-col gap-1" role="list" aria-label="Uploaded files">

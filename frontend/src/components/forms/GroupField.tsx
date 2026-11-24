@@ -29,6 +29,8 @@ interface GroupFieldProps {
   // Row errors keyed "[<row index>].<child id>" and "[shared].<child id>".
   rowErrors?: Record<string, string>;
   context: EvaluationContext;
+  uploadsDisabled?: boolean;
+  uploadsDisabledReason?: string;
 }
 
 export function GroupField({
@@ -40,6 +42,8 @@ export function GroupField({
   error,
   rowErrors,
   context,
+  uploadsDisabled,
+  uploadsDisabledReason,
 }: GroupFieldProps) {
   const rows = normalizeRows(field, value);
   const { max, min } = groupLimits(field);
@@ -90,6 +94,8 @@ export function GroupField({
           onChange={(next) => onChange(setChildInAllRows(rows, child.id, next))}
           error={rowErrors?.[`[shared].${child.id}`]}
           context={context}
+          uploadsDisabled={uploadsDisabled}
+          uploadsDisabledReason={uploadsDisabledReason}
         />
       ))}
       {rows.map((row, index) => (
@@ -105,6 +111,8 @@ export function GroupField({
           context={context}
           onChildChange={changeChild}
           onRemove={removeRow}
+          uploadsDisabled={uploadsDisabled}
+          uploadsDisabledReason={uploadsDisabledReason}
         />
       ))}
       <Button
