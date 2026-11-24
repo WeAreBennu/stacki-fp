@@ -61,7 +61,7 @@ export function filledBuild(type: BuildType, dieArrival: DieArrival): Build {
 export function filledOrder(build: Build | null, waferPrep = false): FlowAnswers {
   return {
     ...emptyAnswers(),
-    start: filled(BUILD_SHEET_FLOW.start),
+    start: answer(filled(BUILD_SHEET_FLOW.start), { 'order.itar': 'no' }),
     services: { waferPrep },
     furnished: filled(BUILD_SHEET_FLOW.furnished),
     waferPrep: waferPrep ? filled(BUILD_SHEET_FLOW.waferPrep) : null,

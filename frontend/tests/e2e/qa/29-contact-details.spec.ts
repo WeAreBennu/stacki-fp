@@ -86,13 +86,15 @@ test.describe('29. Contact details', () => {
     await setContact(PROXY);
   });
 
-  test('a new build sheet starts with the own phone and own secondary contact', async ({ fresh }) => {
+  test('a new build sheet starts with the own name, email, phone and secondary contact', async ({ fresh }) => {
     await clearClient(formId);
     const page = await fresh('client1');
     await openContacts(page);
+    await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Your email' })).toHaveValue(CLIENT);
     await expect(page.getByRole('textbox', { name: 'Your phone' })).toHaveValue(PROXY.phone);
-    await expect(page.getByRole('textbox', { name: 'Name' }).first()).toHaveValue(PROXY.secondary_contact_name);
-    await expect(page.getByRole('textbox', { name: 'Email' }).first()).toHaveValue(PROXY.secondary_contact_email);
+    await expect(page.getByRole('textbox', { name: 'Name', exact: true }).first()).toHaveValue(PROXY.secondary_contact_name);
+    await expect(page.getByRole('textbox', { name: 'Email', exact: true }).first()).toHaveValue(PROXY.secondary_contact_email);
   });
 
   test('an existing draft keeps its own header values', async ({ fresh }) => {

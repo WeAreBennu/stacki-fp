@@ -9,7 +9,7 @@ import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import * as Sentry from '@sentry/astro';
 import { companyMainContact, userCompany } from '@/lib/companies/companyQueries';
 import { NO_COMPANY_MESSAGE } from '@/lib/flows/companyGuard';
-import { getOwnContact } from '@/lib/users/ownContact';
+import { getOwnContact, getOwnIdentity } from '@/lib/users/ownContact';
 import { EMPTY_CONTACT } from '@/lib/validation/accountContact';
 
 vi.mock('@sentry/astro', () => ({ captureException: vi.fn() }));
@@ -27,7 +27,7 @@ vi.mock('@/lib/flows/flowDrafts', () => ({
 vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({ service: true })) }));
 vi.mock('@/lib/companies/companyQueries', () => ({ userCompany: vi.fn(), companyMainContact: vi.fn() }));
 
-vi.mock('@/lib/users/ownContact', () => ({ getOwnContact: vi.fn() }));
+vi.mock('@/lib/users/ownContact', () => ({ getOwnContact: vi.fn(), getOwnIdentity: vi.fn() }));
 
 vi.mock('@/lib/flows/migrateFlowAnswers', () => ({
   migrateFlowAnswers: vi.fn((answers: unknown) => answers),
@@ -60,6 +60,7 @@ describe('loadFlowResponse', () => {
     vi.mocked(userCompany).mockResolvedValue({ id: 'c1', name: 'Acme Inc', main_contact_id: null } as any);
     vi.mocked(companyMainContact).mockResolvedValue(null);
     vi.mocked(getOwnContact).mockResolvedValue(EMPTY_CONTACT);
+    vi.mocked(getOwnIdentity).mockResolvedValue(null);
   });
 
   it('returns 404 when there is no build sheet flow', async () => {
@@ -103,20 +104,26 @@ describe('loadFlowResponse', () => {
     expect(body.answers.start).toEqual({ contacts: { company_name: 'Acme Inc' } });
   });
 
-  it("prefills the user's own phone and secondary contact over the main contact (#125)", async () => {
-    const fields = ['your_phone', 'add_secondary', 'secondary_contacts'].map((id) => ({ id, type: 'text', label: id }));
+  it("prefills the user's own name, email, phone and secondary contact over the main contact (#125, #222)", async () => {
+    const fields = ['your_name', 'your_email', 'your_phone', 'add_secondary', 'secondary_contacts'].map((id) => ({ id, type: 'text', label: id }));
     const start = { slug: 'shared-start', name: 'Start', revision: 3, steps: [{ id: 'contacts', title: 'Contacts', fields }] };
     vi.mocked(loadPinnedModules).mockResolvedValue({ 'shared-start': start } as any);
     vi.mocked(companyMainContact).mockResolvedValue({ id: 'u2', email: 'g@acme.example', first_name: 'Grace', last_name: null, is_active: true });
     const own = { phone: '+1 512', secondary_contact_name: 'Alan', secondary_contact_email: 'alan@acme.example', secondary_contact_phone: null };
     vi.mocked(getOwnContact).mockResolvedValue(own);
+    vi.mocked(getOwnIdentity).mockResolvedValue({ email: 'ada@acme.example', first_name: 'Ada', last_name: 'Lovelace' });
 
     const body = await bodyOf(await loadFlowResponse(user));
 
     expect(getOwnContact).toHaveBeenCalledWith({ service: true }, 'user-1');
+    expect(getOwnIdentity).toHaveBeenCalledWith({ service: true }, 'user-1');
     expect(body.accountContact).toEqual(own);
     expect(body.answers.start.contacts).toEqual({
-      your_phone: '+1 512', add_secondary: 'yes', secondary_contacts: [{ contact_name: 'Alan', contact_email: 'alan@acme.example' }],
+      your_name: 'Ada Lovelace',
+      your_email: 'ada@acme.example',
+      your_phone: '+1 512',
+      add_secondary: 'yes',
+      secondary_contacts: [{ contact_name: 'Alan', contact_email: 'alan@acme.example' }],
     });
   });
 
@@ -138,6 +145,7 @@ describe('loadFlowResponse', () => {
     });
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 1 });
     expect(companyMainContact).not.toHaveBeenCalled();
+    expect(getOwnIdentity).not.toHaveBeenCalled();
   });
 
   it('treats a draft without a flow version as version 1', async () => {

@@ -24,6 +24,8 @@ interface StepFieldsProps {
   // The step's cross-field rule results, and what their action buttons do.
   ruleResults?: readonly RuleResult[];
   onRuleAction?: (action: RuleAction) => void;
+  uploadsDisabled?: boolean;
+  uploadsDisabledReason?: string;
 }
 
 const NO_RESULTS: readonly RuleResult[] = [];
@@ -39,7 +41,16 @@ const cellClass = (field: FormField): string | undefined =>
   FULL_WIDTH_TYPES.has(field.type) ? 'min-w-0 md:col-span-2' : 'min-w-0';
 
 export function StepFields({
-  step, stepData, errors, onFieldChange, context, layout, ruleResults = NO_RESULTS, onRuleAction,
+  step,
+  stepData,
+  errors,
+  onFieldChange,
+  context,
+  layout,
+  ruleResults = NO_RESULTS,
+  onRuleAction,
+  uploadsDisabled,
+  uploadsDisabledReason,
 }: StepFieldsProps) {
   const visibleFields = step.fields.filter(field => shouldShowField(field, context));
   // A link into a fixed section gets an "Open" button that goes there.
@@ -68,6 +79,8 @@ export function StepFields({
             onOpenLinkSource={openSource(field)}
             unsure={isUnsure(field, stepData)}
             onUnsureChange={(unsure) => onFieldChange(unsureKeyOf(field.id), unsure)}
+            uploadsDisabled={uploadsDisabled}
+            uploadsDisabledReason={uploadsDisabledReason}
           />
         </div>
       ))}

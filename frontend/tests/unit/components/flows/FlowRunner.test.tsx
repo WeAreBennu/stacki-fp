@@ -67,12 +67,12 @@ function renderRunner(
 }
 
 describe('FlowRunner', () => {
-  it('shows the loading state, then the start section with the ITAR notice', async () => {
+  it('shows the loading state, then the start section without an ITAR notice before ITAR is answered', async () => {
     renderRunner(emptyAnswers());
     expect(screen.getByText('Loading build sheet...')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'QP Build Sheet' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Shared Start' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'ITAR-controlled data' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'ITAR-controlled data' })).not.toBeInTheDocument();
   });
 
   it('shows the load error when the flow cannot be loaded', async () => {

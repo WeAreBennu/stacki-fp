@@ -1,9 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // The QA checklist suite (tests/e2e/qa) needs the local Supabase stack with
-// the seeded QA accounts, which CI does not have. Its projects only exist
+// the seeded QA accounts and build sheet modules. Its projects only exist
 // when PW_QA=1 (set by `bun run test:e2e:qa`), and the default projects
-// ignore that folder, so `bun run test:e2e` and CI never pick it up.
+// ignore that folder, so `bun run test:e2e` stays fast and separate. CI runs
+// `test:e2e` and `test:e2e:qa` as distinct steps on push to main and
+// workflow_dispatch (see .github/workflows/ci.yml).
 //
 // The suite runs in client sign-in mode `password`. 22-email-links switches
 // the shared setting to `email_link`, so it is its own project that starts

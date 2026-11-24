@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getOwnContact, updateOwnContact } from '@/lib/users/ownContact';
+import { getOwnContact, getOwnIdentity, updateOwnContact } from '@/lib/users/ownContact';
 import { EMPTY_CONTACT } from '@/lib/validation/accountContact';
 
 const FIELDS = 'phone, secondary_contact_name, secondary_contact_email, secondary_contact_phone';
@@ -10,6 +10,7 @@ function builder(result: unknown) {
   const b: Record<string, unknown> = {};
   for (const m of ['select', 'update', 'eq']) b[m] = vi.fn(() => b);
   b.single = vi.fn(async () => result);
+  b.maybeSingle = vi.fn(async () => result);
   return b as Record<string, ReturnType<typeof vi.fn>>;
 }
 
@@ -30,6 +31,26 @@ describe('getOwnContact', () => {
   it('throws when the read fails', async () => {
     await expect(getOwnContact(dbOf(builder({ data: null, error: { message: 'boom' } })), 'u1')).rejects.toThrow(
       'Failed to load contact details: boom',
+    );
+  });
+});
+
+describe('getOwnIdentity', () => {
+  it('reads email, first_name and last_name of the given user', async () => {
+    const identity = { email: 'ada@acme.example', first_name: 'Ada', last_name: 'Lovelace' };
+    const read = builder({ data: identity, error: null });
+    expect(await getOwnIdentity(dbOf(read), 'u1')).toEqual(identity);
+    expect(read.select).toHaveBeenCalledWith('email, first_name, last_name');
+    expect(read.eq).toHaveBeenCalledWith('id', 'u1');
+  });
+
+  it('returns null when the profile is missing', async () => {
+    expect(await getOwnIdentity(dbOf(builder({ data: null, error: null })), 'u1')).toBeNull();
+  });
+
+  it('throws when the read fails', async () => {
+    await expect(getOwnIdentity(dbOf(builder({ data: null, error: { message: 'boom' } })), 'u1')).rejects.toThrow(
+      'Failed to load account identity: boom',
     );
   });
 });

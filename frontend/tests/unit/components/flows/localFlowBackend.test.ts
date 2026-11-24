@@ -27,6 +27,15 @@ describe('previewModules', () => {
       expect(pins[slug]).toBe(1);
     }
   });
+
+  it('includes editable your_name, your_email and your_phone fields in Contacts (#222)', () => {
+    const { modules } = previewModules(BUILD_SHEET_MODULES);
+    const contacts = modules['shared-start']?.steps.find((step) => step.id === 'contacts');
+    const ids = contacts?.fields.map((field) => field.id) ?? [];
+    expect(ids).toContain('your_name');
+    expect(ids).toContain('your_email');
+    expect(ids).toContain('your_phone');
+  });
 });
 
 describe('localFlowBackend', () => {
