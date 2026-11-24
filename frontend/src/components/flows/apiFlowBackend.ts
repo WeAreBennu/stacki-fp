@@ -14,7 +14,8 @@ async function load(): Promise<FlowLoadState> {
     if (response.ok) {
       return { state: 'ready', data: (await response.json()) as FlowLoad };
     }
-    if (response.status === 409) {
+    // 409: the pinned version is gone; 403: a client with no company (#199).
+    if (response.status === 409 || response.status === 403) {
       const body = (await response.json()) as { error: string };
       return { state: 'error', message: body.error };
     }

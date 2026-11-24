@@ -9,6 +9,7 @@ import type { RemoveCompanyResult } from './removeCompany';
 
 export const NAME_TAKEN_MESSAGE = 'Another company already has that name';
 export const NOT_FOUND_MESSAGE = 'Company not found';
+export const NOT_A_MEMBER_MESSAGE = 'The main contact must be one of the company users';
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -25,6 +26,9 @@ export function createCompanyResponse(result: CreateCompanyResult): Response {
 
 export function editCompanyResponse(result: EditCompanyResult): Response {
   if (result.ok) return json(result.company);
+  if (result.reason === 'not_member') {
+    return json({ error: NOT_A_MEMBER_MESSAGE, details: [{ path: ['main_contact_id'], message: NOT_A_MEMBER_MESSAGE }] }, 400);
+  }
   return result.reason === 'not_found' ? json({ error: NOT_FOUND_MESSAGE }, 404) : nameTaken();
 }
 

@@ -38,6 +38,24 @@ describe('editCompany', () => {
     expect(await run({ name: 'Globex' }, store)).toEqual({ ok: false, reason: 'name_taken' });
   });
 
+  it('sets a main contact who is one of the company users, and clears it without a check (#199)', async () => {
+    const store = fakeStore();
+    const result = await run({ main_contact_id: 'u1' }, store);
+    expect(store.isMember).toHaveBeenCalledWith('c1', 'u1');
+    expect(store.audit).toHaveBeenCalledWith({ actorId: 'admin-1', action: 'UPDATE', companyId: 'c1', old: { main_contact_id: null }, new: { main_contact_id: 'u1' } });
+    expect(result).toEqual({ ok: true, company: { ...ACME, main_contact_id: 'u1' } });
+    const withContact = fakeStore({ find: vi.fn(async () => ({ ...ACME, main_contact_id: 'u1' })) });
+    await run({ main_contact_id: null }, withContact);
+    expect(withContact.isMember).not.toHaveBeenCalled();
+    expect(withContact.update).toHaveBeenCalledWith('c1', { main_contact_id: null });
+  });
+
+  it('refuses a main contact from outside the company', async () => {
+    const store = fakeStore({ isMember: vi.fn(async () => false) });
+    expect(await run({ main_contact_id: 'u9' }, store)).toEqual({ ok: false, reason: 'not_member' });
+    expect(store.update).not.toHaveBeenCalled();
+  });
+
   it('throws on any other failure', async () => {
     const store = fakeStore({ update: vi.fn(async () => ({ ok: false as const, code: 'XX', message: 'down' })) });
     await expect(run({ name: 'Globex' }, store)).rejects.toThrow('Failed to update company: down');

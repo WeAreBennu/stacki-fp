@@ -7,7 +7,7 @@ import type { CreateCompanyInput, UpdateCompanyInput } from './validation';
 
 export type CompanyWrite = { ok: true; company: Company } | { ok: false; code: string; message: string };
 
-// Who uses a company: its users, and the submissions those users made.
+// Who uses a company: its users, and the submissions made for it.
 export interface CompanyUsage {
   users: number;
   submissions: number;
@@ -28,6 +28,8 @@ export interface CompanyStore {
   update: (id: string, changes: UpdateCompanyInput) => Promise<CompanyWrite>;
   remove: (id: string) => Promise<{ ok: true } | { ok: false; code: string; message: string }>;
   usage: (id: string) => Promise<CompanyUsage>;
+  // Whether the user belongs to the company (#199: main contact).
+  isMember: (companyId: string, userId: string) => Promise<boolean>;
   audit: (entry: CompanyAuditEntry) => Promise<void>;
 }
 

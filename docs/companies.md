@@ -32,21 +32,81 @@ A client company is a row in `companies`; each user points at one through
   from a signed-in user who is not an admin, and My account and the
   first-time account step show the company read-only. An admin sets it when
   creating or editing a user (also on staff accounts).
-- A client must have a company: the create form requires one, and the API
-  refuses clearing a client's company or making a user without one a client.
-  Staff may have none.
+- A client must have a company: the create form requires one, and the user
+  edit (PATCH /api/users/<id>) refuses clearing a client's company or making
+  a user without one a client. Staff may have none. The one deliberate way to
+  leave a client without a company is Remove on the company page (#199,
+  below), an explicit admin action that is audited.
 
 ## Admin pages
 
 - `/admin/companies`: list with search, Add company.
-- `/admin/companies/<slug>`: a sectioned page (Details, Status). The slug is
-  made from the name when the company is added and never changes, so links
-  survive a rename. #199 adds Clients and Submissions sections
-  (`CompanySection`).
+- `/admin/companies/<slug>`: a sectioned page (Details, Clients,
+  Submissions, Status). The slug is made from the name when the company is
+  added and never changes, so links survive a rename.
 - Delete works only for a company with no users and no submissions;
   otherwise the API answers 409 with the counts and the page offers
   Deactivate. A deactivated company is hidden from the company pickers; its
   users and submissions are kept.
+
+## Clients of a company (#199)
+
+`supabase/migrations/20261120120000_company_clients.sql`, the code in
+`frontend/src/lib/companies/clients/` and the section in
+`frontend/src/components/admin/companies/clients/`.
+
+- **Clients section**: the company's users (`company_members()`, a service
+  role function that also reads the last sign-in from `auth.users`) with
+  name, email, status and last sign-in. Admins only
+  (`GET /api/companies/<id>/clients`).
+- **Add client**: a new client account already in the company, through
+  `POST /api/users` with the company set, so the rules of User management
+  apply (a temporary password in `password` mode, an invite email in
+  `email_link` mode). Creating any user is now audited (INSERT, resource
+  type `user`, with the company).
+- **Link existing client**: a client with no company joins this one
+  (`PUT /api/companies/<id>/clients/<userId>`). Only client accounts; staff
+  companies are set on the Users page.
+- **Move**: the same PUT on the target company, for someone who changed
+  employer. The company must be active.
+- **Remove**: `DELETE /api/companies/<id>/clients/<userId>` clears their
+  company. They keep their account and submissions. **Deactivate account**
+  in the same dialog deactivates them instead (they stay in the company).
+- **Main contact**: one of the company's users (`companies.main_contact_id`,
+  set with `PATCH /api/companies/<id>`). The database refuses a main contact
+  from another company, and clears it when that person leaves the company
+  (removed, moved or deleted). The app audits the cleared main contact as a
+  company UPDATE under the admin who moved or removed them, also when the
+  move was made on the Users page.
+- **Audit**: linking, moving and removing are user UPDATEs of `company_id`
+  (old and new); a main contact change is a company UPDATE of
+  `main_contact_id`.
+
+### A client without a company
+
+A client an admin removed from their company cannot open, save or send the
+build sheet: the load, draft save and submit answer 403 with "Your account is
+not linked to a company ... Contact QP" (`frontend/src/lib/flows/companyGuard.ts`),
+and the build sheet page shows that message. This is stricter than only
+blocking a new draft: a submission is recorded under the submitter's
+company, so one without a company could not be filed. Their draft is kept
+and comes back once an admin links them again. Staff are not affected.
+
+### Submissions stay with their company
+
+`build_sheets.company_id` is set by a trigger when a row is inserted, from
+the submitter's company at that moment, and can never change afterwards
+(the trigger refuses it, the service role included). Existing rows were
+backfilled from each submitter's company when the migration ran. Moving a
+user therefore never moves their past submissions. Company usage (the
+delete check) counts submissions by this column, and a company with
+submissions cannot be deleted (`ON DELETE RESTRICT`). The column follows the
+build_sheets row policies: staff read every row, a client their own; clients
+write neither table.
+
+The Submissions section shows the latest five and links
+`/admin/submissions?company=<slug>`: the admin list filtered by company
+(slug in the query string, never an id).
 
 ## Build sheet header prefill
 
@@ -62,8 +122,14 @@ present in the pinned module revision are filled.
 - The values are ordinary answers: the client may change them, and they are
   stored on the draft and the submission as entered. Editing the company
   later never changes a draft or a submission.
-- #125 adds the person-level fields (own phone, secondary contact) by
-  extending `HeaderSource` and `headerValues` in the same file.
+- Main contact (#199): the header has no field for the person filling it in
+  (their own details come from their account) and no primary contact field.
+  So the company's main contact is prefilled as the first secondary contact
+  (name and email), with "Add a secondary contact?" answered yes. It is left
+  out when the person drafting is the main contact, or the main contact is
+  deactivated, and only filled when the pinned module has both fields.
+- #125 adds the person-level fields (own phone) by extending `HeaderSource`
+  and `headerGroups` in the same file.
 - `supabase/migrations/20261119150000_build_sheet_company_header.sql` adds the
   three fields to an existing database as a new shared-start revision; drafts
   stay on the revisions they are pinned to.

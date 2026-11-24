@@ -18,7 +18,7 @@ interface ErrorBody {
 
 const NETWORK_MESSAGE = 'Could not reach the server. Try again.';
 
-async function send<T>(fetcher: CompanyFetcher, url: string, init: RequestInit, fallback: string): Promise<CompanyReply<T>> {
+export async function send<T>(fetcher: CompanyFetcher, url: string, init: RequestInit, fallback: string): Promise<CompanyReply<T>> {
   try {
     const response = await fetcher(url, init);
     if (response.status === 204) return { ok: true, data: undefined as T };
@@ -31,7 +31,7 @@ async function send<T>(fetcher: CompanyFetcher, url: string, init: RequestInit, 
   }
 }
 
-const jsonInit = (method: string, body: unknown): RequestInit => ({
+export const jsonInit = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),

@@ -10,17 +10,20 @@
 //
 // A company change (#198) must name an active company, and a client must
 // keep one: clearing a client's company, or making a user without one a
-// client, is refused (./companyRule.ts).
+// client, is refused (./companyRule.ts). A user who leaves the company they
+// were the main contact of is no longer its main contact (#199); that is
+// audited too (./mainContactLoss.ts).
 
 import type { UpdateUserInput, User } from './types';
 import { companyRefusal, type CompanyRefusal } from './companyRule';
+import { mainContactAtRisk, recordMainContactLoss, type MainContactDeps } from './mainContactLoss';
 
 type Fields = Partial<Record<keyof UpdateUserInput, unknown>>;
 export interface UserChanges { old: Fields; new: Fields }
 
 export type ProfileWrite = { ok: true; user: User } | { ok: false; code: string; message: string };
 
-export interface EditUserDeps {
+export interface EditUserDeps extends MainContactDeps {
   getProfile: (id: string) => Promise<User | null>;
   emailTaken: (email: string, exceptId: string) => Promise<boolean>;
   // Throws on any failure other than the email being taken.
@@ -74,6 +77,7 @@ export async function editUser(
   const email = changes.new.email as string | undefined;
   if (email && !(await changeSignInEmail(deps, userId, email))) return { ok: false, reason: 'email_taken' };
 
+  const lostContact = await mainContactAtRisk(deps, userId, changes.new);
   const write = await deps.updateProfile(userId, changes.new as UpdateUserInput);
   if (!write.ok) {
     const rollbackError = email ? await restoreEmail(deps, before) : null;
@@ -83,5 +87,6 @@ export async function editUser(
   }
 
   await deps.audit({ actorId, userId, ...changes });
+  await recordMainContactLoss(deps, { actorId, userId, companyId: lostContact });
   return { ok: true, user: write.user };
 }

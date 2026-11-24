@@ -72,6 +72,8 @@ export interface SubmissionFilters {
   search?: string;
   status?: SubmissionStatus[];
   user_id?: string;
+  // A company slug (#199): only the submissions made for that company.
+  company?: string;
   date_from?: string;
   date_to?: string;
   page?: number;
@@ -84,6 +86,9 @@ export interface SubmissionListResponse {
   page: number;
   limit: number;
   totalPages: number;
+  // Set when the list is filtered by company: that company, or null when
+  // the slug names none.
+  company?: { id: string; name: string; slug: string } | null;
 }
 
 export interface UpdateSubmissionInput {

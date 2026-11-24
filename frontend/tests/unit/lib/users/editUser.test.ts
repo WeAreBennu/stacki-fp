@@ -28,6 +28,8 @@ function deps(overrides: Partial<EditUserDeps> = {}): EditUserDeps {
     companyAssignable: vi.fn(async () => true),
     updateProfile: vi.fn(async (_id, changes) => ({ ok: true as const, user: { ...before, ...changes } })),
     audit: vi.fn(async () => {}),
+    mainContactCompany: vi.fn(async () => null),
+    auditMainContactCleared: vi.fn(async () => {}),
     ...overrides,
   };
 }
@@ -152,5 +154,28 @@ describe('editUser: email', () => {
   it('throws on a unique violation that is not about the email', async () => {
     const d = deps({ updateProfile: vi.fn(async () => ({ ok: false as const, code: '23505', message: 'dup' })) });
     await expect(run({ first_name: 'Ada' }, d)).rejects.toThrow('Failed to update user: dup');
+  });
+});
+
+describe('editUser: main contact (#199)', () => {
+  it('audits the cleared main contact when the main contact moves to another company', async () => {
+    const d = deps({ mainContactCompany: vi.fn(async () => 'c1') });
+    await run({ company_id: '2b1c1f8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f' }, d);
+    expect(d.mainContactCompany).toHaveBeenCalledWith('u1');
+    expect(d.auditMainContactCleared).toHaveBeenCalledWith({ actorId: 'admin1', userId: 'u1', companyId: 'c1' });
+  });
+
+  it('does not look for a main contact when the company is not changing', async () => {
+    const d = deps();
+    await run({ first_name: 'Ada' }, d);
+    expect(d.mainContactCompany).not.toHaveBeenCalled();
+    expect(d.auditMainContactCleared).not.toHaveBeenCalled();
+  });
+
+  it('audits nothing more when the user was not a main contact', async () => {
+    const d = deps();
+    await run({ company_id: '2b1c1f8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f' }, d);
+    expect(d.mainContactCompany).toHaveBeenCalled();
+    expect(d.auditMainContactCleared).not.toHaveBeenCalled();
   });
 });

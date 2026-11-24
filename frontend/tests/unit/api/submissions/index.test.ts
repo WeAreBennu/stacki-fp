@@ -7,10 +7,10 @@ vi.mock('@/lib/submissions/submissionService', () => ({
 import { GET } from '@/pages/api/submissions/index';
 import { listSubmissions } from '@/lib/submissions/submissionService';
 
-function ctx(user: any) {
+function ctx(user: any, query = '') {
   return {
     locals: { user },
-    url: new URL('http://localhost/api/submissions'),
+    url: new URL(`http://localhost/api/submissions${query}`),
   } as any;
 }
 
@@ -33,5 +33,11 @@ describe('GET /api/submissions', () => {
     } as any);
     const response = await GET(ctx({ id: '1', email: 'a@b.com', role: 'admin' }));
     expect(response.status).toBe(200);
+  });
+
+  it('passes the company slug filter on (#199)', async () => {
+    vi.mocked(listSubmissions).mockResolvedValue({ submissions: [], total: 0, page: 1, limit: 5, totalPages: 0 } as any);
+    await GET(ctx({ id: '1', email: 'a@b.com', role: 'admin' }, '?company=acme-inc&limit=5'));
+    expect(listSubmissions).toHaveBeenCalledWith(expect.objectContaining({ company: 'acme-inc', limit: 5 }));
   });
 });

@@ -1,6 +1,7 @@
 // The Supabase I/O behind editUser, on the service-role client: profile
 // reads and writes, the sign-in email through the admin API (confirmed at
-// once, so the user signs in with it straight away), and the audit entry.
+// once, so the user signs in with it straight away), the audit entries, and
+// the company a user is main contact of (#199).
 
 import type { createServerClient } from '@/lib/db/supabase';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
@@ -41,6 +42,22 @@ export function editUserDeps(supabase: ServiceClient): EditUserDeps {
     },
 
     companyAssignable: (companyId) => companyAssignable(supabase, companyId),
+
+    async mainContactCompany(userId) {
+      const { data, error } = await supabase.from('companies').select('id').eq('main_contact_id', userId).maybeSingle();
+      if (error) throw new Error(`Failed to check the main contact: ${error.message}`);
+      return (data as { id: string } | null)?.id ?? null;
+    },
+
+    auditMainContactCleared: ({ actorId, userId, companyId }) =>
+      createAuditLogEntry({
+        user_id: actorId,
+        action: 'UPDATE',
+        resource_type: 'company',
+        resource_id: companyId,
+        old_data: { main_contact_id: userId },
+        new_data: { main_contact_id: null },
+      }),
 
     audit: ({ actorId, userId, old, new: next }) =>
       createAuditLogEntry({

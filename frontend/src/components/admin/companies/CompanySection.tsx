@@ -1,6 +1,5 @@
 // One titled section of a company's page (/admin/companies/<slug>): a
-// labelled region. Details and Status now; #199 adds Clients and
-// Submissions as further sections.
+// labelled region: Details, Clients, Submissions and Status.
 
 import type { ReactNode } from 'react';
 

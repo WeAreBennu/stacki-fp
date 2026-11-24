@@ -72,7 +72,7 @@ describe('POST /api/users', () => {
     expect(companyAssignable).toHaveBeenCalledWith({}, COMPANY);
     expect(createUser).toHaveBeenCalledWith(
       { email: 'new@example.com', role: 'client', company_id: COMPANY },
-      { mode: 'email_link', inviteRedirectTo: 'http://localhost:4321/auth/confirm' }
+      { mode: 'email_link', inviteRedirectTo: 'http://localhost:4321/auth/confirm', actorId: '1' }
     );
   });
 

@@ -12,6 +12,8 @@ import { clientModules } from '@/lib/flows/clientModules';
 import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors';
 import { getFlowDraft, saveFlowDraft } from '@/lib/flows/flowDrafts';
 import { jsonResponse } from '@/lib/flows/flowResponses';
+import { companyRefusal } from '@/lib/flows/companyGuard';
+import { createServerClient } from '@/lib/db/supabase';
 import { loadPinnedModules } from '@/lib/flows/flowService';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import { validateFlowSubmission } from '@/lib/flows/validateFlowSubmission';
@@ -39,6 +41,9 @@ export async function saveFlowDraftResponse(
   body: unknown,
 ): Promise<Response> {
   try {
+    const refusal = await companyRefusal(createServerClient(), user);
+    if (refusal) return refusal;
+
     const parsed = saveBodySchema.safeParse(body);
     if (!parsed.success) return validationFailed(issueDetails(parsed.error, 'body'));
 
@@ -75,6 +80,9 @@ export async function submitFlowResponse(
   body: unknown,
 ): Promise<Response> {
   try {
+    const refusal = await companyRefusal(createServerClient(), user);
+    if (refusal) return refusal;
+
     const envelope = (body ?? {}) as { data?: unknown; pins?: unknown };
     const draft = await getFlowDraft(schema.id, user.id);
     const pins = draft?.module_revisions ?? parsePins(envelope.pins);

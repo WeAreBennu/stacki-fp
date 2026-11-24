@@ -9,6 +9,9 @@ import { getFlowDraft, saveFlowDraft } from '@/lib/flows/flowDrafts';
 import * as Sentry from '@sentry/astro';
 
 vi.mock('@sentry/astro', () => ({ captureException: vi.fn() }));
+vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({ service: true })) }));
+const { companyRefusal } = vi.hoisted(() => ({ companyRefusal: vi.fn() }));
+vi.mock('@/lib/flows/companyGuard', () => ({ companyRefusal }));
 
 vi.mock('@/lib/forms/formService', () => ({ submitForm: vi.fn() }));
 
@@ -41,6 +44,7 @@ async function bodyOf(response: Response) {
 describe('saveFlowDraftResponse', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    companyRefusal.mockResolvedValue(null);
     vi.mocked(getFlowDraft).mockResolvedValue(null);
     vi.mocked(loadPinnedModules).mockResolvedValue(modules as any);
     vi.mocked(saveFlowDraft).mockResolvedValue(savedDraft as any);
@@ -156,5 +160,13 @@ describe('saveFlowDraftResponse', () => {
     expect(await bodyOf(response)).toEqual({
       error: 'An unexpected error occurred. Please try again.',
     });
+  });
+
+  it('refuses a client without a company before anything else (#199)', async () => {
+    const refused = new Response('{}', { status: 403 });
+    companyRefusal.mockResolvedValueOnce(refused);
+    expect(await saveFlowDraftResponse(schema, user, bodyWith())).toBe(refused);
+    expect(companyRefusal).toHaveBeenCalledWith({ service: true }, user);
+    expect(getFlowDraft).not.toHaveBeenCalled();
   });
 });

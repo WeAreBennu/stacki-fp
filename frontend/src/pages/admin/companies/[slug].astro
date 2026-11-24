@@ -6,17 +6,19 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { CompanyPage } from '@/components/admin/companies/CompanyPage';
 import { companyBySlug } from '@/lib/companies/companyQueries';
 import { createServerClient } from '@/lib/db/supabase';
+import { getClientSignInMode } from '@/lib/auth/clientSignInModeStore';
 import { eyebrow } from '@/components/ui/traveler';
 
 export const prerender = false;
 
 const company = await companyBySlug(createServerClient(), Astro.params.slug ?? '');
 if (!company) Astro.response.status = 404;
+const mode = company ? await getClientSignInMode() : undefined;
 ---
 
 <BaseLayout title={company ? company.name : 'Company not found'}>
   {company ? (
-    <CompanyPage client:load company={company} />
+    <CompanyPage client:load company={company} mode={mode} />
   ) : (
     <main class="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-4 py-12 sm:px-8">
       <p class={eyebrow}>Not found</p>

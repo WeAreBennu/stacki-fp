@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { activeCompanyOptions, companyAssignable, companyBySlug, listCompanies, userCompany } from '@/lib/companies/companyQueries';
+import { activeCompanyOptions, companyAssignable, companyBySlug, companyMainContact, listCompanies, userCompany } from '@/lib/companies/companyQueries';
 import { builder, failed, ok } from './supabaseBuilder';
 
 const from = vi.fn();
@@ -51,5 +51,17 @@ describe('company queries', () => {
     expect(await companyAssignable(supabase, 'c1')).toBe(false);
     from.mockReturnValue(builder(failed('down')));
     await expect(companyAssignable(supabase, 'c1')).rejects.toThrow('Failed to check company: down');
+  });
+
+  it('reads the main contact of a company, or nothing without one (#199)', async () => {
+    const read = builder(ok({ id: 'u2' }));
+    from.mockReturnValue(read);
+    expect(await companyMainContact(supabase, { main_contact_id: 'u2' })).toEqual({ id: 'u2' });
+    expect(read.eq).toHaveBeenCalledWith('id', 'u2');
+    expect(await companyMainContact(supabase, { main_contact_id: null })).toBeNull();
+    expect(await companyMainContact(supabase, null)).toBeNull();
+    expect(from).toHaveBeenCalledTimes(1);
+    from.mockReturnValue(builder(failed('down')));
+    await expect(companyMainContact(supabase, { main_contact_id: 'u2' })).rejects.toThrow('Failed to get the main contact: down');
   });
 });

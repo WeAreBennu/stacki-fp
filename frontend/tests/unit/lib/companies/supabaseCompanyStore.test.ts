@@ -49,22 +49,33 @@ describe('supabaseCompanyStore', () => {
     expect(await store.remove('c1')).toEqual({ ok: false, code: '', message: 'odd' });
   });
 
-  it('counts the users and their submissions', async () => {
+  it('counts the users and the submissions made for the company', async () => {
     const sheets = builder({ count: 3, error: null });
     from.mockReturnValueOnce(builder(ok([{ id: 'u1' }, { id: 'u2' }]))).mockReturnValueOnce(sheets);
     expect(await store.usage('c1')).toEqual({ users: 2, submissions: 3 });
-    expect(sheets.in).toHaveBeenCalledWith('user_id', ['u1', 'u2']);
-    from.mockReturnValueOnce(builder(ok([{ id: 'u1' }]))).mockReturnValueOnce(builder({ count: null, error: null }));
-    expect(await store.usage('c1')).toEqual({ users: 1, submissions: 0 });
+    expect(sheets.eq).toHaveBeenCalledWith('company_id', 'c1');
+    from.mockReturnValueOnce(builder(ok([]))).mockReturnValueOnce(builder({ count: null, error: null }));
+    expect(await store.usage('c1')).toEqual({ users: 0, submissions: 0 });
   });
 
-  it('skips the submission count for a company without users, and throws on failures', async () => {
-    from.mockReturnValueOnce(builder(ok([])));
-    expect(await store.usage('c1')).toEqual({ users: 0, submissions: 0 });
+  it('throws when a count fails', async () => {
     from.mockReturnValueOnce(builder(failed('down')));
     await expect(store.usage('c1')).rejects.toThrow('Failed to count users: down');
     from.mockReturnValueOnce(builder(ok([{ id: 'u1' }]))).mockReturnValueOnce(builder({ count: null, error: { message: 'down' } }));
     await expect(store.usage('c1')).rejects.toThrow('Failed to count submissions: down');
+  });
+
+  it('tells whether a user belongs to the company (#199)', async () => {
+    const read = builder(ok({ id: 'u1' }));
+    from.mockReturnValue(read);
+    expect(await store.isMember('c1', 'u1')).toBe(true);
+    expect(from).toHaveBeenCalledWith('profiles');
+    expect(read.eq).toHaveBeenCalledWith('id', 'u1');
+    expect(read.eq).toHaveBeenCalledWith('company_id', 'c1');
+    from.mockReturnValue(builder(ok(null)));
+    expect(await store.isMember('c1', 'u2')).toBe(false);
+    from.mockReturnValue(builder(failed('down')));
+    await expect(store.isMember('c1', 'u1')).rejects.toThrow('Failed to check the company user: down');
   });
 
   it('audits a change as a company entry', async () => {

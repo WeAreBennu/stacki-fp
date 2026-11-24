@@ -115,23 +115,24 @@ jobs:
           # migration's effect to actually exist before trusting the schema
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
-          # The latest migration that changes the schema is 20261119140000,
-          # which creates companies (client companies, #198). Until it runs
-          # the table does not exist, so the probe finds nothing and keeps
-          # waiting. Data-only migrations (such as 20261119150000) need no
-          # probe change: on this fresh database they finish at once.
+          # The latest migration that changes the schema is 20261120120000,
+          # which ends by creating company_members() (company clients, #199).
+          # Until it runs the function does not exist, so the probe finds
+          # nothing and keeps waiting. Data-only migrations (such as
+          # 20261119150000) need no probe change: on this fresh database
+          # they finish at once.
           echo "Waiting for migrations to finish applying..."
           ready=0
           for i in $(seq 1 60); do
             assert_db_running
-            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'companies'" 2>/dev/null | grep -q 1; then
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_proc WHERE proname = 'company_members'" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
               ready=1
               break
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: companies was never created (latest migration, 20261119140000_companies). A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: company_members() was never created (latest migration, 20261120120000_company_clients). A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections

@@ -2,6 +2,7 @@
 // callers decide who may see what: the API routes and pages check the role.
 
 import type { createServerClient } from '@/lib/db/supabase';
+import type { User } from '@/lib/users/types';
 import type { Company, CompanyOption } from './types';
 
 type ServiceClient = ReturnType<typeof createServerClient>;
@@ -37,4 +38,18 @@ export async function companyAssignable(supabase: ServiceClient, companyId: stri
   const { data, error } = await supabase.from('companies').select('id').eq('id', companyId).eq('is_active', true).maybeSingle();
   if (error) throw new Error(`Failed to check company: ${error.message}`);
   return data !== null;
+}
+
+export type MainContact = Pick<User, 'id' | 'email' | 'first_name' | 'last_name' | 'is_active'>;
+
+// The company's main contact (#199), or null when it has none.
+export async function companyMainContact(supabase: ServiceClient, company: Pick<Company, 'main_contact_id'> | null): Promise<MainContact | null> {
+  if (!company?.main_contact_id) return null;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, email, first_name, last_name, is_active')
+    .eq('id', company.main_contact_id)
+    .maybeSingle();
+  if (error) throw new Error(`Failed to get the main contact: ${error.message}`);
+  return data as MainContact | null;
 }

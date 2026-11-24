@@ -1,5 +1,6 @@
 // Load response for the build sheet: the flow, its pinned modules and the
-// signed-in user's draft, ready for the browser to render.
+// signed-in user's draft, ready for the browser to render. A client without
+// a company is refused (./companyGuard.ts, #199).
 import * as Sentry from '@sentry/astro';
 import type { AuthorizedUser } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
@@ -12,7 +13,9 @@ import { getFlowDraft } from '@/lib/flows/flowDrafts';
 import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flows/flowService';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import { prefillHeader } from '@/lib/flows/headerPrefill';
-import { userCompany } from '@/lib/companies/companyQueries';
+import { companyMainContact, userCompany } from '@/lib/companies/companyQueries';
+import type { Company } from '@/lib/companies/types';
+import { lacksCompany, noCompanyResponse } from '@/lib/flows/companyGuard';
 import { createServerClient } from '@/lib/db/supabase';
 import type { FlowAnswers, ModuleSchemas } from '@/lib/flows/types';
 
@@ -23,14 +26,18 @@ export function jsonResponse(body: unknown, status: number): Response {
   });
 }
 
-// A new draft starts with the header filled in from the user's company.
-async function newDraftAnswers(userId: string, modules: ModuleSchemas): Promise<FlowAnswers> {
-  const company = await userCompany(createServerClient(), userId);
-  return prefillHeader(emptyAnswers(), { company }, modules);
+// A new draft starts with the header filled in from the user's company and
+// its main contact.
+async function newDraftAnswers(userId: string, company: Company | null, modules: ModuleSchemas): Promise<FlowAnswers> {
+  const mainContact = await companyMainContact(createServerClient(), company);
+  return prefillHeader(emptyAnswers(), { company, mainContact, drafterId: userId }, modules);
 }
 
 export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> {
   try {
+    const company = await userCompany(createServerClient(), user.id);
+    if (lacksCompany(user.role, company)) return noCompanyResponse();
+
     const form = await getFlowForm();
     if (!form) {
       return jsonResponse({ error: 'Build sheet not found' }, 404);
@@ -44,7 +51,7 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
     const modules = clientModules(activeModules(await loadPinnedModules(pins)));
     const answers = draft
       ? migrateFlowAnswers(draft.data, draft.flow_version ?? 1)
-      : await newDraftAnswers(user.id, modules);
+      : await newDraftAnswers(user.id, company, modules);
 
     return jsonResponse(
       {

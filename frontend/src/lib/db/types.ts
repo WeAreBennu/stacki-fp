@@ -25,6 +25,7 @@ export interface Database {
           main_phone: string | null;
           contact_email: string | null;
           notes: string | null;
+          main_contact_id: string | null;
           is_active: boolean;
           created_at: string;
           updated_at: string;
@@ -48,6 +49,7 @@ export interface Database {
           main_phone?: string | null;
           contact_email?: string | null;
           notes?: string | null;
+          main_contact_id?: string | null;
           is_active?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -70,6 +72,7 @@ export interface Database {
           main_phone?: string | null;
           contact_email?: string | null;
           notes?: string | null;
+          main_contact_id?: string | null;
           is_active?: boolean;
           updated_at?: string;
         };
@@ -110,6 +113,7 @@ export interface Database {
       };
       build_sheets: {
         Row: {
+          company_id: string | null;
           id: string;
           customer_id: string;
           sheet_type: 'air-cavity' | 'solid-state' | 'hybrid' | 'custom';
@@ -121,6 +125,7 @@ export interface Database {
           version: number;
         };
         Insert: {
+          company_id?: string | null;
           id?: string;
           customer_id: string;
           sheet_type: 'air-cavity' | 'solid-state' | 'hybrid' | 'custom';
@@ -167,7 +172,20 @@ export interface Database {
       };
     };
     Views: {};
-    Functions: {};
+    Functions: {
+      company_members: {
+        Args: { target_company: string };
+        Returns: {
+          id: string;
+          email: string;
+          first_name: string | null;
+          last_name: string | null;
+          role: string;
+          is_active: boolean;
+          last_sign_in_at: string | null;
+        }[];
+      };
+    };
     Enums: {};
   };
 }

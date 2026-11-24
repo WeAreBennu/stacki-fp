@@ -7,7 +7,7 @@ export const ACME: Company = {
   id: 'c1', name: 'Acme Inc', slug: 'acme-inc', is_active: true, created_at: 't0', updated_at: 't0',
   billing_line1: null, billing_line2: null, billing_city: 'Austin', billing_region: null, billing_postal_code: null, billing_country: null,
   shipping_line1: null, shipping_line2: null, shipping_city: null, shipping_region: null, shipping_postal_code: null, shipping_country: null,
-  main_phone: null, contact_email: null, notes: null,
+  main_phone: null, contact_email: null, notes: null, main_contact_id: null,
 };
 
 export function fakeStore(overrides: Partial<CompanyStore> = {}): CompanyStore {
@@ -18,6 +18,7 @@ export function fakeStore(overrides: Partial<CompanyStore> = {}): CompanyStore {
     update: vi.fn(async (_id, changes) => ({ ok: true as const, company: { ...ACME, ...changes } })),
     remove: vi.fn(async () => ({ ok: true as const })),
     usage: vi.fn(async () => ({ users: 0, submissions: 0 })),
+    isMember: vi.fn(async () => true),
     audit: vi.fn(async () => undefined),
     ...overrides,
   };
