@@ -72,6 +72,8 @@ services:
       - ./supabase/migrations/20261119140000_companies.sql:/docker-entrypoint-initdb.d/migrations/20261119140000_companies.sql
       - ./supabase/migrations/20261119150000_build_sheet_company_header.sql:/docker-entrypoint-initdb.d/migrations/20261119150000_build_sheet_company_header.sql
       - ./supabase/migrations/20261120120000_company_clients.sql:/docker-entrypoint-initdb.d/migrations/20261120120000_company_clients.sql
+      - ./supabase/migrations/20261121120000_profile_contact_details.sql:/docker-entrypoint-initdb.d/migrations/20261121120000_profile_contact_details.sql
+      - ./supabase/migrations/20261121130000_build_sheet_own_phone.sql:/docker-entrypoint-initdb.d/migrations/20261121130000_build_sheet_own_phone.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

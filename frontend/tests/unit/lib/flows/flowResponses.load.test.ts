@@ -9,6 +9,8 @@ import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import * as Sentry from '@sentry/astro';
 import { companyMainContact, userCompany } from '@/lib/companies/companyQueries';
 import { NO_COMPANY_MESSAGE } from '@/lib/flows/companyGuard';
+import { getOwnContact } from '@/lib/users/ownContact';
+import { EMPTY_CONTACT } from '@/lib/validation/accountContact';
 
 vi.mock('@sentry/astro', () => ({ captureException: vi.fn() }));
 
@@ -24,6 +26,8 @@ vi.mock('@/lib/flows/flowDrafts', () => ({
 
 vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({ service: true })) }));
 vi.mock('@/lib/companies/companyQueries', () => ({ userCompany: vi.fn(), companyMainContact: vi.fn() }));
+
+vi.mock('@/lib/users/ownContact', () => ({ getOwnContact: vi.fn() }));
 
 vi.mock('@/lib/flows/migrateFlowAnswers', () => ({
   migrateFlowAnswers: vi.fn((answers: unknown) => answers),
@@ -55,6 +59,7 @@ describe('loadFlowResponse', () => {
     vi.mocked(getFlowForm).mockResolvedValue(flow);
     vi.mocked(userCompany).mockResolvedValue({ id: 'c1', name: 'Acme Inc', main_contact_id: null } as any);
     vi.mocked(companyMainContact).mockResolvedValue(null);
+    vi.mocked(getOwnContact).mockResolvedValue(EMPTY_CONTACT);
   });
 
   it('returns 404 when there is no build sheet flow', async () => {
@@ -78,6 +83,7 @@ describe('loadFlowResponse', () => {
       pins: { 'die-info': 2 },
       answers: emptyAnswers(),
       position: null,
+      accountContact: EMPTY_CONTACT,
     });
   });
 
@@ -97,6 +103,23 @@ describe('loadFlowResponse', () => {
     expect(body.answers.start).toEqual({ contacts: { company_name: 'Acme Inc' } });
   });
 
+  it("prefills the user's own phone and secondary contact over the main contact (#125)", async () => {
+    const fields = ['your_phone', 'add_secondary', 'secondary_contacts'].map((id) => ({ id, type: 'text', label: id }));
+    const start = { slug: 'shared-start', name: 'Start', revision: 3, steps: [{ id: 'contacts', title: 'Contacts', fields }] };
+    vi.mocked(loadPinnedModules).mockResolvedValue({ 'shared-start': start } as any);
+    vi.mocked(companyMainContact).mockResolvedValue({ id: 'u2', email: 'g@acme.example', first_name: 'Grace', last_name: null, is_active: true });
+    const own = { phone: '+1 512', secondary_contact_name: 'Alan', secondary_contact_email: 'alan@acme.example', secondary_contact_phone: null };
+    vi.mocked(getOwnContact).mockResolvedValue(own);
+
+    const body = await bodyOf(await loadFlowResponse(user));
+
+    expect(getOwnContact).toHaveBeenCalledWith({ service: true }, 'user-1');
+    expect(body.accountContact).toEqual(own);
+    expect(body.answers.start.contacts).toEqual({
+      your_phone: '+1 512', add_secondary: 'yes', secondary_contacts: [{ contact_name: 'Alan', contact_email: 'alan@acme.example' }],
+    });
+  });
+
   it('uses the draft pins, migrated answers and saved position when a draft exists', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
     vi.mocked(migrateFlowAnswers).mockReturnValueOnce({ migrated: true });
@@ -111,6 +134,7 @@ describe('loadFlowResponse', () => {
       pins: { 'die-info': 1 },
       answers: { migrated: true },
       position: { section: 'start', step: 2 },
+      accountContact: EMPTY_CONTACT,
     });
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 1 });
     expect(companyMainContact).not.toHaveBeenCalled();

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { emptyAnswers } from '@/lib/flows/answers';
-import { HEADER_FIELD_IDS, headerGroups, prefillHeader, type HeaderSource } from '@/lib/flows/headerPrefill';
+import { HEADER_FIELD_IDS, OWN_PHONE_FIELD_ID, headerGroups, prefillHeader, type HeaderSource } from '@/lib/flows/headerPrefill';
+import { EMPTY_CONTACT } from '@/lib/validation/accountContact';
 import { ACME } from '../companies/fakeStore';
 
 const company = { ...ACME, main_phone: '+1 512 555 0100' };
 const grace = { id: 'u2', email: 'grace@acme.example', first_name: 'Grace', last_name: 'Hopper', is_active: true };
-const source = (overrides: Partial<HeaderSource> = {}): HeaderSource => ({ company, mainContact: null, drafterId: 'u1', ...overrides });
+const source = (overrides: Partial<HeaderSource> = {}): HeaderSource => ({ company, mainContact: null, drafterId: 'u1', own: null, ...overrides });
+const proxy = { ...EMPTY_CONTACT, secondary_contact_name: 'Alan Turing', secondary_contact_email: 'alan@acme.example' };
 const CONTACT_IDS = ['add_secondary', 'secondary_contacts'];
 const modules = (fieldIds: string[]) => ({
   'shared-start': {
@@ -37,12 +39,37 @@ describe('headerGroups', () => {
   });
 });
 
+describe('headerGroups, person-level fields from the account (#125)', () => {
+  it('takes the own phone of the user', () => {
+    expect(headerGroups(source({ company: null, own: { ...EMPTY_CONTACT, phone: '+1 512 555 0111' } }))).toEqual([{ your_phone: '+1 512 555 0111' }]);
+    expect(headerGroups(source({ company: null, own: EMPTY_CONTACT }))).toEqual([]);
+  });
+
+  it('prefers the own secondary contact of the user over the company main contact', () => {
+    expect(headerGroups(source({ company: null, mainContact: grace, own: proxy }))).toEqual([contact('Alan Turing', 'alan@acme.example')]);
+    const withPhone = { ...proxy, secondary_contact_phone: '+1 512 555 0122' };
+    expect(headerGroups(source({ company: null, own: withPhone }))).toEqual([
+      { add_secondary: 'yes', secondary_contacts: [{ contact_name: 'Alan Turing', contact_email: 'alan@acme.example', contact_phone: '+1 512 555 0122' }] },
+    ]);
+  });
+
+  it('falls back to the company main contact when the user has no secondary contact', () => {
+    expect(headerGroups(source({ company: null, mainContact: grace, own: EMPTY_CONTACT }))).toEqual([contact('Grace Hopper', grace.email)]);
+  });
+});
+
 describe('prefillHeader', () => {
   it('fills the Contacts step of the start section', () => {
     const answers = prefillHeader(emptyAnswers(), source({ mainContact: grace }), modules([...HEADER_FIELD_IDS, ...CONTACT_IDS]));
     expect(answers.start).toEqual({
       contacts: { company_name: 'Acme Inc', company_address: 'Austin', company_phone: '+1 512 555 0100', ...contact('Grace Hopper', grace.email) },
     });
+  });
+
+  it('fills the own phone after the company fields', () => {
+    const own = { ...proxy, phone: '+1 512 555 0111' };
+    const answers = prefillHeader(emptyAnswers(), source({ own }), modules([...HEADER_FIELD_IDS, OWN_PHONE_FIELD_ID, ...CONTACT_IDS]));
+    expect(answers.start.contacts).toMatchObject({ company_phone: '+1 512 555 0100', your_phone: '+1 512 555 0111', ...contact('Alan Turing', 'alan@acme.example') });
   });
 
   it('fills only the header fields the pinned module has, a contact only with both its fields', () => {
