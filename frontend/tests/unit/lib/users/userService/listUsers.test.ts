@@ -1,7 +1,7 @@
 // Unit tests for userService.listUsers
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { listUsers } from '@/lib/users/userService';
+import { listUsers, USER_WITH_COMPANY } from '@/lib/users/userService';
 
 const mockSupabase = {
   from: vi.fn(),
@@ -41,16 +41,20 @@ describe('listUsers', () => {
       },
     ];
 
-    mockSupabase.from.mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        order: vi.fn().mockResolvedValue({ data: mockUsers, error: null }),
-      }),
+    const selectSpy = vi.fn().mockReturnValue({
+      order: vi.fn().mockResolvedValue({ data: mockUsers, error: null }),
     });
+    mockSupabase.from.mockReturnValue({ select: selectSpy });
 
     const result = await listUsers();
 
     expect(result).toEqual(mockUsers);
     expect(mockSupabase.from).toHaveBeenCalledWith('profiles');
+    expect(selectSpy).toHaveBeenCalledWith(USER_WITH_COMPANY);
+  });
+
+  it('names the company FK explicitly, since companies.main_contact_id also references profiles (#199)', () => {
+    expect(USER_WITH_COMPANY).toContain('companies!profiles_company_id_fkey');
   });
 
   it('should throw error when database query fails', async () => {
