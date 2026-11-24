@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyLinks, linkSection, linkState, linkValue, pendingLinkErrors } from '@/lib/forms/linkedFields';
+import { applyLinks, linkField, linkSection, linkState, linkValue, pendingLinkErrors } from '@/lib/forms/linkedFields';
 import { formatValue } from '@/lib/forms/formatValue';
 import type { EvaluationContext, FormField, FormStep } from '@/lib/forms/types';
 
@@ -65,11 +65,18 @@ describe('applyLinks and pendingLinkErrors', () => {
   });
 });
 
-describe('linkSection', () => {
+describe('linkSection and linkField', () => {
   it('names a fixed source section only', () => {
     expect(linkSection(thickness)).toBe('waferPrep');
     expect(linkSection({ ...thickness, linkedTo: { ref: 'build.dicing.a.b', source: 's' } })).toBeUndefined();
     expect(linkSection(unlinked)).toBeUndefined();
+  });
+
+  it('extracts the target field id from a fixed-section link ref', () => {
+    expect(linkField(thickness)).toBe('final_thickness');
+    expect(linkField(length)).toBe('die_size_x');
+    expect(linkField({ ...thickness, linkedTo: { ref: 'waferPrep.onlytwo', source: 's' } })).toBeUndefined();
+    expect(linkField(unlinked)).toBeUndefined();
   });
 });
 

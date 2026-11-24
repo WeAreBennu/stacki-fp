@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { enterStep, type ScrollView } from '@/components/flows/stepEntry';
+import { enterStep, focusStepField, type ScrollView } from '@/components/flows/stepEntry';
 
 type TestView = ScrollView & { scrollTo: ReturnType<typeof vi.fn<(options: ScrollToOptions) => void>> };
 
-function view(reduced: boolean | null): TestView {
+function view(reduced: boolean | null, innerHeight?: number): TestView {
   return {
     scrollY: 500,
+    innerHeight,
     scrollTo: vi.fn<(options: ScrollToOptions) => void>(),
     matchMedia: reduced === null ? undefined : () => ({ matches: reduced }) as MediaQueryList,
   };
@@ -96,6 +97,61 @@ describe('enterStep', () => {
   it('does nothing without a view to enter', () => {
     const win = view(false);
     enterStep(null, win);
+    expect(win.scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('focusStepField', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('scrolls the field into the center of the viewport and focuses its input', () => {
+    const root = mount('<h2>Wafer Prep</h2><div data-field-id="final_thickness"><label>Final thickness</label><input type="number" /></div>');
+    const wrapper = root.querySelector('[data-field-id="final_thickness"]') as HTMLElement;
+    wrapper.getBoundingClientRect = () => ({ top: 400, height: 80 }) as DOMRect;
+    const win = view(false, 800);
+
+    expect(focusStepField(root, 'final_thickness', win)).toBe(true);
+    // 400 + 500 - (800 - 80) / 2 = 540
+    expect(win.scrollTo).toHaveBeenCalledWith({ top: 540, behavior: 'smooth' });
+    expect(document.activeElement).toBe(wrapper.querySelector('input'));
+  });
+
+  it('falls back to top-gap scroll when innerHeight is absent and respects reduced motion', () => {
+    const root = mount('<div data-field-id="note"><input /></div>');
+    const wrapper = root.querySelector('[data-field-id="note"]') as HTMLElement;
+    wrapper.getBoundingClientRect = () => ({ top: 100, height: 40 }) as DOMRect;
+    const win = view(true);
+
+    expect(focusStepField(root, 'note', win)).toBe(true);
+    expect(win.scrollTo).toHaveBeenCalledWith({ top: 584, behavior: 'auto' });
+  });
+
+  it('focuses the field container when its control is disabled (e.g. calculated field)', () => {
+    const root = mount('<div data-field-id="die_size_x"><input disabled /></div>');
+    const wrapper = root.querySelector('[data-field-id="die_size_x"]') as HTMLElement;
+    const win = view(false, 800);
+
+    expect(focusStepField(root, 'die_size_x', win)).toBe(true);
+    expect(wrapper.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(wrapper);
+  });
+
+  it('keeps an existing tabindex on a disabled field container', () => {
+    const root = mount('<div data-field-id="die_size_x" tabindex="0"><input disabled /></div>');
+    const wrapper = root.querySelector('[data-field-id="die_size_x"]') as HTMLElement;
+
+    expect(focusStepField(root, 'die_size_x', view(false, 800))).toBe(true);
+    expect(wrapper.getAttribute('tabindex')).toBe('0');
+    expect(document.activeElement).toBe(wrapper);
+  });
+
+  it('returns false without scrolling when container is null or field is missing', () => {
+    const root = mount('<h2>Wafer Prep</h2>');
+    const win = view(false, 800);
+    expect(focusStepField(null, 'final_thickness', win)).toBe(false);
+    expect(focusStepField(root, 'missing_field', win)).toBe(false);
     expect(win.scrollTo).not.toHaveBeenCalled();
   });
 });
