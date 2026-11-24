@@ -32,7 +32,7 @@ function modulesWithActions() {
 }
 
 describe('FlowRunner rule actions', () => {
-  it('adds wafer prep, then opens another section', async () => {
+  it('adds wafer prep and jumps to it, then opens another section', async () => {
     const user = userEvent.setup();
     const answers = answersWith({ start: { main: { note: 'Done' } }, builds: [standard] });
     vi.mocked(authFetch).mockImplementation(async (url: string) =>
@@ -44,9 +44,10 @@ describe('FlowRunner rule actions', () => {
     expect(screen.queryByRole('button', { name: /^Wafer Prep,/ })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Add back grinding' }));
     expect(await screen.findByRole('button', { name: /^Wafer Prep,/ })).toBeInTheDocument();
-    // Turning wafer prep on again leaves the answers as they are.
-    await user.click(screen.getByRole('button', { name: 'Add back grinding' }));
-    await user.click(screen.getByRole('button', { name: 'Go to materials' }));
+    expect(await screen.findByRole('heading', { name: 'Wafer Prep' })).toBeInTheDocument();
+    // Return to Shared Start and verify Go to materials still jumps cleanly.
+    await user.click(screen.getByRole('button', { name: /^Shared Start,/ }));
+    await user.click(await screen.findByRole('button', { name: 'Go to materials' }));
     expect(await screen.findByRole('heading', { name: 'Furnished Materials' })).toBeInTheDocument();
   });
 
