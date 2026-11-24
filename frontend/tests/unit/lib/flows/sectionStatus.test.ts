@@ -65,6 +65,35 @@ describe('sectionStatus', () => {
     const branching = new Set(['bga-package:package.assembly_type']);
     expect(sectionStatus(pkg, answers, true, branching)).toBe('needs_attention');
   });
+
+  it('flags a section with a live value constraint error even before submit', () => {
+    const custom = testModules();
+    custom['shared-start'] = {
+      ...custom['shared-start'],
+      steps: [
+        {
+          id: 'main',
+          title: 'Main',
+          fields: [
+            { id: 'street_width', type: 'number', label: 'Street width', validation: { required: true, min: 45, minMessage: 'At least 45' } },
+          ],
+        },
+        {
+          id: 'hidden',
+          title: 'Hidden',
+          showIf: [{ field: 'main.street_width', operator: 'eq', value: 999 }],
+          fields: [{ id: 'extra', type: 'number', label: 'Extra', validation: { min: 10 } }],
+        },
+      ],
+    } as (typeof custom)[string];
+    const answers = answersWith({ start: { main: { street_width: 20 } } });
+    const start = resolveFlow(BUILD_SHEET_FLOW, custom, answers).find((s) => s.path === 'start') as Section;
+    expect(sectionStatus(start, answers, false)).toBe('needs_attention');
+    // Hidden second step is skipped when checking live entry errors.
+    const validAnswers = answersWith({ start: { main: { street_width: 50 }, hidden: { extra: 1 } } });
+    const validStart = resolveFlow(BUILD_SHEET_FLOW, custom, validAnswers).find((s) => s.path === 'start') as Section;
+    expect(sectionStatus(validStart, validAnswers, false)).toBe('complete');
+  });
 });
 
 describe('canJump', () => {

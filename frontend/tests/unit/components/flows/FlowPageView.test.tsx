@@ -178,4 +178,33 @@ describe('FlowPageView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+
+  it('shows value constraint errors immediately as the user inputs them without flagging blank required fields', () => {
+    const step: FormStep = {
+      id: 'dicing',
+      title: 'Dicing',
+      fields: [
+        { id: 'required_blank', type: 'text', label: 'Blank required', validation: { required: true } },
+        {
+          id: 'street_width',
+          type: 'unit',
+          label: 'Street width',
+          units: [
+            { value: 'um', label: 'µm', conversionFactor: 1 },
+            { value: 'mil', label: 'mil', conversionFactor: 25.4 },
+          ],
+          validation: { required: true, min: 45, minUnit: 'um', minMessage: 'Street width must be at least 45 µm' },
+        },
+      ],
+    };
+    const p = page([section('waferPrep', [step])], 'Wafer Prep');
+    const answers = answersWith({
+      services: { waferPrep: true },
+      waferPrep: { dicing: { street_width: { value: 20, unit: 'um' } } },
+    });
+    render(<FlowPageView {...baseProps} page={p} answers={answers} />);
+    expect(screen.getByText('Street width must be at least 45 µm')).toBeInTheDocument();
+    expect(screen.queryByText('Blank required is required')).not.toBeInTheDocument();
+    expect(screen.queryByText('Some fields on this page need attention.')).not.toBeInTheDocument();
+  });
 });

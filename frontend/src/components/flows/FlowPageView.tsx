@@ -13,7 +13,7 @@ import { HelpContent } from '@/components/forms/HelpContent';
 import { setSectionData } from '@/lib/flows/answers';
 import { blockingPageErrors } from '@/lib/flows/branching';
 import type { FlowPage } from '@/lib/flows/pages';
-import { pageRuleResults, pageSteps, validatePageSteps, type PageErrors, type PageStep } from '@/lib/flows/pageSteps';
+import { pageRuleResults, pageSteps, validatePageEntryErrors, validatePageSteps, type PageErrors, type PageStep } from '@/lib/flows/pageSteps';
 import { hasRuleErrors } from '@/lib/forms/ruleNotices';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
 import type { FlowAnswers } from '@/lib/flows/types';
@@ -90,15 +90,19 @@ export function FlowPageView({
   const steps = pageSteps(page, answers, formId);
   const ruleResults = pageRuleResults(steps);
   const blocking = blockingPageErrors(steps, branchingFields);
-  const revealErrors = showErrors || blockedAttempt > 0;
-  // Next moves on with non-branching entry errors, but blocks on unanswered
-  // branching questions. Rule messages always show.
-  const errors: PageErrors = revealErrors ? mergePageErrors(validatePageSteps(steps), blocking) : {};
+  const entryErrors = validatePageEntryErrors(steps);
+  // Value/tool-limit errors show immediately as the user inputs them; blank
+  // required fields only show on submit (or for branching questions blocking Next).
+  const errors: PageErrors = showErrors
+    ? mergePageErrors(validatePageSteps(steps), blocking)
+    : blockedAttempt > 0
+      ? mergePageErrors(entryErrors, blocking)
+      : entryErrors;
   const isBlocked = blockedAttempt > 0 && hasErrors(blocking);
-  const showsErrors = revealErrors && (hasErrors(errors) || Object.values(ruleResults).some(hasRuleErrors));
+  const showsErrors = isBlocked || (showErrors && (hasErrors(errors) || Object.values(ruleResults).some(hasRuleErrors)));
 
   useEffect(() => {
-    if (revealErrors) scrollToFirstInvalid(card.current);
+    if (showErrors || blockedAttempt > 0) scrollToFirstInvalid(card.current);
   }, [showErrors, blockedAttempt, page.key]);
 
   const handleFieldChange = (entry: PageStep, fieldId: string, value: unknown) => {
