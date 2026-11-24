@@ -40,7 +40,7 @@ describe('FlowRunner rule actions', () => {
         ? reply({ formId: 'f1', name: 'QP Build Sheet', modules: modulesWithActions(), pins: {}, answers, position: { section: 'start', step: 0 } })
         : reply(),
     );
-    render(<FlowRunner />);
+    render(<FlowRunner onDraftSaved={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /^Wafer Prep,/ })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Add back grinding' }));
     expect(await screen.findByRole('button', { name: /^Wafer Prep,/ })).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe('FlowRunner rule actions', () => {
         ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'ending', step: 0 } })
         : reply(),
     );
-    render(<FlowRunner />);
+    render(<FlowRunner onDraftSaved={vi.fn()} />);
     expect(await screen.findByText('Please check before you submit')).toBeInTheDocument();
     expect(screen.getByText('Shared Start:')).toBeInTheDocument();
     expect(screen.getByText('Standard assembly 1, Marking:')).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('FlowRunner rule actions', () => {
         ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'ending', step: 0 } })
         : reply(),
     );
-    render(<FlowRunner />);
+    render(<FlowRunner onDraftSaved={vi.fn()} />);
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Confirm the values carried over from earlier sections.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Shared Start' })).toBeInTheDocument();

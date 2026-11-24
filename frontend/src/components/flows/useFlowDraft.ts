@@ -23,7 +23,8 @@ export function useFlowDraft(load: FlowLoad, autoSaveInterval = 30000) {
   answersRef.current = answers;
   positionRef.current = position;
 
-  const saveNow = useCallback(async () => {
+  // Resolves true once the draft is stored, false when the save failed.
+  const saveNow = useCallback(async (): Promise<boolean> => {
     try {
       setSaving(true);
       setError(null);
@@ -33,8 +34,10 @@ export function useFlowDraft(load: FlowLoad, autoSaveInterval = 30000) {
         pins: load.pins,
       });
       setLastSavedAt(new Date().toISOString());
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save draft');
+      return false;
     } finally {
       setSaving(false);
     }

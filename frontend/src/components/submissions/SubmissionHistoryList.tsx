@@ -3,7 +3,7 @@
 // Scoping is enforced server-side (/api/submissions/mine always forces
 // filters.user_id to the signed-in user), not by anything in this component.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { StatusMark } from '@/components/admin/StatusMark';
@@ -43,7 +43,12 @@ interface MineResponse {
   totalPages: number;
 }
 
-export function SubmissionHistoryList() {
+interface SubmissionHistoryListProps {
+  // Shown under the page heading, e.g. the draft saved confirmation.
+  notice?: ReactNode;
+}
+
+export function SubmissionHistoryList({ notice }: SubmissionHistoryListProps) {
   const [submissions, setSubmissions] = useState<CustomerSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -128,6 +133,8 @@ export function SubmissionHistoryList() {
           </p>
         )}
       </header>
+
+      {notice}
 
       <section aria-label="Search and filter" className="space-y-4">
         <form

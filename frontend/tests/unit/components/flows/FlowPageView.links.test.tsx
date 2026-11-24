@@ -25,7 +25,7 @@ const page = (field: FormField): FlowPage => ({
 const answers = (die: Record<string, unknown>): FlowAnswers => answersWith({
   builds: [{ id: 'b1', type: 'standard', name: 'Standard 1', dieArrival: 'wafer_prep', modules: { dieInfo: { die } } }],
 });
-const props = { formId: 'f', onBack: vi.fn(), isFirst: false, isLast: false, submitting: false, showErrors: false };
+const props = { formId: 'f', saveDraft: { save: vi.fn(), saving: false }, isLast: false, submitting: false, showErrors: false };
 
 describe('FlowPageView linked fields', () => {
   it('shows the source value read-only with where it comes from, and opens the source', async () => {

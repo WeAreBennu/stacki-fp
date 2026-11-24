@@ -27,7 +27,7 @@ const answers = (value: number): FlowAnswers => answersWith({
   builds: [{ id: 'b1', type: 'standard', name: 'Standard 1', dieArrival: 'tape', modules: { dieInfo: { die: { thickness: { value, unit: 'um' } } } } }],
 });
 
-const props = { formId: 'f', onChange: vi.fn(), onBack: vi.fn(), isFirst: false, isLast: false, submitting: false, showErrors: false };
+const props = { formId: 'f', onChange: vi.fn(), saveDraft: { save: vi.fn(), saving: false }, isLast: false, submitting: false, showErrors: false };
 
 describe('FlowPageView rules', () => {
   it('shows a warning under its field, tied to the input, and does not block Next', async () => {

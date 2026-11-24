@@ -39,8 +39,8 @@ function Harness({ onChange }: { onChange: (next: FlowAnswers) => void }) {
   );
   const change = (next: FlowAnswers) => { onChange(next); setAnswers(next); };
   return (
-    <FlowPageView page={page} formId="f" answers={answers} onChange={change} onBack={vi.fn()} onDone={vi.fn()}
-      isFirst={false} isLast={false} submitting={false} showErrors={false} />
+    <FlowPageView page={page} formId="f" answers={answers} onChange={change} saveDraft={{ save: vi.fn(), saving: false }} onDone={vi.fn()}
+      isLast={false} submitting={false} showErrors={false} />
   );
 }
 

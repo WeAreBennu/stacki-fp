@@ -7,7 +7,12 @@ import { FlowRunnerReady } from '@/components/flows/FlowRunnerReady';
 import { useFlowLoad } from '@/components/flows/useFlowLoad';
 import { DESTRUCTIVE_ALERT } from './flowStyles';
 
-export function FlowRunner() {
+interface FlowRunnerProps {
+  // Where Save Draft goes once the draft is stored; the page decides.
+  onDraftSaved(): void;
+}
+
+export function FlowRunner({ onDraftSaved }: FlowRunnerProps) {
   const result = useFlowLoad();
   const [submitted, setSubmitted] = useState(false);
 
@@ -34,5 +39,5 @@ export function FlowRunner() {
       </div>
     );
   }
-  return <FlowRunnerReady load={result.data} onSubmitted={() => setSubmitted(true)} />;
+  return <FlowRunnerReady load={result.data} onSubmitted={() => setSubmitted(true)} onDraftSaved={onDraftSaved} />;
 }

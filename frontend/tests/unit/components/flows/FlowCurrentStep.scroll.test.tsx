@@ -22,8 +22,8 @@ const at = (path: FlowPosition['section']): FlowPosition => ({ section: path, st
 
 function props(position: FlowPosition, submitAttempted = false) {
   return {
-    formId: 'build-sheet', pages: [page], answers, position, isFirst: false, submitting: false, submitAttempted,
-    confirm: vi.fn(), onChange: vi.fn(), onBack: vi.fn(), onNext: vi.fn(), onAddBuild: vi.fn(), onSubmit: vi.fn(),
+    formId: 'build-sheet', pages: [page], answers, position, submitting: false, submitAttempted,
+    confirm: vi.fn(), onChange: vi.fn(), saveDraft: { save: vi.fn(), saving: false }, onBack: vi.fn(), onNext: vi.fn(), onAddBuild: vi.fn(), onSubmit: vi.fn(),
   };
 }
 

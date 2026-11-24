@@ -63,7 +63,7 @@ function renderRunner(
     }
     throw new Error(`unexpected ${url}`);
   });
-  return render(<FlowRunner />);
+  return render(<FlowRunner onDraftSaved={vi.fn()} />);
 }
 
 describe('FlowRunner', () => {
@@ -77,7 +77,7 @@ describe('FlowRunner', () => {
 
   it('shows the load error when the flow cannot be loaded', async () => {
     mocked.mockResolvedValue(reply(500));
-    render(<FlowRunner />);
+    render(<FlowRunner onDraftSaved={vi.fn()} />);
     expect(await screen.findByText('Failed to load the build sheet')).toBeInTheDocument();
   });
 

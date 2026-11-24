@@ -1,9 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { BuildSheetPage } from '@/components/forms/BuildSheetPage';
 
 vi.mock('@/components/flows/FlowRunner', () => ({
-  FlowRunner: () => <div>Flow runner stub</div>,
+  FlowRunner: ({ onDraftSaved }: { onDraftSaved(): void }) => (
+    <button type="button" onClick={onDraftSaved}>Flow runner stub</button>
+  ),
 }));
 
 vi.mock('@/lib/db/supabase', () => ({
@@ -24,5 +27,20 @@ describe('BuildSheetPage', () => {
     render(<BuildSheetPage />);
 
     expect(await screen.findByText('Flow runner stub')).toBeInTheDocument();
+  });
+
+  it('sends the customer to submission history after Save Draft', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ role: 'client' }) })
+    );
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+
+    render(<BuildSheetPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Flow runner stub' }));
+
+    expect(assign).toHaveBeenCalledWith('/submissions?saved=draft');
+    vi.unstubAllGlobals();
   });
 });

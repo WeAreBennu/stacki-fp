@@ -44,9 +44,8 @@ const empty = (): FlowAnswers => answersWith({
 const baseProps = {
   formId: 'build-sheet',
   onChange: vi.fn(),
-  onBack: vi.fn(),
+  saveDraft: { save: vi.fn(), saving: false },
   onDone: vi.fn(),
-  isFirst: false,
   isLast: false,
   submitting: false,
   showErrors: false,
@@ -115,13 +114,12 @@ describe('FlowPageView', () => {
     expect(screen.queryByText('Some fields on this page need attention.')).not.toBeInTheDocument();
   });
 
-  it('calls onBack, and disables Back on the first page', async () => {
-    const onBack = vi.fn();
-    const { rerender } = render(<FlowPageView {...baseProps} onBack={onBack} page={twoSections} answers={empty()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(onBack).toHaveBeenCalledTimes(1);
-    rerender(<FlowPageView {...baseProps} isFirst onBack={onBack} page={twoSections} answers={empty()} />);
-    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+  it('has Save Draft in place of Back, on every page', async () => {
+    const save = vi.fn();
+    render(<FlowPageView {...baseProps} saveDraft={{ save, saving: false }} page={twoSections} answers={empty()} />);
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save Draft' }));
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('labels the last page Submit, and Submitting... while submitting', () => {

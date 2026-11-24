@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/flows/useConfirm';
 import { useFlowDraft } from '@/components/flows/useFlowDraft';
 import { useFlowNavigation } from '@/components/flows/useFlowNavigation';
 import { useFlowSubmit, type SubmitNotice } from '@/components/flows/useFlowSubmit';
+import { useSaveDraft } from '@/components/flows/useSaveDraft';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { effectivePosition, navOrder } from '@/lib/flows/navigation';
 import { canJump, sectionStatus } from '@/lib/flows/sectionStatus';
@@ -56,11 +57,14 @@ function outlineItems(pages: FlowPage[], answers: FlowAnswers, submitAttempted: 
 interface FlowRunnerReadyProps {
   load: FlowLoad;
   onSubmitted(): void;
+  // Called once Save Draft has stored the draft: the page then leaves the runner.
+  onDraftSaved(): void;
 }
 
-export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
+export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerReadyProps) {
   const { answers, setAnswers, position, setPosition, lastSavedAt, error, saveNow } = useFlowDraft(load);
   const { confirm, dialog } = useConfirm();
+  const { saveDraft, errorRef } = useSaveDraft(saveNow, onDraftSaved);
   const sections = useMemo(
     () => resolveFlow(BUILD_SHEET_FLOW, load.modules, answers),
     [load.modules, answers],
@@ -127,7 +131,7 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
         </p>
       </aside>
       {error && (
-        <Alert variant="destructive" className={DESTRUCTIVE_ALERT}>
+        <Alert ref={errorRef} tabIndex={-1} variant="destructive" className={DESTRUCTIVE_ALERT}>
           <CircleAlert aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -145,11 +149,11 @@ export function FlowRunnerReady({ load, onSubmitted }: FlowRunnerReadyProps) {
             pages={pages}
             answers={answers}
             position={effective}
-            isFirst={order.indexOf(effective.section) === 0}
             submitting={submit.submitting}
             submitAttempted={submit.submitAttempted}
             confirm={confirm}
             onChange={setAnswers}
+            saveDraft={saveDraft}
             onBack={nav.goBack}
             onNext={nav.goNext}
             onAddBuild={nav.addAndOpen}
