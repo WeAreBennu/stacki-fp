@@ -57,6 +57,14 @@ describe('sectionStatus', () => {
     const withBuild = answersWith({ builds: [build('tape')] });
     expect(sectionStatus(find(sectionsFor(withBuild), 'services'), withBuild, false)).toBe('complete');
   });
+
+  it('flags an unanswered branching question even when validation.required is not set', () => {
+    const bga: Build = { id: 'b_bbbbbbbbbb', type: 'bgaFcCob', name: 'BGA 1', dieArrival: 'tape', modules: {} };
+    const answers = answersWith({ builds: [bga] });
+    const pkg = find(sectionsFor(answers), 'build:b_bbbbbbbbbb:package');
+    const branching = new Set(['bga-package:package.assembly_type']);
+    expect(sectionStatus(pkg, answers, true, branching)).toBe('needs_attention');
+  });
 });
 
 describe('canJump', () => {

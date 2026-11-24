@@ -136,4 +136,46 @@ describe('FlowPageView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+
+  it('blocks Next when a visible branching question is unanswered, then moves on once answered', async () => {
+    const onDone = vi.fn();
+    const onNextBlocked = vi.fn();
+    const branching = new Set(['m:die.die_note']);
+    const { rerender } = render(
+      <FlowPageView
+        {...baseProps}
+        onDone={onDone}
+        onNextBlocked={onNextBlocked}
+        branchingFields={branching}
+        page={twoSections}
+        answers={empty()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onDone).not.toHaveBeenCalled();
+    expect(onNextBlocked).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Note die is required')).toBeInTheDocument();
+    expect(screen.getByText('Answer the required branching questions on this page to continue.')).toBeInTheDocument();
+
+    const answeredBranch = answersWith({
+      builds: [{
+        id: 'b1', type: 'standard', name: 'Standard 1', dieArrival: 'tape',
+        modules: { dieInfo: { die: { die_note: 'yes' } } },
+      }],
+    });
+    rerender(
+      <FlowPageView
+        {...baseProps}
+        onDone={onDone}
+        onNextBlocked={onNextBlocked}
+        branchingFields={branching}
+        page={twoSections}
+        answers={answeredBranch}
+      />,
+    );
+    // Non-branching required fields (ids_note, marking_note) are still empty, but Next moves on.
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
 });

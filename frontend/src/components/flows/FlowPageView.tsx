@@ -1,8 +1,9 @@
 // Renders one runner page as in the Figma layout: the page title, then one
 // card holding every visible step of the page's sections under its own
-// heading, fields in two columns. Next always moves on; Submit checks the order.
+// heading, fields in two columns. Next moves on with entry errors but blocks
+// on unanswered branching questions; Submit checks blocking errors order-wide.
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { StepFields } from '@/components/forms/StepFields';
 import { HelpContent } from '@/components/forms/HelpContent';
 import { setSectionData } from '@/lib/flows/answers';
+import { blockingPageErrors } from '@/lib/flows/branching';
 import type { FlowPage } from '@/lib/flows/pages';
 import { pageRuleResults, pageSteps, validatePageSteps, type PageErrors, type PageStep } from '@/lib/flows/pageSteps';
 import { hasRuleErrors } from '@/lib/forms/ruleNotices';
@@ -26,7 +28,11 @@ interface FlowPageViewProps {
   saveDraft: SaveDraft;
   onDone(): void;
   onRuleAction?: (action: RuleAction) => void;
-  // True once a submit was tried: the page then shows its field errors.
+  // Branching fields in the flow; unanswered visible ones block Next.
+  branchingFields?: ReadonlySet<string>;
+  // Called when Next is blocked by unanswered branching questions on this page.
+  onNextBlocked?: () => void;
+  // True once the page was left or submit was tried: the page then shows its field errors.
   showErrors: boolean;
   // Shown above the Save Draft / Next buttons (the last page lists open warnings).
   beforeNav?: ReactNode;
@@ -35,6 +41,7 @@ interface FlowPageViewProps {
 }
 
 const NO_ERRORS: Record<string, string> = {};
+const NO_BRANCHING: ReadonlySet<string> = new Set();
 
 function withAnswer(answers: FlowAnswers, entry: PageStep, fieldId: string, value: unknown): FlowAnswers {
   const stepId = entry.step.id;
@@ -42,7 +49,7 @@ function withAnswer(answers: FlowAnswers, entry: PageStep, fieldId: string, valu
   return setSectionData(answers, entry.section.path, data);
 }
 
-// Brings the first invalid field into view when a page opens after a failed submit.
+// Brings the first invalid field into view when a page opens with errors or blocks Next.
 function scrollToFirstInvalid(container: HTMLElement | null): void {
   const invalid = container?.querySelector<HTMLElement>('[aria-invalid="true"]');
   invalid?.scrollIntoView?.({ block: 'center' });
@@ -51,23 +58,56 @@ function scrollToFirstInvalid(container: HTMLElement | null): void {
 
 const hasErrors = (errors: PageErrors): boolean => Object.values(errors).some((fields) => Object.keys(fields).length > 0);
 
+function mergePageErrors(primary: PageErrors, extra: PageErrors): PageErrors {
+  const out: PageErrors = { ...primary };
+  for (const [key, fields] of Object.entries(extra)) {
+    out[key] = { ...fields, ...out[key] };
+  }
+  return out;
+}
+
 export function FlowPageView({
-  page, formId, answers, onChange, saveDraft, onDone, onRuleAction, beforeNav, showErrors, isLast, submitting,
+  page,
+  formId,
+  answers,
+  onChange,
+  saveDraft,
+  onDone,
+  onRuleAction,
+  branchingFields = NO_BRANCHING,
+  onNextBlocked,
+  beforeNav,
+  showErrors,
+  isLast,
+  submitting,
 }: FlowPageViewProps) {
   const card = useRef<HTMLDivElement>(null);
+  const [blockedAttempt, setBlockedAttempt] = useState(0);
   const steps = pageSteps(page, answers, formId);
   const ruleResults = pageRuleResults(steps);
-  // Next never blocks: the client can move through the sheet freely. Field
-  // errors show once a submit has been tried; rule messages always show.
-  const errors: PageErrors = showErrors ? validatePageSteps(steps) : {};
-  const showsErrors = showErrors && (hasErrors(errors) || Object.values(ruleResults).some(hasRuleErrors));
+  const blocking = blockingPageErrors(steps, branchingFields);
+  const revealErrors = showErrors || blockedAttempt > 0;
+  // Next moves on with non-branching entry errors, but blocks on unanswered
+  // branching questions. Rule messages always show.
+  const errors: PageErrors = revealErrors ? mergePageErrors(validatePageSteps(steps), blocking) : {};
+  const isBlocked = blockedAttempt > 0 && hasErrors(blocking);
+  const showsErrors = revealErrors && (hasErrors(errors) || Object.values(ruleResults).some(hasRuleErrors));
 
   useEffect(() => {
-    if (showErrors) scrollToFirstInvalid(card.current);
-  }, [showErrors, page.key]);
+    if (revealErrors) scrollToFirstInvalid(card.current);
+  }, [showErrors, blockedAttempt, page.key]);
 
   const handleFieldChange = (entry: PageStep, fieldId: string, value: unknown) => {
     onChange(withAnswer(answers, entry, fieldId, value));
+  };
+
+  const handleDone = () => {
+    if (!isLast && hasErrors(blocking)) {
+      setBlockedAttempt((n) => n + 1);
+      onNextBlocked?.();
+      return;
+    }
+    onDone();
   };
 
   const nextLabel = isLast ? (submitting ? 'Submitting...' : 'Submit') : 'Next';
@@ -109,7 +149,11 @@ export function FlowPageView({
       {showsErrors && (
         <Alert variant="destructive" className={DESTRUCTIVE_ALERT}>
           <CircleAlert aria-hidden="true" />
-          <AlertDescription>Some fields on this page need attention.</AlertDescription>
+          <AlertDescription>
+            {isBlocked
+              ? 'Answer the required branching questions on this page to continue.'
+              : 'Some fields on this page need attention.'}
+          </AlertDescription>
         </Alert>
       )}
 
@@ -117,7 +161,7 @@ export function FlowPageView({
 
       <div className={FLOW_NAV}>
         <SaveDraftButton saveDraft={saveDraft} />
-        <Button onClick={onDone} disabled={submitting}>
+        <Button onClick={handleDone} disabled={submitting}>
           {nextLabel}
         </Button>
       </div>

@@ -91,4 +91,15 @@ describe('FlowOutline', () => {
     expect(onJump).toHaveBeenCalledWith('ending');
     expect(screen.queryByRole('dialog', { name: 'Sections' })).not.toBeInTheDocument();
   });
+
+  it('flags needs_attention items with a visual ! badge and screen reader text alternative', () => {
+    const { nav } = setup();
+    const errorBtn = within(nav).getByRole('button', { name: 'Packaging, Needs attention, has errors' });
+    expect(errorBtn).toBeInTheDocument();
+    const badge = within(errorBtn).getByText('!');
+    expect(badge).toHaveAttribute('aria-hidden', 'true');
+
+    const okBtn = within(nav).getByRole('button', { name: 'Start, Complete' });
+    expect(within(okBtn).queryByText('!')).not.toBeInTheDocument();
+  });
 });

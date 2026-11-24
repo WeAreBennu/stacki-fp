@@ -14,14 +14,19 @@ interface FlowServicesViewProps {
   confirm: Confirm;
   saveDraft: SaveDraft;
   onNext(): void;
+  onNextBlocked?: () => void;
+  showErrors?: boolean;
 }
 
-export function FlowServicesView({ answers, onChange, confirm, saveDraft, onNext }: FlowServicesViewProps) {
+export function FlowServicesView({
+  answers, onChange, confirm, saveDraft, onNext, onNextBlocked, showErrors = false,
+}: FlowServicesViewProps) {
   const [tried, setTried] = useState(false);
   const found = servicesErrors(answers);
   const next = () => {
     setTried(true);
     if (Object.keys(found).length === 0) onNext();
+    else onNextBlocked?.();
   };
 
   return (
@@ -29,7 +34,7 @@ export function FlowServicesView({ answers, onChange, confirm, saveDraft, onNext
       <div className="rounded-lg border border-border bg-card p-6">
         <ServicesStep
           answers={answers}
-          errors={tried ? found : {}}
+          errors={tried || showErrors ? found : {}}
           onChange={onChange}
           confirm={confirm}
         />

@@ -50,7 +50,7 @@ describe('submitFlowResponse', () => {
     vi.mocked(getFlowDraft).mockResolvedValue(null);
     vi.mocked(loadPinnedModules).mockResolvedValue(modules as any);
     vi.mocked(migrateFlowAnswers).mockImplementation((value: unknown) => value);
-    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: true, errors: {}, data: answers, warnings: [] });
+    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: true, errors: {}, blockingErrors: {}, data: answers, warnings: [] });
     vi.mocked(submitForm).mockResolvedValue('submission-1');
   });
 
@@ -105,9 +105,11 @@ describe('submitFlowResponse', () => {
 
   it('passes a missing data envelope to validation and returns its 400', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
+    const envelopeErrors = { envelope: { '': 'Required' } };
     vi.mocked(validateFlowSubmission).mockReturnValue({
       valid: false,
-      errors: { envelope: { '': 'Required' } },
+      errors: envelopeErrors,
+      blockingErrors: envelopeErrors,
       data: null,
       warnings: [],
     });
@@ -118,16 +120,33 @@ describe('submitFlowResponse', () => {
     expect(response.status).toBe(400);
   });
 
-  it('returns 400 with the validation details for an invalid order', async () => {
+  it('returns 400 with the blocking validation details for an invalid order', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
     const errors = { services: { 'services.order': 'Choose an order' } };
-    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: false, errors, data: null, warnings: [] });
+    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: false, errors, blockingErrors: errors, data: null, warnings: [] });
 
     const response = await submitFlowResponse(schema, user, { data: answers });
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'Validation failed', details: errors });
     expect(submitForm).not.toHaveBeenCalled();
+  });
+
+  it('accepts an order with non-branching entry errors when blockingErrors is empty', async () => {
+    vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
+    vi.mocked(validateFlowSubmission).mockReturnValue({
+      valid: true,
+      errors: { start: { 'main.note': 'Note is required' } },
+      blockingErrors: {},
+      data: answers,
+      warnings: [],
+    });
+
+    const response = await submitFlowResponse(schema, user, { data: answers });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id: 'submission-1' });
+    expect(submitForm).toHaveBeenCalled();
   });
 
   it('submits a valid order with its module revisions and flow version', async () => {

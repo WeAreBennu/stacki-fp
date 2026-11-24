@@ -182,12 +182,49 @@ describe('FlowRunner', () => {
     expect(await screen.findByRole('heading', { name: 'Shared Ending' })).toBeInTheDocument();
   });
 
-  it('jumps to the first section needing attention on submit', async () => {
+  it('jumps to the first section with blocking errors on submit and flags sections with errors', async () => {
     const user = userEvent.setup();
     renderRunner(answersWith({ ending: filled() }), { section: 'ending', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Some sections need attention.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Shared Start' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Services' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Shared Start, Needs attention, has errors' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Services and builds, Needs attention, has errors' })).toBeInTheDocument();
+  });
+
+  it('flags a section with ! in the left rail after moving on with entry errors and allows submit', async () => {
+    const user = userEvent.setup();
+    renderRunner(answersWith({ services: { waferPrep: true } }), { section: 'start', step: 0 });
+    await screen.findByRole('heading', { name: 'Shared Start' });
+    // Leave Shared Start empty (non-branching required field) and click Next.
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('group', { name: 'Services' })).toBeInTheDocument();
+    const startBtn = screen.getByRole('button', { name: 'Shared Start, Needs attention, has errors' });
+    expect(startBtn).toHaveTextContent('!');
+
+    // Jump to Ending and submit with non-branching entry errors across the order.
+    await user.click(screen.getByRole('button', { name: /^Shared Ending,/ }));
+    await user.click(await screen.findByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('Build sheet submitted.')).toBeInTheDocument();
+  });
+
+  it('blocks Next and Submit on an unanswered branching question and flags the section in the left rail', async () => {
+    const user = userEvent.setup();
+    const bga: Build = { id: 'b_bbbbbbbbbb', type: 'bgaFcCob', name: 'BGA 1', dieArrival: 'tape', modules: {} };
+    renderRunner(answersWith({ builds: [bga] }), { section: 'build:b_bbbbbbbbbb:dieInfo', step: 0 });
+    await screen.findByRole('heading', { name: 'BGA 1' });
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Assembly type is required')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'BGA 1' })).toBeInTheDocument();
+    const bgaBtn = screen.getByRole('button', { name: 'BGA 1, Needs attention, has errors' });
+    expect(bgaBtn).toHaveTextContent('!');
+
+    // Jump to Ending and try Submit: still blocked and jumps back to BGA 1.
+    await user.click(screen.getByRole('button', { name: /^Shared Ending,/ }));
+    await user.click(await screen.findByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('Some sections need attention.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'BGA 1' })).toBeInTheDocument();
   });
 
   it('stays on the ending section when the order fails the envelope check', async () => {

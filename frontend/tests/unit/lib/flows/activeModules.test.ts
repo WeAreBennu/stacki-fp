@@ -85,7 +85,7 @@ describe('new drafts leave switched-off parts out', () => {
     vi.mocked(latestModuleRevisions).mockResolvedValue({ m: 1 });
     expect((await (await loadFlowResponse(user)).json()).modules).toEqual(expected);
 
-    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: true, errors: {}, data: emptyAnswers(), warnings: [] });
+    vi.mocked(validateFlowSubmission).mockReturnValue({ valid: true, errors: {}, blockingErrors: {}, data: emptyAnswers(), warnings: [] });
     vi.mocked(submitForm).mockResolvedValue('s');
     await submitFlowResponse({ id: 'f' } as any, user, { data: emptyAnswers(), pins: { m: 1 } });
     expect(vi.mocked(validateFlowSubmission).mock.calls[0][1]).toEqual(expected);
