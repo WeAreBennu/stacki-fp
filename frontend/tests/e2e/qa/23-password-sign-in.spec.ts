@@ -83,7 +83,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
 
     // The temporary password cannot be "chosen" again.
     await chooseNewPassword(page, TEMP);
-    await expect(page.getByText('Choose a password different from the temporary one')).toBeVisible();
+    await expect(page.getByText('Choose a password different from your current one')).toBeVisible();
 
     await chooseNewPassword(page, CHOSEN);
     await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });

@@ -4,16 +4,25 @@
 // signed-out visitors to /auth/login and anyone who still has the account
 // step to finish to /auth/signup before this renders. Saves go through
 // PUT /api/profile, which only writes the caller's own row and audits it.
+// Password users also change their password here (PUT /api/profile/password).
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import AccountSection from '@/components/account/AccountSection.astro';
 import { MyAccountForm } from '@/components/account/MyAccountForm';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
+import { ChangePasswordForm } from '@/components/account/ChangePasswordForm';
 import { ROLE_LABELS } from '@/lib/layout/nav';
+import { signInModeFor, usesPassword } from '@/lib/auth/clientSignInMode';
+import { getClientSignInMode } from '@/lib/auth/clientSignInModeStore';
 
 export const prerender = false;
 
 // The middleware has already redirected anyone signed out.
 const user = Astro.locals.user!;
+// Only someone who signs in with a password has one to change. If the mode
+// cannot be read, the section is left out (PUT /api/profile/password checks
+// again either way).
+const loadMode = () => getClientSignInMode().catch(() => 'email_link' as const);
+const showPassword = usesPassword(user.role, await signInModeFor(user.role, loadMode));
 ---
 
 <BaseLayout title="My account - QP Build Sheet Portal">
@@ -29,6 +38,12 @@ const user = Astro.locals.user!;
       <MyAccountForm client:load email={user.email} roleLabel={ROLE_LABELS[user.role]} />
     </AccountSection>
 
-    {/* Change password (#192) goes here as its own AccountSection. */}
+    {
+      showPassword && (
+        <AccountSection id="password" title="Password" description="Change the password you sign in with. Your other devices are signed out.">
+          <ChangePasswordForm client:load />
+        </AccountSection>
+      )
+    }
   </main>
 </BaseLayout>
