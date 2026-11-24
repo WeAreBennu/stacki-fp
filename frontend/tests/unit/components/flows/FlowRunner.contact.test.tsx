@@ -20,11 +20,19 @@ const reply = (status: number, body: unknown = {}) => ({ ok: status < 400, statu
 const order = (contacts: Record<string, unknown>): FlowAnswers =>
   answersWith({ start: { main: filled, contacts }, furnished: { main: filled }, services: { waferPrep: true }, waferPrep: { main: filled }, ending: { main: filled } });
 
-// The start module with a Contacts step holding "Your phone", as the real one has.
+// The start module with a Contacts step holding the user's contact fields, as the real one has.
 function modules() {
   const all = testModules();
   const start = all['shared-start'];
-  const contacts = { id: 'contacts', title: 'Contacts', fields: [{ id: 'your_phone', type: 'tel', label: 'Your phone' }] };
+  const contacts = {
+    id: 'contacts',
+    title: 'Contacts',
+    fields: [
+      { id: 'your_name', type: 'text', label: 'Your name', validation: { required: false } },
+      { id: 'your_email', type: 'email', label: 'Your email', validation: { required: false } },
+      { id: 'your_phone', type: 'tel', label: 'Your phone', validation: { required: false } },
+    ],
+  };
   return { ...all, 'shared-start': { ...start, steps: [...start.steps, contacts] } };
 }
 
@@ -49,6 +57,15 @@ function renderRunner(answers: FlowAnswers, accountContact: unknown = saved) {
 const calls = (url: string) => mocked.mock.calls.filter(([called]) => called === url);
 
 describe('FlowRunner: save these changes to my account', () => {
+  it('is not offered when only your_name or your_email is edited on the build sheet (#222)', async () => {
+    const user = userEvent.setup();
+    const submit = await renderRunner(order({ your_name: 'Other Person', your_email: 'other@acme.example', your_phone: '+1 111' }));
+    expect(screen.queryByRole('checkbox', { name: LABEL })).not.toBeInTheDocument();
+    await user.click(submit);
+    expect(await screen.findByText('Build sheet submitted.')).toBeInTheDocument();
+    expect(calls('/api/profile/contact')).toHaveLength(0);
+  });
+
   it('is not offered while the header matches the account', async () => {
     await renderRunner(order({ your_phone: '+1 111' }));
     expect(screen.queryByRole('checkbox', { name: LABEL })).not.toBeInTheDocument();

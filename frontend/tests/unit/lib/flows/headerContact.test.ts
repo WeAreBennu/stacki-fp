@@ -34,8 +34,18 @@ describe('headerContact', () => {
 });
 
 describe('headerContactChanged', () => {
-  it('is false while the header matches the account', () => {
-    expect(headerContactChanged(withContacts({ your_phone: '+1 111', ...row({ contact_name: 'Alan', contact_email: 'alan@acme.example' }) }), saved)).toBe(false);
+  it('is false while the header matches the account, even when your_name or your_email is edited (#222)', () => {
+    expect(
+      headerContactChanged(
+        withContacts({
+          your_name: 'Different Name',
+          your_email: 'other@acme.example',
+          your_phone: '+1 111',
+          ...row({ contact_name: 'Alan', contact_email: 'alan@acme.example' }),
+        }),
+        saved,
+      ),
+    ).toBe(false);
   });
 
   it('is true once a person-level value differs', () => {

@@ -7,19 +7,21 @@ export const sharedStart: ModuleSeed = {
   slug: 'shared-start',
   name: 'Start',
   description:
-    'Contacts, payment and delivery. The company fields are prefilled on a new draft from the client company (#198), the phone and secondary contact from the account (#125).',
+    'Contacts, payment and delivery. The company fields are prefilled on a new draft from the client company (#198), and the account contact details from the account (#125, #222).',
   steps: [
     {
       id: 'contacts',
       title: 'Contacts',
       description:
-        'Your company details are filled in from your company. Changes here apply to this build sheet only. Your own contact details come from your account.',
+        'Your company and contact details are filled in from your account. Changes here apply to this build sheet only.',
       fields: [
         // Prefilled on a new draft (src/lib/flows/headerPrefill.ts); stored as entered.
         text('company_name', 'Company', optional),
         longText('company_address', 'Company address', optional),
         text('company_phone', 'Company phone', { type: 'tel', ...optional }),
-        // From the user's own account (#125); stored as entered.
+        // From the user's own account (#125, #222); stored as entered.
+        text('your_name', 'Your name', optional),
+        email('your_email', 'Your email', optional),
         text('your_phone', 'Your phone', { type: 'tel', ...optional }),
         yesNo('add_secondary', 'Add a secondary contact?'),
         group('secondary_contacts', 'Secondary contacts', [
