@@ -11,9 +11,19 @@ interface FormStepProps {
   errors: Record<string, string>;
   onFieldChange: (fieldId: string, value: any) => void;
   context: EvaluationContext;
+  uploadsDisabled?: boolean;
+  uploadsDisabledReason?: string;
 }
 
-export function FormStep({ step, stepData, errors, onFieldChange, context }: FormStepProps) {
+export function FormStep({
+  step,
+  stepData,
+  errors,
+  onFieldChange,
+  context,
+  uploadsDisabled,
+  uploadsDisabledReason,
+}: FormStepProps) {
   return (
     <Card className="rounded-lg border-border shadow-none">
       <CardHeader>
@@ -32,6 +42,8 @@ export function FormStep({ step, stepData, errors, onFieldChange, context }: For
           onFieldChange={onFieldChange}
           context={context}
           layout="stack"
+          uploadsDisabled={uploadsDisabled}
+          uploadsDisabledReason={uploadsDisabledReason}
         />
       </CardContent>
     </Card>

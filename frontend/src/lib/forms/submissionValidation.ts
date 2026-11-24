@@ -8,6 +8,7 @@
 // longer be bypassed by calling the API directly.
 
 import type { FormField, FormSchema, FormStep, ValidationResult, EvaluationContext } from './types';
+import { isItarOrder } from '@/lib/flows/itar';
 import type { FlowScope } from '@/lib/flows/types';
 import { validateStepFields } from './stepValidation';
 import { evaluateConditions } from './conditionalLogic';
@@ -160,7 +161,9 @@ export function validateSubmission(
       activeFields.push(field);
     }
 
-    const stepResult = validateStepFields(activeFields, data[step.id] || {});
+    const stepResult = validateStepFields(activeFields, data[step.id] || {}, {
+      skipFileRequired: isItarOrder(scope),
+    });
     for (const [fieldId, message] of Object.entries(stepResult.errors)) {
       errors[`${step.id}.${fieldId}`] = message;
     }

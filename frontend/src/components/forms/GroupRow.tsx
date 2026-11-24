@@ -21,6 +21,8 @@ interface GroupRowProps {
   context: EvaluationContext;
   onChildChange: (index: number, childId: string, value: unknown) => void;
   onRemove: (index: number) => void;
+  uploadsDisabled?: boolean;
+  uploadsDisabledReason?: string;
 }
 
 export function GroupRow({
@@ -34,6 +36,8 @@ export function GroupRow({
   context,
   onChildChange,
   onRemove,
+  uploadsDisabled,
+  uploadsDisabledReason,
 }: GroupRowProps) {
   const ctx = rowContext(context, row);
   const visible = (field.children ?? []).filter(
@@ -56,6 +60,8 @@ export function GroupRow({
           onChange={(value) => onChildChange(index, child.id, value)}
           error={rowErrors?.[`[${index}].${child.id}`]}
           context={ctx}
+          uploadsDisabled={uploadsDisabled}
+          uploadsDisabledReason={uploadsDisabledReason}
         />
       ))}
       {canRemove && (
