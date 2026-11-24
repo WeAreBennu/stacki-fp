@@ -13,11 +13,13 @@ export interface RouteUser {
 
 const LOGIN = '/auth/login';
 const ACCOUNT = '/auth/signup';
+// "My account": where anyone with a finished account edits their details.
+export const MY_ACCOUNT = '/account';
 const STAFF = STAFF_ROLES;
 
 // The account page (/auth/signup) is a step someone must finish before
 // anything else: a new client's details, or a password an admin set.
-function needsAccountStep(user: RouteUser): boolean {
+export function needsAccountStep(user: RouteUser): boolean {
   return user.mustChangePassword || (user.role === 'client' && !user.profileComplete);
 }
 
@@ -38,7 +40,7 @@ function allowRoles(user: RouteUser, roles: UserRole[]): string | null {
 
 // Rules for a page that needs a signed-in user who finished the account step.
 function guardedPage(path: string, user: RouteUser): string | null {
-  if (under(path, '/forms') || under(path, '/submissions')) return null;
+  if (under(path, '/forms') || under(path, '/submissions') || under(path, MY_ACCOUNT)) return null;
   // Only admins manage users; developers keep the rest of /admin.
   if (under(path, '/admin/users')) return allowRoles(user, ['admin']);
   if (under(path, '/admin')) return allowRoles(user, STAFF);
@@ -49,7 +51,7 @@ function guardedPage(path: string, user: RouteUser): string | null {
   return allowRoles(user, isList || isEdit ? STAFF : ['developer']);
 }
 
-const isGuarded = (path: string) => ['/forms', '/submissions', '/admin', '/dev'].some((prefix) => under(path, prefix));
+const isGuarded = (path: string) => ['/forms', '/submissions', '/admin', '/dev', MY_ACCOUNT].some((prefix) => under(path, prefix));
 
 export function routeAccess(path: string, user: RouteUser | null): string | null {
   if (under(path, '/api')) return null;
