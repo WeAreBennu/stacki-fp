@@ -99,13 +99,13 @@ describe('formatGuardViolations', () => {
 });
 
 describe('scopedRefsOf', () => {
-  it('finds the bga-package assembly_type reference from the wire bond layout', () => {
+  it('finds the bga-assembly-type assembly_type reference from the wire bond layout', () => {
     const refs = scopedRefsOf(BUILD_SHEET_FLOW, []).filter((r) => r.from === 'layout:bgaFcCob:wireBond');
     expect(refs).toEqual([
       {
         from: 'layout:bgaFcCob:wireBond',
-        ref: 'build.package.package.assembly_type',
-        targets: [{ module: 'bga-package', stepId: 'package', fieldId: 'assembly_type' }],
+        ref: 'build.assemblyType.assembly.assembly_type',
+        targets: [{ module: 'bga-assembly-type', stepId: 'assembly', fieldId: 'assembly_type' }],
       },
     ]);
   });

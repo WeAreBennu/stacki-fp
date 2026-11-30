@@ -41,7 +41,7 @@ const user = { id: 'user-1', role: 'client' } as any;
 const schema = { id: 'flow-1', name: 'Build sheet', kind: 'flow', steps: [] } as any;
 const modules = { 'die-info': { slug: 'die-info', name: 'Die info', revision: 2, steps: [] } };
 const answers = emptyAnswers();
-const draft = { module_revisions: { 'die-info': 1 }, flow_version: 1 };
+const draft = { module_revisions: { 'die-info': 1 }, flow_version: BUILD_SHEET_FLOW.version };
 
 describe('submitFlowResponse', () => {
   beforeEach(() => {
@@ -88,17 +88,18 @@ describe('submitFlowResponse', () => {
   );
 
   it('migrates the answers from the draft flow version', async () => {
-    vi.mocked(getFlowDraft).mockResolvedValue({ ...draft, flow_version: 3 } as any);
+    vi.mocked(getFlowDraft).mockResolvedValue({ ...draft, flow_version: 1 } as any);
 
-    await submitFlowResponse(schema, user, { data: answers, pins: {} });
+    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } });
 
-    expect(migrateFlowAnswers).toHaveBeenCalledWith(answers, 3);
+    expect(migrateFlowAnswers).toHaveBeenCalledWith(answers, 1);
+    expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 2 });
   });
 
   it('migrates from the current flow version when the draft has none', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue({ ...draft, flow_version: null } as any);
 
-    await submitFlowResponse(schema, user, { data: answers });
+    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } });
 
     expect(migrateFlowAnswers).toHaveBeenCalledWith(answers, BUILD_SHEET_FLOW.version);
   });
@@ -161,7 +162,7 @@ describe('submitFlowResponse', () => {
       user_id: 'user-1',
       data: answers,
       module_revisions: { 'die-info': 1 },
-      flow_version: 1,
+      flow_version: BUILD_SHEET_FLOW.version,
       rule_warnings: [],
     });
   });

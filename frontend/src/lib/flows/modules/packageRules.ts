@@ -1,5 +1,5 @@
-// Rules on a customer-provided package (#26), shared by the standard,
-// overmold and BGA package modules (step "package"). They read die info
+// Rules on a customer-provided package (#26), shared by the standard and
+// overmold package modules (step "package"). They read die info
 // (build.dieInfo.die.*), which only asks die size and thickness for die the
 // customer sends; die from wafer prep are checked in sealing and once
 // linked fields (#120) carry the wafer prep values into die info.

@@ -5,6 +5,7 @@ import { MissingRevisionError } from '@/lib/flows/flowErrors';
 import { emptyAnswers } from '@/lib/flows/answers';
 import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flows/flowService';
 import { getFlowDraft } from '@/lib/flows/flowDrafts';
+import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import * as Sentry from '@sentry/astro';
 import { companyMainContact, userCompany } from '@/lib/companies/companyQueries';
@@ -41,7 +42,7 @@ const draft = {
   user_id: 'user-1',
   data: { start: { a: 1 } },
   module_revisions: { 'die-info': 1 },
-  flow_version: 1,
+  flow_version: BUILD_SHEET_FLOW.version,
   flow_position: { section: 'start', step: 2 },
   last_saved_at: '2026-01-01T00:00:00Z',
 };
@@ -136,7 +137,7 @@ describe('loadFlowResponse', () => {
 
     expect(getFlowDraft).toHaveBeenCalledWith('flow-1', 'user-1');
     expect(latestModuleRevisions).not.toHaveBeenCalled();
-    expect(migrateFlowAnswers).toHaveBeenCalledWith(draft.data, 1);
+    expect(migrateFlowAnswers).toHaveBeenCalledWith(draft.data, BUILD_SHEET_FLOW.version);
     expect(body).toMatchObject({
       pins: { 'die-info': 1 },
       answers: { migrated: true },
@@ -146,6 +147,17 @@ describe('loadFlowResponse', () => {
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 1 });
     expect(companyMainContact).not.toHaveBeenCalled();
     expect(getOwnIdentity).not.toHaveBeenCalled();
+  });
+
+  it('takes the latest modules for a draft from an older flow version (#250)', async () => {
+    vi.mocked(getFlowDraft).mockResolvedValue({ ...draft, flow_version: 1 } as any);
+    vi.mocked(latestModuleRevisions).mockResolvedValue({ 'die-info': 2 });
+
+    const body = await bodyOf(await loadFlowResponse(user));
+
+    expect(body.pins).toEqual({ 'die-info': 2 });
+    expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 2 });
+    expect(migrateFlowAnswers).toHaveBeenCalledWith(draft.data, 1);
   });
 
   it('treats a draft without a flow version as version 1', async () => {

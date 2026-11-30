@@ -67,7 +67,7 @@ describe('saveFlowDraftResponse', () => {
   });
 
   it('keeps the draft pins when a later save sends different pins', async () => {
-    vi.mocked(getFlowDraft).mockResolvedValue({ module_revisions: { 'die-info': 1 } } as any);
+    vi.mocked(getFlowDraft).mockResolvedValue({ module_revisions: { 'die-info': 1 }, flow_version: BUILD_SHEET_FLOW.version } as any);
 
     const response = await saveFlowDraftResponse(schema, user, bodyWith());
 

@@ -1,4 +1,4 @@
-// Package questions shared by the standard, overmold and BGA package modules.
+// Package questions shared by the standard and overmold package modules.
 // Every package module keeps step id "package" with "provider" (and, where it
 // applies, "decapsulation"): wire-bond reads them as build.package.package.*.
 import type { FormField } from '../../forms/types';

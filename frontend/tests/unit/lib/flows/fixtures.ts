@@ -10,15 +10,15 @@ const titleCase = (slug: string): string =>
     .join(' ');
 
 // One loaded schema per module slug in the build sheet flow.
-// bga-package carries an assembly_type checkbox so branch conditions can be tested.
+// bga-assembly-type carries an assembly_type checkbox so branch conditions can be tested.
 export function testModules(): ModuleSchemas {
   const modules: ModuleSchemas = {};
   for (const slug of moduleSlugsOf(BUILD_SHEET_FLOW)) {
     const steps =
-      slug === 'bga-package'
+      slug === 'bga-assembly-type'
         ? [
             {
-              id: 'package',
+              id: 'assembly',
               title: 'Main',
               fields: [
                 {

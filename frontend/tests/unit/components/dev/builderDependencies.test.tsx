@@ -134,12 +134,12 @@ describe('useFormBuilder save checks', () => {
 
   it('reports flow usages for a module field the flow reads, and none for a plain form', async () => {
     const module = await load({
-      slug: 'bga-package', steps: [{ id: 'package', title: 'P', fields: [{ id: 'assembly_type', type: 'checkbox', label: 'A' }] }],
+      slug: 'bga-assembly-type', steps: [{ id: 'assembly', title: 'A', fields: [{ id: 'assembly_type', type: 'checkbox', label: 'A' }] }],
     });
-    await waitFor(() => expect(module.current.flowUsages('package', 'assembly_type').map((u) => u.kind)).toEqual(['flow']));
-    expect(module.current.flowUsages('package', 'other')).toEqual([]);
+    await waitFor(() => expect(module.current.flowUsages('assembly', 'assembly_type').map((u) => u.kind)).toEqual(['flow']));
+    expect(module.current.flowUsages('assembly', 'other')).toEqual([]);
     const form = await load({ kind: 'form' });
-    expect(form.current.flowUsages('package', 'assembly_type')).toEqual([]);
+    expect(form.current.flowUsages('assembly', 'assembly_type')).toEqual([]);
   });
 
   it('keeps saved field ids when a label changes (stable ids)', async () => {
