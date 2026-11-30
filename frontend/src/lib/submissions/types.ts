@@ -53,6 +53,9 @@ export interface SubmissionWithUser extends Submission {
   // Set on the detail view of a flow submission: its internal (QP only)
   // answers, their version and the sections QP can edit (#121).
   internal?: InternalDetail;
+  // Set on the admin list (issue #88): true when a client edit request on
+  // this submission is still pending.
+  pending_edit_request?: boolean;
 }
 
 // What a customer may see about their own submission (issue #13): the

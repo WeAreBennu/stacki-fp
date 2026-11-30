@@ -4,7 +4,7 @@
 // here at all, so there is nothing to accidentally leak.
 
 import { useState } from 'react';
-import { Download, RefreshCw } from 'lucide-react';
+import { Download, MessageSquarePlus, RefreshCw } from 'lucide-react';
 import { StatusMark } from '@/components/admin/StatusMark';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { outlineButton, pageFacts, pageMain, primaryButton } from '@/components/admin/adminStyles';
@@ -14,6 +14,8 @@ import { isoDate } from '@/lib/format/isoDate';
 import { authFetch } from '@/lib/db/authFetch';
 import { useSubmissionPdfOpen } from './useSubmissionPdfOpen';
 import { SubmissionPdfPreview } from './SubmissionPdfPreview';
+import { RequestEditDialog } from './RequestEditDialog';
+import { MyEditRequestsList } from './MyEditRequestsList';
 
 interface Props {
   submission: CustomerSubmission;
@@ -22,6 +24,8 @@ interface Props {
 export function SubmissionDetailView({ submission }: Props) {
   const [reusing, setReusing] = useState(false);
   const [reuseError, setReuseError] = useState<string | null>(null);
+  const [requestingEdit, setRequestingEdit] = useState(false);
+  const [editRequestsRefresh, setEditRequestsRefresh] = useState(0);
   const { open: openPdf, opening: openingPdf, error: pdfError } = useSubmissionPdfOpen(submission.reference);
 
   const handleReuse = async () => {
@@ -66,15 +70,33 @@ export function SubmissionDetailView({ submission }: Props) {
           <RefreshCw aria-hidden="true" />
           {reusing ? 'Creating draft...' : 'Reuse'}
         </button>
+        {submission.status === 'submitted' && (
+          <button type="button" onClick={() => setRequestingEdit(true)} className={outlineButton}>
+            <MessageSquarePlus aria-hidden="true" />
+            Request an edit
+          </button>
+        )}
       </div>
 
       {pdfError && <p role="alert" className={pageFacts}>{pdfError}</p>}
       {reuseError && <p role="alert" className={pageFacts}>{reuseError}</p>}
 
+      <MyEditRequestsList reference={submission.reference} refreshKey={editRequestsRefresh} />
+
       <section aria-label="Submitted data" className="space-y-2">
         <h2 className={eyebrow}>Submitted data</h2>
         <SubmissionPdfPreview submission={submission} />
       </section>
+
+      {requestingEdit && (
+        <RequestEditDialog
+          reference={submission.reference}
+          onClose={() => {
+            setRequestingEdit(false);
+            setEditRequestsRefresh((n) => n + 1);
+          }}
+        />
+      )}
     </main>
   );
 }

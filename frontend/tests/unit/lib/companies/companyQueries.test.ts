@@ -34,8 +34,12 @@ describe('company queries', () => {
   });
 
   it('reads the company of a user, or null', async () => {
-    from.mockReturnValue(builder(ok({ company: { id: 'c1' } })));
+    const read = builder(ok({ company: { id: 'c1' } }));
+    from.mockReturnValue(read);
     expect(await userCompany(supabase, 'u1')).toEqual({ id: 'c1' });
+    // Names the FK explicitly: companies.main_contact_id also references
+    // profiles (#199), so profiles<->companies has two relationships.
+    expect(read.select).toHaveBeenCalledWith('company:companies!profiles_company_id_fkey(*)');
     from.mockReturnValue(builder(ok({ company: null })));
     expect(await userCompany(supabase, 'u1')).toBeNull();
     from.mockReturnValue(builder(ok(null)));

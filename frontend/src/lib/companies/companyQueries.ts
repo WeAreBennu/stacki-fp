@@ -26,9 +26,16 @@ export async function companyBySlug(supabase: ServiceClient, slug: string): Prom
   return data as Company | null;
 }
 
-// The company of a user, or null when they have none.
+// The company of a user, or null when they have none. The embed hint names
+// the FK explicitly: companies.main_contact_id also references profiles
+// (#199), so profiles<->companies has two relationships and PostgREST can't
+// infer which one "company:companies(...)" means.
 export async function userCompany(supabase: ServiceClient, userId: string): Promise<Company | null> {
-  const { data, error } = await supabase.from('profiles').select('company:companies(*)').eq('id', userId).maybeSingle();
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('company:companies!profiles_company_id_fkey(*)')
+    .eq('id', userId)
+    .maybeSingle();
   if (error) throw new Error(`Failed to get the user company: ${error.message}`);
   return ((data as { company: Company | null } | null)?.company) ?? null;
 }

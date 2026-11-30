@@ -9,7 +9,11 @@ import { editUser, type EditUserResult } from './editUser';
 import { editUserDeps } from './editUserDeps';
 
 // Each user with their company's name and slug (#198), for the user table.
-export const USER_WITH_COMPANY = '*, company:companies(id, name, slug, is_active)';
+// The embed hint names the FK explicitly: companies.main_contact_id also
+// references profiles (#199), so profiles<->companies has two relationships
+// and PostgREST can't infer which one "company:companies(...)" means.
+export const USER_WITH_COMPANY =
+  '*, company:companies!profiles_company_id_fkey(id, name, slug, is_active)';
 
 export async function listUsers(): Promise<User[]> {
   const supabase = createServerClient();
