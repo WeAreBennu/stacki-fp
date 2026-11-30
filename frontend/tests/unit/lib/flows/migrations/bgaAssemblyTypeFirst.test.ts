@@ -60,6 +60,23 @@ describe('bgaAssemblyTypeFirst', () => {
     expect(input).toEqual(before);
   });
 
+  it('migrates a BGA build whose package and flip chip sections were never opened', () => {
+    const fresh: Build = { ...v1Bga(), modules: { dieInfo: { die: { die_length: um(10) } } } };
+    const [migrated] = (bgaAssemblyTypeFirst(order(fresh)) as FlowAnswers).builds;
+    expect(migrated.modules).toEqual({
+      dieInfo: { die: { die_length: um(10) } },
+      assemblyType: { assembly: {} },
+      package: { package: {} },
+      flipChip: { flip_chip: {} },
+    });
+  });
+
+  it('migrates a BGA package section with no steps answered yet', () => {
+    const empty: Build = { ...v1Bga(), modules: { package: {} } };
+    const [migrated] = (bgaAssemblyTypeFirst(order(empty)) as FlowAnswers).builds;
+    expect(migrated.modules.package).toEqual({ package: {} });
+  });
+
   it('passes through answers with no builds', () => {
     expect(bgaAssemblyTypeFirst(null)).toBeNull();
     expect(bgaAssemblyTypeFirst(order())).toEqual(order());
