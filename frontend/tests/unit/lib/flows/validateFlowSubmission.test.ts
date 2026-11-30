@@ -48,8 +48,9 @@ describe('validateFlowSubmission', () => {
       name: 'Bga',
       dieArrival: 'gel_pak',
       modules: {
+        assemblyType: { assembly: { assembly_type: ['flip_chip'] } },
         dieInfo: note,
-        package: { package: { assembly_type: ['flip_chip'] } },
+        package: note,
         wireBond: note,
         flipChip: note,
         smt: note,
@@ -84,15 +85,15 @@ describe('validateFlowSubmission', () => {
       type: 'bgaFcCob',
       name: 'Bga',
       dieArrival: 'gel_pak',
-      modules: { dieInfo: note, package: {}, marking: note },
+      modules: { assemblyType: {}, dieInfo: note, package: note, marking: note },
     };
     const result = run(answersWith({ start: note, furnished: note, ending: note, builds: [bga] }));
     expect(result.valid).toBe(false);
     expect(result.blockingErrors).toEqual({
-      'build:b_bbbbbbbbbb:package': { 'package.assembly_type': 'Assembly type is required' },
+      'build:b_bbbbbbbbbb:assemblyType': { 'assembly.assembly_type': 'Assembly type is required' },
     });
-    expect(result.errors['build:b_bbbbbbbbbb:package']).toEqual({
-      'package.assembly_type': 'Assembly type is required',
+    expect(result.errors['build:b_bbbbbbbbbb:assemblyType']).toEqual({
+      'assembly.assembly_type': 'Assembly type is required',
     });
   });
 

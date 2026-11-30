@@ -153,7 +153,7 @@ describe('branchingFieldsOf', () => {
     };
 
     const branching = branchingFieldsOf(BUILD_SHEET_FLOW, modules);
-    expect(branching.has('bga-package:package.assembly_type')).toBe(true);
+    expect(branching.has('bga-assembly-type:assembly.assembly_type')).toBe(true);
     expect(branching.has('shared-start:main.trigger_field')).toBe(true);
     expect(branching.has('shared-start:main.trigger_opt')).toBe(true);
     expect(branching.has('shared-start:main.trigger_child')).toBe(true);
@@ -170,11 +170,12 @@ describe('branchingFieldsOf', () => {
   it('identifies real build sheet branching questions and excludes leaf fields', () => {
     const branching = branchingFieldsOf(BUILD_SHEET_FLOW, seededModules());
     expect(branching.has('furnished-materials:materials.sending_materials')).toBe(true);
-    expect(branching.has('bga-package:package.assembly_type')).toBe(true);
-    expect(branching.has('bga-package:die.bumped_die')).toBe(true);
+    expect(branching.has('bga-assembly-type:assembly.assembly_type')).toBe(true);
+    expect(branching.has('bga-package:package.package_type')).toBe(true);
+    expect(branching.has('bga-package:package.bga_balling')).toBe(true);
     expect(branching.has('wafer-prep:backgrind.backgrind')).toBe(true);
     expect(branching.has('wafer-prep:backgrind.backside_material')).toBe(true);
-    expect(branching.has('bga-package:die.metallization')).toBe(false);
+    expect(branching.has('bga-assembly-type:assembly.project_name')).toBe(false);
     expect(branching.has('shared-start:header.company')).toBe(false);
   });
 });
@@ -248,22 +249,19 @@ describe('blockingSectionErrors and blockingPageErrors', () => {
     };
     const answers = answersWith({ builds: [bga] });
     const pages = groupPages(resolveFlow(BUILD_SHEET_FLOW, modules, answers));
-    const buildPage = pages.find((p) => p.key === 'build:b_bbbbbbbbbb:dieInfo')!;
+    const buildPage = pages.find((p) => p.key === 'build:b_bbbbbbbbbb:assemblyType')!;
     const steps = pageSteps(buildPage, answers, 'f1');
     const blocking = blockingPageErrors(steps, branching);
 
-    expect(blocking['build:b_bbbbbbbbbb:package/die']).toEqual({
-      bumped_die: expect.any(String),
-    });
-    expect(blocking['build:b_bbbbbbbbbb:package/package']).toMatchObject({
-      provider: expect.any(String),
-      package_type: expect.any(String),
-      bga_balling: expect.any(String),
+    expect(blocking['build:b_bbbbbbbbbb:assemblyType/assembly']).toEqual({
       assembly_type: expect.any(String),
     });
+    expect(blocking['build:b_bbbbbbbbbb:package/package']).toMatchObject({
+      package_type: expect.any(String),
+    });
     // Non-branching required fields are not in blocking errors.
-    expect(blocking['build:b_bbbbbbbbbb:package/die']?.metallization).toBeUndefined();
-    expect(blocking['build:b_bbbbbbbbbb:package/package']?.project_name).toBeUndefined();
+    expect(blocking['build:b_bbbbbbbbbb:assemblyType/assembly']?.project_name).toBeUndefined();
+    expect(blocking['build:b_bbbbbbbbbb:package/package']?.pitch).toBeUndefined();
   });
 
   it('returns empty blockingPageErrors when a section has no module or no unanswered branching fields', () => {

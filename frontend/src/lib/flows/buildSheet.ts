@@ -16,10 +16,11 @@ export const DIE_ARRIVAL_LABELS: Record<DieArrival, string> = {
 
 export const MAX_BUILDS = 10;
 
-// Layout conditions read the build's package answers; the wire-bond module
-// reads provider and decapsulation the same way (build.package.package.*).
+// BGA layout conditions read the build's assembly type section (#250); the
+// wire-bond module reads provider, decapsulation and package type from the
+// package section (build.package.package.*).
 function assemblyTypeIncludes(value: string): LayoutEntry['showIf'] {
-  return [{ field: 'build.package.package.assembly_type', operator: 'contains', value }];
+  return [{ field: 'build.assemblyType.assembly.assembly_type', operator: 'contains', value }];
 }
 
 // Fields the package and sealing rules and the die info links read from other sections.
@@ -34,7 +35,7 @@ function guard(module: string, fieldId: string, label: string, type: string, opt
 
 export const BUILD_SHEET_FLOW: FlowDefinition = {
   slug: 'build-sheet',
-  version: 1,
+  version: 2,
   start: 'shared-start',
   furnished: 'furnished-materials',
   waferPrep: 'wafer-prep',
@@ -54,6 +55,7 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
       { key: 'marking', module: 'marking' },
     ],
     bgaFcCob: [
+      { key: 'assemblyType', module: 'bga-assembly-type' },
       { key: 'dieInfo', module: 'die-info' },
       { key: 'package', module: 'bga-package' },
       { key: 'wireBond', module: 'wire-bond', showIf: assemblyTypeIncludes('wire_bond') },
@@ -65,12 +67,19 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
     ],
   },
   guarded: [
-    guard('bga-package', 'assembly_type', 'Assembly type', 'checkbox', ['wire_bond', 'flip_chip', 'smt']),
-    guard('bga-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
+    {
+      module: 'bga-assembly-type', stepId: 'assembly', fieldId: 'assembly_type', label: 'Assembly type',
+      type: 'checkbox', optionValues: ['wire_bond', 'flip_chip', 'smt'],
+    },
+    guard('bga-package', 'package_type', 'Package type', 'radio', ['bga', 'cob', 'other']),
+    guard('bga-package', 'provider', 'Who provides the substrates?', 'radio', ['qp', 'customer']),
     guard('bga-package', 'decapsulation', 'Requires decapsulation?', 'radio', ['yes', 'no']),
     guard('standard-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
     guard('standard-package', 'decapsulation', 'Requires plastic decapsulation?', 'radio', ['yes', 'no']),
     guard('overmold-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
+    // Wire bond reads the package type (#250); only BGA boards change its die attach.
+    guard('standard-package', 'package_type', 'Package type', 'radio', ['other']),
+    guard('overmold-package', 'package_type', 'Package type', 'radio', ['other']),
     unitGuard('die-info', 'die', 'die_length', 'Die length'),
     unitGuard('die-info', 'die', 'die_width', 'Die width'),
     unitGuard('die-info', 'die', 'die_thickness', 'Die thickness'),

@@ -122,7 +122,7 @@ describe("flowGuardError", () => {
         id: "package",
         title: "Package",
         fields: [
-          { id: "assembly_type", type: "checkbox", options: [{ value: "wire_bond" }, { value: "flip_chip" }, { value: "smt" }] },
+          { id: "package_type", type: "radio", options: [{ value: "bga" }, { value: "cob" }, { value: "other" }] },
           { id: "provider", type: "radio", options: [{ value: "qp" }, { value: "customer" }] },
           { id: "decapsulation", type: "radio", options: [{ value: "yes" }, { value: "no" }] },
           { id: "package_quantity", type: "number" },

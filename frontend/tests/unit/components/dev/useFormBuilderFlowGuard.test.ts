@@ -22,12 +22,12 @@ global.fetch = vi.fn();
 
 const option = (value: string) => ({ value, label: value });
 
-// A module whose package step lacks assembly_type, which the flow reads.
+// A module whose assembly step lacks assembly_type, which the flow reads.
 const brokenModule: any = {
   id: 'mod-1',
-  slug: 'bga-package',
+  slug: 'bga-assembly-type',
   kind: 'module',
-  name: 'BGA Package',
+  name: 'Assembly type',
   description: '',
   version: 1,
   created_at: '2026-01-01T00:00:00Z',
@@ -35,12 +35,11 @@ const brokenModule: any = {
   created_by: 'dev-1',
   steps: [
     {
-      id: 'package',
-      title: 'Package',
+      id: 'assembly',
+      title: 'Assembly type',
       description: '',
       fields: [
-        { id: 'provider', type: 'radio', label: 'Provider', options: [option('qp'), option('customer')] },
-        { id: 'decapsulation', type: 'radio', label: 'Decap', options: [option('yes'), option('no')] },
+        { id: 'project_name', type: 'text', label: 'Project name' },
       ],
     },
   ],
@@ -50,12 +49,11 @@ const intactModule: any = {
   ...brokenModule,
   steps: [
     {
-      id: 'package',
-      title: 'Package',
+      id: 'assembly',
+      title: 'Assembly type',
       description: '',
       fields: [
         { id: 'assembly_type', type: 'checkbox', label: 'Assembly', options: [option('wire_bond'), option('flip_chip'), option('smt')] },
-        { id: 'package_quantity', type: 'number', label: 'Quantity' },
         ...brokenModule.steps[0].fields,
       ],
     },
@@ -69,7 +67,7 @@ const loadModule = (schema: unknown) => {
 async function loadedIntactModule() {
   loadModule(intactModule);
   const hook = renderHook(() => useFormBuilder('mod-1'));
-  await waitFor(() => expect(hook.result.current.name).toBe('BGA Package'));
+  await waitFor(() => expect(hook.result.current.name).toBe('Assembly type'));
   return hook;
 }
 
@@ -83,21 +81,21 @@ describe('useFormBuilder flow guard', () => {
   it('blocks saving a module that removes a field the flow depends on, with no request', async () => {
     loadModule(brokenModule);
     const { result } = renderHook(() => useFormBuilder('mod-1'));
-    await waitFor(() => expect(result.current.name).toBe('BGA Package'));
+    await waitFor(() => expect(result.current.name).toBe('Assembly type'));
 
     await act(async () => {
       await result.current.saveForm();
     });
 
     expect(global.fetch).not.toHaveBeenCalled();
-    expect(result.current.error).toContain('Used by the build sheet flow: Assembly type (package.assembly_type)');
+    expect(result.current.error).toContain('Used by the build sheet flow: Assembly type (assembly.assembly_type)');
   });
 
   it('saves a module that keeps every field the flow depends on', async () => {
     loadModule(intactModule);
     vi.mocked(global.fetch).mockResolvedValue({ ok: true, json: async () => ({}) } as any);
     const { result } = renderHook(() => useFormBuilder('mod-1'));
-    await waitFor(() => expect(result.current.name).toBe('BGA Package'));
+    await waitFor(() => expect(result.current.name).toBe('Assembly type'));
 
     await act(async () => {
       await result.current.saveForm();
@@ -110,10 +108,10 @@ describe('useFormBuilder flow guard', () => {
   });
 
   it('does not run the flow guard on an ordinary form', async () => {
-    loadModule({ ...brokenModule, kind: 'form', slug: 'bga-package' });
+    loadModule({ ...brokenModule, kind: 'form', slug: 'bga-assembly-type' });
     vi.mocked(global.fetch).mockResolvedValue({ ok: true, json: async () => ({}) } as any);
     const { result } = renderHook(() => useFormBuilder('mod-1'));
-    await waitFor(() => expect(result.current.name).toBe('BGA Package'));
+    await waitFor(() => expect(result.current.name).toBe('Assembly type'));
 
     await act(async () => {
       await result.current.saveForm();

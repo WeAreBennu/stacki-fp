@@ -11,6 +11,7 @@ import { clientModules } from '@/lib/flows/clientModules';
 import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors';
 import { getFlowDraft } from '@/lib/flows/flowDrafts';
 import { getFlowForm, latestModuleRevisions, loadPinnedModules } from '@/lib/flows/flowService';
+import { draftPins } from '@/lib/flows/draftPins';
 import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import { prefillHeader } from '@/lib/flows/headerPrefill';
 import { companyMainContact, userCompany } from '@/lib/companies/companyQueries';
@@ -57,7 +58,7 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
 
     const draft = await getFlowDraft(form.id, user.id);
     const pins =
-      draft?.module_revisions ??
+      draftPins(draft, BUILD_SHEET_FLOW.version) ??
       (await latestModuleRevisions(moduleSlugsOf(BUILD_SHEET_FLOW)));
     // A new client draft: switched-off (#123) and internal (#121) parts never reach the browser.
     const modules = clientModules(activeModules(await loadPinnedModules(pins)));

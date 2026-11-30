@@ -3,10 +3,12 @@
 // last submitted order live in the given store, and an "upload" only records
 // the file's name and size.
 import { emptyAnswers } from '@/lib/flows/answers';
+import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
+import { migrateFlowAnswers } from '@/lib/flows/migrateFlowAnswers';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { activeSteps } from '@/lib/forms/activeSchema';
 import { clientSteps } from '@/lib/forms/internalFields';
-import type { FlowPosition, ModulePins, ModuleSchemas, ModuleSeed } from '@/lib/flows/types';
+import type { FlowAnswers, FlowPosition, ModulePins, ModuleSchemas, ModuleSeed } from '@/lib/flows/types';
 import type { FlowBackend, FlowDraft } from './flowBackend';
 
 // The subset of Web Storage this needs, so tests can pass a plain object.
@@ -32,11 +34,17 @@ export function previewModules(seeds: readonly ModuleSeed[]): { modules: ModuleS
   return { modules, pins };
 }
 
+// A stored draft carries the flow version its answers were saved under;
+// drafts saved before it was stored are version 1.
+interface StoredDraft extends FlowDraft { flowVersion?: number }
+
 function readDraft(store: KeyValueStore): { data: FlowDraft['data']; position: FlowPosition } | null {
   const raw = store.getItem(DRAFT_KEY);
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as FlowDraft;
+    const draft = JSON.parse(raw) as StoredDraft;
+    const data = migrateFlowAnswers(draft.data, draft.flowVersion ?? 1) as FlowAnswers;
+    return { data, position: draft.position };
   } catch {
     return null;
   }
@@ -70,7 +78,8 @@ export function localFlowBackend(
     },
 
     async saveDraft(_formId, draft) {
-      store.setItem(DRAFT_KEY, JSON.stringify(draft));
+      const stored: StoredDraft = { ...draft, flowVersion: BUILD_SHEET_FLOW.version };
+      store.setItem(DRAFT_KEY, JSON.stringify(stored));
     },
 
     async submit(_formId, body) {

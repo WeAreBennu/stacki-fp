@@ -62,10 +62,10 @@ describe('a switched-off service', () => {
 
 describe('flowUsagesOf', () => {
   it('names the flow for a guarded field only', () => {
-    expect(flowUsagesOf(BUILD_SHEET_FLOW, 'bga-package', 'package', 'assembly_type')).toEqual([
-      { kind: 'flow', by: 'The build sheet flow (other sections read it)', stepId: 'package', fieldId: 'assembly_type', ref: 'package.assembly_type' },
+    expect(flowUsagesOf(BUILD_SHEET_FLOW, 'bga-assembly-type', 'assembly', 'assembly_type')).toEqual([
+      { kind: 'flow', by: 'The build sheet flow (other sections read it)', stepId: 'assembly', fieldId: 'assembly_type', ref: 'assembly.assembly_type' },
     ]);
-    expect(flowUsagesOf(BUILD_SHEET_FLOW, 'bga-package', 'package', 'other')).toEqual([]);
+    expect(flowUsagesOf(BUILD_SHEET_FLOW, 'bga-assembly-type', 'assembly', 'other')).toEqual([]);
   });
 });
 

@@ -4,6 +4,7 @@
 // only creates modules that are missing.
 import type { ModuleSeed } from '../types';
 import { bgaFlipChip, bgaSealing, bgaSmt } from './bgaAssembly';
+import { bgaAssemblyType } from './bgaAssemblyType';
 import { bgaPackage } from './bgaPackage';
 import { dieInfo } from './dieInfo';
 import { furnishedMaterials } from './furnishedMaterials';
@@ -26,6 +27,7 @@ export const BUILD_SHEET_MODULES: ModuleSeed[] = [
   standardSealing,
   marking,
   overmoldPackage,
+  bgaAssemblyType,
   bgaPackage,
   bgaFlipChip,
   bgaSmt,

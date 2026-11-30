@@ -1,5 +1,5 @@
 // BGA build sections opened by the assembly type (board: BGA, Flip Chip, COB):
-// flip chip, SMT, and the seal quantities that follow wire bond.
+// flip chip (with the bump questions), SMT, and the seal quantities that follow wire bond.
 import type { ModuleSeed } from '../types';
 import { sealQuantityRule } from './quantityRules';
 import { count, group, length, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
@@ -14,6 +14,13 @@ export const bgaFlipChip: ModuleSeed = {
       id: 'flip_chip',
       title: 'Flip chip',
       fields: [
+        // Flip chip implies bumped die, so the bumps are asked here (#250).
+        radio('bump_metallurgy', 'Bump metallurgy', [
+          opt('leaded', 'Leaded'), opt('lead_free', 'Lead-free'), opt('gold', 'Gold'),
+          opt('cu_pillar', 'Cu pillar with SAC tip'), opt('other', 'Other'),
+        ]),
+        length('bump_diameter', 'Bump diameter'),
+        length('bump_height', 'Bump height'),
         upload('orientation_drawing', 'Drawing with bumped die orientation and pin 1'),
         yesNo('underfill', 'Underfill required?'),
         yesNo('temperature_limit', 'Temperature constraints?'),
@@ -39,6 +46,7 @@ export const bgaSmt: ModuleSeed = {
       fields: [
         radio('components_provider', 'Components provided by', [opt('qp', 'QP'), opt('customer', 'Customer')]),
         upload('bill_of_materials', 'Bill of materials'),
+        upload('layout_diagram', 'Layout diagram'),
       ],
     },
   ],

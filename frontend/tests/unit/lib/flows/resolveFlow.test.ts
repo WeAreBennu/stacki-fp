@@ -92,17 +92,17 @@ describe('resolveFlow build sections', () => {
 
   it('shows each bgaFcCob section only for the assembly types picked', () => {
     const flipOnly = buildOf('b1', 'bgaFcCob', 'Bga 1', {
-      modules: { package: { package: { assembly_type: ['flip_chip'] } } },
+      modules: { assemblyType: { assembly: { assembly_type: ['flip_chip'] } } },
     });
     const withWire = buildOf('b2', 'bgaFcCob', 'Bga 2', {
-      modules: { package: { package: { assembly_type: ['wire_bond'] } } },
+      modules: { assemblyType: { assembly: { assembly_type: ['wire_bond'] } } },
     });
     const keys = (b: Build) =>
       resolveFlow(BUILD_SHEET_FLOW, modules, answersWith({ builds: [b] }))
         .filter((s) => s.path.startsWith('build:'))
         .map((s) => s.path.split(':')[2]);
-    expect(keys(flipOnly)).toEqual(['dieInfo', 'package', 'flipChip', 'marking']);
-    expect(keys(withWire)).toEqual(['dieInfo', 'package', 'wireBond', 'sealing', 'marking']);
+    expect(keys(flipOnly)).toEqual(['assemblyType', 'dieInfo', 'package', 'flipChip', 'marking']);
+    expect(keys(withWire)).toEqual(['assemblyType', 'dieInfo', 'package', 'wireBond', 'sealing', 'marking']);
   });
 
   it('keeps the array order of two builds', () => {

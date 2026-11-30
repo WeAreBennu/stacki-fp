@@ -1,10 +1,29 @@
 // Wire bond, shared by every build type (board: Wire bond module). The die
 // attach choices depend on the package's decapsulation answer, read through
 // build.package.package.*; overmold packages never need decapsulation.
+import type { ConditionGroup } from '../../forms/types';
 import type { ModuleSeed } from '../types';
-import { anyOf, length, longText, opt, optional, radio, text, upload, when } from './fields';
+import { length, longText, opt, optional, radio, text, upload, when } from './fields';
 
 const PACKAGE = 'build.package.package';
+
+// BGA COB / PCB and Other boards are never decapsulated (#250). Standard and
+// overmold packages also have an "other" package type, so the build type is checked too.
+const unDecappedBoard: ConditionGroup = {
+  logic: 'AND',
+  rules: [...when('build.meta.type', 'bgaFcCob'), ...when(`${PACKAGE}.package_type`, ['cob', 'other'], 'in')],
+};
+
+// A decapsulation answer given before a BGA build's package type changed can
+// still be in the package step, so a BGA build also needs a BGA / LGA package.
+const decapsulated = when(`${PACKAGE}.decapsulation`, 'yes');
+const decapsulatedPackage: ConditionGroup = {
+  logic: 'OR',
+  rules: [
+    { logic: 'AND', rules: [...decapsulated, ...when('build.meta.type', 'bgaFcCob', 'neq')] },
+    { logic: 'AND', rules: [...decapsulated, ...when(`${PACKAGE}.package_type`, 'bga')] },
+  ],
+};
 
 export const wireBond: ModuleSeed = {
   slug: 'wire-bond',
@@ -27,17 +46,21 @@ export const wireBond: ModuleSeed = {
         upload('bonding_diagram', 'Bonding diagram with pin 1 and die orientation'),
         radio('die_attach_decap', 'Die attach', [opt('qmi_529ht', 'QMI 529HT'), opt('epoxy_84_3', '84-3')], {
           helpText: 'Decapsulated packages allow these two die attach materials only.',
-          showIf: when(`${PACKAGE}.decapsulation`, 'yes'),
+          showIf: decapsulatedPackage,
         }),
         radio('die_attach', 'Die attach', [
           opt('qmi_529ht', 'QMI 529HT'), opt('epoxy_84_3', '84-3'),
           opt('atrox_800hts', 'Atrox 800HTS'), opt('atrox_800ht2v', 'Atrox 800HT2V'),
         ], {
-          showIf: anyOf(
-            when(`${PACKAGE}.decapsulation`, 'no'),
-            when(`${PACKAGE}.provider`, 'qp'),
-            when('build.meta.type', 'overmold'),
-          ),
+          showIf: {
+            logic: 'OR',
+            rules: [
+              ...when(`${PACKAGE}.decapsulation`, 'no'),
+              ...when(`${PACKAGE}.provider`, 'qp'),
+              ...when('build.meta.type', 'overmold'),
+              unDecappedBoard,
+            ],
+          },
         }),
         radio('wire_type', 'Wire type', [opt('gold', 'Gold'), opt('aluminum', 'Aluminum')]),
         length('wire_size', 'Wire size'),

@@ -1,6 +1,7 @@
 // Flow drafts: one saved build sheet per user and flow. A draft keeps the
 // module revisions and flow version it was started with.
 import { createServerClient } from '@/lib/db/supabase';
+import { draftPins } from '@/lib/flows/draftPins';
 import type { FlowAnswers, FlowPosition, ModulePins } from '@/lib/flows/types';
 
 const supabase = createServerClient();
@@ -30,7 +31,8 @@ export async function getFlowDraft(formId: string, userId: string): Promise<Flow
   return data as FlowDraft | null;
 }
 
-// An existing draft keeps its original pins and flow version; new drafts take the given ones.
+// An existing draft on the current flow version keeps its original pins; new
+// drafts and drafts from an older flow version take the given ones.
 export async function saveFlowDraft(input: {
   formId: string;
   userId: string;
@@ -49,8 +51,8 @@ export async function saveFlowDraft(input: {
         user_id: input.userId,
         data: input.data,
         flow_position: input.position,
-        module_revisions: existing?.module_revisions ?? input.pins,
-        flow_version: existing?.flow_version ?? input.flowVersion,
+        module_revisions: draftPins(existing, input.flowVersion) ?? input.pins,
+        flow_version: input.flowVersion,
         current_step: 0,
         completed_steps: [],
       },

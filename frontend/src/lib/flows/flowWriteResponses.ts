@@ -10,6 +10,7 @@ import { flowAnswersSchema } from '@/lib/flows/flowAnswersSchema';
 import { activeModules } from '@/lib/flows/activeModules';
 import { clientModules } from '@/lib/flows/clientModules';
 import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors';
+import { draftPins } from '@/lib/flows/draftPins';
 import { getFlowDraft, saveFlowDraft } from '@/lib/flows/flowDrafts';
 import { jsonResponse } from '@/lib/flows/flowResponses';
 import { companyRefusal } from '@/lib/flows/companyGuard';
@@ -52,14 +53,15 @@ export async function saveFlowDraftResponse(
       return validationFailed({ envelope: issueDetails(answers.error, 'envelope') });
     }
 
-    // A draft keeps the pins it was started with; only a first save takes the body pins.
+    // A draft keeps the pins it was started with; a first save, or the first
+    // save after a flow version change, takes the body pins.
     const draft = await getFlowDraft(schema.id, user.id);
-    const draftPins = draft?.module_revisions ?? null;
-    const pins = draftPins ?? parsePins(parsed.data.pins);
+    const keptPins = draftPins(draft, BUILD_SHEET_FLOW.version);
+    const pins = keptPins ?? parsePins(parsed.data.pins);
     if (!pins) return jsonResponse({ error: 'Pins required' }, 400);
 
-    // Only a first save checks the body pins; later saves reuse the draft's pins.
-    if (!draftPins) await loadPinnedModules(pins);
+    // Only body pins are checked; later saves reuse the draft's pins.
+    if (!keptPins) await loadPinnedModules(pins);
     const saved = await saveFlowDraft({
       formId: schema.id,
       userId: user.id,
@@ -85,7 +87,7 @@ export async function submitFlowResponse(
 
     const envelope = (body ?? {}) as { data?: unknown; pins?: unknown };
     const draft = await getFlowDraft(schema.id, user.id);
-    const pins = draft?.module_revisions ?? parsePins(envelope.pins);
+    const pins = draftPins(draft, BUILD_SHEET_FLOW.version) ?? parsePins(envelope.pins);
     if (!pins) return jsonResponse({ error: 'Pins required' }, 400);
 
     // A client submits against what it was shown: switched-off parts (#123)

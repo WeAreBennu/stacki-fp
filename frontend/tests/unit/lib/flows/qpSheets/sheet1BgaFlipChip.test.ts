@@ -9,12 +9,14 @@ function sheet1(blanks: Record<string, unknown>) {
   build = withModule(build, 'dieInfo', {
     'die.die_length': um(8637), 'die.die_width': um(7686), 'die.die_thickness': um(775), 'die.pad_opening': um(80),
   });
+  // #250: assembly type first, bumps in flip chip; metallization is no longer asked.
+  build = withModule(build, 'assemblyType', { 'assembly.assembly_type': ['flip_chip'] });
+  build = withModule(build, 'flipChip', {
+    'flip_chip.bump_metallurgy': 'lead_free', 'flip_chip.bump_diameter': um(102), 'flip_chip.bump_height': um(75),
+  });
   build = withModule(build, 'package', {
-    'die.metallization': 'AlCu (99.5% Al, 0.5% Cu)', 'die.bumped_die': 'yes', 'die.bump_metallurgy': 'lead_free',
-    'die.bump_diameter': um(102), 'die.bump_height': um(75),
     'package.provider': 'qp', 'package.package_type': 'bga', 'package.outline_drawing_number': '502061',
     'package.pitch': um(150), 'package.die_per_package': 1, 'package.package_quantity': 100,
-    'package.assembly_type': ['flip_chip'],
     'package.bga_balling': 'no', 'package.photos': 'no', 'package.first_article': 'no',
     ...blanks,
   });

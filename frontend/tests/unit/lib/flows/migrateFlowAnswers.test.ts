@@ -9,8 +9,9 @@ describe('migrateFlowAnswers', () => {
     expect(migrateFlowAnswers(input, BUILD_SHEET_FLOW.version)).toBe(input);
   });
 
-  it('defines no migrations for version 1', () => {
-    expect(FLOW_MIGRATIONS).toEqual({});
+  it('migrates version 1 drafts to version 2 (#250)', () => {
+    expect(Object.keys(FLOW_MIGRATIONS)).toEqual(['1']);
+    expect(BUILD_SHEET_FLOW.version).toBe(2);
   });
 
   it('applies each registry step in order from `from` up to `to`', () => {

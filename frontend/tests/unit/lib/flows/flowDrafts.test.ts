@@ -73,7 +73,7 @@ describe('saveFlowDraft', () => {
       data: answers,
       position,
       pins: { 'die-info': 2 },
-      flowVersion: 2,
+      flowVersion: 1,
     });
 
     const [payload, options] = (write.upsert as any).mock.calls[0];
@@ -87,6 +87,20 @@ describe('saveFlowDraft', () => {
       completed_steps: [],
     });
     expect(options).toEqual({ onConflict: 'form_id,user_id' });
+  });
+
+  it('re-pins a draft from an older flow version to the given revisions (#250)', async () => {
+    const write = queryChain({ data: existing });
+    mockSupabase.from.mockReturnValueOnce(queryChain({ data: existing })).mockReturnValueOnce(write);
+
+    await saveFlowDraft({
+      formId: 'flow-1', userId: 'user-1', data: answers, position, pins: { 'die-info': 2 }, flowVersion: 2,
+    });
+
+    expect((write.upsert as any).mock.calls[0][0]).toMatchObject({
+      module_revisions: { 'die-info': 2 },
+      flow_version: 2,
+    });
   });
 
   it('pins the given revisions when there is no draft yet', async () => {

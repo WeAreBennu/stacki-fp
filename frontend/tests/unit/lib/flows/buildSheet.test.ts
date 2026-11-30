@@ -17,9 +17,9 @@ describe('BUILD_SHEET_FLOW', () => {
     expect(() => flowDefinitionSchema.parse(BUILD_SHEET_FLOW)).not.toThrow();
   });
 
-  it('lists the 14 module slugs in order of first appearance', () => {
+  it('lists the 15 module slugs in order of first appearance', () => {
     const slugs = moduleSlugsOf(BUILD_SHEET_FLOW);
-    expect(slugs).toHaveLength(14);
+    expect(slugs).toHaveLength(15);
     expect(slugs).toEqual([
       'shared-start',
       'furnished-materials',
@@ -30,6 +30,7 @@ describe('BUILD_SHEET_FLOW', () => {
       'standard-sealing',
       'marking',
       'overmold-package',
+      'bga-assembly-type',
       'bga-package',
       'bga-flip-chip',
       'bga-smt',
@@ -40,6 +41,7 @@ describe('BUILD_SHEET_FLOW', () => {
 
   it('has the bgaFcCob layout keys in order', () => {
     expect(BUILD_SHEET_FLOW.layouts.bgaFcCob.map((e) => e.key)).toEqual([
+      'assemblyType',
       'dieInfo',
       'package',
       'wireBond',

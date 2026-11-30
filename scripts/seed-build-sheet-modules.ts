@@ -1,4 +1,4 @@
-// Seeds the build-sheet flow row and its 14 module rows into form_schemas.
+// Seeds the build-sheet flow row and its 15 module rows into form_schemas.
 //
 // Safe to re-run: it only creates rows whose slug is missing. It never PATCHes
 // and never overwrites existing rows, so edits made in the database are kept.
@@ -8,7 +8,7 @@
 // Run from the repo root: bun run scripts/seed-build-sheet-modules.ts [--creator <email>]
 // Keys are read from the environment, falling back to the repo-root .env.
 //
-// The creator owns the flow row and the 14 module rows. It must be an existing
+// The creator owns the flow row and the 15 module rows. It must be an existing
 // profile with role admin or developer. Pass --creator <email> or set
 // SEED_CREATOR_EMAIL. Only against a local Supabase (SUPABASE_URL unset or
 // localhost) does it default to dev1@qp.local, which needs scripts/seed-qa-users.ts

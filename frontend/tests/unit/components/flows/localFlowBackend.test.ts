@@ -57,6 +57,24 @@ describe('localFlowBackend', () => {
     expect(data.position).toEqual(position);
   });
 
+  it('migrates a draft saved before flow versions were stored, as version 1 (#250)', async () => {
+    const store = memoryStore();
+    const bga = {
+      id: 'b_bgaqa00001', type: 'bgaFcCob', name: 'BGA 1', dieArrival: 'tape',
+      modules: { package: { package: { assembly_type: ['smt'], project_name: 'Apollo' } } },
+    };
+    store.setItem('qp-build-sheet-preview:draft', JSON.stringify({ data: { ...emptyAnswers(), builds: [bga] }, position, pins: {} }));
+
+    const [build] = (await readyLoad(localFlowBackend(store))).answers.builds;
+    expect(build.modules.assemblyType).toEqual({ assembly: { assembly_type: ['smt'], project_name: 'Apollo' } });
+  });
+
+  it('stores the flow version with the draft, so a saved draft is not migrated again', async () => {
+    const store = memoryStore();
+    await localFlowBackend(store).saveDraft(PREVIEW_FORM_ID, { data: emptyAnswers(), position, pins: {} });
+    expect(JSON.parse(store.getItem('qp-build-sheet-preview:draft')!).flowVersion).toBe(BUILD_SHEET_FLOW.version);
+  });
+
   it('ignores a draft it cannot read', async () => {
     const store = memoryStore();
     store.setItem('qp-build-sheet-preview:draft', '{not json');

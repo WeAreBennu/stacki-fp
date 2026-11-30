@@ -94,7 +94,7 @@ describe('PUT /api/forms/[id]/update', () => {
 
     expect(response.status).toBe(400);
     expect(body.error).toBe(
-      'Used by the build sheet flow: Assembly type (package.assembly_type), Packages provided by (package.provider), Requires decapsulation? (package.decapsulation), Quantity (package.package_quantity)'
+      'Used by the build sheet flow: Package type (package.package_type), Who provides the substrates? (package.provider), Requires decapsulation? (package.decapsulation), Quantity (package.package_quantity)'
     );
     expect(body.violations).toHaveLength(4);
     expect(updateFormSchema).not.toHaveBeenCalled();
