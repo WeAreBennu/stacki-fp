@@ -349,12 +349,15 @@ jobs:
         # GHSA-gcqx-w48m-w2h4 (deepmerge, low): no patched release exists.
         # Reached only through the shadcn CLI, never at runtime. Remove this
         # ignore once deepmerge ships a fix.
-        # GHSA-3g3m-2fjr-6pw4 (glob, moderate) and GHSA-g3hv-75wg-m249
-        # (minimatch, moderate): the fixed majors are outside the ranges
-        # @sentry/bundler-plugins, eslint, stryker and the shadcn CLI accept.
-        # Build and dev tooling only, never at runtime. Remove these ignores
-        # once those packages move to glob >= 14.0.2 and minimatch >= 11.0.1.
-        run: bun audit --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-gcqx-w48m-w2h4 --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-g3hv-75wg-m249
+        # GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g (glob,
+        # moderate) and GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 (minimatch,
+        # moderate): the fixed majors are outside the ranges
+        # @sentry/bundler-plugins, eslint, stryker and the shadcn CLI accept,
+        # and a global override would hand eslint's minimatch 3 an
+        # incompatible major. Build and dev tooling only, never at runtime.
+        # Remove these ignores once those packages move to glob > 14.0.5 and
+        # minimatch > 11.0.7.
+        run: bun audit --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-gcqx-w48m-w2h4 --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-qxr8-q827-836c --ignore=GHSA-c6wh-w8c3-cv3g --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-c859-jr93-m5j4
 
       - name: Check for outdated dependencies
         working-directory: ./frontend
