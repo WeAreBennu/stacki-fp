@@ -4,43 +4,32 @@
 // here at all, so there is nothing to accidentally leak.
 
 import { useState } from 'react';
-import { Download, MessageSquarePlus, RefreshCw } from 'lucide-react';
+import { Copy, Download, MessageSquarePlus } from 'lucide-react';
 import { StatusMark } from '@/components/admin/StatusMark';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { outlineButton, pageFacts, pageMain, primaryButton } from '@/components/admin/adminStyles';
 import type { CustomerSubmission } from '@/lib/submissions/types';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
 import { isoDate } from '@/lib/format/isoDate';
-import { authFetch } from '@/lib/db/authFetch';
 import { useSubmissionPdfOpen } from './useSubmissionPdfOpen';
 import { SubmissionPdfPreview } from './SubmissionPdfPreview';
 import { RequestEditDialog } from './RequestEditDialog';
 import { MyEditRequestsList } from './MyEditRequestsList';
+import { ReplaceDraftDialog } from './ReplaceDraftDialog';
+import { useDuplicateSubmission } from '@/lib/submissions/useDuplicateSubmission';
 
 interface Props {
   submission: CustomerSubmission;
 }
 
 export function SubmissionDetailView({ submission }: Props) {
-  const [reusing, setReusing] = useState(false);
-  const [reuseError, setReuseError] = useState<string | null>(null);
   const [requestingEdit, setRequestingEdit] = useState(false);
   const [editRequestsRefresh, setEditRequestsRefresh] = useState(0);
   const { open: openPdf, opening: openingPdf, error: pdfError } = useSubmissionPdfOpen(submission.reference);
 
-  const handleReuse = async () => {
-    setReusing(true);
-    setReuseError(null);
-    try {
-      const response = await authFetch(`/api/submissions/mine/${submission.reference}/reuse`, { method: 'POST' });
-      if (!response.ok) throw new Error('Failed to create a new draft from this submission');
-      const { formSlug } = await response.json();
-      window.location.href = formSlug ? `/forms/${formSlug}` : '/forms';
-    } catch (err) {
-      setReuseError(err instanceof Error ? err.message : 'Failed to create a new draft');
-      setReusing(false);
-    }
-  };
+  const duplicate = useDuplicateSubmission(submission.reference, (formSlug) => {
+    window.location.href = `/forms/${formSlug}`;
+  });
 
   return (
     <main className={pageMain}>
@@ -66,9 +55,9 @@ export function SubmissionDetailView({ submission }: Props) {
           <Download aria-hidden="true" />
           {openingPdf ? 'Opening PDF...' : 'Download PDF'}
         </button>
-        <button type="button" onClick={handleReuse} disabled={reusing} className={primaryButton}>
-          <RefreshCw aria-hidden="true" />
-          {reusing ? 'Creating draft...' : 'Reuse'}
+        <button type="button" onClick={duplicate.duplicate} disabled={duplicate.duplicating} className={primaryButton}>
+          <Copy aria-hidden="true" />
+          {duplicate.duplicating ? 'Creating draft...' : 'Duplicate'}
         </button>
         {submission.status === 'submitted' && (
           <button type="button" onClick={() => setRequestingEdit(true)} className={outlineButton}>
@@ -79,7 +68,7 @@ export function SubmissionDetailView({ submission }: Props) {
       </div>
 
       {pdfError && <p role="alert" className={pageFacts}>{pdfError}</p>}
-      {reuseError && <p role="alert" className={pageFacts}>{reuseError}</p>}
+      {duplicate.error && <p role="alert" className={pageFacts}>{duplicate.error}</p>}
 
       <MyEditRequestsList reference={submission.reference} refreshKey={editRequestsRefresh} />
 
@@ -87,6 +76,10 @@ export function SubmissionDetailView({ submission }: Props) {
         <h2 className={eyebrow}>Submitted data</h2>
         <SubmissionPdfPreview submission={submission} />
       </section>
+
+      {duplicate.confirmingReplace && (
+        <ReplaceDraftDialog onReplace={duplicate.replace} onCancel={duplicate.cancelReplace} />
+      )}
 
       {requestingEdit && (
         <RequestEditDialog

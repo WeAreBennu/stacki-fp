@@ -20,6 +20,7 @@ import { checkUnavailableOptions } from './optionVisibility';
 import { toggleKeyOf, validateToggleState } from './groupToggles';
 import { evaluateStepRules } from './rules';
 import { unsureKeyOf, unsureMessage } from './unsure';
+import { addKnownKeys, knownFieldKeys } from './knownFieldKeys';
 import type { RuleResult } from './ruleTypes';
 
 export interface SubmissionValidationResult extends ValidationResult {
@@ -45,17 +46,6 @@ function findUnknownFieldErrors(
     }
   }
   return errors;
-}
-
-// Keys a step may carry: its fields (an info block holds none), the toggle
-// state of each group and the "not sure" choice of a field that offers it.
-function addKnownKeys(stepId: string, fields: FormField[], knownKeys: Set<string>) {
-  for (const field of fields) {
-    if (field.type === 'info') continue;
-    knownKeys.add(`${stepId}.${field.id}`);
-    if (field.type === 'group') knownKeys.add(`${stepId}.${toggleKeyOf(field.id)}`);
-    if (field.allowUnsure) knownKeys.add(`${stepId}.${unsureKeyOf(field.id)}`);
-  }
 }
 
 // An unsure answer (#122) is not checked and keeps no value: it is flagged
@@ -188,8 +178,7 @@ export function validateDraftData(
   schema: FormSchema,
   data: Record<string, Record<string, any>>
 ): ValidationResult {
-  const knownKeys = new Set<string>();
-  for (const step of schema.steps) addKnownKeys(step.id, step.fields, knownKeys);
+  const knownKeys = knownFieldKeys(schema.steps);
   const errors = findUnknownFieldErrors(data, knownKeys);
 
   for (const step of schema.steps) {
