@@ -1,6 +1,6 @@
 // Unit tests for flow drafts: reads and saves keep the pins a draft started with.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { getFlowDraft, saveFlowDraft } from '@/lib/flows/flowDrafts';
+import { getFlowDraft, replaceFlowDraft, saveFlowDraft } from '@/lib/flows/flowDrafts';
 import { queryChain } from './supabaseChain';
 
 const mockSupabase = vi.hoisted(() => ({ from: vi.fn() }));
@@ -140,5 +140,27 @@ describe('saveFlowDraft', () => {
         flowVersion: 1,
       }),
     ).rejects.toThrow('write failed');
+  });
+});
+
+describe('replaceFlowDraft', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('writes the given pins over an existing draft without reading it', async () => {
+    const write = queryChain({ data: existing });
+    mockSupabase.from.mockReturnValueOnce(write);
+
+    await replaceFlowDraft({
+      formId: 'flow-1', userId: 'user-1', data: answers, position, pins: { 'die-info': 9 }, flowVersion: 1,
+    });
+
+    expect(mockSupabase.from).toHaveBeenCalledTimes(1);
+    expect((write.upsert as any).mock.calls[0][0]).toMatchObject({
+      module_revisions: { 'die-info': 9 },
+      flow_version: 1,
+      flow_position: position,
+    });
   });
 });

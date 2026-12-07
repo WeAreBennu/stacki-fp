@@ -1,15 +1,13 @@
 // Write responses for the build sheet: the draft save and the order submit. Each
 // validates the request, pins the order to its module revisions and writes it.
-import * as Sentry from '@sentry/astro';
 import type { AuthorizedUser } from '@/lib/auth/requireRole';
-import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import type { FormSchema } from '@/lib/forms/types';
 import { submitForm } from '@/lib/forms/formService';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { flowAnswersSchema } from '@/lib/flows/flowAnswersSchema';
 import { activeModules } from '@/lib/flows/activeModules';
 import { clientModules } from '@/lib/flows/clientModules';
-import { MissingModuleError, MissingRevisionError } from '@/lib/flows/flowErrors';
+import { flowFailure } from '@/lib/flows/flowFailure';
 import { draftPins } from '@/lib/flows/draftPins';
 import { getFlowDraft, saveFlowDraft } from '@/lib/flows/flowDrafts';
 import { jsonResponse } from '@/lib/flows/flowResponses';
@@ -23,17 +21,6 @@ import type { FlowAnswers, FlowPosition } from '@/lib/flows/types';
 
 function validationFailed(details: Record<string, unknown>): Response {
   return jsonResponse({ error: 'Validation failed', details }, 400);
-}
-
-function failure(error: unknown): Response {
-  if (error instanceof MissingRevisionError || error instanceof MissingModuleError) {
-    Sentry.captureException(error);
-    return jsonResponse(
-      { error: 'This build sheet version is no longer available. Contact QP.' },
-      409,
-    );
-  }
-  return safeApiErrorResponse(error);
 }
 
 export async function saveFlowDraftResponse(
@@ -72,7 +59,7 @@ export async function saveFlowDraftResponse(
     });
     return jsonResponse({ draft: saved }, 200);
   } catch (error) {
-    return failure(error);
+    return flowFailure(error);
   }
 }
 
@@ -113,6 +100,6 @@ export async function submitFlowResponse(
     });
     return jsonResponse({ id }, 200);
   } catch (error) {
-    return failure(error);
+    return flowFailure(error);
   }
 }

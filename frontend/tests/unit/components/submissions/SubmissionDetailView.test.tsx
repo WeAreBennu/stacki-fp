@@ -1,7 +1,8 @@
 // Unit tests for the read-only customer submission detail view (issue #13):
 // it never renders review_notes/reviewed_by/version history (there is no
 // prop for them), the PDF link points at the customer-scoped route, and
-// Reuse posts to the reuse endpoint and navigates to the new draft's form.
+// Duplicate posts to the duplicate endpoint and navigates to the build sheet,
+// asking first when it would replace a draft in progress.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -86,43 +87,89 @@ describe('SubmissionDetailView', () => {
     );
   });
 
-  it('reuse posts to the reuse endpoint and navigates to the new draft form', async () => {
-    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ formSlug: 'back-grinding' }) });
+  it('duplicate posts to the duplicate endpoint and navigates to the build sheet', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: true, status: 201, json: async () => ({ formSlug: 'build-sheet' }) });
     render(<SubmissionDetailView submission={submission} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /reuse/i }));
+    await userEvent.click(screen.getByRole('button', { name: /duplicate/i }));
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
-      '/api/submissions/mine/BS-ABC12345/reuse',
-      expect.objectContaining({ method: 'POST' })
+      '/api/submissions/mine/BS-ABC12345/duplicate',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ replaceDraft: false }) })
     ));
-    await waitFor(() => expect(window.location.href).toBe('/forms/back-grinding'));
+    await waitFor(() => expect(window.location.href).toBe('/forms/build-sheet'));
   });
 
-  it('reuse without a returned formSlug falls back to the forms list', async () => {
-    (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({}) });
+  it('asks before replacing a draft in progress, then retries with replaceDraft', async () => {
+    (global.fetch as any).mockImplementation(async (url: string, init?: RequestInit) => {
+      if (!url.endsWith('/duplicate')) return { ok: true, status: 200, json: async () => ({}) };
+      return JSON.parse(String(init?.body)).replaceDraft
+        ? { ok: true, status: 201, json: async () => ({ formSlug: 'build-sheet' }) }
+        : { ok: false, status: 409, json: async () => ({ error: 'x', code: 'draft_exists' }) };
+    });
     render(<SubmissionDetailView submission={submission} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /reuse/i }));
+    await userEvent.click(screen.getByRole('button', { name: /duplicate/i }));
+    const dialog = await screen.findByRole('dialog', { name: /replace your draft/i });
+    expect(dialog).toBeInTheDocument();
 
-    await waitFor(() => expect(window.location.href).toBe('/forms'));
+    await userEvent.click(screen.getByRole('button', { name: /replace draft/i }));
+
+    await waitFor(() => expect(global.fetch).toHaveBeenLastCalledWith(
+      '/api/submissions/mine/BS-ABC12345/duplicate',
+      expect.objectContaining({ body: JSON.stringify({ replaceDraft: true }) })
+    ));
+    await waitFor(() => expect(window.location.href).toBe('/forms/build-sheet'));
   });
 
-  it('shows a generic message when reuse throws something other than an Error', async () => {
+  it('keeps the draft when the customer cancels the replace question', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: false, status: 409, json: async () => ({ code: 'draft_exists' }) });
+    render(<SubmissionDetailView submission={submission} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /duplicate/i }));
+    await screen.findByRole('dialog');
+    await userEvent.click(screen.getByRole('button', { name: /keep my draft/i }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const duplicateCalls = (global.fetch as any).mock.calls.filter(([url]: [string]) => url.endsWith('/duplicate'));
+    expect(duplicateCalls).toHaveLength(1);
+    expect(window.location.href).toBe('');
+  });
+
+  it('shows the server error when duplicate fails', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({ error: 'Only a build sheet submission can be duplicated' }),
+    });
+    render(<SubmissionDetailView submission={submission} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /duplicate/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Only a build sheet submission can be duplicated')
+    );
+  });
+
+  it('falls back to a generic message when the failed response has no JSON body', async () => {
+    (global.fetch as any).mockResolvedValue({ ok: false, status: 500, json: async () => { throw new Error('no json'); } });
+    render(<SubmissionDetailView submission={submission} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /duplicate/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Failed to create a new draft from this submission')
+    );
+  });
+
+  it('shows a generic message when duplicate throws something other than an Error', async () => {
     (global.fetch as any).mockRejectedValue('network down');
     render(<SubmissionDetailView submission={submission} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /reuse/i }));
+    await userEvent.click(screen.getByRole('button', { name: /duplicate/i }));
 
-    await waitFor(() => expect(screen.getByText('Failed to create a new draft')).toBeInTheDocument());
-  });
-
-  it('shows an error when reuse fails', async () => {
-    (global.fetch as any).mockResolvedValue({ ok: false });
-    render(<SubmissionDetailView submission={submission} />);
-
-    await userEvent.click(screen.getByRole('button', { name: /reuse/i }));
-
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Failed to create a new draft from this submission')).toBeInTheDocument()
+    );
   });
 });

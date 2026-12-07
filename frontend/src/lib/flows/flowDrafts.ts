@@ -31,18 +31,16 @@ export async function getFlowDraft(formId: string, userId: string): Promise<Flow
   return data as FlowDraft | null;
 }
 
-// An existing draft on the current flow version keeps its original pins; new
-// drafts and drafts from an older flow version take the given ones.
-export async function saveFlowDraft(input: {
+export interface FlowDraftInput {
   formId: string;
   userId: string;
   data: FlowAnswers;
   position: FlowPosition;
   pins: ModulePins;
   flowVersion: number;
-}): Promise<FlowDraft> {
-  const existing = await getFlowDraft(input.formId, input.userId);
+}
 
+async function upsertFlowDraft(input: FlowDraftInput): Promise<FlowDraft> {
   const { data, error } = await supabase
     .from('form_drafts')
     .upsert(
@@ -51,7 +49,7 @@ export async function saveFlowDraft(input: {
         user_id: input.userId,
         data: input.data,
         flow_position: input.position,
-        module_revisions: draftPins(existing, input.flowVersion) ?? input.pins,
+        module_revisions: input.pins,
         flow_version: input.flowVersion,
         current_step: 0,
         completed_steps: [],
@@ -66,4 +64,17 @@ export async function saveFlowDraft(input: {
   }
 
   return data as FlowDraft;
+}
+
+// An existing draft on the current flow version keeps its original pins; new
+// drafts and drafts from an older flow version take the given ones.
+export async function saveFlowDraft(input: FlowDraftInput): Promise<FlowDraft> {
+  const existing = await getFlowDraft(input.formId, input.userId);
+  return upsertFlowDraft({ ...input, pins: draftPins(existing, input.flowVersion) ?? input.pins });
+}
+
+// Writes a whole new draft over any existing one, with exactly the given pins
+// (a duplicated sheet is trimmed against them, so they must not be swapped).
+export async function replaceFlowDraft(input: FlowDraftInput): Promise<FlowDraft> {
+  return upsertFlowDraft(input);
 }
