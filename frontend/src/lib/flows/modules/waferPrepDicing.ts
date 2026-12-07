@@ -25,7 +25,7 @@ export const waferPrepDicingSteps: FormStep[] = [
     fields: [
       yesNo('dicing', 'Dicing needed?'),
       radio('dicing_material', 'What is being diced?', [
-        opt('wafer', 'Wafer'), opt('glass', 'Glass'), opt('ceramic', 'Ceramic'), opt('die', 'Die'),
+        opt('wafer', 'Wafer'), opt('glass', 'Glass'), opt('ceramic', 'Ceramic'), opt('die', 'Die'), opt('reticle', 'Reticle'),
       ], { showIf: diced }),
       length('x_index', 'X index', { showIf: diced }),
       length('y_index', 'Y index', { showIf: diced }),
@@ -35,7 +35,9 @@ export const waferPrepDicingSteps: FormStep[] = [
       }),
       dieSize('die_size_x', 'Final die size X', 'x_index'),
       dieSize('die_size_y', 'Final die size Y', 'y_index'),
-      yesNo('sacrifice_die', 'Can other die be sacrificed?', { showIf: diced }),
+      yesNo('sacrifice_die', 'Can other die be sacrificed?', {
+        showIf: [...diced, ...when('features.multi_project', 'yes')],
+      }),
       yesNo('ring_and_shipper', 'Add a ring and shipper for the return? Extra cost.', {
         showIf: when('dicing.dicing', 'no'),
       }),
@@ -60,6 +62,8 @@ export const waferPrepDicingSteps: FormStep[] = [
       ]),
       ...traceability('picking'),
       yesNo('frame_and_ring', 'Return diced wafers on frame and ring?', {
+        helpText:
+          'Default process is to return diced wafers on a frame and ring at additional costs. Is frame and ring required? If no frame and ring required, wafer carcass will be shipped in a jelly jar or ESD bag.',
         showIf: when('picking.die_carrier', 'tape', 'contains'),
       }),
       radio('remnant_packaging', 'Wafer remnant ships in', [opt('jelly_jar', 'Jelly jar'), opt('esd_bag', 'ESD bag')], {

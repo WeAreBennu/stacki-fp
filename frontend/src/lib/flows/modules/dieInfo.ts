@@ -5,7 +5,7 @@
 // the wafer prep answers, read-only, and are asked only when wafer prep has none.
 import type { FieldLink } from '../../forms/types';
 import type { ModuleSeed } from '../types';
-import { checks, count, group, length, opt, optional, text, traceability, when, yesNo } from './fields';
+import { checks, count, group, length, opt, optional, text, traceability, upload, when, yesNo } from './fields';
 
 const fromClient = when('build.meta.dieFrom', 'client');
 const fromWaferPrep = (ref: string, unit?: string): FieldLink => ({
@@ -48,6 +48,9 @@ export const dieInfo: ModuleSeed = {
         yesNo('passivated', 'Passivated?'),
         yesNo('probed', 'Probed?'),
         checks('die_features', 'Die features', [opt('air_bridge', 'Air bridge'), opt('mems', 'MEMS')], optional),
+        upload('air_bridge_drawing', 'Die drawing showing air bridge location', {
+          showIf: when('condition.die_features', 'air_bridge', 'contains'),
+        }),
         ...traceability('condition'),
       ],
     },

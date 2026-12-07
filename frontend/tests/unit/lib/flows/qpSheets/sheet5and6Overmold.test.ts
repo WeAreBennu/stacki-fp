@@ -3,7 +3,7 @@
 // wafer" with no wafer prep sheet; QP highlighted the marking artwork, the
 // shipping method and the account number.
 import { describe, it, expect } from 'vitest';
-import { answer, BUILD_ID, buildSection, filledBuild, filledOrder, submit, um, withModule } from './sheetFixtures';
+import { answer, BUILD_ID, buildSection, filledBuild, filledOrder, submit, withModule } from './sheetFixtures';
 
 function qfn(arrival: 'waffle_pack' | 'wafer_prep', wireBond: Record<string, unknown>, marking: Record<string, unknown> = {}) {
   let build = filledBuild('overmold', arrival);
@@ -11,7 +11,7 @@ function qfn(arrival: 'waffle_pack' | 'wafer_prep', wireBond: Record<string, unk
     'package.provider': 'qp', 'package.package_type': 'qfn', 'package.body_thickness': '0.90', 'package.lead_finish': 'none',
   });
   build = withModule(build, 'wireBond', {
-    'bonding.die_attach': 'qmi_529ht', 'bonding.wire_type': 'gold', 'bonding.wire_size': um(0.8, 'mil'), ...wireBond,
+    'bonding.die_attach': 'qmi_529ht', 'bonding.wire_type': 'gold', 'bonding.wire_size': 'gold_0.8', ...wireBond,
   });
   build = withModule(build, 'marking', marking);
   return filledOrder(build);
@@ -37,7 +37,7 @@ describe('QP sheet 6: overmold QFN80 with die from a wafer', () => {
   });
 
   it('blocks laser marking without artwork, and a blank shipping method', () => {
-    const order = qfn('waffle_pack', { 'bonding.wire_size': um(1, 'mil') }, laser);
+    const order = qfn('waffle_pack', { 'bonding.wire_size': 'gold_1.0' }, laser);
     const result = submit({ ...order, ending: answer(order.ending, { 'shipping.shipping_method': undefined }) });
     expect(result.errors).toEqual({
       [buildSection('marking')]: { 'marking.artwork': expect.any(String) },

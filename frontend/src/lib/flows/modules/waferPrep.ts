@@ -19,7 +19,7 @@ export const waferPrep: ModuleSeed = {
         length('diameter', 'Diameter'),
         radio('processing', 'Portion to process', [
           opt('whole', 'Whole'), opt('three_quarter', '3/4'), opt('half', '1/2'), opt('quarter', '1/4'),
-        ], { ...optional, helpText: 'Optional. QP sets a default if you leave it blank.' }),
+        ], { ...optional, helpText: 'Optional. Defaults to whole wafer if left blank.' }),
         radio('quantity_type', 'Quantity is counted in', [
           opt('whole', 'Whole wafers'), opt('half', 'Halves'), opt('quarter', 'Quarters'),
           opt('reticles', 'Reticles'), opt('die', 'Die'),
@@ -55,6 +55,9 @@ export const waferPrep: ModuleSeed = {
         yesNo('passivated', 'Passivated?'),
         yesNo('probed', 'Probed?'),
         checks('die_features', 'Die features', [opt('air_bridge', 'Air bridge'), opt('mems', 'MEMS')], optional),
+        upload('air_bridge_drawing', 'Die drawing showing air bridge location', {
+          showIf: when('features.die_features', 'air_bridge', 'contains'),
+        }),
       ],
     },
     {
