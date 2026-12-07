@@ -12,6 +12,7 @@ export const resourceTypeSchema = z.enum([
   'profile',
   'company',
   'permission',
+  'api_key',
 ]);
 
 export const auditFiltersSchema = z.object({

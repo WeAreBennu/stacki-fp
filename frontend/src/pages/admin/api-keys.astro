@@ -1,0 +1,12 @@
+---
+// API keys for the public API (/api/v1): issue and revoke. Admins only
+// (routeAccess and RequireAuth); the API routes check the role again.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ApiKeysPage } from '@/components/admin/apiKeys/ApiKeysPage';
+
+export const prerender = false;
+---
+
+<BaseLayout title="API keys">
+  <ApiKeysPage client:load />
+</BaseLayout>

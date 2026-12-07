@@ -86,4 +86,13 @@ describe('middleware', () => {
     const response = await run(context('/auth/login'), next);
     expect(await response.text()).toBe('page');
   });
+
+  it('resolves no session user for the public API, so a cookie never authorizes it', async () => {
+    const ctx = context('/api/v1/submissions');
+    const response = await run(ctx, next);
+    expect(resolveUser).not.toHaveBeenCalled();
+    expect(routeAccess).not.toHaveBeenCalled();
+    expect(ctx.locals).toEqual({ user: null, accountInactive: false, passwordBlocked: false });
+    expect(await response.text()).toBe('page');
+  });
 });

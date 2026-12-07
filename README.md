@@ -74,6 +74,7 @@ Out of scope: ITAR-controlled data (clients send it to QP separately, outside th
 ## Documentation
 
 - [Wiki](https://github.com/WeAreBennu/stacki-fp/wiki): how each process works from start to finish and how it is tested, for QP admins, developers and agents; plus architecture, database and RLS, CI, deploy and manual QA. Check it with `bun scripts/check-wiki.ts wiki` (see its Maintaining this Wiki page)
+- [docs/api.md](docs/api.md): the read-only REST API (`/api/v1`) for QP systems, API keys and examples
 - [AGENTS.md](AGENTS.md): project rules and conventions
 - [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md): local services, auth and storage testing, writing migrations
 - [frontend/TESTING_README.md](frontend/TESTING_README.md): testing guide

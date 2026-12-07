@@ -16,16 +16,17 @@ const CLIENT_LINKS: NavLink[] = [
 
 // Admins open the form list too: it is where Assign Access and module
 // editing live (routeAccess keeps creating and editing forms developer-only).
-// Users and Companies are admin-only: developers do not manage accounts.
+// Users, Companies and API keys are admin-only: developers do not manage accounts or keys.
 const ADMIN_LINKS: NavLink[] = [
   { href: '/admin', label: 'Dashboard' },
   { href: '/admin/submissions', label: 'Submissions' },
   { href: '/admin/users', label: 'Users' },
   { href: '/admin/companies', label: 'Companies' },
   { href: '/admin/audit', label: 'Audit log' },
+  { href: '/admin/api-keys', label: 'API keys' },
   { href: '/dev/forms', label: 'Forms' },
 ];
-const ADMIN_ONLY = ['/admin/users', '/admin/companies'];
+const ADMIN_ONLY = ['/admin/users', '/admin/companies', '/admin/api-keys'];
 const DEVELOPER_LINKS: NavLink[] = ADMIN_LINKS.filter((link) => !ADMIN_ONLY.includes(link.href));
 
 export const ROLE_LABELS: Record<UserRole, string> = {
