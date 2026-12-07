@@ -103,6 +103,18 @@ describe('useUserMutation', () => {
 
       expect(result.current.error).toBe('Network error');
     });
+
+    it('says what failed and what to do when the rejection has no message', async () => {
+      (global.fetch as any).mockRejectedValue('offline');
+
+      const { result } = renderHook(() => useUserMutation());
+
+      await act(async () => {
+        await expect(result.current.createUser(input)).rejects.toBe('offline');
+      });
+
+      expect(result.current.error).toBe('Could not save the change. Check your connection and try again.');
+    });
   });
 
   describe('deleteUser', () => {

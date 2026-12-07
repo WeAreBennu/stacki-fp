@@ -57,7 +57,7 @@ describe('useUsers', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.error).toBe('Failed to fetch users');
+    expect(result.current.error).toBe('Could not load users. Check your connection and try again.');
   });
 
   it('sets a fallback error message when fetch rejects with a non-Error', async () => {
@@ -67,7 +67,7 @@ describe('useUsers', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.error).toBe('An error occurred');
+    expect(result.current.error).toBe('Could not load users. Check your connection and try again.');
   });
 
   it('refetches users when refetch is called', async () => {

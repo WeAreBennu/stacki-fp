@@ -44,7 +44,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="flex items-start gap-3">
             <CircleAlert aria-hidden="true" className="mt-1 size-4 shrink-0 text-destructive" />
             <div className="flex flex-col gap-1">
-              <h1 className="text-title-4 text-destructive">Something went wrong</h1>
+              <h2 className="text-title-4 text-destructive">Something went wrong</h2>
               <p className="text-sm">
                 This part of the page could not load. Try again, and if it keeps happening, send QP the error code.
               </p>

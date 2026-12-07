@@ -15,4 +15,4 @@ export const fieldClass =
   'h-9 rounded-md border border-input bg-card px-2.5 text-sm shadow-xs outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 export const quietButton =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-sm font-semibold shadow-xs transition-colors duration-150 hover:bg-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex h-9 max-sm:min-h-11 items-center justify-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-sm font-semibold shadow-xs transition-colors duration-150 hover:bg-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50';

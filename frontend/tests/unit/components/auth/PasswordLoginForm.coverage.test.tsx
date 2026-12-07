@@ -65,6 +65,6 @@ describe('PasswordLoginForm (coverage)', () => {
 
     await submit('staff@example.com', 'pw');
 
-    expect(await screen.findByText('An error occurred')).toBeInTheDocument();
+    expect(await screen.findByText('Could not sign in. Check your connection and try again. If it keeps happening, contact your QP program manager.')).toBeInTheDocument();
   });
 });

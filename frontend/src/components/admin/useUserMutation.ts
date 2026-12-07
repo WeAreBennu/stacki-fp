@@ -27,7 +27,7 @@ export function useUserMutation() {
 
       return await response.json();
     } catch (err) {
-      const message = getErrorMessage(err, 'An error occurred');
+      const message = getErrorMessage(err, 'Could not save the change. Check your connection and try again.');
       setError(message);
       throw err;
     } finally {

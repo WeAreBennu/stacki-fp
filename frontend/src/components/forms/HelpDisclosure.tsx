@@ -21,7 +21,7 @@ export function HelpDisclosure({ id, label, help }: HelpDisclosureProps) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
-        className="inline-flex min-h-6 w-fit items-center gap-1 rounded-sm text-xs font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-6 max-sm:min-h-11 w-fit items-center gap-1 rounded-sm text-xs font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <CircleHelp className="size-4" aria-hidden="true" />
         {open ? 'Hide help' : 'Help'}

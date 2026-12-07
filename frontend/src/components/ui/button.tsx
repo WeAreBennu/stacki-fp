@@ -4,10 +4,11 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 // QP button: label in Fira Sans SemiBold 14, radius-md, 16px lucide icons
-// before the label. Heights follow control-xs/sm/md/lg (24/32/36/40).
+// before the label. Heights follow control-xs/sm/md/lg (24/32/36/40);
+// on phones every size grows to the 44px tap target.
 // Focus is the global 2px Crimson outline with a 2px gap.
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 max-sm:min-h-11 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:not-aria-[haspopup]:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -27,7 +28,7 @@ const buttonVariants = cva(
         destructive:
           "border-destructive bg-accent text-destructive hover:bg-destructive hover:text-destructive-foreground",
         // Navigation that sits in text.
-        link: "h-auto! bg-transparent px-0! text-primary underline decoration-transparent underline-offset-4 hover:decoration-current",
+        link: "h-auto! max-sm:min-h-0! bg-transparent px-0! text-primary underline decoration-transparent underline-offset-4 hover:decoration-current",
       },
       size: {
         default:
@@ -35,11 +36,11 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 px-2 text-xs in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-8 gap-1.5 px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         lg: "h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        icon: "size-9",
+        icon: "size-9 max-sm:min-w-11",
         "icon-xs":
-          "size-6 in-data-[slot=button-group]:rounded-md [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8 in-data-[slot=button-group]:rounded-md",
-        "icon-lg": "size-10",
+          "size-6 max-sm:min-w-11 in-data-[slot=button-group]:rounded-md [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-8 max-sm:min-w-11 in-data-[slot=button-group]:rounded-md",
+        "icon-lg": "size-10 max-sm:min-w-11",
       },
     },
     defaultVariants: {

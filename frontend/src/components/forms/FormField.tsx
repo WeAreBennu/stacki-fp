@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Info } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { FieldHelp } from './FieldHelp';
 import { FieldError } from './FieldError';
 import { fieldLabel, fieldStack, requiredMark } from './fieldStyles';
 
@@ -20,19 +19,7 @@ export default function FormField({ label, name, required, helpText, error, chil
         <label htmlFor={name} className={fieldLabel}>
           {label} {required && <span aria-label="required" className={requiredMark}>*</span>}
         </label>
-        {helpText && (
-          <Tooltip>
-            <TooltipTrigger
-              aria-label="Help"
-              className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:text-foreground"
-            >
-              <Info className="size-4" aria-hidden="true" />
-            </TooltipTrigger>
-            <TooltipContent>
-              <p className="max-w-xs">{helpText}</p>
-            </TooltipContent>
-          </Tooltip>
-        )}
+        {helpText && <FieldHelp label={label} text={helpText} />}
       </div>
       {children}
       {error && (

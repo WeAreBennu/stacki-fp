@@ -4,7 +4,7 @@
 
 const focus = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-const buttonBase = `inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 ${focus}`;
+const buttonBase = `inline-flex h-9 max-sm:min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 ${focus}`;
 
 // The one main action in a region: QP Red, darkening to Crimson on hover.
 export const primaryButton = `${buttonBase} border-transparent bg-primary text-primary-foreground hover:bg-primary-hover`;
@@ -21,7 +21,7 @@ export const linkButton = `inline-flex items-center rounded-sm text-sm font-semi
 export const smallButton = 'h-8 px-2.5';
 
 // Filter chip: pressed is charcoal ink (not red), label in mono caps.
-export const chip = `inline-flex h-8 cursor-pointer items-center rounded-sm border border-input bg-card px-2.5 font-mono text-[11.2px] font-medium uppercase tracking-[0.05em] text-foreground transition-colors duration-150 hover:bg-accent aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-card ${focus}`;
+export const chip = `inline-flex h-8 max-sm:min-h-11 cursor-pointer items-center rounded-sm border border-input bg-card px-2.5 font-mono text-[11.2px] font-medium uppercase tracking-[0.05em] text-foreground transition-colors duration-150 hover:bg-accent aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-card ${focus}`;
 
 // Ruled table: 2px ink rules top and bottom, 1px hairlines between rows.
 export const table = 'w-full border-collapse border-y-2 border-border-strong text-left text-sm';
