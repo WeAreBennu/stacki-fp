@@ -8,14 +8,9 @@ import { submissionReferenceSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
 import { logger } from '@/lib/logging/logger';
-import {
-  buildPdfInput,
-  loadBrandAssets,
-  CLIENT_AUDIENCE,
-  loadSubmissionSections,
-  pdfFilename,
-  renderSubmissionPdf,
-} from '@/lib/pdf';
+import { pdfFilename } from '@/lib/pdf';
+import { createSubmissionPdfDeps, submissionPdfBytes } from '@/lib/pdf/stored';
+import { createServerClient } from '@/lib/db/supabase';
 import { ZodError } from 'zod';
 
 export const prerender = false;
@@ -34,10 +29,8 @@ export const GET: APIRoute = async ({ params, locals }) => {
     const submission = await getMySubmissionByReference(reference, authResult.id);
     if (!submission) return notFound();
 
-    const sections = await loadSubmissionSections(submission as any, CLIENT_AUDIENCE);
-    const pdfInput = buildPdfInput(submission as any, sections, 'customer', null);
-    const assets = await loadBrandAssets();
-    const bytes = await renderSubmissionPdf(pdfInput, assets);
+    // The copy stored on submit while current, else rendered now (ADR 0001 D4).
+    const bytes = await submissionPdfBytes(createSubmissionPdfDeps(createServerClient()), submission, 'customer');
 
     await createAuditLogEntry({
       user_id: authResult.id,

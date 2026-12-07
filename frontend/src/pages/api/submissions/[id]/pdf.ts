@@ -10,19 +10,10 @@ import { submissionIdSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { createAuditLogEntry } from '@/lib/audit/auditService';
 import { logger } from '@/lib/logging/logger';
-import {
-  buildPdfInput,
-  loadBrandAssets,
-  CLIENT_AUDIENCE,
-  loadSubmissionSections,
-  type SectionsAudience,
-  lookupReviewerEmail,
-  pdfFilename,
-  renderSubmissionPdf,
-} from '@/lib/pdf';
+import { pdfFilename } from '@/lib/pdf';
+import { createSubmissionPdfDeps, submissionPdfBytes } from '@/lib/pdf/stored';
 import { ZodError } from 'zod';
 
-import { getInternalData } from '@/lib/submissions/internalDataService';
 import { createServerClient } from '@/lib/db/supabase';
 
 export const prerender = false;
@@ -48,16 +39,9 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
 
     const copy = isStaff && url.searchParams.get('copy') === 'internal' ? 'internal' : 'customer';
 
+    // The copy stored on submit while current, else rendered now (ADR 0001 D4).
     // The internal copy shows the internal (QP only) fields; the customer copy never does (#121).
-    const audience: SectionsAudience =
-      copy === 'internal'
-        ? { kind: 'staff', internal: (await getInternalData(createServerClient(), submission.id)).data }
-        : CLIENT_AUDIENCE;
-    const sections = await loadSubmissionSections(submission, audience);
-    const reviewedByEmail = copy === 'internal' ? await lookupReviewerEmail(submission.reviewed_by) : null;
-    const pdfInput = buildPdfInput(submission, sections, copy, reviewedByEmail);
-    const assets = await loadBrandAssets();
-    const bytes = await renderSubmissionPdf(pdfInput, assets);
+    const bytes = await submissionPdfBytes(createSubmissionPdfDeps(createServerClient()), submission, copy);
 
     await createAuditLogEntry({
       user_id: authResult.id,

@@ -61,7 +61,7 @@ describe('build sheet endpoints', () => {
   it('validates a submit against the client view of the modules', async () => {
     vi.mocked(validateFlowSubmission).mockReturnValue({ valid: true, errors: {}, blockingErrors: {}, data: emptyAnswers(), warnings: [] });
     vi.mocked(submitForm).mockResolvedValue('s-1');
-    await submitFlowResponse({ id: 'flow-1' } as any, user, { data: emptyAnswers(), pins: { 'die-info': 1 } });
+    await submitFlowResponse({ id: 'flow-1' } as any, user, { data: emptyAnswers(), pins: { 'die-info': 1 } }, async () => undefined);
     expect(vi.mocked(validateFlowSubmission).mock.calls[0][1]).toEqual(expected);
   });
 });
