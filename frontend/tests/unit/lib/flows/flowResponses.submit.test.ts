@@ -41,6 +41,7 @@ const user = { id: 'user-1', role: 'client' } as any;
 const schema = { id: 'flow-1', name: 'Build sheet', kind: 'flow', steps: [] } as any;
 const modules = { 'die-info': { slug: 'die-info', name: 'Die info', revision: 2, steps: [] } };
 const answers = emptyAnswers();
+const afterSubmit = vi.fn(async (_id: string) => undefined);
 const draft = { module_revisions: { 'die-info': 1 }, flow_version: BUILD_SHEET_FLOW.version };
 
 describe('submitFlowResponse', () => {
@@ -54,23 +55,29 @@ describe('submitFlowResponse', () => {
     vi.mocked(submitForm).mockResolvedValue('submission-1');
   });
 
+  it('runs the after-submit step (PDF-on-submit) with the new id', async () => {
+    const response = await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } }, afterSubmit);
+    expect(response.status).toBe(200);
+    expect(afterSubmit).toHaveBeenCalledWith('submission-1');
+  });
+
   it('uses the draft pins over the body pins', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
 
-    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } });
+    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } }, afterSubmit);
 
     expect(getFlowDraft).toHaveBeenCalledWith('flow-1', 'user-1');
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 1 });
   });
 
   it('uses the body pins when there is no draft', async () => {
-    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } });
+    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } }, afterSubmit);
 
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 2 });
   });
 
   it('returns 400 Pins required when there is no draft and no body pins', async () => {
-    const response = await submitFlowResponse(schema, user, { data: answers });
+    const response = await submitFlowResponse(schema, user, { data: answers }, afterSubmit);
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'Pins required' });
@@ -80,7 +87,7 @@ describe('submitFlowResponse', () => {
   it.each([['text'], [null]])(
     'treats a non-object body (%s) as an empty envelope with no pins',
     async (body) => {
-      const response = await submitFlowResponse(schema, user, body);
+      const response = await submitFlowResponse(schema, user, body, afterSubmit);
 
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({ error: 'Pins required' });
@@ -90,7 +97,7 @@ describe('submitFlowResponse', () => {
   it('migrates the answers from the draft flow version', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue({ ...draft, flow_version: 1 } as any);
 
-    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } });
+    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } }, afterSubmit);
 
     expect(migrateFlowAnswers).toHaveBeenCalledWith(answers, 1);
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 2 });
@@ -99,7 +106,7 @@ describe('submitFlowResponse', () => {
   it('migrates from the current flow version when the draft has none', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue({ ...draft, flow_version: null } as any);
 
-    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } });
+    await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 2 } }, afterSubmit);
 
     expect(migrateFlowAnswers).toHaveBeenCalledWith(answers, BUILD_SHEET_FLOW.version);
   });
@@ -115,7 +122,7 @@ describe('submitFlowResponse', () => {
       warnings: [],
     });
 
-    const response = await submitFlowResponse(schema, user, {});
+    const response = await submitFlowResponse(schema, user, {}, afterSubmit);
 
     expect(validateFlowSubmission).toHaveBeenCalledWith(BUILD_SHEET_FLOW, modules, undefined);
     expect(response.status).toBe(400);
@@ -126,7 +133,7 @@ describe('submitFlowResponse', () => {
     const errors = { services: { 'services.order': 'Choose an order' } };
     vi.mocked(validateFlowSubmission).mockReturnValue({ valid: false, errors, blockingErrors: errors, data: null, warnings: [] });
 
-    const response = await submitFlowResponse(schema, user, { data: answers });
+    const response = await submitFlowResponse(schema, user, { data: answers }, afterSubmit);
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'Validation failed', details: errors });
@@ -143,7 +150,7 @@ describe('submitFlowResponse', () => {
       warnings: [],
     });
 
-    const response = await submitFlowResponse(schema, user, { data: answers });
+    const response = await submitFlowResponse(schema, user, { data: answers }, afterSubmit);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ id: 'submission-1' });
@@ -153,7 +160,7 @@ describe('submitFlowResponse', () => {
   it('submits a valid order with its module revisions and flow version', async () => {
     vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
 
-    const response = await submitFlowResponse(schema, user, { data: answers });
+    const response = await submitFlowResponse(schema, user, { data: answers }, afterSubmit);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ id: 'submission-1' });
@@ -171,7 +178,7 @@ describe('submitFlowResponse', () => {
     const error = new MissingRevisionError('die-info', 1);
     vi.mocked(loadPinnedModules).mockRejectedValue(error);
 
-    const response = await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 1 } });
+    const response = await submitFlowResponse(schema, user, { data: answers, pins: { 'die-info': 1 } }, afterSubmit);
 
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({
@@ -184,7 +191,7 @@ describe('submitFlowResponse', () => {
     vi.mocked(submitForm).mockRejectedValue(new Error('db down'));
     vi.mocked(getFlowDraft).mockResolvedValue(draft as any);
 
-    const response = await submitFlowResponse(schema, user, { data: answers });
+    const response = await submitFlowResponse(schema, user, { data: answers }, afterSubmit);
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({
@@ -195,7 +202,7 @@ describe('submitFlowResponse', () => {
   it('refuses a client without a company before anything else (#199)', async () => {
     const refused = new Response('{}', { status: 403 });
     companyRefusal.mockResolvedValueOnce(refused);
-    expect(await submitFlowResponse(schema, user, { data: answers })).toBe(refused);
+    expect(await submitFlowResponse(schema, user, { data: answers }, afterSubmit)).toBe(refused);
     expect(companyRefusal).toHaveBeenCalledWith({ service: true }, user);
     expect(getFlowDraft).not.toHaveBeenCalled();
   });

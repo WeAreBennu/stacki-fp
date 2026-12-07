@@ -6,7 +6,8 @@ import { groupPages, pageContaining } from '@/lib/flows/pages';
 import { sectionStatus } from '@/lib/flows/sectionStatus';
 import type { FlowAnswers, FlowPosition, PositionSection, Section } from '@/lib/flows/types';
 
-const START: FlowPosition = { section: 'start', step: 0 };
+// The first page of the flow, where a new or duplicated draft opens.
+export const START: FlowPosition = { section: 'start', step: 0 };
 
 // Page keys in visiting order, with addBuild before ending while more builds may be added.
 export function navOrder(sections: Section[], answers: FlowAnswers): PositionSection[] {
