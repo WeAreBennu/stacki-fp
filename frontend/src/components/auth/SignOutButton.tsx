@@ -21,7 +21,7 @@ export function SignOutButton({ className }: { className?: string }) {
       onClick={handleSignOut}
       disabled={signingOut}
       className={cn(
-        'h-8 rounded-md border border-band-muted/60 px-2.5 text-sm font-semibold text-band-foreground',
+        'h-8 max-sm:min-h-11 rounded-md border border-band-muted/60 px-2.5 text-sm font-semibold text-band-foreground',
         'transition-colors duration-150 hover:border-band-foreground hover:bg-band-foreground/10 disabled:opacity-50',
         'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-band-foreground',
         className,

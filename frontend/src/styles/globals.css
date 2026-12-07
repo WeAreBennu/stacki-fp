@@ -186,6 +186,33 @@
     outline-offset: 2px;
   }
 
+  /* Tailwind 4 gives buttons the arrow cursor. Every enabled control shows
+     the hand; disabled ones show not-allowed (so components must not use
+     pointer-events-none for disabled, which would hide the cursor). */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="option"],
+  [role="menuitem"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
+
   ::selection {
     background: var(--accent);
     color: var(--accent-foreground);

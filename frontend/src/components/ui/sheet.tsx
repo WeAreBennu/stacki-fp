@@ -89,7 +89,7 @@ const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
         >
           <button
             onClick={() => setOpen?.(false)}
-            className="absolute right-4 top-4 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none"
+            className="absolute right-4 top-4 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed"
           >
             <XIcon className="size-4" aria-hidden="true" />
             <span className="sr-only">Close</span>

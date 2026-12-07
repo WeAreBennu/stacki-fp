@@ -171,7 +171,7 @@ describe('UserManagement', () => {
     render(<UserManagement mode="email_link" />);
 
     await waitFor(() => {
-      expect(screen.getByText(/failed to fetch users/i)).toBeInTheDocument();
+      expect(screen.getByText(/could not load users/i)).toBeInTheDocument();
     });
   });
 

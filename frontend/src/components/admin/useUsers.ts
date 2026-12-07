@@ -16,12 +16,12 @@ export function useUsers() {
       setError(null);
       const response = await authFetch('/api/users');
       if (!response.ok) {
-        throw new Error('Failed to fetch users');
+        throw new Error('Could not load users. Check your connection and try again.');
       }
       const data = await response.json();
       setUsers(data);
     } catch (err) {
-      setError(getErrorMessage(err, 'An error occurred'));
+      setError(getErrorMessage(err, 'Could not load users. Check your connection and try again.'));
     } finally {
       setLoading(false);
     }
