@@ -10,7 +10,8 @@ export type ResourceType =
   | 'profile'
   | 'company'
   | 'permission'
-  | 'submission_edit_request';
+  | 'submission_edit_request'
+  | 'api_key';
 
 export interface AuditLog {
   id: string;

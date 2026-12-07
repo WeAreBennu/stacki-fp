@@ -117,24 +117,24 @@ jobs:
           # migration's effect to actually exist before trusting the schema
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
-          # The latest migration that changes the schema is 20261121120000,
-          # which ends by creating the protect_profile_contact trigger
-          # (account contact details, #125). Until it runs the trigger does
-          # not exist, so the probe finds nothing and keeps waiting.
+          # The latest migration that changes the schema is 20261207120000,
+          # which ends by creating the api_keys_key_hash_key index (API keys
+          # for the public REST API). Until it runs the index does not
+          # exist, so the probe finds nothing and keeps waiting.
           # Data-only migrations (such as 20261119150000 and 20261121130000)
           # need no probe change: on this fresh database they finish at once.
           echo "Waiting for migrations to finish applying..."
           ready=0
           for i in $(seq 1 60); do
             assert_db_running
-            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_trigger WHERE tgname = 'protect_profile_contact'" 2>/dev/null | grep -q 1; then
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_indexes WHERE indexname = 'api_keys_key_hash_key'" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
               ready=1
               break
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: the protect_profile_contact trigger was never created (latest migration, 20261121120000_profile_contact_details). A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: the api_keys_key_hash_key index was never created (latest migration, 20261207120000_api_keys). A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections

@@ -32,6 +32,8 @@ export function homeFor(user: RouteUser): string {
   return HOME[user.role];
 }
 
+const ADMIN_ONLY_PAGES = ['/admin/users', '/admin/companies', '/admin/api-keys'];
+
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 function allowRoles(user: RouteUser, roles: UserRole[]): string | null {
@@ -41,8 +43,8 @@ function allowRoles(user: RouteUser, roles: UserRole[]): string | null {
 // Rules for a page that needs a signed-in user who finished the account step.
 function guardedPage(path: string, user: RouteUser): string | null {
   if (under(path, '/forms') || under(path, '/submissions') || under(path, MY_ACCOUNT)) return null;
-  // Only admins manage users and companies; developers keep the rest of /admin.
-  if (under(path, '/admin/users') || under(path, '/admin/companies')) return allowRoles(user, ['admin']);
+  // Only admins manage users, companies and API keys; developers keep the rest of /admin.
+  if (ADMIN_ONLY_PAGES.some((prefix) => under(path, prefix))) return allowRoles(user, ['admin']);
   if (under(path, '/admin')) return allowRoles(user, STAFF);
 
   const isList = path.replace(/\/+$/, '') === '/dev/forms';

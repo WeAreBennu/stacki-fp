@@ -155,6 +155,35 @@ export interface Database {
           version?: number;
         };
       };
+      // Public API keys: supabase/migrations/20261207120000_api_keys.sql.
+      // Service role only (RLS on, no policies); key_hash is SHA-256 hex.
+      api_keys: {
+        Row: {
+          id: string;
+          name: string;
+          prefix: string;
+          key_hash: string;
+          created_by: string | null;
+          created_at: string;
+          last_used_at: string | null;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          prefix: string;
+          key_hash: string;
+          created_by?: string | null;
+          created_at?: string;
+          last_used_at?: string | null;
+          revoked_at?: string | null;
+        };
+        Update: {
+          name?: string;
+          last_used_at?: string | null;
+          revoked_at?: string | null;
+        };
+      };
       audit_log: {
         Row: {
           id: string;
