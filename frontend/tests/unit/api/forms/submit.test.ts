@@ -9,9 +9,18 @@ vi.mock('@/lib/flows/flowWriteResponses', () => ({
   submitFlowResponse: vi.fn(),
 }));
 
+vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({ server: true })) }));
+vi.mock('@/lib/submissions/submissionService', () => ({ getSubmission: vi.fn() }));
+vi.mock('@/lib/pdf/stored', () => ({
+  createSubmissionPdfDeps: vi.fn(() => ({ deps: true })),
+  storeSubmissionPdfs: vi.fn(async () => undefined),
+}));
+
 import { POST } from '@/pages/api/forms/[id]/submit';
 import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
+import { getSubmission } from '@/lib/submissions/submissionService';
+import { createSubmissionPdfDeps, storeSubmissionPdfs } from '@/lib/pdf/stored';
 
 const schema = {
   id: 'form_1',
@@ -24,9 +33,9 @@ const schema = {
   ],
 } as any;
 
-function ctx(user: any, body: any) {
+function ctx(user: any, body: any, cfContext?: { waitUntil: (p: Promise<unknown>) => void }) {
   return {
-    locals: { user },
+    locals: { user, cfContext },
     params: { id: 'form_1' },
     request: { json: async () => body },
   } as any;
@@ -97,8 +106,44 @@ describe('POST /api/forms/[id]/submit', () => {
 
     const response = await POST(ctx({ id: 'u1', role: 'client' }, body));
 
-    expect(submitFlowResponse).toHaveBeenCalledWith(flow, { id: 'u1', role: 'client' }, body);
+    expect(submitFlowResponse).toHaveBeenCalledWith(flow, { id: 'u1', role: 'client' }, body, expect.any(Function));
     expect(await response.text()).toBe('flow');
     expect(submitForm).not.toHaveBeenCalled();
+
+    // The flow submit gets the same PDF-on-submit step.
+    await vi.mocked(submitFlowResponse).mock.calls[0][3]('flow-id');
+    expect(storeSubmissionPdfs).toHaveBeenCalledWith({ deps: true }, getSubmission, 'flow-id');
+  });
+
+  it('stores both PDFs of the new submission inline when there is no Workers context', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    vi.mocked(submitForm).mockResolvedValue('new-id');
+
+    await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: { name: 'Ada' } } }));
+
+    expect(createSubmissionPdfDeps).toHaveBeenCalledWith({ server: true });
+    expect(storeSubmissionPdfs).toHaveBeenCalledWith({ deps: true }, getSubmission, 'new-id');
+  });
+
+  it('hands the PDF work to waitUntil on Workers', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    vi.mocked(submitForm).mockResolvedValue('new-id');
+    const cfContext = { waitUntil: vi.fn() };
+
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: { name: 'Ada' } } }, cfContext));
+
+    expect(response.status).toBe(200);
+    expect(cfContext.waitUntil).toHaveBeenCalledWith(expect.any(Promise));
+  });
+
+  it('still answers 200 when the PDF step fails', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    vi.mocked(submitForm).mockResolvedValue('new-id');
+    vi.mocked(storeSubmissionPdfs).mockRejectedValueOnce(new Error('render'));
+
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: { name: 'Ada' } } }));
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).id).toBe('new-id');
   });
 });

@@ -8,12 +8,28 @@ import { formAccessError } from '@/lib/forms/formAccess';
 import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
+import { createServerClient } from '@/lib/db/supabase';
+import { getSubmission } from '@/lib/submissions/submissionService';
+import { createSubmissionPdfDeps, storeSubmissionPdfs } from '@/lib/pdf/stored';
+import { runAfterResponse, type WaitUntilContext } from '@/lib/runtime/runAfterResponse';
 
 export const prerender = false;
+
+// PDF-on-submit (ADR 0001 D4): both copies are rendered and stored after the
+// response when the Workers context is there, inline otherwise. A failure
+// is logged and reported, never returned: the submit already succeeded.
+function pdfOnSubmit(locals: App.Locals): (submissionId: string) => Promise<void> {
+  const context = (locals as { cfContext?: WaitUntilContext }).cfContext;
+  return (submissionId) =>
+    runAfterResponse(context, () =>
+      storeSubmissionPdfs(createSubmissionPdfDeps(createServerClient()), getSubmission, submissionId),
+    );
+}
 
 export const POST: APIRoute = async ({ params, request, locals }) => {
   const authResult = requireRole(locals);
   if (authResult instanceof Response) return authResult;
+  const afterSubmit = pdfOnSubmit(locals);
 
   try {
     const { id: formId } = params;
@@ -39,7 +55,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     const accessCheck = formAccessError(authResult.role, schema.kind);
     if (accessCheck) return accessCheck;
 
-    if (schema.kind === 'flow') return submitFlowResponse(schema, authResult, body);
+    if (schema.kind === 'flow') return submitFlowResponse(schema, authResult, body, afterSubmit);
 
     const { data } = body;
     if (!data) {
@@ -62,6 +78,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       user_id: userId,
       data: validation.data,
     });
+    await afterSubmit(submissionId);
 
     return new Response(JSON.stringify({ id: submissionId }), {
       status: 200,

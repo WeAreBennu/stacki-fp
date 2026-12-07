@@ -63,10 +63,13 @@ export async function saveFlowDraftResponse(
   }
 }
 
+// afterSubmit runs once the order is written (PDF-on-submit); it must not
+// throw, so the order is answered 200 whatever happens there.
 export async function submitFlowResponse(
   schema: FormSchema,
   user: AuthorizedUser,
   body: unknown,
+  afterSubmit: (submissionId: string) => Promise<void>,
 ): Promise<Response> {
   try {
     const refusal = await companyRefusal(createServerClient(), user);
@@ -98,6 +101,7 @@ export async function submitFlowResponse(
       flow_version: BUILD_SHEET_FLOW.version,
       rule_warnings: result.warnings,
     });
+    await afterSubmit(id);
     return jsonResponse({ id }, 200);
   } catch (error) {
     return flowFailure(error);

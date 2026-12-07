@@ -155,6 +155,34 @@ export interface Database {
           version?: number;
         };
       };
+      // Stored submission PDFs (20261207130000). Service role only.
+      submission_pdfs: {
+        Row: {
+          build_sheet_id: string;
+          copy: 'customer' | 'internal';
+          storage_path: string;
+          sheet_version: number;
+          sheet_updated_at: string;
+          internal_version: number | null;
+          generated_at: string;
+        };
+        Insert: {
+          build_sheet_id: string;
+          copy: 'customer' | 'internal';
+          storage_path: string;
+          sheet_version: number;
+          sheet_updated_at: string;
+          internal_version?: number | null;
+          generated_at?: string;
+        };
+        Update: {
+          storage_path?: string;
+          sheet_version?: number;
+          sheet_updated_at?: string;
+          internal_version?: number | null;
+          generated_at?: string;
+        };
+      };
       audit_log: {
         Row: {
           id: string;

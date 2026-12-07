@@ -117,24 +117,26 @@ jobs:
           # migration's effect to actually exist before trusting the schema
           # is complete - update this check every time a new migration
           # becomes the most recent one, or this reintroduces the same race.
-          # The latest migration that changes the schema is 20261121120000,
-          # which ends by creating the protect_profile_contact trigger
-          # (account contact details, #125). Until it runs the trigger does
-          # not exist, so the probe finds nothing and keeps waiting.
-          # Data-only migrations (such as 20261119150000 and 20261121130000)
-          # need no probe change: on this fresh database they finish at once.
+          # The latest migration that changes the schema is 20261207130000,
+          # which ends by creating the submission_pdfs table and revoking
+          # client access to it (PDF stored on submit). Until it runs the
+          # table does not exist (and until the last statement the client
+          # grant is still there), so the probe finds nothing and keeps
+          # waiting. Data-only migrations (such as 20261119150000 and
+          # 20261121130000) need no probe change: on this fresh database
+          # they finish at once.
           echo "Waiting for migrations to finish applying..."
           ready=0
           for i in $(seq 1 60); do
             assert_db_running
-            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_trigger WHERE tgname = 'protect_profile_contact'" 2>/dev/null | grep -q 1; then
+            if docker compose exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'submission_pdfs' AND NOT has_table_privilege('authenticated', 'public.submission_pdfs', 'SELECT')" 2>/dev/null | grep -q 1; then
               echo "Migrations applied"
               ready=1
               break
             fi
             sleep 2
           done
-          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: the protect_profile_contact trigger was never created (latest migration, 20261121120000_profile_contact_details). A migration likely failed - check the db logs below."
+          [ "$ready" = 1 ] || fail "Migrations did not finish within 120s: the submission_pdfs table was never created (latest migration, 20261207130000_submission_pdfs). A migration likely failed - check the db logs below."
 
           # auth (GoTrue) runs its own DB migrations on startup and exits
           # fatally with no retry if Postgres isn't accepting connections
