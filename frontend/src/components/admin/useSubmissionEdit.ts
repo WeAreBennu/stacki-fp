@@ -29,7 +29,9 @@ export function useSubmissionEdit(
   const formDataChanged = JSON.stringify(formData) !== JSON.stringify(base.form_data || {});
 
   // key is "stepId.fieldId", matching how SubmissionFormData flattens form_data.
-  const updateFormField = (key: string, value: string | number) => {
+  // value is whatever that field's input emits: a scalar, a group's rows, a
+  // toggle-state record, or a unit {value, unit} pair (#251).
+  const updateFormField = (key: string, value: unknown) => {
     const [stepId, ...rest] = key.split('.');
     const fieldId = rest.join('.');
     setFormData((current) => ({

@@ -1,26 +1,32 @@
 // Form data of a submission, field by field. Repeatable groups render as a
 // table; other objects (uploaded file refs) as JSON. Flow submissions render
-// by section instead. In edit mode (admin/developer, issue #251) a scalar
-// value becomes an input; group rows and flow sections stay read-only here -
-// too complex to edit safely field-by-field outside the real form.
+// by section instead. In edit mode (admin/developer, issue #251), every
+// field type becomes a real input through SubmissionFormDataEditor once its
+// form schema has loaded; until then (or for a flow submission, which has
+// no single schema) this falls back to the read-only view below.
 
 import { eyebrow } from '@/components/ui/traveler';
 import { GroupRowsTable } from './GroupRowsTable';
 import { FlowSubmissionData } from './FlowSubmissionData';
-import { FormInput } from '@/components/forms/FormInput';
+import { SubmissionFormDataEditor } from './SubmissionFormDataEditor';
 import { Value, isGroupRows } from './submissionValue';
 import { TOGGLES_SUFFIX } from '@/lib/forms/groupToggles';
+import type { FormSchema } from '@/lib/forms/types';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 
 interface SubmissionFormDataProps {
   submission: SubmissionWithUser;
   editable?: boolean;
-  onFieldChange?: (key: string, value: string | number) => void;
+  schema?: FormSchema | null;
+  onFieldChange?: (key: string, value: unknown) => void;
 }
 
-export function SubmissionFormData({ submission, editable, onFieldChange }: SubmissionFormDataProps) {
+export function SubmissionFormData({ submission, editable, schema, onFieldChange }: SubmissionFormDataProps) {
   if (submission.flow_sections) {
     return <FlowSubmissionData sections={submission.flow_sections} warnings={submission.rule_warnings} />;
+  }
+  if (editable && schema) {
+    return <SubmissionFormDataEditor submission={submission} schema={schema} onFieldChange={onFieldChange ?? (() => {})} />;
   }
   // Group row toggles are stored as "<group>__toggles" next to the group.
   const toggleStates = new Map<string, Record<string, unknown>>();
@@ -51,14 +57,6 @@ export function SubmissionFormData({ submission, editable, onFieldChange }: Subm
                 rows={value}
                 toggles={toggleStates.get(key)}
                 toggleLabels={submission.toggle_labels?.[key]}
-              />
-            ) : editable && (value === null || typeof value !== 'object') ? (
-              <FormInput
-                label={label.replace(/_/g, ' ')}
-                name={key}
-                type={typeof value === 'number' ? 'number' : 'text'}
-                value={value === null ? '' : (value as string | number)}
-                onChange={(next) => onFieldChange?.(key, next)}
               />
             ) : (
               <Value value={value} />

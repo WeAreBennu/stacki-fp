@@ -19,6 +19,7 @@ import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPa
 import { InternalFieldsPanel } from '@/components/admin/InternalFieldsPanel';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
+import { useSubmissionFormSchema } from '@/components/admin/useSubmissionFormSchema';
 import { useSubmissionPdfDownload } from '@/components/admin/useSubmissionPdfDownload';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
@@ -33,6 +34,7 @@ interface SubmissionEditDialogProps {
 export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflict }: SubmissionEditDialogProps) {
   const edit = useSubmissionEdit(submission, onUpdated, onConflict);
   const { detail } = useSubmissionDetail(submission);
+  const { schema } = useSubmissionFormSchema(submission.form_schema_id);
   const pdf = useSubmissionPdfDownload(submission.id);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
 
@@ -107,7 +109,12 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
 
           <section aria-labelledby="form-data-heading" className="space-y-2">
             <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
-            <SubmissionFormData submission={{ ...detail, form_data: edit.formData }} editable onFieldChange={edit.updateFormField} />
+            <SubmissionFormData
+              submission={{ ...detail, form_data: edit.formData }}
+              editable
+              schema={schema}
+              onFieldChange={edit.updateFormField}
+            />
           </section>
 
           {detail.internal && <InternalFieldsPanel submissionId={submission.id} internal={detail.internal} />}

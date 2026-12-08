@@ -46,6 +46,21 @@ const conflictResponse = {
 
 const okResponse = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as any;
 
+// The dialog also loads the submission's form schema in the background
+// (#251), against the same mocked authFetch. Queue responses for the save
+// path only; the schema fetch (and anything else) always gets a plain 404.
+function mockSaveResponses(...responses: unknown[]) {
+  const queue = [...responses];
+  vi.mocked(authFetch).mockImplementation(async (url: unknown) => {
+    if (url === `/api/submissions/${submission.id}`) return queue.shift();
+    return { ok: false } as any;
+  });
+}
+
+function saveCalls() {
+  return vi.mocked(authFetch).mock.calls.filter(([url]) => url === `/api/submissions/${submission.id}`);
+}
+
 async function editAndSave(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(screen.getByLabelText(/status/i), 'approved');
   await user.type(screen.getByLabelText(/reason for this edit/i), 'Reviewed');
@@ -59,7 +74,7 @@ describe('SubmissionEditDialog conflict resolution', () => {
 
   it('offers reload, overwrite and keep-editing options on a 409', async () => {
     const user = userEvent.setup();
-    vi.mocked(authFetch).mockResolvedValue(conflictResponse);
+    mockSaveResponses(conflictResponse);
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
 
     await editAndSave(user);
@@ -71,7 +86,7 @@ describe('SubmissionEditDialog conflict resolution', () => {
 
   it('reload replaces the form with the latest version and clears the conflict', async () => {
     const user = userEvent.setup();
-    vi.mocked(authFetch).mockResolvedValueOnce(conflictResponse);
+    mockSaveResponses(conflictResponse);
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
 
     await editAndSave(user);
@@ -84,9 +99,7 @@ describe('SubmissionEditDialog conflict resolution', () => {
 
   it('after reload, saving uses the latest version number', async () => {
     const user = userEvent.setup();
-    vi.mocked(authFetch)
-      .mockResolvedValueOnce(conflictResponse)
-      .mockResolvedValueOnce(okResponse({ ...latest, version: 6 }));
+    mockSaveResponses(conflictResponse, okResponse({ ...latest, version: 6 }));
     const onUpdated = vi.fn();
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={onUpdated} />);
 
@@ -96,16 +109,14 @@ describe('SubmissionEditDialog conflict resolution', () => {
     await user.click(screen.getByRole('button', { name: /^save$/i }));
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalled());
-    const body = JSON.parse(vi.mocked(authFetch).mock.calls[1][1]!.body as string);
+    const body = JSON.parse(saveCalls()[1][1]!.body as string);
     expect(body.expected_version).toBe(5);
   });
 
   it('overwrite re-sends the user changes against the latest version and succeeds', async () => {
     const user = userEvent.setup();
     const saved = { ...latest, status: 'approved', version: 6 };
-    vi.mocked(authFetch)
-      .mockResolvedValueOnce(conflictResponse)
-      .mockResolvedValueOnce(okResponse(saved));
+    mockSaveResponses(conflictResponse, okResponse(saved));
     const onUpdated = vi.fn();
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={onUpdated} />);
 
@@ -113,7 +124,7 @@ describe('SubmissionEditDialog conflict resolution', () => {
     await user.click(await screen.findByRole('button', { name: /overwrite with my changes/i }));
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(saved));
-    const body = JSON.parse(vi.mocked(authFetch).mock.calls[1][1]!.body as string);
+    const body = JSON.parse(saveCalls()[1][1]!.body as string);
     expect(body).toEqual({
       status: 'approved',
       review_notes: '',
@@ -125,13 +136,11 @@ describe('SubmissionEditDialog conflict resolution', () => {
   it('overwrite that conflicts again shows the newer version', async () => {
     const user = userEvent.setup();
     const newer = { ...latest, status: 'under_review', version: 7 };
-    vi.mocked(authFetch)
-      .mockResolvedValueOnce(conflictResponse)
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 409,
-        json: async () => ({ error: 'Submission has been modified since you loaded it', current: newer }),
-      } as any);
+    mockSaveResponses(conflictResponse, {
+      ok: false,
+      status: 409,
+      json: async () => ({ error: 'Submission has been modified since you loaded it', current: newer }),
+    } as any);
     const onUpdated = vi.fn();
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={onUpdated} />);
 
@@ -144,7 +153,7 @@ describe('SubmissionEditDialog conflict resolution', () => {
 
   it('reports the latest row to onConflict when a save conflicts', async () => {
     const user = userEvent.setup();
-    vi.mocked(authFetch).mockResolvedValueOnce(conflictResponse);
+    mockSaveResponses(conflictResponse);
     const onConflict = vi.fn();
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} onConflict={onConflict} />);
 
@@ -155,7 +164,7 @@ describe('SubmissionEditDialog conflict resolution', () => {
 
   it('keep editing dismisses the conflict without sending anything', async () => {
     const user = userEvent.setup();
-    vi.mocked(authFetch).mockResolvedValueOnce(conflictResponse);
+    mockSaveResponses(conflictResponse);
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
 
     await editAndSave(user);
@@ -163,14 +172,16 @@ describe('SubmissionEditDialog conflict resolution', () => {
 
     expect(screen.queryByRole('button', { name: /keep editing/i })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/status/i)).toHaveValue('approved');
-    expect(authFetch).toHaveBeenCalledTimes(1);
+    expect(saveCalls()).toHaveLength(1);
   });
 
   it('shows an error and keeps the conflict options when the overwrite fails outright', async () => {
     const user = userEvent.setup();
-    vi.mocked(authFetch)
-      .mockResolvedValueOnce(conflictResponse)
-      .mockRejectedValueOnce(new Error('Network down'));
+    const queue = [() => Promise.resolve(conflictResponse), () => Promise.reject(new Error('Network down'))];
+    vi.mocked(authFetch).mockImplementation(async (url: unknown) => {
+      if (url === `/api/submissions/${submission.id}`) return queue.shift()!();
+      return { ok: false } as any;
+    });
     render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
 
     await editAndSave(user);

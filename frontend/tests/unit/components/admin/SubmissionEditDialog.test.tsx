@@ -30,6 +30,9 @@ const submission: SubmissionWithUser = {
 describe('SubmissionEditDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The dialog also loads the submission's form schema in the background
+    // (#251); tests that care about that response set their own mock below.
+    vi.mocked(authFetch).mockResolvedValue({ ok: false } as any);
   });
 
   it('shows the document number and revision when present', () => {
@@ -90,7 +93,7 @@ describe('SubmissionEditDialog', () => {
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     expect(screen.getByText(/edit reason is required/i)).toBeInTheDocument();
-    expect(authFetch).not.toHaveBeenCalled();
+    expect(authFetch).not.toHaveBeenCalledWith('/api/submissions/sub-1', expect.anything());
   });
 
   it('marks the reason field in error and names the problem next to it (QA-MAP:submission-errors)', async () => {
@@ -129,7 +132,8 @@ describe('SubmissionEditDialog', () => {
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(updated));
 
-    const [url, options] = vi.mocked(authFetch).mock.calls[0];
+    const call = vi.mocked(authFetch).mock.calls.find(([url]) => url === '/api/submissions/sub-1');
+    const [url, options] = call!;
     expect(url).toBe('/api/submissions/sub-1');
     const body = JSON.parse(options!.body as string);
     expect(body).toEqual({
