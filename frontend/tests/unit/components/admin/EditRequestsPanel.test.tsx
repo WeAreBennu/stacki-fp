@@ -141,6 +141,30 @@ describe('EditRequestsPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/failed to resolve the edit request/i);
   });
 
+  it('offers "Use for edit" on an approved request and reports it to the caller (#251)', async () => {
+    const approvedRequest = { ...pendingRequest, status: 'approved' };
+    (global.fetch as any).mockResolvedValue(jsonResponse([approvedRequest]));
+    const onUseForEdit = vi.fn();
+    render(<EditRequestsPanel submissionId="s1" onUseForEdit={onUseForEdit} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /show edit requests/i }));
+    await screen.findByText('Please fix the width');
+
+    await userEvent.click(screen.getByRole('button', { name: /use for edit/i }));
+    expect(onUseForEdit).toHaveBeenCalledWith(approvedRequest);
+  });
+
+  it('does not offer "Use for edit" without a handler, or for a pending/declined request', async () => {
+    const approvedRequest = { ...pendingRequest, status: 'approved' };
+    (global.fetch as any).mockResolvedValue(jsonResponse([approvedRequest]));
+    render(<EditRequestsPanel submissionId="s1" />);
+
+    await userEvent.click(screen.getByRole('button', { name: /show edit requests/i }));
+    await screen.findByText('Please fix the width');
+
+    expect(screen.queryByRole('button', { name: /use for edit/i })).not.toBeInTheDocument();
+  });
+
   it('shows no pending count and an empty message with no requests', async () => {
     (global.fetch as any).mockResolvedValue(jsonResponse([]));
     render(<EditRequestsPanel submissionId="s1" />);

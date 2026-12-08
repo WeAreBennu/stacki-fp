@@ -107,12 +107,18 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
 
           <section aria-labelledby="form-data-heading" className="space-y-2">
             <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
-            <SubmissionFormData submission={detail} />
+            <SubmissionFormData submission={{ ...detail, form_data: edit.formData }} editable onFieldChange={edit.updateFormField} />
           </section>
 
           {detail.internal && <InternalFieldsPanel submissionId={submission.id} internal={detail.internal} />}
 
-          <EditRequestsPanel submissionId={submission.id} />
+          <EditRequestsPanel
+            submissionId={submission.id}
+            onUseForEdit={(request) => {
+              edit.setEditReason(`Edit request from ${isoDateTime(request.created_at)}: ${request.message}`);
+              reasonRef.current?.focus();
+            }}
+          />
 
           <SubmissionVersionHistory submissionId={submission.id} />
         </div>

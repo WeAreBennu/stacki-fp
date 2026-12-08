@@ -6,13 +6,17 @@
 import { Button } from '@/components/ui/button';
 import { isoDateTime } from '@/lib/format/isoDate';
 import { useEditRequestsPanel } from '@/lib/editRequests/useEditRequestsPanel';
+import type { EditRequest } from '@/lib/editRequests/types';
 import { linkButton, table, td, th, tr } from './adminStyles';
 
 interface EditRequestsPanelProps {
   submissionId: string;
+  // Prefills the edit reason below with a reference to this request (#251)
+  // and focuses it, so the admin's form-data edit records why it was made.
+  onUseForEdit?: (request: EditRequest) => void;
 }
 
-export function EditRequestsPanel({ submissionId }: EditRequestsPanelProps) {
+export function EditRequestsPanel({ submissionId, onUseForEdit }: EditRequestsPanelProps) {
   const { expanded, setExpanded, requests, error, resolvingId, resolve } = useEditRequestsPanel(submissionId);
   const pendingCount = requests?.filter((r) => r.status === 'pending').length ?? 0;
 
@@ -65,6 +69,11 @@ export function EditRequestsPanel({ submissionId }: EditRequestsPanelProps) {
                             Decline
                           </Button>
                         </div>
+                      )}
+                      {request.status === 'approved' && onUseForEdit && (
+                        <Button size="sm" variant="outline" onClick={() => onUseForEdit(request)}>
+                          Use for edit
+                        </Button>
                       )}
                     </td>
                   </tr>
