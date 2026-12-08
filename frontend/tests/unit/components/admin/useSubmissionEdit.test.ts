@@ -185,6 +185,31 @@ describe('useSubmissionEdit', () => {
       expected_version: 5,
     });
   });
+
+  it('overwrite also includes form data when it changed', async () => {
+    const withFormData = { ...submission, form_data: { die: { note: 'Old' } } } as SubmissionWithUser;
+    vi.mocked(requestSubmissionUpdate)
+      .mockResolvedValueOnce({ kind: 'conflict', current: latest, message: 'Changed' })
+      .mockResolvedValueOnce({ kind: 'saved', submission: latest });
+    const { result } = renderHook(() => useSubmissionEdit(withFormData, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    act(() => result.current.updateFormField('die.note', 'New'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    await act(async () => {
+      await result.current.handleOverwrite();
+    });
+
+    expect(requestSubmissionUpdate).toHaveBeenLastCalledWith('sub-1', {
+      status: 'submitted',
+      review_notes: '',
+      form_data: { die: { note: 'New' } },
+      edit_reason: 'Why',
+      expected_version: 5,
+    });
+  });
 });
 
 describe('useSubmissionEdit with no review notes', () => {

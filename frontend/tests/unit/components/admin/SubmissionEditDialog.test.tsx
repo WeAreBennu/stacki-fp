@@ -160,6 +160,31 @@ describe('SubmissionEditDialog', () => {
     expect(screen.getByText(/status: rejected/i)).toBeInTheDocument();
   });
 
+  it('prefills and focuses the edit reason from an approved edit request (#251)', async () => {
+    const user = userEvent.setup();
+    const approvedRequest = {
+      id: 'req-1',
+      submission_id: 'sub-1',
+      requested_by: 'user-1',
+      message: 'Please widen the street',
+      status: 'approved',
+      resolved_by: 'admin-1',
+      resolution_note: null,
+      created_at: '2026-01-01T00:00:00.000Z',
+      resolved_at: '2026-01-02T00:00:00.000Z',
+    };
+    vi.mocked(authFetch).mockResolvedValue({ ok: true, json: async () => [approvedRequest] } as any);
+
+    render(<SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /show edit requests/i }));
+    await user.click(await screen.findByRole('button', { name: 'Use for edit' }));
+
+    const reason = screen.getByLabelText('Reason for this edit') as HTMLTextAreaElement;
+    expect(reason.value).toContain('Please widen the street');
+    expect(reason).toHaveFocus();
+  });
+
   it('shows a generic error on other failures', async () => {
     const user = userEvent.setup();
     vi.mocked(authFetch).mockResolvedValue({

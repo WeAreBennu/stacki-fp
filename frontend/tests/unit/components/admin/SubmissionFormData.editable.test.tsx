@@ -40,6 +40,12 @@ describe('SubmissionFormData editable mode', () => {
     expect(onFieldChange).toHaveBeenLastCalledWith('die.count', 5);
   });
 
+  it('renders a null scalar field as an empty input', () => {
+    const withNull = { id: 's3', form_data: { die: { note: null } } } as any;
+    render(<SubmissionFormData submission={withNull} editable onFieldChange={vi.fn()} />);
+    expect(screen.getByLabelText('note')).toHaveValue('');
+  });
+
   it('keeps group rows read-only even when editable', () => {
     const withGroup = { id: 's2', form_data: { die: { rows: [{ lot: 'LOT-A' }] } } } as any;
     render(<SubmissionFormData submission={withGroup} editable onFieldChange={vi.fn()} />);
