@@ -208,6 +208,77 @@ describe('useSubmissionEdit with no review notes', () => {
   });
 });
 
+describe('useSubmissionEdit form data (#251)', () => {
+  const withFormData = { ...submission, form_data: { die: { note: 'Original' } } } as SubmissionWithUser;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('sends form_data only when a field was edited', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'saved', submission: latest });
+    const { result } = renderHook(() => useSubmissionEdit(withFormData, vi.fn()));
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(requestSubmissionUpdate).toHaveBeenCalledWith('sub-1', { edit_reason: 'Why', expected_version: 3 });
+  });
+
+  it('updates a field by its "step.field" key and includes it in the save payload', async () => {
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'saved', submission: latest });
+    const { result } = renderHook(() => useSubmissionEdit(withFormData, vi.fn()));
+
+    act(() => result.current.updateFormField('die.note', 'Fixed'));
+    expect(result.current.formData).toEqual({ die: { note: 'Fixed' } });
+
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(requestSubmissionUpdate).toHaveBeenCalledWith('sub-1', {
+      form_data: { die: { note: 'Fixed' } },
+      edit_reason: 'Why',
+      expected_version: 3,
+    });
+  });
+
+  it('requires a reason even for an otherwise reason-free status move when form data changed', async () => {
+    const { result } = renderHook(() => useSubmissionEdit(withFormData, vi.fn()));
+
+    act(() => result.current.updateFormField('die.note', 'Fixed'));
+    act(() => result.current.setStatus('under_review'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(result.current.reasonError).toBe('Edit reason is required');
+    expect(requestSubmissionUpdate).not.toHaveBeenCalled();
+  });
+
+  it('reload resets form data to the conflicting version', async () => {
+    const conflictData = { ...withFormData, form_data: { die: { note: 'From server' } }, version: 9 };
+    vi.mocked(requestSubmissionUpdate).mockResolvedValueOnce({
+      kind: 'conflict',
+      current: conflictData as any,
+      message: 'Changed',
+    });
+    const { result } = renderHook(() => useSubmissionEdit(withFormData, vi.fn()));
+
+    act(() => result.current.updateFormField('die.note', 'Fixed'));
+    act(() => result.current.setEditReason('Why'));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    act(() => result.current.handleReload());
+
+    expect(result.current.formData).toEqual({ die: { note: 'From server' } });
+  });
+});
+
 describe('useSubmissionEdit changed review notes', () => {
   it('sends review notes only when they were edited', async () => {
     vi.mocked(requestSubmissionUpdate).mockResolvedValueOnce({ kind: 'saved', submission: latest });

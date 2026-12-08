@@ -1,6 +1,7 @@
 // Form state and save flow for the submission edit dialog (#10): sends the
 // edit against the version the form was loaded from, and on a 409 lets the
-// user reload the latest version, overwrite it, or keep editing.
+// user reload the latest version, overwrite it, or keep editing. form_data
+// edits (#251) go through the same reason-required, versioned path.
 
 import { useState } from 'react';
 import { requestSubmissionUpdate } from '@/components/admin/requestSubmissionUpdate';
@@ -14,6 +15,7 @@ export function useSubmissionEdit(
   const [status, setStatus] = useState<SubmissionStatus>(submission.status);
   const [reviewNotes, setReviewNotes] = useState(submission.review_notes || '');
   const [editReason, setEditReason] = useState('');
+  const [formData, setFormData] = useState(submission.form_data || {});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Shown next to the reason field rather than in the dialog-wide alert.
@@ -24,6 +26,17 @@ export function useSubmissionEdit(
 
   const statusChanged = status !== base.status;
   const reviewNotesChanged = reviewNotes !== (base.review_notes || '');
+  const formDataChanged = JSON.stringify(formData) !== JSON.stringify(base.form_data || {});
+
+  // key is "stepId.fieldId", matching how SubmissionFormData flattens form_data.
+  const updateFormField = (key: string, value: string | number) => {
+    const [stepId, ...rest] = key.split('.');
+    const fieldId = rest.join('.');
+    setFormData((current) => ({
+      ...current,
+      [stepId]: { ...(current[stepId] as Record<string, unknown>), [fieldId]: value },
+    }));
+  };
 
   // A conflict stays on screen until the user picks a way out, even if a
   // retry fails for another reason.
@@ -47,7 +60,7 @@ export function useSubmissionEdit(
 
   // Picking a submission up for review needs no reason; every other edit does
   // (same rule as updateSubmissionSchema).
-  const startingReview = statusChanged && status === 'under_review' && !reviewNotesChanged;
+  const startingReview = statusChanged && status === 'under_review' && !reviewNotesChanged && !formDataChanged;
   const needsReason = !editReason.trim() && !startingReview;
 
   const handleSave = () => {
@@ -59,6 +72,7 @@ export function useSubmissionEdit(
     return submit({
       ...(statusChanged ? { status } : {}),
       ...(reviewNotesChanged ? { review_notes: reviewNotes } : {}),
+      ...(formDataChanged ? { form_data: formData } : {}),
       ...(editReason.trim() ? { edit_reason: editReason } : {}),
       expected_version: base.version,
     });
@@ -70,6 +84,7 @@ export function useSubmissionEdit(
     return submit({
       status,
       review_notes: reviewNotes,
+      ...(formDataChanged ? { form_data: formData } : {}),
       edit_reason: editReason,
       expected_version: conflict.version,
     });
@@ -80,6 +95,7 @@ export function useSubmissionEdit(
     setBase(conflict);
     setStatus(conflict.status);
     setReviewNotes(conflict.review_notes || '');
+    setFormData(conflict.form_data || {});
     setConflict(null);
     setError(null);
   };
@@ -96,6 +112,8 @@ export function useSubmissionEdit(
     setReviewNotes,
     editReason,
     setEditReason,
+    formData,
+    updateFormField,
     saving,
     error,
     reasonError,
