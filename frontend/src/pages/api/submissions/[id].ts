@@ -11,6 +11,9 @@ import { toggleLabelsOf } from '@/lib/forms/groupToggles';
 import type { Submission } from '@/lib/submissions/types';
 import { loadPinnedModules } from '@/lib/flows/flowService';
 import { staffFlowView } from '@/lib/submissions/staffFlowSections';
+import { flowEditSectionsOf } from '@/lib/submissions/staffFlowEditSections';
+import { validateFlowSubmission } from '@/lib/flows/validateFlowSubmission';
+import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { getInternalData } from '@/lib/submissions/internalDataService';
 import { createServerClient } from '@/lib/db/supabase';
 import type { FlowAnswers } from '@/lib/flows/types';
@@ -25,12 +28,21 @@ const json = (body: unknown, status = 200) =>
 const notFound = () => json({ error: 'Submission not found' }, 404);
 
 // An admin's edited form_data must pass the same structural validation as a
-// client submit (#77) - a schema-backed form only, since flow submissions
-// are validated through a different, section-based path (left as-is here).
+// client submit (#77): a schema-backed form validates against its FormSchema;
+// a flow submission (pinned to module revisions) validates section by
+// section, the same way a build sheet order does at submit.
 async function formDataValidationError(submissionId: string, formData: Record<string, any>) {
   const submission = await getSubmission(submissionId);
-  if (!submission || !submission.form_schema_id) return null;
+  if (!submission) return null;
 
+  if (submission.module_revisions) {
+    const modules = await loadPinnedModules(submission.module_revisions);
+    const result = validateFlowSubmission(BUILD_SHEET_FLOW, modules, formData);
+    if (result.valid) return null;
+    return json({ error: 'Validation failed', details: result.blockingErrors }, 400);
+  }
+
+  if (!submission.form_schema_id) return null;
   const schema = await getFormSchema(submission.form_schema_id);
   if (!schema) return null;
 
@@ -58,7 +70,11 @@ async function flowViewOf(submission: Submission) {
   try {
     const modules = await loadPinnedModules(submission.module_revisions);
     const internal = await getInternalData(createServerClient(), submission.id);
-    return staffFlowView(modules, submission.form_data as FlowAnswers, internal);
+    const answers = submission.form_data as FlowAnswers;
+    return {
+      ...staffFlowView(modules, answers, internal),
+      flow_edit_sections: flowEditSectionsOf(modules, answers),
+    };
   } catch {
     return null;
   }

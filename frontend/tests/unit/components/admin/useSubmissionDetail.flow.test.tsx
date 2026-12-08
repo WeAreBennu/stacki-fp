@@ -24,4 +24,14 @@ describe('useSubmissionDetail flow sections', () => {
     await waitFor(() => expect(result.current.detail?.flow_sections).toEqual(sections));
     expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-3');
   });
+
+  it('adds flow_edit_sections too, for the admin editor (#251)', async () => {
+    const editSections = [{ path: 'start', title: 'Shared start', module: 'shared-start', steps: [], scope: {} }];
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...row, toggle_labels: {}, flow_sections: sections, flow_edit_sections: editSections }),
+    } as any);
+    const { result } = renderHook(() => useSubmissionDetail(row));
+    await waitFor(() => expect(result.current.detail?.flow_edit_sections).toEqual(editSections));
+  });
 });

@@ -30,7 +30,10 @@ export function useSubmissionEdit(
 
   // key is "stepId.fieldId", matching how SubmissionFormData flattens form_data.
   // value is whatever that field's input emits: a scalar, a group's rows, a
-  // toggle-state record, or a unit {value, unit} pair (#251).
+  // toggle-state record, or a unit {value, unit} pair (#251). A flow (build
+  // sheet) submission's form_data is itself a FlowAnswers envelope, not a
+  // flat stepId map, so its editor replaces the whole object via setFormData
+  // instead (SubmissionFlowFormDataEditor).
   const updateFormField = (key: string, value: unknown) => {
     const [stepId, ...rest] = key.split('.');
     const fieldId = rest.join('.');
@@ -116,6 +119,7 @@ export function useSubmissionEdit(
     setEditReason,
     formData,
     updateFormField,
+    setFormData,
     saving,
     error,
     reasonError,

@@ -257,6 +257,43 @@ describe('PATCH /api/submissions/[id] form_data validation (#251)', () => {
   });
 });
 
+describe('PATCH /api/submissions/[id] flow form_data validation (#251)', () => {
+  const dev = { id: 'dev-1', email: 'a@b.com', role: 'developer' };
+  const pins = { 'shared-start': 1 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(loadPinnedModules).mockResolvedValue(testModules());
+  });
+
+  it('rejects an edit that fails flow validation, without saving', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, module_revisions: pins } as any);
+
+    const response = await PATCH(ctx(dev, { form_data: emptyAnswers(), edit_reason: 'x', expected_version: 1 }));
+
+    expect(response.status).toBe(400);
+    expect(updateSubmission).not.toHaveBeenCalled();
+  });
+
+  it('saves a flow edit that passes validation', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, module_revisions: pins } as any);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const valid = {
+      ...emptyAnswers(),
+      start: { main: { note: 'hi' } },
+      services: { waferPrep: true },
+      furnished: { main: { note: 'hi' } },
+      waferPrep: { main: { note: 'hi' } },
+      ending: { main: { note: 'hi' } },
+    };
+    const response = await PATCH(ctx(dev, { form_data: valid, edit_reason: 'x', expected_version: 1 }));
+
+    expect(response.status).toBe(200);
+    expect(updateSubmission).toHaveBeenCalled();
+  });
+});
+
 describe('GET /api/submissions/[id] flow sections', () => {
   const admin = { id: '1', email: 'a@b.com', role: 'admin' };
   const pins = { 'shared-start': 1 };
@@ -271,6 +308,14 @@ describe('GET /api/submissions/[id] flow sections', () => {
     expect(loadPinnedModules).toHaveBeenCalledWith(pins);
     expect(body.flow_sections[0].path).toBe('start');
     expect(body.internal).toEqual({ data: {}, version: 0, sections: [] });
+  });
+
+  it('adds flow_edit_sections with the real step/field definitions, for the admin editor (#251)', async () => {
+    vi.mocked(getSubmission).mockResolvedValue(flowSubmission as any);
+    vi.mocked(loadPinnedModules).mockResolvedValue(testModules());
+    const body = await (await GET(ctx(admin))).json();
+    expect(body.flow_edit_sections[0].path).toBe('start');
+    expect(body.flow_edit_sections[0].steps[0].fields[0].id).toBe('note');
   });
 
   it('leaves flow_sections out when the pinned modules cannot be loaded', async () => {

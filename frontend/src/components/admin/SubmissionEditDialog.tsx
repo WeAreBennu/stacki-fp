@@ -114,6 +114,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
               editable
               schema={schema}
               onFieldChange={edit.updateFormField}
+              onAnswersChange={edit.setFormData}
             />
           </section>
 

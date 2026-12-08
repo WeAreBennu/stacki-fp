@@ -1,17 +1,20 @@
 // Form data of a submission, field by field. Repeatable groups render as a
-// table; other objects (uploaded file refs) as JSON. Flow submissions render
-// by section instead. In edit mode (admin/developer, issue #251), every
-// field type becomes a real input through SubmissionFormDataEditor once its
-// form schema has loaded; until then (or for a flow submission, which has
-// no single schema) this falls back to the read-only view below.
+// table; other objects (uploaded file refs) as JSON. In edit mode
+// (admin/developer, issue #251), every field type becomes a real input: a
+// plain schema-backed form through SubmissionFormDataEditor once its schema
+// has loaded, a flow (build sheet) submission through
+// SubmissionFlowFormDataEditor once its sections have loaded. Until then
+// this falls back to the read-only views below.
 
 import { eyebrow } from '@/components/ui/traveler';
 import { GroupRowsTable } from './GroupRowsTable';
 import { FlowSubmissionData } from './FlowSubmissionData';
 import { SubmissionFormDataEditor } from './SubmissionFormDataEditor';
+import { SubmissionFlowFormDataEditor } from './SubmissionFlowFormDataEditor';
 import { Value, isGroupRows } from './submissionValue';
 import { TOGGLES_SUFFIX } from '@/lib/forms/groupToggles';
 import type { FormSchema } from '@/lib/forms/types';
+import type { FlowAnswers } from '@/lib/flows/types';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 
 interface SubmissionFormDataProps {
@@ -19,10 +22,20 @@ interface SubmissionFormDataProps {
   editable?: boolean;
   schema?: FormSchema | null;
   onFieldChange?: (key: string, value: unknown) => void;
+  onAnswersChange?: (next: FlowAnswers) => void;
 }
 
-export function SubmissionFormData({ submission, editable, schema, onFieldChange }: SubmissionFormDataProps) {
+export function SubmissionFormData({ submission, editable, schema, onFieldChange, onAnswersChange }: SubmissionFormDataProps) {
   if (submission.flow_sections) {
+    if (editable && submission.flow_edit_sections && onAnswersChange) {
+      return (
+        <SubmissionFlowFormDataEditor
+          submission={submission}
+          sections={submission.flow_edit_sections}
+          onAnswersChange={onAnswersChange}
+        />
+      );
+    }
     return <FlowSubmissionData sections={submission.flow_sections} warnings={submission.rule_warnings} />;
   }
   if (editable && schema) {
