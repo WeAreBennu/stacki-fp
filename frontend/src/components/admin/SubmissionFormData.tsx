@@ -1,15 +1,24 @@
 // Form data of a submission, field by field. Repeatable groups render as a
 // table; other objects (uploaded file refs) as JSON. Flow submissions render
-// by section instead.
+// by section instead. In edit mode (admin/developer, issue #251) a scalar
+// value becomes an input; group rows and flow sections stay read-only here -
+// too complex to edit safely field-by-field outside the real form.
 
 import { eyebrow } from '@/components/ui/traveler';
 import { GroupRowsTable } from './GroupRowsTable';
 import { FlowSubmissionData } from './FlowSubmissionData';
+import { FormInput } from '@/components/forms/FormInput';
 import { Value, isGroupRows } from './submissionValue';
 import { TOGGLES_SUFFIX } from '@/lib/forms/groupToggles';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 
-export function SubmissionFormData({ submission }: { submission: SubmissionWithUser }) {
+interface SubmissionFormDataProps {
+  submission: SubmissionWithUser;
+  editable?: boolean;
+  onFieldChange?: (key: string, value: string | number) => void;
+}
+
+export function SubmissionFormData({ submission, editable, onFieldChange }: SubmissionFormDataProps) {
   if (submission.flow_sections) {
     return <FlowSubmissionData sections={submission.flow_sections} warnings={submission.rule_warnings} />;
   }
@@ -42,6 +51,14 @@ export function SubmissionFormData({ submission }: { submission: SubmissionWithU
                 rows={value}
                 toggles={toggleStates.get(key)}
                 toggleLabels={submission.toggle_labels?.[key]}
+              />
+            ) : editable && (value === null || typeof value !== 'object') ? (
+              <FormInput
+                label={label.replace(/_/g, ' ')}
+                name={key}
+                type={typeof value === 'number' ? 'number' : 'text'}
+                value={value === null ? '' : (value as string | number)}
+                onChange={(next) => onFieldChange?.(key, next)}
               />
             ) : (
               <Value value={value} />
