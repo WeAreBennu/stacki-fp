@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro';
 import { getSubmission, updateSubmission, SubmissionConflictError } from '@/lib/submissions/submissionService';
 import { submissionIdSchema, updateSubmissionSchema } from '@/lib/submissions/validation';
 import { getFormSchema } from '@/lib/forms/formService';
+import { validateSubmission } from '@/lib/forms/submissionValidation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { toggleLabelsOf } from '@/lib/forms/groupToggles';
 import type { Submission } from '@/lib/submissions/types';
@@ -22,6 +23,21 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const notFound = () => json({ error: 'Submission not found' }, 404);
+
+// An admin's edited form_data must pass the same structural validation as a
+// client submit (#77) - a schema-backed form only, since flow submissions
+// are validated through a different, section-based path (left as-is here).
+async function formDataValidationError(submissionId: string, formData: Record<string, any>) {
+  const submission = await getSubmission(submissionId);
+  if (!submission || !submission.form_schema_id) return null;
+
+  const schema = await getFormSchema(submission.form_schema_id);
+  if (!schema) return null;
+
+  const validation = validateSubmission(schema, formData);
+  if (validation.valid) return null;
+  return json({ error: 'Validation failed', details: validation.errors }, 400);
+}
 
 // The admin view shows group toggles by label. Labels are a display aid: a
 // schema that is gone or cannot be loaded leaves the toggle ids showing.
@@ -85,6 +101,11 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
     const validatedParams = submissionIdSchema.parse({ id: params.id });
     const body = await request.json();
     const { edit_reason, expected_version, ...updateFields } = updateSubmissionSchema.parse(body);
+
+    if (updateFields.form_data) {
+      const validationError = await formDataValidationError(validatedParams.id, updateFields.form_data);
+      if (validationError) return validationError;
+    }
 
     const submission = await updateSubmission(validatedParams.id, updateFields, {
       editedBy: authResult.id,

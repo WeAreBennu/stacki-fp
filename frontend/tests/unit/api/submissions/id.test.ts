@@ -182,6 +182,81 @@ describe('toggle labels on the submission detail', () => {
   });
 });
 
+describe('PATCH /api/submissions/[id] form_data validation (#251)', () => {
+  const dev = { id: 'dev-1', email: 'a@b.com', role: 'developer' };
+  const schema = {
+    id: 'f1',
+    steps: [
+      { id: 'die', title: 'Die', fields: [{ id: 'note', type: 'text', label: 'Note', validation: { required: true } }] },
+    ],
+  };
+  const body = { form_data: { die: { note: '' } }, edit_reason: 'Fixing note', expected_version: 2 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects invalid form_data without saving, when the submission has a schema', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any);
+    vi.mocked(getFormSchema).mockResolvedValue(schema as any);
+
+    const response = await PATCH(ctx(dev, body));
+
+    expect(response.status).toBe(400);
+    expect(updateSubmission).not.toHaveBeenCalled();
+  });
+
+  it('saves valid form_data', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any);
+    vi.mocked(getFormSchema).mockResolvedValue(schema as any);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const valid = { ...body, form_data: { die: { note: 'Fixed' } } };
+    const response = await PATCH(ctx(dev, valid));
+
+    expect(response.status).toBe(200);
+    expect(updateSubmission).toHaveBeenCalled();
+  });
+
+  it('skips validation when the submission has no form schema (e.g. a flow submission)', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: null } as any);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const response = await PATCH(ctx(dev, body));
+
+    expect(response.status).toBe(200);
+    expect(updateSubmission).toHaveBeenCalled();
+  });
+
+  it('skips validation when the submission no longer exists (lets updateSubmission report not-found)', async () => {
+    vi.mocked(getSubmission).mockResolvedValue(null);
+    vi.mocked(updateSubmission).mockRejectedValue(new Error('Submission not found'));
+
+    const response = await PATCH(ctx(dev, body));
+
+    expect(response.status).toBe(404);
+  });
+
+  it('skips validation when the schema cannot be loaded', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any);
+    vi.mocked(getFormSchema).mockResolvedValue(null);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const response = await PATCH(ctx(dev, body));
+
+    expect(response.status).toBe(200);
+  });
+
+  it('does not validate form_data when the edit does not touch it', async () => {
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const response = await PATCH(ctx(dev, validPatchBody));
+
+    expect(response.status).toBe(200);
+    expect(getSubmission).not.toHaveBeenCalled();
+  });
+});
+
 describe('GET /api/submissions/[id] flow sections', () => {
   const admin = { id: '1', email: 'a@b.com', role: 'admin' };
   const pins = { 'shared-start': 1 };
