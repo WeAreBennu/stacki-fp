@@ -355,7 +355,12 @@ jobs:
         # @sentry/bundler-plugins, eslint, stryker and the shadcn CLI accept.
         # Build and dev tooling only, never at runtime. Remove these ignores
         # once those packages move to glob >= 14.0.6 and minimatch >= 11.0.8.
-        run: bun audit --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-gcqx-w48m-w2h4 --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-qxr8-q827-836c --ignore=GHSA-c6wh-w8c3-cv3g --ignore=GHSA-c859-jr93-m5j4
+        # GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff
+        # (css-what, moderate): fixed in css-what >= 8.1.0, outside the range
+        # css-select accepts (astro > svgo > css-select > css-what). Build-time
+        # SVG tooling only, never at runtime. Remove once css-select moves to
+        # css-what >= 8.1.0.
+        run: bun audit --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-gcqx-w48m-w2h4 --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-qxr8-q827-836c --ignore=GHSA-c6wh-w8c3-cv3g --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-4x64-245j-54h4 --ignore=GHSA-2xp8-p559-r942 --ignore=GHSA-9j36-46c5-8qff
 
       - name: Check for outdated dependencies
         working-directory: ./frontend
