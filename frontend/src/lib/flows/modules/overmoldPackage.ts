@@ -2,7 +2,7 @@
 // no sealing step: overmolded packages are closed and the mold is the seal.
 import type { ModuleSeed } from '../types';
 import { length, opt, radio, text, when, yesNo } from './fields';
-import { byCustomer, customerPackageSize, packageDetails, provider } from './packageParts';
+import { byCustomer, customerPackageSize, firstArticleFields, packageDetails, provider } from './packageParts';
 import { customerPackageRules } from './packageRules';
 
 export const overmoldPackage: ModuleSeed = {
@@ -41,7 +41,7 @@ export const overmoldPackage: ModuleSeed = {
       fields: [
         yesNo('photo_before_bonding', 'Photo before bonding?'),
         yesNo('photo_before_molding', 'Photo before molding?'),
-        yesNo('first_article', 'First article approval?'),
+        ...firstArticleFields('approvals'),
       ],
     },
   ],

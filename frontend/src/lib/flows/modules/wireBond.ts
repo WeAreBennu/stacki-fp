@@ -3,7 +3,8 @@
 // build.package.package.*; overmold packages never need decapsulation.
 import type { ConditionGroup } from '../../forms/types';
 import type { ModuleSeed } from '../types';
-import { length, longText, opt, optional, radio, text, upload, when } from './fields';
+import { length, longText, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
+import { WIRE_SIZE_OPTIONS } from './wireSizeOptions';
 
 const PACKAGE = 'build.package.package';
 
@@ -37,10 +38,10 @@ export const wireBond: ModuleSeed = {
       fields: [
         // Bond pad metal lives here, not in die info, so flip-chip-only builds skip it.
         text('bond_pad_metal', 'Bond pad metal'),
-        length('bond_pad_thickness', 'Bond pad thickness'),
+        length('bond_pad_thickness', 'Bond pad thickness', optional),
         radio('select_die_from', 'Select die from', [
           opt('center', 'Center of wafer'), opt('wafer_map', 'Wafer map'), opt('reticle_map', 'Reticle map'),
-        ]),
+        ], { showIf: when('build.meta.dieArrival', ['wafer_prep', 'tape'], 'in') }),
         upload('wafer_map_file', 'Wafer map', { showIf: when('bonding.select_die_from', 'wafer_map') }),
         upload('reticle_map_file', 'Reticle map', { showIf: when('bonding.select_die_from', 'reticle_map') }),
         upload('bonding_diagram', 'Bonding diagram with pin 1 and die orientation'),
@@ -62,8 +63,9 @@ export const wireBond: ModuleSeed = {
             ],
           },
         }),
+        yesNo('waive_die_attach_measurements', 'Request die attach measurements to be waived?', optional),
         radio('wire_type', 'Wire type', [opt('gold', 'Gold'), opt('aluminum', 'Aluminum')]),
-        length('wire_size', 'Wire size'),
+        select('wire_size', 'Wire size', WIRE_SIZE_OPTIONS),
         longText('special_requests', 'Special requests', optional),
       ],
     },
