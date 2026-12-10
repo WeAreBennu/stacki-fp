@@ -77,8 +77,8 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
     guard('standard-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
     guard('standard-package', 'decapsulation', 'Requires plastic decapsulation?', 'radio', ['yes', 'no']),
     guard('overmold-package', 'provider', 'Packages provided by', 'radio', ['qp', 'customer']),
-    // Wire bond reads the package type (#250); only BGA boards change its die attach.
-    guard('standard-package', 'package_type', 'Package type', 'radio', ['other']),
+    // Wire bond and standard sealing read the package type (#250, #282).
+    guard('standard-package', 'package_type', 'Package type', 'radio', ['ompp', 'other']),
     guard('overmold-package', 'package_type', 'Package type', 'radio', ['other']),
     unitGuard('die-info', 'die', 'die_length', 'Die length'),
     unitGuard('die-info', 'die', 'die_width', 'Die width'),

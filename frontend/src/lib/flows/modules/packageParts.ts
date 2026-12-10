@@ -2,7 +2,7 @@
 // Every package module keeps step id "package" with "provider" (and, where it
 // applies, "decapsulation"): wire-bond reads them as build.package.package.*.
 import type { FormField } from '../../forms/types';
-import { count, length, opt, radio, text, when, yesNo } from './fields';
+import { count, email, length, opt, optional, radio, text, when, yesNo } from './fields';
 
 export const byCustomer = when('package.provider', 'customer');
 
@@ -10,9 +10,9 @@ export const provider = (): FormField =>
   radio('provider', 'Packages provided by', [opt('qp', 'QP'), opt('customer', 'Customer')]);
 
 export const customerPackageSize = (): FormField[] => [
-  length('pad_length', 'Die attach pad length', { showIf: byCustomer }),
-  length('pad_width', 'Die attach pad width', { showIf: byCustomer }),
-  length('package_height', 'Package height', { showIf: byCustomer }),
+  length('pad_length', 'Die attach pad length', { ...optional, showIf: byCustomer }),
+  length('pad_width', 'Die attach pad width', { ...optional, showIf: byCustomer }),
+  length('package_height', 'Package height', { ...optional, showIf: byCustomer }),
 ];
 
 export const decapsulation = (label: string): FormField => yesNo('decapsulation', label, { showIf: byCustomer });
@@ -31,4 +31,19 @@ export const balling = (): FormField[] => [
   yesNo('bga_balling', 'BGA balling required?'),
   length('ball_size', 'Ball size', { showIf: when('package.bga_balling', 'yes') }),
   text('ball_composition', 'Ball composition', { showIf: when('package.bga_balling', 'yes') }),
+];
+
+export const firstArticleFields = (stepId: string): FormField[] => [
+  yesNo('first_article', 'First article approval?', {
+    helpText: '(note: job may be delayed pending approval; ship date may be adjusted). Approval requires a quick response.',
+  }),
+  email('first_article_email', 'Quick-response contact email', {
+    ...optional,
+    showIf: when(`${stepId}.first_article`, 'yes'),
+  }),
+  text('first_article_phone', 'Quick-response contact phone', {
+    type: 'tel',
+    ...optional,
+    showIf: when(`${stepId}.first_article`, 'yes'),
+  }),
 ];

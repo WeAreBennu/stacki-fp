@@ -106,7 +106,7 @@ export function blockingSectionErrors(
     if (!evaluateConditions(step.showIf, context)) continue;
     const stepValues = formData[step.id] ?? {};
     for (const field of step.fields) {
-      if (field.type === 'info' || field.calculate || !evaluateConditions(field.showIf, context)) continue;
+      if (field.type === 'info' || field.calculate || field.validation?.required === false || !evaluateConditions(field.showIf, context)) continue;
       if (!branching.has(`${section.module}:${step.id}.${field.id}`)) continue;
       if (isFieldUnanswered(stepValues[field.id])) {
         errors[`${step.id}.${field.id}`] = requiredMessage(field);
@@ -122,7 +122,7 @@ export function blockingPageErrors(steps: readonly PageStep[], branching: Readon
     const found: Record<string, string> = {};
     const stepValues = entry.data[entry.step.id] ?? {};
     for (const field of entry.step.fields) {
-      if (field.type === 'info' || field.calculate || !shouldShowField(field, entry.context)) continue;
+      if (field.type === 'info' || field.calculate || field.validation?.required === false || !shouldShowField(field, entry.context)) continue;
       if (!branching.has(`${entry.section.module}:${entry.step.id}.${field.id}`)) continue;
       if (isFieldUnanswered(stepValues[field.id])) {
         found[field.id] = requiredMessage(field);
