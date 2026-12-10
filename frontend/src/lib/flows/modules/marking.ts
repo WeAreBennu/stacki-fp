@@ -29,7 +29,10 @@ export const marking: ModuleSeed = {
         upload('artwork', 'Artwork (PDF, Word or text)', { accept: '.pdf,.doc,.docx,.txt', showIf: artwork }),
         text('marking_text', 'Marking text', { ...optional, showIf: artwork }),
         longText('pin1_orientation', 'Pin 1 corner and how the marking sits relative to it', { showIf: marked }),
-        yesNo('serialization', 'Serialization?', { showIf: marked }),
+        yesNo('serialization', 'Serialization?', {
+          helpText: '(MAY INCREASE MARKING COSTS/LEADTIME)',
+          showIf: marked,
+        }),
         text('serialization_description', 'Describe the serialization', {
           showIf: when('marking.serialization', 'yes'),
         }),

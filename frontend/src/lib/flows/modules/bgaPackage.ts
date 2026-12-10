@@ -4,6 +4,7 @@
 // Project name and assembly type live in bga-assembly-type; bumps in flip chip.
 import type { ModuleSeed } from '../types';
 import { count, length, opt, optional, radio, text, upload, when, yesNo } from './fields';
+import { firstArticleFields } from './packageParts';
 
 const bga = when('package.package_type', 'bga');
 const cob = when('package.package_type', 'cob');
@@ -30,6 +31,7 @@ export const bgaPackage: ModuleSeed = {
         // Field id "provider" stays: wire bond reads build.package.package.provider.
         radio('provider', 'Who provides the substrates?', [opt('qp', 'QP'), opt('customer', 'Customer')], { showIf: bga }),
         yesNo('decapsulation', 'Requires decapsulation?', { showIf: bgaByCustomer }),
+        yesNo('substrates_singulated', 'Do the substrates need to be singulated?', { showIf: bgaByCustomer }),
         text('outline_drawing_number', 'Outline drawing number', { showIf: bga }),
         upload('outline_drawing', 'Outline drawing', { showIf: bga }),
         length('package_size', 'Package size', { showIf: bga }),
@@ -42,7 +44,7 @@ export const bgaPackage: ModuleSeed = {
         count('package_quantity', 'Quantity'),
         text('package_description', 'Package description'),
         yesNo('photos', 'Photos during assembly?'),
-        yesNo('first_article', 'First article approval?'),
+        ...firstArticleFields('package'),
       ],
     },
   ],

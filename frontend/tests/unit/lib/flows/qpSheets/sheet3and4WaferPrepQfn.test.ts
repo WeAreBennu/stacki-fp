@@ -19,7 +19,7 @@ function order(wireBond: Record<string, unknown>, waferPrep: Record<string, unkn
   });
   build = withModule(build, 'wireBond', {
     'bonding.bond_pad_metal': 'AlCu', 'bonding.bond_pad_thickness': um(2.8), 'bonding.select_die_from': 'center',
-    'bonding.die_attach': 'qmi_529ht', 'bonding.wire_type': 'gold', 'bonding.wire_size': mil(0.8), ...wireBond,
+    'bonding.die_attach': 'qmi_529ht', 'bonding.wire_type': 'gold', 'bonding.wire_size': 'gold_0.8', ...wireBond,
   });
   build = withModule(build, 'sealing', {
     'sealing.configurations': [{ config_quantity: 300, method: 'encapsulate', encapsulation: 'glob_top' }],

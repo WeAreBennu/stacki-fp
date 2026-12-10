@@ -2,7 +2,15 @@
 // "Packages provided by" to "First article approval?").
 import type { ModuleSeed } from '../types';
 import { opt, radio, text, when, yesNo } from './fields';
-import { balling, byCustomer, customerPackageSize, decapsulation, packageDetails, provider } from './packageParts';
+import {
+  balling,
+  byCustomer,
+  customerPackageSize,
+  decapsulation,
+  firstArticleFields,
+  packageDetails,
+  provider,
+} from './packageParts';
 import { customerPackageRules } from './packageRules';
 
 export const standardPackage: ModuleSeed = {
@@ -34,7 +42,7 @@ export const standardPackage: ModuleSeed = {
       fields: [
         yesNo('photo_before_bonding', 'Photo before bonding?'),
         yesNo('photo_before_sealing', 'Photo before sealing?'),
-        yesNo('first_article', 'First article approval?'),
+        ...firstArticleFields('approvals'),
       ],
     },
   ],

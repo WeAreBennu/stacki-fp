@@ -23,8 +23,12 @@ export const standardSealing: ModuleSeed = {
           count('config_quantity', 'Quantity'),
           radio('method', 'Encapsulate or lid?', [opt('encapsulate', 'Encapsulate'), opt('lid', 'Lid')]),
           select('encapsulation', 'Encapsulation', [
-            opt('glob_top', 'Glob top'), opt('remolded', 'Remolded'), opt('dam_and_fill', 'Dam and fill'),
-            opt('open', 'Open'), opt('gang_lidding', 'Gang lidding'), opt('other', 'Other'),
+            opt('glob_top', 'Glob Top'),
+            opt('remolded', 'Remolded/Flattened'),
+            opt('dam_and_fill', 'Dam & Fill / Frame & Fill'),
+            opt('open', 'No Encap/open'),
+            opt('gang_lidding', 'Gang lidding'),
+            opt('other', 'Other (May increase turn time and cost)'),
           ], { showIf: when('row.method', 'encapsulate') }),
           select('lid', 'Lid', [
             opt('ceramic', 'Ceramic'), opt('plastic', 'Plastic'), opt('glass', 'Glass'), opt('combo', 'Combo'),
@@ -41,6 +45,7 @@ export const standardSealing: ModuleSeed = {
     {
       id: 'leads',
       title: 'Lead trim',
+      showIf: when('build.package.package.package_type', 'ompp', 'neq'),
       fields: [
         radio('lead_trim', 'Lead trim?', [
           opt('no', 'No'), opt('custom', 'Yes, custom length'), opt('standard', 'Yes, let QP determine the length'),

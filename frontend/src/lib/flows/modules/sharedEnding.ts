@@ -5,7 +5,9 @@ import type { ModuleSeed } from '../types';
 import { shippingSplitRule } from './quantityRules';
 import { count, group, longText, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
 
+const ACCOUNT_CARRIERS = ['fedex', 'dhl', 'ups'];
 const CARRIERS = [opt('fedex', 'FedEx'), opt('dhl', 'DHL'), opt('ups', 'UPS'), opt('courier', 'Courier')];
+const SPLIT_CARRIERS = [...CARRIERS, opt('customer_label', 'Customer label')];
 const shipped = when('shipping.shipping_method', 'pickup', 'neq');
 
 export const sharedEnding: ModuleSeed = {
@@ -34,7 +36,7 @@ export const sharedEnding: ModuleSeed = {
           opt('customer_label', 'Customer label'), opt('pickup', 'Pickup'),
         ]),
         text('account_number', 'Account number', {
-          showIf: when('shipping.shipping_method', ['fedex', 'dhl', 'ups', 'courier'], 'in'),
+          showIf: when('shipping.shipping_method', ACCOUNT_CARRIERS, 'in'),
         }),
         upload('label_file', 'Shipping label (PDF)', {
           ...optional,
@@ -47,8 +49,10 @@ export const sharedEnding: ModuleSeed = {
         group('ship_splits', 'Addresses', [
           longText('split_address', 'Address'),
           count('split_quantity', 'Quantity'),
-          select('split_carrier', 'Carrier', CARRIERS),
-          text('split_account_number', 'Account number'),
+          select('split_carrier', 'Carrier', SPLIT_CARRIERS),
+          text('split_account_number', 'Account number', {
+            showIf: when('row.split_carrier', ACCOUNT_CARRIERS, 'in'),
+          }),
         ], {
           helpText: 'Finished goods only.',
           showIf: when('shipping.multiple_addresses', 'yes'),
