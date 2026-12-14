@@ -4,7 +4,7 @@
 // on unanswered branching questions; Submit checks blocking errors order-wide.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { ArrowLeft, CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -26,6 +26,7 @@ interface FlowPageViewProps {
   answers: FlowAnswers;
   onChange(next: FlowAnswers): void;
   saveDraft: SaveDraft;
+  onBack?: () => void;
   onDone(): void;
   onRuleAction?: (action: RuleAction) => void;
   // Branching fields in the flow; unanswered visible ones block Next.
@@ -74,6 +75,7 @@ export function FlowPageView({
   answers,
   onChange,
   saveDraft,
+  onBack,
   onDone,
   onRuleAction,
   branchingFields = NO_BRANCHING,
@@ -87,6 +89,7 @@ export function FlowPageView({
 }: FlowPageViewProps) {
   const card = useRef<HTMLDivElement>(null);
   const [blockedAttempt, setBlockedAttempt] = useState(0);
+  const [submitScrollTick, setSubmitScrollTick] = useState(0);
   const steps = pageSteps(page, answers, formId);
   const ruleResults = pageRuleResults(steps);
   const blocking = blockingPageErrors(steps, branchingFields);
@@ -103,7 +106,7 @@ export function FlowPageView({
 
   useEffect(() => {
     if (showErrors || blockedAttempt > 0) scrollToFirstInvalid(card.current);
-  }, [showErrors, blockedAttempt, page.key]);
+  }, [showErrors, blockedAttempt, submitScrollTick, page.key]);
 
   const handleFieldChange = (entry: PageStep, fieldId: string, value: unknown) => {
     onChange(withAnswer(answers, entry, fieldId, value));
@@ -114,6 +117,9 @@ export function FlowPageView({
       setBlockedAttempt((n) => n + 1);
       onNextBlocked?.();
       return;
+    }
+    if (isLast && showErrors && hasErrors(errors)) {
+      setSubmitScrollTick((n) => n + 1);
     }
     onDone();
   };
@@ -170,7 +176,15 @@ export function FlowPageView({
       {beforeNav}
 
       <div className={FLOW_NAV}>
-        <SaveDraftButton saveDraft={saveDraft} />
+        <div className="flex items-center gap-2">
+          {onBack && (
+            <Button type="button" variant="outline" onClick={onBack}>
+              <ArrowLeft aria-hidden="true" />
+              Back
+            </Button>
+          )}
+          <SaveDraftButton saveDraft={saveDraft} />
+        </div>
         <Button onClick={handleDone} disabled={submitting}>
           {nextLabel}
         </Button>

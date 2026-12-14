@@ -152,8 +152,13 @@ export function FieldRenderer({
     </>
   );
 
+  const showInvalid = invalid && !unsure;
+
   return (
-    <div className={fieldStack}>
+    <div
+      className={cn(fieldStack, showInvalid && 'rounded-md border border-destructive/40 bg-destructive/5 p-3')}
+      data-invalid={showInvalid ? 'true' : undefined}
+    >
       {isGroup ? (
         <fieldset className={fieldsetClass} aria-describedby={describedBy}>
           <legend className={cn('mb-0 p-0', fieldLabel)}>
@@ -284,6 +289,7 @@ export function FieldRenderer({
                 id={field.id}
                 checked={!!displayValue}
                 onCheckedChange={onChange}
+                aria-invalid={invalid || undefined}
                 aria-describedby={describedBy}
                 disabled={readOnly}
               />

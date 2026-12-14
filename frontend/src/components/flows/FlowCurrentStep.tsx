@@ -56,6 +56,7 @@ function CurrentView(props: FlowCurrentStepProps) {
         onChange={onChange}
         confirm={confirm}
         saveDraft={saveDraft}
+        onBack={onBack}
         onNext={onNext}
         onNextBlocked={onNextBlocked}
         showErrors={submitAttempted}
@@ -77,6 +78,7 @@ function CurrentView(props: FlowCurrentStepProps) {
       answers={answers}
       onChange={onChange}
       saveDraft={saveDraft}
+      onBack={page.key === 'start' ? undefined : onBack}
       onDone={isLast ? onSubmit : onNext}
       onRuleAction={onRuleAction}
       branchingFields={branchingFields}
