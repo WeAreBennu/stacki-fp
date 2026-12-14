@@ -60,7 +60,21 @@ bun run scripts/seed-build-sheet-modules.ts
 
 # 3. Run the QA E2E suite (from frontend/)
 bun run test:e2e:qa
+
+# Run a single cross-browser or mobile QA project (after qa-setup)
+PW_QA=1 bunx playwright test --project=qa-webkit
+PW_QA=1 bunx playwright test --project=qa-mobile-safari
 ```
+
+#### Browser and Device Coverage Matrix
+
+| Suite / Specs | Desktop Chrome | Desktop Firefox | Desktop Safari (WebKit) | Pixel 5 (Mobile Chrome) | iPhone 12 (Mobile Safari) |
+| --- | --- | --- | --- | --- | --- |
+| Default E2E (`tests/e2e/*.spec.ts`) | `chromium` | `firefox` | `webkit` | `Mobile Chrome` | `Mobile Safari` |
+| QA customer core (`05-fill-submit`, `13-build-sheet-flow`, `19-submission-history`) | `qa` | `qa-firefox` | `qa-webkit` | `qa-mobile-chrome` | `qa-mobile-safari` |
+| Remaining QA specs (auth, RBAC, form builder, admin screens, audit log, version history, companies, `22-email-links`) | `qa` / `qa-email-link` | Chrome-only | Chrome-only | Chrome-only | Chrome-only |
+
+The remaining QA specs stay Desktop Chrome-only because they validate server-side RBAC, database state, admin workflows, and shared auth-mode toggles (`22-email-links`) where cross-browser rendering does not vary and duplicating them across 5 engines would multiply CI runtime without adding browser-specific coverage. Real-device manual verification is tracked separately under UAT (#19).
 
 ### Accessibility Tests
 ```bash

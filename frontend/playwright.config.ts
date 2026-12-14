@@ -15,7 +15,36 @@ import { defineConfig, devices } from '@playwright/test';
 const QA = process.env.PW_QA === '1';
 
 const EMAIL_LINK_SPEC = /22-email-links\.spec\.ts$/;
+
+// Core customer-facing QA specs that run across all desktop and mobile browser
+// profiles (#172): fill and submit, the multi-section build sheet flow, and
+// submission history / PDF opening (blob URL + popup fallback). Admin, audit,
+// role-boundary, form-builder, and email-link specs stay Desktop Chrome only
+// to keep CI runtime bounded while testing server/RBAC behavior once.
+const CROSS_BROWSER_QA_SPECS = [
+  /05-fill-submit\.spec\.ts$/,
+  /13-build-sheet-flow\.spec\.ts$/,
+  /19-submission-history\.spec\.ts$/,
+];
+
 const qaUse = { ...devices['Desktop Chrome'], trace: 'retain-on-failure' as const };
+
+const qaCrossBrowserProjects = [
+  { name: 'qa-firefox', device: devices['Desktop Firefox'] },
+  { name: 'qa-webkit', device: devices['Desktop Safari'] },
+  { name: 'qa-mobile-chrome', device: devices['Pixel 5'] },
+  { name: 'qa-mobile-safari', device: devices['iPhone 12'] },
+].map(({ name, device }) => ({
+  name,
+  testDir: './tests/e2e/qa',
+  testMatch: CROSS_BROWSER_QA_SPECS,
+  testIgnore: [EMAIL_LINK_SPEC],
+  dependencies: ['qa-setup'],
+  fullyParallel: false,
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  use: { ...device, trace: 'retain-on-failure' as const },
+}));
 
 const qaProjects = [
   {
@@ -36,12 +65,13 @@ const qaProjects = [
     expect: { timeout: 15_000 },
     use: qaUse,
   },
+  ...qaCrossBrowserProjects,
   {
     name: 'qa-email-link',
     testDir: './tests/e2e/qa',
     testMatch: EMAIL_LINK_SPEC,
     testIgnore: [],
-    dependencies: ['qa'],
+    dependencies: ['qa', ...qaCrossBrowserProjects.map((p) => p.name)],
     fullyParallel: false,
     timeout: 120_000,
     expect: { timeout: 15_000 },
