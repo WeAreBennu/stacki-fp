@@ -15,7 +15,7 @@ function order(wireBond: Record<string, unknown>, waferPrep: Record<string, unkn
     'package.package_height': um(850), 'package.decapsulation': 'no', 'package.package_type': 'other',
     'package.package_type_other': '64VQFN', 'package.package_description': '64 VQFN 8x8x0.85mm',
     'package.pin_count': 64, 'package.lead_pitch': um(0.4, 'mm'), 'package.wire_count': 90,
-    'package.package_quantity': 300, 'package.body_size': um(8, 'mm'),
+    'package.package_quantity': 300, 'package.body_length': um(8, 'mm'), 'package.body_width': um(8, 'mm'),
   });
   build = withModule(build, 'wireBond', {
     'bonding.bond_pad_metal': 'AlCu', 'bonding.bond_pad_thickness': um(2.8), 'bonding.select_die_from': 'center',

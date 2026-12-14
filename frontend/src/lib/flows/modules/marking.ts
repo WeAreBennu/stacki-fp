@@ -33,7 +33,7 @@ export const marking: ModuleSeed = {
           helpText: '(MAY INCREASE MARKING COSTS/LEADTIME)',
           showIf: marked,
         }),
-        text('serialization_description', 'Describe the serialization', {
+        text('serialization_description', 'Please describe and define the starting serial number.', {
           showIf: when('marking.serialization', 'yes'),
         }),
       ],

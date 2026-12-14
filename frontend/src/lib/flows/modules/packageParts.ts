@@ -24,7 +24,8 @@ export const packageDetails = (): FormField[] => [
   count('die_per_package', 'Die per package'),
   count('wire_count', 'Wire count'),
   count('package_quantity', 'Quantity'),
-  length('body_size', 'Body size'),
+  length('body_length', 'Body length'),
+  length('body_width', 'Body width'),
 ];
 
 export const balling = (): FormField[] => [
