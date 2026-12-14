@@ -10,6 +10,7 @@ import type { FormField, EvaluationContext } from '@/lib/forms/types';
 import { computeCalculatedField, sameCalculatedValue, type CalculatedValue } from '@/lib/forms/calculatedField';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
+import { Pin1OrientationField } from './Pin1OrientationField';
 import { FileUploadField } from './FileUploadField';
 import { GroupField } from './GroupField';
 import type { ToggleState } from '@/lib/forms/groupToggles';
@@ -314,6 +315,18 @@ export function FieldRenderer({
             formId={context.formId}
             disabled={readOnly || uploadsDisabled}
             disabledReason={uploadsDisabled ? uploadsDisabledReason : undefined}
+          />
+        );
+
+      case 'pin1_orientation':
+        return (
+          <Pin1OrientationField
+            id={field.id}
+            value={displayValue}
+            onChange={onChange}
+            disabled={readOnly}
+            invalid={invalid}
+            describedBy={describedBy}
           />
         );
 

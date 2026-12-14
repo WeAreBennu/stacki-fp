@@ -2,6 +2,7 @@
 // Validates the values entered for one form step against each field's rules
 
 import type { FormField, ValidationResult } from './types';
+import { isPin1OrientationValue } from './pin1Orientation';
 import { checkUnitField } from './unitLimits';
 import { isUnitValue, numberOf } from './unitValues';
 import { isUnsure } from './unsure';
@@ -21,7 +22,9 @@ export function validateStepFields(
     // A unit value without a number ({ value: '', unit: 'um' }) is empty too
     const isEmpty = Array.isArray(value)
       ? value.length === 0
-      : isUnitValue(value) ? numberOf(value.value) === null : !value;
+      : field.type === 'pin1_orientation'
+        ? !isPin1OrientationValue(value)
+        : isUnitValue(value) ? numberOf(value.value) === null : !value;
     if (field.validation?.required && isEmpty) {
       if (options?.skipRequired) continue;
       if (field.type === 'file' && options?.skipFileRequired) continue;
