@@ -106,6 +106,70 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
   });
 
+  it('#285 highlights an empty required group and focuses its first control when Next is blocked', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const sealStep: FormStep = {
+      id: 'seal',
+      title: 'Seal',
+      fields: [
+        {
+          id: 'seals',
+          type: 'group',
+          label: 'Seal methods',
+          minRows: 1,
+          children: [{ id: 'seal_method', type: 'select', label: 'Method', options: [{ value: 'none', label: 'None' }] }],
+        },
+      ],
+    };
+    const props = {
+      ...basePageProps,
+      page: makePage('start', [sealStep], 'Start'),
+      branchingFields: new Set(['shared-start:seal.seals']),
+    };
+    const { rerender } = render(<FlowPageView {...props} answers={answersWith({})} />);
+    const group = screen.getByRole('group', { name: 'Seal methods' });
+    expect(group.closest('[data-invalid]')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    const wrapper = group.closest('[data-invalid="true"]');
+    expect(wrapper).toHaveClass('border-destructive/40');
+    expect(screen.getByText('Seal methods is required')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Method' })).toHaveFocus();
+
+    const answered = answersWith({ start: { seal: { seals: [{ seal_method: 'none' }] } } });
+    rerender(<FlowPageView {...props} answers={answered} />);
+    expect(group.closest('[data-invalid]')).toBeNull();
+  });
+
+  it('#285 marks a file field with an error invalid and focuses it', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const fileStep: FormStep = {
+      id: 'files',
+      title: 'Files',
+      fields: [{ id: 'drawing', type: 'file', label: 'Drawing', validation: { required: true } }],
+    };
+    render(
+      <FlowPageView {...basePageProps} page={makePage('ending', [fileStep])} answers={answersWith({})} isLast showErrors />,
+    );
+    const input = document.getElementById('drawing');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveFocus();
+  });
+
+  it('#264 disables Back while a submit is in flight', async () => {
+    const onBack = vi.fn();
+    const props = { ...basePageProps, page: makePage('ending', [branchingRadioStep]), answers: answersWith({}), onBack, isLast: true };
+    const { rerender } = render(<FlowPageView {...props} submitting />);
+    const back = screen.getByRole('button', { name: 'Back' });
+    expect(back).toBeDisabled();
+    await userEvent.click(back);
+    expect(onBack).not.toHaveBeenCalled();
+
+    rerender(<FlowPageView {...props} submitting={false} />);
+    expect(back).toBeEnabled();
+  });
+
   it('#264 renders a Back button on non-start FlowPageView and FlowServicesView and wires it from FlowCurrentStep', async () => {
     const onBack = vi.fn();
     const startPage = makePage('start', [branchingRadioStep], 'Start');

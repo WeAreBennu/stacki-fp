@@ -18,6 +18,7 @@ import { hasRuleErrors } from '@/lib/forms/ruleNotices';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
 import type { FlowAnswers } from '@/lib/flows/types';
 import { DESTRUCTIVE_ALERT, FLOW_NAV } from './flowStyles';
+import { scrollToFirstInvalid } from './stepEntry';
 import { SaveDraftButton, type SaveDraft } from './SaveDraftButton';
 
 interface FlowPageViewProps {
@@ -50,13 +51,6 @@ function withAnswer(answers: FlowAnswers, entry: PageStep, fieldId: string, valu
   const stepId = entry.step.id;
   const data = { ...entry.data, [stepId]: { ...entry.data[stepId], [fieldId]: value } };
   return setSectionData(answers, entry.section.path, data);
-}
-
-// Brings the first invalid field into view when a page opens with errors or blocks Next.
-function scrollToFirstInvalid(container: HTMLElement | null): void {
-  const invalid = container?.querySelector<HTMLElement>('[aria-invalid="true"]');
-  invalid?.scrollIntoView?.({ block: 'center' });
-  invalid?.focus();
 }
 
 const hasErrors = (errors: PageErrors): boolean => Object.values(errors).some((fields) => Object.keys(fields).length > 0);
@@ -178,7 +172,7 @@ export function FlowPageView({
       <div className={FLOW_NAV}>
         <div className="flex items-center gap-2">
           {onBack && (
-            <Button type="button" variant="outline" onClick={onBack}>
+            <Button type="button" variant="outline" onClick={onBack} disabled={submitting}>
               <ArrowLeft aria-hidden="true" />
               Back
             </Button>
