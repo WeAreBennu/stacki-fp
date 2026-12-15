@@ -125,7 +125,7 @@ test.describe('13. Build sheet flow', () => {
     const page = await as('client1');
     await openBuildSheet(page);
     await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
     // The page's only question until it is answered yes.
     await page.getByRole('radio', { name: 'No' }).click();
     await page.getByRole('button', { name: 'Save Draft' }).click();

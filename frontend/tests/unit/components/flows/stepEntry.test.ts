@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { enterStep, focusStepField, type ScrollView } from '@/components/flows/stepEntry';
+import { enterStep, focusStepField, scrollToFirstInvalid, type ScrollView } from '@/components/flows/stepEntry';
 
 type TestView = ScrollView & { scrollTo: ReturnType<typeof vi.fn<(options: ScrollToOptions) => void>> };
 
@@ -94,10 +94,68 @@ describe('enterStep', () => {
     expect(root.querySelector('h2')?.hasAttribute('tabindex')).toBe(false);
   });
 
+  it('leaves the page alone when an invalid group already took focus', () => {
+    const root = mount('<h2>Die info</h2><div data-invalid="true"><button>Method</button></div>');
+    const win = view(false);
+    enterStep(root, win);
+    expect(win.scrollTo).not.toHaveBeenCalled();
+  });
+
   it('does nothing without a view to enter', () => {
     const win = view(false);
     enterStep(null, win);
     expect(win.scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('scrollToFirstInvalid', () => {
+  const scrolled: Element[] = [];
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    scrolled.length = 0;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+  });
+
+  it('focuses an invalid control that has no marked wrapper', () => {
+    const root = mount('<input /><input id="bad" aria-invalid="true" />');
+    scrollToFirstInvalid(root);
+    expect(document.activeElement?.id).toBe('bad');
+    expect(scrolled).toEqual([document.activeElement]);
+  });
+
+  it('prefers the enabled invalid control over a help button or disabled options', () => {
+    const root = mount(
+      '<div data-invalid="true"><button>Help</button><input disabled aria-invalid="true" />' +
+        '<span tabindex="0" data-disabled aria-invalid="true"></span><input id="bad" aria-invalid="true" /></div>',
+    );
+    scrollToFirstInvalid(root);
+    expect(document.activeElement?.id).toBe('bad');
+  });
+
+  it('focuses the first enabled control of a group, ahead of later invalid fields', () => {
+    const root = mount(
+      '<div data-invalid="true"><input disabled /><button id="method">Method</button></div><input aria-invalid="true" />',
+    );
+    scrollToFirstInvalid(root);
+    expect(document.activeElement?.id).toBe('method');
+    expect(scrolled).toEqual([document.activeElement]);
+  });
+
+  it('focuses the wrapper when every control inside is disabled', () => {
+    const root = mount('<div id="wrap" data-invalid="true"><input disabled aria-invalid="true" /></div>');
+    scrollToFirstInvalid(root);
+    expect(document.activeElement?.id).toBe('wrap');
+    expect(scrolled).toEqual([document.activeElement]);
+  });
+
+  it('does nothing without a container or an invalid field', () => {
+    scrollToFirstInvalid(null);
+    scrollToFirstInvalid(mount('<input aria-invalid="false" />'));
+    expect(scrolled).toEqual([]);
+    expect(document.activeElement).toBe(document.body);
   });
 });
 
