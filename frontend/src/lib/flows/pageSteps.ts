@@ -38,7 +38,7 @@ function sectionSteps(section: Section, answers: FlowAnswers, formId: string): P
     .filter((entry, index) => index === 0 || shouldShowStep(entry.step, entry.context));
 }
 
-export function pageSteps(page: FlowPage, answers: FlowAnswers, formId: string): PageStep[] {
+export function pageSteps(page: Pick<FlowPage, 'sections'>, answers: FlowAnswers, formId: string): PageStep[] {
   return page.sections.flatMap((section) => sectionSteps(section, answers, formId));
 }
 

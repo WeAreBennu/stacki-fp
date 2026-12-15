@@ -62,7 +62,18 @@ describe('requestSubmissionUpdate', () => {
       json: async () => ({ error: 'Validation failed' }),
     } as any);
 
-    expect(await requestSubmissionUpdate('sub-1', {})).toEqual({ kind: 'error', message: 'Validation failed' });
+    expect(await requestSubmissionUpdate('sub-1', {})).toEqual({ kind: 'error', message: 'Validation failed', fieldErrors: {} });
+  });
+
+  it('passes on which answers were refused (#251)', async () => {
+    const details = { start: { 'main.note': 'Note is required' } };
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'Validation failed', details }),
+    } as any);
+
+    expect(await requestSubmissionUpdate('sub-1', {})).toMatchObject({ kind: 'error', fieldErrors: details });
   });
 
   it('falls back to a generic message when a failure carries no error text', async () => {
@@ -71,13 +82,14 @@ describe('requestSubmissionUpdate', () => {
     expect(await requestSubmissionUpdate('sub-1', {})).toEqual({
       kind: 'error',
       message: 'Failed to update submission',
+      fieldErrors: {},
     });
   });
 
   it('returns the thrown error message when the request itself fails', async () => {
     vi.mocked(authFetch).mockRejectedValue(new Error('Network down'));
 
-    expect(await requestSubmissionUpdate('sub-1', {})).toEqual({ kind: 'error', message: 'Network down' });
+    expect(await requestSubmissionUpdate('sub-1', {})).toEqual({ kind: 'error', message: 'Network down', fieldErrors: {} });
   });
 
   it('uses a generic message when something other than an Error is thrown', async () => {
@@ -86,6 +98,7 @@ describe('requestSubmissionUpdate', () => {
     expect(await requestSubmissionUpdate('sub-1', {})).toEqual({
       kind: 'error',
       message: 'Failed to update submission',
+      fieldErrors: {},
     });
   });
 });

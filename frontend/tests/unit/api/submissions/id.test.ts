@@ -182,6 +182,156 @@ describe('toggle labels on the submission detail', () => {
   });
 });
 
+describe('PATCH /api/submissions/[id] form_data validation (#251)', () => {
+  const dev = { id: 'dev-1', email: 'a@b.com', role: 'developer' };
+  const schema = {
+    id: 'f1',
+    steps: [
+      { id: 'die', title: 'Die', fields: [{ id: 'note', type: 'text', label: 'Note', validation: { required: true } }] },
+    ],
+  };
+  const body = { form_data: { die: { note: '' } }, edit_reason: 'Fixing note', expected_version: 2 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects invalid form_data without saving, when the submission has a schema', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any);
+    vi.mocked(getFormSchema).mockResolvedValue(schema as any);
+
+    const response = await PATCH(ctx(dev, body));
+
+    expect(response.status).toBe(400);
+    expect(updateSubmission).not.toHaveBeenCalled();
+  });
+
+  it('saves valid form_data', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any);
+    vi.mocked(getFormSchema).mockResolvedValue(schema as any);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const valid = { ...body, form_data: { die: { note: 'Fixed' } } };
+    const response = await PATCH(ctx(dev, valid));
+
+    expect(response.status).toBe(200);
+    expect(updateSubmission).toHaveBeenCalled();
+  });
+
+  it('skips validation when the submission has no form schema to check against', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: null } as any);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const response = await PATCH(ctx(dev, body));
+
+    expect(response.status).toBe(200);
+    expect(updateSubmission).toHaveBeenCalled();
+  });
+
+  it('stores the checked form_data, with calculated values recomputed', async () => {
+    const area = { id: 'area', type: 'number', label: 'Area', calculate: { formula: 'die.width * die.height', dependencies: ['die.width', 'die.height'] } };
+    const size = (id: string) => ({ id, type: 'number', label: id });
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any);
+    vi.mocked(getFormSchema).mockResolvedValue({ id: 'f1', steps: [{ id: 'die', title: 'Die', fields: [size('width'), size('height'), area] }] } as any);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    await PATCH(ctx(dev, { ...body, form_data: { die: { width: 2, height: 3, area: 99 } } }));
+
+    expect(updateSubmission).toHaveBeenCalledWith(
+      SUBMISSION_ID,
+      { form_data: { die: { width: 2, height: 3, area: 6 } } },
+      expect.anything(),
+    );
+  });
+
+  it('answers 404 when the submission no longer exists', async () => {
+    vi.mocked(getSubmission).mockResolvedValue(null);
+
+    const response = await PATCH(ctx(dev, body));
+
+    expect(response.status).toBe(404);
+    expect(updateSubmission).not.toHaveBeenCalled();
+  });
+
+  it('skips validation when the schema cannot be loaded', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, form_schema_id: 'f1' } as any);
+    vi.mocked(getFormSchema).mockResolvedValue(null);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const response = await PATCH(ctx(dev, body));
+
+    expect(response.status).toBe(200);
+  });
+
+  it('does not validate form_data when the edit does not touch it', async () => {
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    const response = await PATCH(ctx(dev, validPatchBody));
+
+    expect(response.status).toBe(200);
+    expect(getSubmission).not.toHaveBeenCalled();
+  });
+});
+
+describe('PATCH /api/submissions/[id] flow form_data validation (#251)', () => {
+  const dev = { id: 'dev-1', email: 'a@b.com', role: 'developer' };
+  const pins = { 'shared-start': 1 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(loadPinnedModules).mockResolvedValue(testModules());
+  });
+
+  it('rejects an edit that fails flow validation, without saving', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, module_revisions: pins } as any);
+
+    const response = await PATCH(ctx(dev, { form_data: emptyAnswers(), edit_reason: 'x', expected_version: 1 }));
+
+    expect(response.status).toBe(400);
+    expect(updateSubmission).not.toHaveBeenCalled();
+  });
+
+  const answered = {
+    ...emptyAnswers(),
+    start: { main: { note: 'hi' } },
+    services: { waferPrep: true },
+    furnished: { main: { note: 'hi' } },
+    waferPrep: { main: { note: 'hi' } },
+    ending: { main: { note: 'hi' } },
+  };
+  const edit = (form_data: unknown) => PATCH(ctx(dev, { form_data, edit_reason: 'x', expected_version: 1 }));
+
+  it('saves the checked answers with their current rule warnings', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, module_revisions: pins } as any);
+    vi.mocked(updateSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
+
+    // Wafer prep answers left over after the service was dropped are not stored.
+    const response = await edit({
+      ...answered,
+      services: { waferPrep: false },
+      builds: [{ id: 'b_0000000001', type: 'standard', name: 'Build 1', dieArrival: 'tape', modules: {} }],
+    });
+
+    expect(response.status).toBe(200);
+    const [, saved] = vi.mocked(updateSubmission).mock.calls[0];
+    expect(saved.form_data).toMatchObject({ start: { main: { note: 'hi' } }, waferPrep: null });
+    expect(saved.rule_warnings).toEqual([]);
+  });
+
+  it('refuses a QP-only value, so it never reaches answers the client sees', async () => {
+    const modules = testModules();
+    modules['shared-start'].steps[0].fields.push({ id: 'qp_processing', type: 'text', label: 'QP processing', internal: true });
+    vi.mocked(loadPinnedModules).mockResolvedValue(modules);
+    vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID, module_revisions: pins } as any);
+
+    const response = await edit({ ...answered, start: { main: { note: 'hi', qp_processing: 'secret' } } });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).details.start).toEqual({ 'main.qp_processing': expect.stringContaining('Unknown field') });
+    expect(updateSubmission).not.toHaveBeenCalled();
+  });
+});
+
 describe('GET /api/submissions/[id] flow sections', () => {
   const admin = { id: '1', email: 'a@b.com', role: 'admin' };
   const pins = { 'shared-start': 1 };
@@ -196,6 +346,15 @@ describe('GET /api/submissions/[id] flow sections', () => {
     expect(loadPinnedModules).toHaveBeenCalledWith(pins);
     expect(body.flow_sections[0].path).toBe('start');
     expect(body.internal).toEqual({ data: {}, version: 0, sections: [] });
+  });
+
+  it('adds the modules the form-data editor works from, without QP-only fields (#251)', async () => {
+    const modules = testModules();
+    modules['shared-start'].steps[0].fields.push({ id: 'qp_processing', type: 'text', label: 'QP processing', internal: true });
+    vi.mocked(getSubmission).mockResolvedValue(flowSubmission as any);
+    vi.mocked(loadPinnedModules).mockResolvedValue(modules);
+    const body = await (await GET(ctx(admin))).json();
+    expect(body.flow_edit_modules['shared-start'].steps[0].fields.map((f: any) => f.id)).toEqual(['note']);
   });
 
   it('leaves flow_sections out when the pinned modules cannot be loaded', async () => {

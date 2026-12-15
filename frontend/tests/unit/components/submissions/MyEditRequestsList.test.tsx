@@ -64,4 +64,14 @@ describe('MyEditRequestsList', () => {
     rerender(<MyEditRequestsList reference="BS-1" refreshKey={1} />);
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
   });
+
+  it("shows QP's note next to the outcome (#251)", async () => {
+    (global.fetch as any).mockResolvedValue(
+      jsonResponse([
+        { id: 'r1', message: 'Fix width', status: 'declined', resolution_note: 'Already correct', created_at: '2026-09-15T10:00:00Z' },
+      ])
+    );
+    render(<MyEditRequestsList reference="BS-1" refreshKey={0} />);
+    expect(await screen.findByText('Note from QP: Already correct')).toBeInTheDocument();
+  });
 });
