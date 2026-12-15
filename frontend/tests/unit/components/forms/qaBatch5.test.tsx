@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
 import { FieldRenderer } from '@/components/forms/FieldRenderer';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { formatPin1Orientation, isPin1OrientationValue } from '@/lib/forms/pin1Orientation';
@@ -63,10 +64,10 @@ describe('QA Batch 5 (#283): Pin 1 corner and marking orientation selector', () 
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: '90 deg (clockwise)' }));
+    await userEvent.click(screen.getByRole('radio', { name: '90 deg (clockwise)' }));
     expect(onChange).toHaveBeenLastCalledWith({ rotation: '90' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Pin 1 corner: Top-right' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Top-right' }));
     expect(onChange).toHaveBeenLastCalledWith({ corner: 'top_right' });
 
     rerender(
@@ -78,8 +79,8 @@ describe('QA Batch 5 (#283): Pin 1 corner and marking orientation selector', () 
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Pin 1 corner: Top-right' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(screen.getByRole('button', { name: '90 deg (clockwise)' }));
+    expect(screen.getByRole('radio', { name: 'Top-right' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: '90 deg (clockwise)' }));
     expect(onChange).toHaveBeenLastCalledWith({ corner: 'top_right', rotation: '90' });
   });
 
@@ -88,29 +89,30 @@ describe('QA Batch 5 (#283): Pin 1 corner and marking orientation selector', () 
     const show = (value: unknown) => (
       <FieldRenderer field={pin1Field} value={value} onChange={onChange} context={{ formData: {}, currentStep: 0 }} />
     );
-    const pressed = () => screen.getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    const checked = () => screen.getAllByRole('radio', { checked: true }).map((b) => b.getAttribute('aria-label'));
     const { rerender } = render(show({ corner: 'top_right' }));
-    expect(pressed()).toEqual(['Pin 1 corner: Top-right']);
+    expect(checked()).toEqual(['Top-right']);
+    expect(screen.getByRole('radio', { name: 'Top-right' })).toHaveTextContent(/^Top-right$/);
     expect(screen.queryByText('MARKING')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: '180 deg (upside down)' }));
+    await userEvent.click(screen.getByRole('radio', { name: '180 deg (upside down)' }));
     expect(onChange).toHaveBeenLastCalledWith({ corner: 'top_right', rotation: '180' });
 
     rerender(show({ rotation: '90' }));
-    expect(pressed()).toEqual(['90 deg (clockwise)']);
+    expect(checked()).toEqual(['90 deg (clockwise)']);
     expect(screen.getByText('MARKING')).toHaveClass('rotate-90');
-    await userEvent.click(screen.getByRole('button', { name: 'Pin 1 corner: Bottom-left' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Bottom-left' }));
     expect(onChange).toHaveBeenLastCalledWith({ corner: 'bottom_left', rotation: '90' });
 
     rerender(show('Top left, horizontal'));
-    expect(screen.queryAllByRole('button', { pressed: true })).toEqual([]);
+    expect(screen.queryAllByRole('radio', { checked: true })).toEqual([]);
   });
 
-  it('groups the buttons under the field label', () => {
+  it('groups the choices under the field label', () => {
     render(
       <FieldRenderer field={optionalPin1} value={undefined} onChange={vi.fn()} context={{ formData: {}, currentStep: 0 }} />,
     );
     const group = screen.getByRole('group', { name: LABEL });
-    expect(within(group).getAllByRole('button')).toHaveLength(8);
+    expect(within(group).getAllByRole('radio')).toHaveLength(8);
   });
 
   it.each([{ corner: 'top_left' }, { rotation: '0' }])('keeps the partial value %j in a draft but never submits it', (value) => {
@@ -148,7 +150,32 @@ describe('QA Batch 5 (#283): Pin 1 corner and marking orientation selector', () 
         context={{ formData: {}, currentStep: 0 }}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Pin 1 corner: Bottom-left' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Bottom-left' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('marks only the missing part when one part is picked, and both when neither or both are', () => {
+    const invalidIn = (value: unknown) => {
+      const { unmount } = render(
+        <FieldRenderer field={pin1Field} value={value} onChange={vi.fn()} error="x" context={{ formData: {}, currentStep: 0 }} />,
+      );
+      const counts = screen.getAllByRole('radiogroup').map((g) => within(g).getAllByRole('radio').filter((r) => r.getAttribute('aria-invalid') === 'true').length);
+      unmount();
+      return counts;
+    };
+    expect(invalidIn(undefined)).toEqual([4, 4]);
+    expect(invalidIn({ corner: 'top_left' })).toEqual([0, 4]);
+    expect(invalidIn({ rotation: '0' })).toEqual([4, 0]);
+    expect(invalidIn({ corner: 'top_left', rotation: '0' })).toEqual([4, 4]);
+  });
+
+  it('has no axe violations, empty or filled', async () => {
+    for (const value of [undefined, { corner: 'top_left', rotation: '90' }]) {
+      const { container, unmount } = render(
+        <FieldRenderer field={pin1Field} value={value} onChange={vi.fn()} context={{ formData: {}, currentStep: 0 }} />,
+      );
+      expect((await axe(container)).violations).toEqual([]);
+      unmount();
+    }
   });
 
   it('uses pin1_orientation field type on the Marking module and submits cleanly on Standard and Overmold builds', () => {
