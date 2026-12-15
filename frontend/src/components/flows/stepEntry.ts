@@ -19,6 +19,11 @@ const START_SELECTOR = 'h2, legend';
 const FOCUSABLE_SELECTOR =
   'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// A field with an error: its wrapper, which group fields also have, or the control itself.
+const INVALID_WRAPPER_SELECTOR = '[data-invalid="true"]';
+const INVALID_SELECTOR = `[aria-invalid="true"], ${INVALID_WRAPPER_SELECTOR}`;
+const ENABLED_INVALID_SELECTOR = '[aria-invalid="true"]:not([disabled]):not([data-disabled])';
+
 function scrollBehavior(view: ScrollView): ScrollBehavior {
   return view.matchMedia?.(REDUCED_MOTION).matches ? 'auto' : 'smooth';
 }
@@ -43,11 +48,35 @@ function focusElement(element: HTMLElement): void {
 // A page reopened after a failed submit focuses its first invalid field
 // itself (FlowPageView), so the step is left as it is then.
 export function enterStep(container: HTMLElement | null, view: ScrollView): void {
-  if (!container || container.querySelector('[aria-invalid="true"]')) return;
+  if (!container || container.querySelector(INVALID_SELECTOR)) return;
   const start = container.querySelector<HTMLElement>(START_SELECTOR);
   scrollToTopOf(start ?? container, view);
   if (!start) return;
   focusElement(start);
+}
+
+// The control to focus for an invalid field. The marked control comes first, so
+// a help button above it is skipped; a group has none and uses its first control.
+function controlOfInvalid(invalid: HTMLElement): HTMLElement | null {
+  if (!invalid.matches(INVALID_WRAPPER_SELECTOR)) return invalid;
+  return (
+    invalid.querySelector<HTMLElement>(ENABLED_INVALID_SELECTOR) ??
+    invalid.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+  );
+}
+
+// Brings the first invalid field into view and focuses it when a page opens
+// with errors or blocks Next.
+export function scrollToFirstInvalid(container: HTMLElement | null): void {
+  const invalid = container?.querySelector<HTMLElement>(INVALID_SELECTOR);
+  if (!invalid) return;
+  const control = controlOfInvalid(invalid);
+  (control ?? invalid).scrollIntoView?.({ block: 'center' });
+  if (control) {
+    control.focus({ preventScroll: true });
+  } else {
+    focusElement(invalid);
+  }
 }
 
 // Scrolls a specific field into view and focuses its control (or the field

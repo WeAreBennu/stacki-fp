@@ -1,5 +1,6 @@
 // Services screen of the runner: its own Next (blocked by services errors) and Save Draft.
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ServicesStep } from '@/components/flows/ServicesStep';
 import type { Confirm } from '@/components/flows/serviceChanges';
@@ -13,13 +14,14 @@ interface FlowServicesViewProps {
   onChange(next: FlowAnswers): void;
   confirm: Confirm;
   saveDraft: SaveDraft;
+  onBack?: () => void;
   onNext(): void;
   onNextBlocked?: () => void;
   showErrors?: boolean;
 }
 
 export function FlowServicesView({
-  answers, onChange, confirm, saveDraft, onNext, onNextBlocked, showErrors = false,
+  answers, onChange, confirm, saveDraft, onBack, onNext, onNextBlocked, showErrors = false,
 }: FlowServicesViewProps) {
   const [tried, setTried] = useState(false);
   const found = servicesErrors(answers);
@@ -40,7 +42,15 @@ export function FlowServicesView({
         />
       </div>
       <div className={FLOW_NAV}>
-        <SaveDraftButton saveDraft={saveDraft} />
+        <div className="flex items-center gap-2">
+          {onBack && (
+            <Button type="button" variant="outline" onClick={onBack}>
+              <ArrowLeft aria-hidden="true" />
+              Back
+            </Button>
+          )}
+          <SaveDraftButton saveDraft={saveDraft} />
+        </div>
         <Button onClick={next}>Next</Button>
       </div>
     </div>
