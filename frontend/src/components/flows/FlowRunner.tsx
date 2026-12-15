@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FlowRunnerReady } from '@/components/flows/FlowRunnerReady';
+import { SubmissionNextSteps } from '@/components/flows/SubmissionNextSteps';
 import { useFlowLoad } from '@/components/flows/useFlowLoad';
 import { DESTRUCTIVE_ALERT } from './flowStyles';
 
@@ -36,6 +37,7 @@ export function FlowRunner({ onDraftSaved }: FlowRunnerProps) {
           <CircleCheck aria-hidden="true" />
           <AlertDescription>Build sheet submitted.</AlertDescription>
         </Alert>
+        <SubmissionNextSteps />
       </div>
     );
   }
