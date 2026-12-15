@@ -73,6 +73,11 @@ describe('unit fields with a default unit', () => {
     expect(unit()).toHaveTextContent('mil');
   });
 
+  it('fills in a field that was emptied before a default was picked', () => {
+    render(<Harness unit="mm" saved={{ value: '', unit: '' }} />);
+    expect(unit()).toHaveTextContent('mm');
+  });
+
   it('never gives a unit to a number saved without one', () => {
     render(<Harness unit="mm" saved={{ value: 10, unit: '' }} />);
     expect(unit()).toHaveTextContent('Unit');

@@ -4,6 +4,7 @@
 
 import { Input } from '@/components/ui/input';
 import type { FormField } from '@/lib/forms/types';
+import { numberOf } from '@/lib/forms/unitValues';
 import { UnitSelect } from './UnitSelect';
 import { ConversionDisplay } from './ConversionDisplay';
 import { useUnitConversion } from './useUnitConversion';
@@ -27,20 +28,18 @@ interface UnitConverterProps {
   disabled?: boolean;
 }
 
-const hasNumber = (value: UnitFieldValue) => value.value !== '' && value.value !== null && value.value !== undefined;
-
 // A number saved without a unit keeps asking for one: the default must not
 // decide what an already entered number means.
 function shownValue(value: UnitFieldValue | undefined, defaultUnit = ''): UnitFieldValue {
   if (!value) return { value: '', unit: defaultUnit };
-  return hasNumber(value) ? value : { ...value, unit: value.unit || defaultUnit };
+  return numberOf(value.value) !== null ? value : { ...value, unit: value.unit || defaultUnit };
 }
 
 export function UnitConverter({ field, value, onChange, defaultUnit, error, invalid, describedBy, disabled }: UnitConverterProps) {
   const units = field.units || [];
   // Without a default unit none is preselected: the user picks one (no guessing)
   const current = shownValue(value, defaultUnit);
-  const numericValue = current.value === '' || current.value === null ? null : Number(current.value);
+  const numericValue = numberOf(current.value);
   const conversions = useUnitConversion(numericValue, current.unit, units);
 
   // Emptying a field in the default unit clears the answer, so it follows the
