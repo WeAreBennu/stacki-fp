@@ -19,6 +19,7 @@ import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPa
 import { InternalFieldsPanel } from '@/components/admin/InternalFieldsPanel';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
+import { useSubmissionFormSchema } from '@/components/admin/useSubmissionFormSchema';
 import { useSubmissionPdfDownload } from '@/components/admin/useSubmissionPdfDownload';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
@@ -33,6 +34,7 @@ interface SubmissionEditDialogProps {
 export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflict }: SubmissionEditDialogProps) {
   const edit = useSubmissionEdit(submission, onUpdated, onConflict);
   const { detail } = useSubmissionDetail(submission);
+  const { schema } = useSubmissionFormSchema(submission.form_schema_id);
   const pdf = useSubmissionPdfDownload(submission.id);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
 
@@ -107,12 +109,25 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
 
           <section aria-labelledby="form-data-heading" className="space-y-2">
             <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
-            <SubmissionFormData submission={detail} />
+            <SubmissionFormData
+              submission={{ ...detail, form_data: edit.formData }}
+              editable
+              schema={schema}
+              errors={edit.fieldErrors}
+              onFieldChange={edit.updateFormField}
+              onAnswersChange={edit.setFormData}
+            />
           </section>
 
           {detail.internal && <InternalFieldsPanel submissionId={submission.id} internal={detail.internal} />}
 
-          <EditRequestsPanel submissionId={submission.id} />
+          <EditRequestsPanel
+            submissionId={submission.id}
+            onUseForEdit={(request) => {
+              edit.setEditReason(`Edit request from ${isoDateTime(request.created_at)}: ${request.message}`);
+              reasonRef.current?.focus();
+            }}
+          />
 
           <SubmissionVersionHistory submissionId={submission.id} />
         </div>

@@ -41,6 +41,9 @@ export function MyEditRequestsList({ reference, refreshKey }: MyEditRequestsList
             </span>
             <span>{request.message}</span>
             <span className="font-mono text-xs uppercase tracking-wide">{request.status}</span>
+            {request.resolution_note && (
+              <p className="basis-full whitespace-pre-line text-muted-foreground">Note from QP: {request.resolution_note}</p>
+            )}
           </li>
         ))}
       </ul>

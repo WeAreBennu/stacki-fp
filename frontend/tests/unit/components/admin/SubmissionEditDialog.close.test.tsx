@@ -10,6 +10,8 @@ vi.mock('@/lib/db/authFetch', () => ({
   authFetch: vi.fn(),
 }));
 
+import { authFetch } from '@/lib/db/authFetch';
+
 const submission: SubmissionWithUser = {
   id: 'sub-1',
   user_id: 'user-1',
@@ -30,6 +32,7 @@ const submission: SubmissionWithUser = {
 describe('SubmissionEditDialog close', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(authFetch).mockResolvedValue({ ok: false } as any);
   });
 
   it('calls onClose from the Close button', async () => {
