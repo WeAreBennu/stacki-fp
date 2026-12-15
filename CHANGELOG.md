@@ -9,6 +9,31 @@ Versioning is documented on the wiki's
 [Versioning and Releases](https://github.com/WeAreBennu/stacki-fp/wiki/Versioning-and-Releases)
 page.
 
+## [Unreleased]
+
+Merged after the staging delivery; not part of v0.1.0.
+
+### Added
+
+- Duplicate any past build sheet into a new draft. Answers that no longer fit
+  the current questions are left out.
+- A PDF of each submission, generated and stored automatically on submit.
+- A documented, API-key-authenticated v1 REST API for integration use.
+- A visual selector for the Pin 1 corner and marking orientation.
+- The client company's contact details fill in on the build sheet, including on
+  drafts already started. A value the customer typed is never replaced.
+- Sales rep contact on the build sheet, and clearer guidance after submitting on
+  how to view a build sheet or ask for a change.
+
+### Changed
+
+- The build sheet questions follow QP's published forms FM015, FM013, FM046 and
+  FM183.
+- Question wording, options and logic updated from QP's feedback, including
+  wafer prep, die picking, shipping and assembly.
+- Back buttons return beside Save Draft, and fields that need attention are
+  highlighted and scrolled into view.
+
 ## [v0.1.0] - 2026-12-01
 
 Staging delivery. Everything shipped from project start through this release.
@@ -18,10 +43,10 @@ Staging delivery. Everything shipped from project start through this release.
 - Customer sign-in (password, with magic-link email sign-in available as a mode
   switch) and self-service account management, including password change and
   forgot-password.
-- One unified build sheet form covering all five service types: back grinding,
-  dicing, the three assembly types, and OCPP/OMPP, each laid out one page per
-  service.
-- Service type selection so only the sheets a customer needs appear.
+- One unified build sheet covering wafer prep (back grinding and dicing),
+  standard assembly, overmold, and BGA / flip chip / COB, with one page per
+  service or build.
+- Service selection, so only the sections a customer needs appear.
 - Cross-sheet validation (for example, die thickness consistency across
   sheets), auto-calculated fields (for example, X index and street width
   producing final dimension), branching questions driven by earlier answers
@@ -31,10 +56,9 @@ Staging delivery. Everything shipped from project start through this release.
   item.
 - Draft autosave with resume, and conflict handling when a submission is
   edited from two places at once.
-- Submission history per customer, with the ability to duplicate a past
-  build sheet into a new draft.
-- PDF export generated and stored automatically on submission.
-- Email notifications to the QP team on submission.
+- Submission history per customer, with the option to start a new build sheet
+  from a past one.
+- PDF export of a submitted build sheet.
 - QP internal/staff-only fields and processing checkboxes that customers never
   see.
 - QP team access to review, search, and edit customer submissions, including
@@ -48,13 +72,10 @@ Staging delivery. Everything shipped from project start through this release.
   deletes, and the ability to switch parts of a form off without deleting
   them.
 - Audit logging of submissions and administrative changes.
-- A documented, API-key-authenticated v1 REST API for integration use.
 - Health check endpoints and error monitoring for operational visibility.
 
 ### Changed
 
-- The build sheet now maps directly to QP's published forms FM015, FM013,
-  FM046 and FM183.
 - Build sheets are addressed by a human-readable slug rather than a database
   id in any URL a user sees.
 - Save Draft replaces Back as the primary exit action while filling out a
