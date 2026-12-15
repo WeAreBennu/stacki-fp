@@ -102,7 +102,8 @@ describe('FlowRunner rule actions', () => {
 
   it('scrolls to and focuses the source field when opening a linked field source', async () => {
     const user = userEvent.setup();
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     const modules = testModules();
     const start = modules['shared-start'];
     modules['shared-start'] = {
@@ -120,8 +121,7 @@ describe('FlowRunner rule actions', () => {
     await user.click(await screen.findByRole('button', { name: 'Open Materials' }));
     const targetInput = await screen.findByLabelText(/Note/);
     expect(document.activeElement).toBe(targetInput);
-    expect(scrollTo).toHaveBeenCalled();
-    scrollTo.mockRestore();
+    expect(scrollIntoView).toHaveBeenCalled();
   });
 
   it('falls back to the section heading when a goTo target field is not on the page', async () => {

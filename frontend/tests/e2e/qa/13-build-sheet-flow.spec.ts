@@ -58,6 +58,14 @@ async function expectInOutline(page: Page, title: string, count: 0 | 1 = 1): Pro
   await hideOutline(page);
 }
 
+// A jump scrolls the page under the header, which stays where it is.
+async function expectOpenedAtTop(page: Page, heading: Locator): Promise<void> {
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#app-header')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollTop), 'the window does not scroll').toBe(0);
+}
+
 async function openBuildSheet(page: Page): Promise<void> {
   await page.goto('/forms/build-sheet');
   await waitForAccessCheck(page);
@@ -104,11 +112,9 @@ test.describe('13. Build sheet flow', () => {
     // Moving on saves the draft (it also autosaves every 30 seconds). Next is
     // pressed from the bottom of the page: the new section opens at its top
     // with focus on its heading (#216).
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.locator('#page-outlet').evaluate((outlet) => outlet.scrollTo(0, outlet.scrollHeight));
     await page.getByRole('button', { name: 'Next' }).click();
-    const furnished = page.getByRole('heading', { name: 'Furnished materials', level: 2 });
-    await expect(furnished).toBeFocused();
-    await expect(furnished).toBeInViewport();
+    await expectOpenedAtTop(page, page.getByRole('heading', { name: 'Furnished materials', level: 2 }));
     await expect.poll(async () => (await clientDraft(formId))?.data.builds.length).toBe(2);
   });
 
@@ -118,7 +124,7 @@ test.describe('13. Build sheet flow', () => {
     await (await outlinePage(page, 'Overmold 1')).focus();
     await page.keyboard.press('Enter');
     // An outline jump also moves focus to the opened page's heading (#216).
-    await expect(page.getByRole('heading', { name: 'Overmold 1', level: 2, exact: true })).toBeFocused();
+    await expectOpenedAtTop(page, page.getByRole('heading', { name: 'Overmold 1', level: 2, exact: true }));
 
     await (await outlinePage(page, 'Services and builds')).focus();
     await page.keyboard.press('Enter');

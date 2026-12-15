@@ -28,23 +28,23 @@ function props(position: FlowPosition, submitAttempted = false) {
 }
 
 describe('FlowCurrentStep scroll and focus', () => {
-  let scrollTo: ReturnType<typeof vi.fn>;
+  let scrollIntoView: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    scrollTo = vi.fn();
-    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView as unknown as Element['scrollIntoView'];
   });
 
   it('leaves scroll and focus alone when the runner first opens', () => {
     render(<FlowCurrentStep {...props(at('services'))} />);
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(document.body);
   });
 
   it('scrolls up and focuses the new heading after moving to another section', () => {
     const { rerender } = render(<FlowCurrentStep {...props(at('services'))} />);
     rerender(<FlowCurrentStep {...props(at(page.key))} />);
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Standard 1' }));
   });
 
@@ -58,13 +58,13 @@ describe('FlowCurrentStep scroll and focus', () => {
     const { rerender } = render(<FlowCurrentStep {...props(at('services'))} />);
     rerender(<FlowCurrentStep {...props(at(page.key))} />);
     rerender(<FlowCurrentStep {...props({ section: page.key, step: 1 })} />);
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it('keeps focus on the first invalid field after a failed submit jumps here', () => {
     const { rerender } = render(<FlowCurrentStep {...props(at('services'), true)} />);
     rerender(<FlowCurrentStep {...props(at(page.key), true)} />);
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView.mock.contexts, 'only the field is scrolled to').toEqual([document.activeElement]);
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /Note/ }));
   });
 
