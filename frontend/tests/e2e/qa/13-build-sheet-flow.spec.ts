@@ -4,7 +4,7 @@
 // resume, a submit that fails and is retried, the admin view by section, and WCAG 2.1 AA scans. Needs the seeded flow and modules
 // (scripts/seed-build-sheet-modules.ts). Serial: the tests share one draft.
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { emptyAnswers } from '../../../src/lib/flows/answers';
 import { BUILD_SHEET_FLOW, moduleSlugsOf } from '../../../src/lib/flows/buildSheet';
 import { userIdFor } from './support/auth';
@@ -24,11 +24,39 @@ let submissionId = '';
 const uploads: string[] = [];
 const PDF = { name: `${RUN_ID}-label.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%e2e\n') };
 
-const outline = (page: Page) => page.getByRole('navigation', { name: 'Build sheet sections' });
+// The outline stands beside the page, or on a phone in a drawer behind the
+// "Sections" button (below Tailwind's md). Opens the drawer when there is one.
+const MD_WIDTH = 768;
+const onPhone = (page: Page) => (page.viewportSize()?.width ?? MD_WIDTH) < MD_WIDTH;
+
+async function showOutline(page: Page): Promise<Locator> {
+  if (!onPhone(page)) return page.getByRole('navigation', { name: 'Build sheet sections' });
+  const drawer = page.getByRole('navigation', { name: 'Sections', exact: true });
+  if (!(await drawer.isVisible())) await page.getByRole('button', { name: 'Sections', exact: true }).click();
+  await expect(drawer).toBeVisible();
+  return drawer;
+}
+
+async function hideOutline(page: Page): Promise<void> {
+  if (!onPhone(page)) return;
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Sections' })).toHaveCount(0);
+}
 
 // Each page of the order (a build is one page) is one outline button, named "<title>, <status>".
-const outlinePage = (page: Page, title: string) =>
-  outline(page).getByRole('button', { name: new RegExp(`^${title}, `) });
+async function outlinePage(page: Page, title: string): Promise<Locator> {
+  return (await showOutline(page)).getByRole('button', { name: new RegExp(`^${title}, `) });
+}
+
+// Jumping closes the drawer by itself.
+async function jumpTo(page: Page, title: string): Promise<void> {
+  await (await outlinePage(page, title)).click();
+}
+
+async function expectInOutline(page: Page, title: string, count: 0 | 1 = 1): Promise<void> {
+  await expect(await outlinePage(page, title)).toHaveCount(count);
+  await hideOutline(page);
+}
 
 async function openBuildSheet(page: Page): Promise<void> {
   await page.goto('/forms/build-sheet');
@@ -39,7 +67,7 @@ async function openBuildSheet(page: Page): Promise<void> {
 
 // Opens a page from the outline and waits for the draft save that follows.
 async function openPage(page: Page, title: string, section: string): Promise<void> {
-  await outlinePage(page, title).click();
+  await jumpTo(page, title);
   await expect.poll(async () => (await clientDraft(formId))?.flow_position.section).toBe(section);
 }
 
@@ -70,8 +98,8 @@ test.describe('13. Build sheet flow', () => {
     await page.getByRole('group', { name: 'Overmold builds' })
       .getByLabel('How will the die arrive?').selectOption('gel_pak');
 
-    await expect(outlinePage(page, 'Standard assembly 1')).toBeVisible();
-    await expect(outlinePage(page, 'Overmold 1')).toBeVisible();
+    await expectInOutline(page, 'Standard assembly 1');
+    await expectInOutline(page, 'Overmold 1');
 
     // Moving on saves the draft (it also autosaves every 30 seconds). Next is
     // pressed from the bottom of the page: the new section opens at its top
@@ -87,12 +115,12 @@ test.describe('13. Build sheet flow', () => {
   test('the outline jumps between sections by keyboard', async ({ as }) => {
     const page = await as('client1');
     await openBuildSheet(page);
-    await outlinePage(page, 'Overmold 1').focus();
+    await (await outlinePage(page, 'Overmold 1')).focus();
     await page.keyboard.press('Enter');
     // An outline jump also moves focus to the opened page's heading (#216).
     await expect(page.getByRole('heading', { name: 'Overmold 1', level: 2, exact: true })).toBeFocused();
 
-    await outlinePage(page, 'Services and builds').focus();
+    await (await outlinePage(page, 'Services and builds')).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('checkbox', { name: 'Wafer prep' })).toBeChecked();
   });
@@ -100,15 +128,15 @@ test.describe('13. Build sheet flow', () => {
   test('removing a build with answers asks first, then the outline drops it', async ({ as }) => {
     const page = await as('client1');
     await openBuildSheet(page);
-    await outlinePage(page, 'Services and builds').click();
+    await jumpTo(page, 'Services and builds');
     await page.getByRole('button', { name: 'Add another Standard assembly build' }).click();
     await page.getByRole('group', { name: 'Standard assembly builds' })
       .getByLabel('How will the die arrive?').nth(1).selectOption('waffle_pack');
 
-    await outlinePage(page, 'Standard assembly 2').click();
+    await jumpTo(page, 'Standard assembly 2');
     await expect(page.getByRole('heading', { name: 'Standard assembly 2', level: 2, exact: true })).toBeVisible();
     await page.getByLabel('Pad opening value').fill('80');
-    await outlinePage(page, 'Services and builds').click();
+    await jumpTo(page, 'Services and builds');
 
     await page.getByRole('button', { name: 'Remove Standard assembly 2' }).click();
     const dialog = page.getByRole('dialog');
@@ -116,7 +144,7 @@ test.describe('13. Build sheet flow', () => {
     await expect(dialog).toContainText('Its answers will be deleted.');
     expect(await axeViolations(page)).toEqual([]);
     await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
-    await expect(outlinePage(page, 'Standard assembly 2')).toHaveCount(0);
+    await expectInOutline(page, 'Standard assembly 2', 0);
 
     await page.getByRole('button', { name: 'Next' }).click();
     await expect.poll(async () => (await clientDraft(formId))?.data.builds.length).toBe(2);
@@ -125,7 +153,7 @@ test.describe('13. Build sheet flow', () => {
   test('an upload shown by an answer is stored under the client and survives a reload', async ({ as }) => {
     const page = await as('client1');
     await openBuildSheet(page);
-    await outlinePage(page, 'Shipping and instructions').click();
+    await jumpTo(page, 'Shipping and instructions');
     const upload = page.locator('input[type="file"]');
     await expect(page.getByRole('radio', { name: 'Customer label' })).toBeVisible();
     await expect(upload).toHaveCount(0);
@@ -155,7 +183,7 @@ test.describe('13. Build sheet flow', () => {
     await page.reload();
     await waitForAccessCheck(page);
     await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
-    await expect(outlinePage(page, 'Overmold 1')).toBeVisible();
+    await expectInOutline(page, 'Overmold 1');
   });
 
   test('Save Draft saves at once, confirms on submission history, and the sheet resumes', async ({ as }) => {
@@ -190,10 +218,11 @@ test.describe('13. Build sheet flow', () => {
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByText('Some sections need attention.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
-    await expect(outline(page).getByRole('button', { name: 'Furnished materials, Needs attention' })).toBeVisible();
+    await expect((await showOutline(page)).getByRole('button', { name: 'Furnished materials, Needs attention' })).toBeVisible();
+    await hideOutline(page);
 
     await page.getByRole('radio', { name: 'No' }).check();
-    await outlinePage(page, 'Shipping and instructions').click();
+    await jumpTo(page, 'Shipping and instructions');
     await page.route('**/api/forms/*/submit', (route) => route.abort('internetdisconnected'), { times: 1 });
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Failed to submit the build sheet' })).toBeVisible();

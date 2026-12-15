@@ -1,5 +1,8 @@
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const QA_DIR = resolve(process.cwd(), 'tests/e2e/qa');
 const ORIGINAL_PW_QA = process.env.PW_QA;
 
 afterEach(() => {
@@ -8,7 +11,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-async function loadConfig(pwQa?: string) {
+async function loadConfig(pwQa?: '1' | 'browsers') {
   vi.resetModules();
   if (pwQa === undefined) delete process.env.PW_QA;
   else process.env.PW_QA = pwQa;
@@ -16,25 +19,34 @@ async function loadConfig(pwQa?: string) {
   return mod.default;
 }
 
-describe('playwright.config.ts QA cross-browser and mobile coverage (#172)', () => {
-  it('defines Firefox, WebKit, Pixel 5, and iPhone 12 QA projects for core customer flows', async () => {
-    const config = await loadConfig('1');
-    const projects = config.projects ?? [];
-    const byName = new Map(projects.map((p) => [p.name, p]));
+type Project = { name?: string; testMatch?: unknown; dependencies?: string[] };
+const named = (projects: Project[]) => new Map(projects.map((project) => [project.name, project]));
 
-    const crossBrowserNames = ['qa-firefox', 'qa-webkit', 'qa-mobile-chrome', 'qa-mobile-safari'];
-    for (const name of crossBrowserNames) {
-      const project = byName.get(name);
-      expect(project, `missing project ${name}`).toBeDefined();
-      expect(project?.dependencies).toEqual(['qa-setup']);
-      const matches = Array.isArray(project?.testMatch) ? project.testMatch : [project?.testMatch];
-      const testFiles = ['05-fill-submit.spec.ts', '13-build-sheet-flow.spec.ts', '19-submission-history.spec.ts'];
-      for (const file of testFiles) {
-        expect(matches.some((pattern) => pattern instanceof RegExp && pattern.test(file))).toBe(true);
-      }
+const SPECS = ['13-build-sheet-flow.spec.ts', '19-submission-history.spec.ts'];
+
+describe('playwright.config.ts QA projects (#172)', () => {
+  it('runs the core customer specs in Firefox, WebKit and on two phones, one at a time', async () => {
+    const config = await loadConfig('browsers');
+    const projects = named(config.projects as Project[]);
+
+    expect([...projects.keys()]).toEqual(['qa-setup', 'qa-firefox', 'qa-webkit', 'qa-mobile-chrome', 'qa-mobile-safari']);
+    expect(config.workers).toBe(1);
+    for (const [name, { testMatch, dependencies }] of projects) {
+      if (name === 'qa-setup') continue;
+      expect(dependencies).toEqual(['qa-setup']);
+      const files = readdirSync(QA_DIR).filter((file) => (testMatch as RegExp[]).some((pattern) => pattern.test(file)));
+      expect(files.sort()).toEqual(SPECS);
     }
+  });
 
-    const emailLink = byName.get('qa-email-link');
-    expect(emailLink?.dependencies).toEqual(['qa', ...crossBrowserNames]);
+  it('keeps the full QA run in Desktop Chrome, with email links last', async () => {
+    const projects = named((await loadConfig('1')).projects as Project[]);
+    expect([...projects.keys()]).toEqual(['qa-setup', 'qa', 'qa-email-link']);
+    expect(projects.get('qa-email-link')?.dependencies).toEqual(['qa']);
+  });
+
+  it('leaves the QA projects out of the default run', async () => {
+    const names = [...named((await loadConfig()).projects as Project[]).keys()];
+    expect(names).toEqual(['chromium', 'firefox', 'webkit', 'Mobile Chrome', 'Mobile Safari']);
   });
 });

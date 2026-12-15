@@ -61,20 +61,25 @@ bun run scripts/seed-build-sheet-modules.ts
 # 3. Run the QA E2E suite (from frontend/)
 bun run test:e2e:qa
 
-# Run a single cross-browser or mobile QA project (after qa-setup)
-PW_QA=1 bunx playwright test --project=qa-webkit
-PW_QA=1 bunx playwright test --project=qa-mobile-safari
+# 4. Run the core customer specs in Firefox, WebKit and on two phones
+bun run test:e2e:qa:browsers
+
+# Just one of them
+PW_QA=browsers bunx playwright test --project=qa-mobile-safari
 ```
 
-#### Browser and Device Coverage Matrix
+Run steps 3 and 4 one after the other, never at the same time: both use client1's single build sheet draft.
 
-| Suite / Specs | Desktop Chrome | Desktop Firefox | Desktop Safari (WebKit) | Pixel 5 (Mobile Chrome) | iPhone 12 (Mobile Safari) |
+#### Browser and device coverage
+
+| Specs | Desktop Chrome | Firefox | Safari (WebKit) | Pixel 5 | iPhone 12 |
 | --- | --- | --- | --- | --- | --- |
 | Default E2E (`tests/e2e/*.spec.ts`) | `chromium` | `firefox` | `webkit` | `Mobile Chrome` | `Mobile Safari` |
-| QA customer core (`05-fill-submit`, `13-build-sheet-flow`, `19-submission-history`) | `qa` | `qa-firefox` | `qa-webkit` | `qa-mobile-chrome` | `qa-mobile-safari` |
-| Remaining QA specs (auth, RBAC, form builder, admin screens, audit log, version history, companies, `22-email-links`) | `qa` / `qa-email-link` | Chrome-only | Chrome-only | Chrome-only | Chrome-only |
+| Build sheet from first answer to submit (`13-build-sheet-flow`) | `qa` | `qa-firefox` | `qa-webkit` | `qa-mobile-chrome` | `qa-mobile-safari` |
+| Submission history, PDF in a new tab and its download fallback (`19-submission-history`) | `qa` | `qa-firefox` | `qa-webkit` | `qa-mobile-chrome` | `qa-mobile-safari` |
+| All other QA specs | `qa`, `qa-email-link` | no | no | no | no |
 
-The remaining QA specs stay Desktop Chrome-only because they validate server-side RBAC, database state, admin workflows, and shared auth-mode toggles (`22-email-links`) where cross-browser rendering does not vary and duplicating them across 5 engines would multiply CI runtime without adding browser-specific coverage. Real-device manual verification is tracked separately under UAT (#19).
+The other QA specs check server rules, stored data and staff screens, which do not change with the browser, so running them five times would only add CI time. These are emulated phones: checks on real devices are part of UAT (#19).
 
 ### Accessibility Tests
 ```bash
