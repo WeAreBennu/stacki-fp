@@ -16,12 +16,17 @@ const SLUGS = [
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);
 
+// Slugs superseded by 20261215134000_frame_and_ring_liability_disclaimer are
+// verified in frameAndRingLiabilityMigration.test.ts.
+const SUPERSEDED = new Set(['wafer-prep']);
+const ACTIVE_SLUGS = SLUGS.filter((slug) => !SUPERSEDED.has(slug));
+
 describe(MIGRATION, () => {
   it('publishes every module changed by the QP feedback', () => {
     expect(rows.map((row) => row.slug)).toEqual(SLUGS);
   });
 
-  it.each(SLUGS)('%s equals its seed and is a valid module', (slug) => {
+  it.each(ACTIVE_SLUGS)('%s equals its seed and is a valid module', (slug) => {
     const row = rows.find((candidate) => candidate.slug === slug)!;
     const seed = BUILD_SHEET_MODULES.find((module) => module.slug === slug)!;
     const { name, description, steps } = JSON.parse(JSON.stringify(seed));

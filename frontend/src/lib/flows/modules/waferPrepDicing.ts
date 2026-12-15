@@ -71,7 +71,7 @@ export const waferPrepDicingSteps: FormStep[] = [
       ...traceability('picking'),
       yesNo('frame_and_ring', 'Return diced wafers on frame and ring?', {
         helpText:
-          'Default process is to return diced wafers on a frame and ring at additional costs. Is frame and ring required? If no frame and ring required, wafer carcass will be shipped in a jelly jar or ESD bag.',
+          'Default process is to return diced wafers on a frame and ring at additional costs. Is frame and ring required? If no frame and ring required, wafer carcass will be shipped in a jelly jar or ESD bag. QP assumes no responsibility or liability for wafers shipped using this method.',
         showIf: when('picking.die_carrier', 'tape', 'contains'),
       }),
       radio('remnant_packaging', 'Wafer remnant ships in', [opt('jelly_jar', 'Jelly jar'), opt('esd_bag', 'ESD bag')], {
