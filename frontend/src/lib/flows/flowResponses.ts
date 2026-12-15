@@ -29,21 +29,26 @@ export function jsonResponse(body: unknown, status: number): Response {
   });
 }
 
-// A new draft starts with the header filled in from the user's company, their
-// own contact details (#125) and, failing their own, the company main contact.
+// The header fields with no answer yet are filled in from the user's company,
+// their own contact details (#125) and, failing their own, the company main
+// contact. A new draft has none; an older one may lack details added since.
 interface DrafterContext {
   userId: string;
   company: Company | null;
   own: AccountContact;
 }
 
-async function newDraftAnswers({ userId, company, own }: DrafterContext, modules: ModuleSchemas): Promise<FlowAnswers> {
+async function withHeader(
+  answers: FlowAnswers,
+  { userId, company, own }: DrafterContext,
+  modules: ModuleSchemas,
+): Promise<FlowAnswers> {
   const db = createServerClient();
   const [mainContact, drafter] = await Promise.all([
     companyMainContact(db, company),
     getOwnIdentity(db, userId),
   ]);
-  return prefillHeader(emptyAnswers(), { company, mainContact, drafterId: userId, drafter, own }, modules);
+  return prefillHeader(answers, { company, mainContact, drafterId: userId, drafter, own }, modules);
 }
 
 export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> {
@@ -64,9 +69,10 @@ export async function loadFlowResponse(user: AuthorizedUser): Promise<Response> 
     const modules = clientModules(activeModules(await loadPinnedModules(pins)));
     // The saved contact goes to the browser too, for "save these changes to my account".
     const own = await getOwnContact(createServerClient(), user.id);
-    const answers = draft
-      ? migrateFlowAnswers(draft.data, draft.flow_version ?? 1)
-      : await newDraftAnswers({ userId: user.id, company, own }, modules);
+    const saved = draft
+      ? (migrateFlowAnswers(draft.data, draft.flow_version ?? 1) as FlowAnswers)
+      : emptyAnswers();
+    const answers = await withHeader(saved, { userId: user.id, company, own }, modules);
 
     return jsonResponse(
       {

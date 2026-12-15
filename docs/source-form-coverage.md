@@ -12,18 +12,18 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 | Form | Title | Module steps | Fields | Inferred steps |
 |---|---|---|---|---|
-| FM015 | Back grinding / wafer prep and dicing build sheet | 12 | 75 | 5 |
-| FM013 | Standard assembly build sheet | 15 | 90 | 7 |
-| FM046 | Overmold assembly build sheet | 13 | 85 | 8 |
-| FM183 | BGA, flip chip and COB assembly build sheet | 16 | 101 | 9 |
+| FM015 | Back grinding / wafer prep and dicing build sheet | 12 | 76 | 5 |
+| FM013 | Standard assembly build sheet | 15 | 91 | 7 |
+| FM046 | Overmold assembly build sheet | 13 | 86 | 8 |
+| FM183 | BGA, flip chip and COB assembly build sheet | 16 | 102 | 9 |
 
 ## FM015: Back grinding / wafer prep and dicing build sheet
 
-12 module steps, 75 fields, 5 steps inferred.
+12 module steps, 76 fields, 5 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
-| Start (`shared-start`) | Contacts (`contacts`) | 8 | `company_name`, `company_address`, `company_phone`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
+| Start (`shared-start`) | Contacts (`contacts`) | 9 | `company_name`, `company_address`, `company_phone`, `company_email`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Order (`order`) | 6 | `payment_method`, `po_number`, `medical`, `dpas`, `dpas_rating`, `itar` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Delivery (`delivery`) | 2 | `delivery_speed`, `partial_shipments` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Wafer prep (`wafer-prep`) | Wafer (`wafer`) | 6 | `project_name`, `wafer_material`, `diameter`, `processing`, `quantity_type`, `wafer_quantity` | Evidenced | sheet3and4WaferPrepQfn.test.ts (sample sheet 4, backgrind / dicing) |
@@ -38,11 +38,11 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 ## FM013: Standard assembly build sheet
 
-15 module steps, 90 fields, 7 steps inferred.
+15 module steps, 91 fields, 7 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
-| Start (`shared-start`) | Contacts (`contacts`) | 8 | `company_name`, `company_address`, `company_phone`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
+| Start (`shared-start`) | Contacts (`contacts`) | 9 | `company_name`, `company_address`, `company_phone`, `company_email`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Order (`order`) | 6 | `payment_method`, `po_number`, `medical`, `dpas`, `dpas_rating`, `itar` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Delivery (`delivery`) | 2 | `delivery_speed`, `partial_shipments` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB) |
 | Furnished materials (`furnished-materials`) | Furnished materials (`materials`) | 2 | `sending_materials`, `materials_list` | Inferred | module seed comment (FigJam board), no sample sheet |
@@ -60,11 +60,11 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 ## FM046: Overmold assembly build sheet
 
-13 module steps, 85 fields, 8 steps inferred.
+13 module steps, 86 fields, 8 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
-| Start (`shared-start`) | Contacts (`contacts`) | 8 | `company_name`, `company_address`, `company_phone`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
+| Start (`shared-start`) | Contacts (`contacts`) | 9 | `company_name`, `company_address`, `company_phone`, `company_email`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Order (`order`) | 6 | `payment_method`, `po_number`, `medical`, `dpas`, `dpas_rating`, `itar` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Delivery (`delivery`) | 2 | `delivery_speed`, `partial_shipments` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Furnished materials (`furnished-materials`) | Furnished materials (`materials`) | 2 | `sending_materials`, `materials_list` | Inferred | module seed comment (FigJam board), no sample sheet |
@@ -80,11 +80,11 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 ## FM183: BGA, flip chip and COB assembly build sheet
 
-16 module steps, 101 fields, 9 steps inferred.
+16 module steps, 102 fields, 9 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
-| Start (`shared-start`) | Contacts (`contacts`) | 8 | `company_name`, `company_address`, `company_phone`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
+| Start (`shared-start`) | Contacts (`contacts`) | 9 | `company_name`, `company_address`, `company_phone`, `company_email`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Order (`order`) | 6 | `payment_method`, `po_number`, `medical`, `dpas`, `dpas_rating`, `itar` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Delivery (`delivery`) | 2 | `delivery_speed`, `partial_shipments` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Furnished materials (`furnished-materials`) | Furnished materials (`materials`) | 2 | `sending_materials`, `materials_list` | Inferred | module seed comment (FigJam board), no sample sheet |

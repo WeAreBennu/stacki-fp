@@ -31,6 +31,12 @@ describe('headerGroups', () => {
     expect(headerGroups(source())).toEqual([{ company_name: 'Acme Inc' }, { company_address: 'Austin' }, { company_phone: '+1 512 555 0100' }]);
   });
 
+  it('takes the contact email of the company', () => {
+    expect(headerGroups(source({ company: { ...ACME, billing_city: null, contact_email: 'orders@acme.example' } }))).toEqual([
+      { company_name: 'Acme Inc' }, { company_email: 'orders@acme.example' },
+    ]);
+  });
+
   it('leaves out what the company does not have, and everything without a company', () => {
     expect(headerGroups(source({ company: { ...ACME, billing_city: null } }))).toEqual([{ company_name: 'Acme Inc' }]);
     expect(headerGroups(source({ company: null }))).toEqual([]);
@@ -112,6 +118,12 @@ describe('prefillHeader', () => {
     expect(prefillHeader(emptyAnswers(), source({ mainContact: grace }), modules(['company_name', 'add_secondary'])).start).toEqual({
       contacts: { company_name: 'Acme Inc' },
     });
+  });
+
+  it('fills only what has no saved answer, and never replaces a typed or emptied one', () => {
+    const answers = { ...emptyAnswers(), start: { contacts: { company_name: 'Acme West', company_phone: '', add_secondary: 'no' } } };
+    const filled = prefillHeader(answers, source({ mainContact: grace }), modules([...HEADER_FIELD_IDS, ...CONTACT_IDS]));
+    expect(filled.start.contacts).toEqual({ company_name: 'Acme West', company_phone: '', add_secondary: 'no', company_address: 'Austin' });
   });
 
   it('keeps the answers as they were when there is nothing to fill', () => {
