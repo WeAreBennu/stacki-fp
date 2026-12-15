@@ -13,8 +13,8 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 | Form | Title | Module steps | Fields | Inferred steps |
 |---|---|---|---|---|
 | FM015 | Back grinding / wafer prep and dicing build sheet | 12 | 76 | 5 |
-| FM013 | Standard assembly build sheet | 15 | 91 | 7 |
-| FM046 | Overmold assembly build sheet | 13 | 86 | 8 |
+| FM013 | Standard assembly build sheet | 15 | 92 | 7 |
+| FM046 | Overmold assembly build sheet | 13 | 87 | 8 |
 | FM183 | BGA, flip chip and COB assembly build sheet | 16 | 102 | 9 |
 
 ## FM015: Back grinding / wafer prep and dicing build sheet
@@ -38,7 +38,7 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 ## FM013: Standard assembly build sheet
 
-15 module steps, 91 fields, 7 steps inferred.
+15 module steps, 92 fields, 7 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
@@ -49,7 +49,7 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 | Die info (`die-info`) | Die (`die`) | 4 | `die_length`, `die_width`, `die_thickness`, `pad_opening` | Evidenced | sheet1BgaFlipChip.test.ts (sample sheet 1, BGA flip chip); sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet3and4WaferPrepQfn.test.ts (sample sheet 3, standard 64VQFN) |
 | Die info (`die-info`) | Die IDs (`ids`) | 1 | `die_ids` | Inferred | BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board) |
 | Die info (`die-info`) | Die condition (`condition`) | 7 | `passivated`, `probed`, `die_features`, `air_bridge_drawing`, `traceability`, `traceability_type`, `traceability_note` | Inferred | BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board) |
-| Package (`standard-package`) | Package (`package`) | 19 | `provider`, `pad_length`, `pad_width`, `package_height`, `decapsulation`, `package_type`, `package_type_other`, `package_description`, `project_name`, `pin_count`, `lead_pitch`, `die_per_package`, `wire_count`, `package_quantity`, `total_die_required`, `body_size`, `bga_balling`, `ball_size`, `ball_composition` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet3and4WaferPrepQfn.test.ts (sample sheet 3, standard 64VQFN) |
+| Package (`standard-package`) | Package (`package`) | 20 | `provider`, `pad_length`, `pad_width`, `package_height`, `decapsulation`, `package_type`, `package_type_other`, `package_description`, `project_name`, `pin_count`, `lead_pitch`, `die_per_package`, `wire_count`, `package_quantity`, `total_die_required`, `body_length`, `body_width`, `bga_balling`, `ball_size`, `ball_composition` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet3and4WaferPrepQfn.test.ts (sample sheet 3, standard 64VQFN) |
 | Package (`standard-package`) | Photos and approval (`approvals`) | 5 | `photo_before_bonding`, `photo_before_sealing`, `first_article`, `first_article_email`, `first_article_phone` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB) |
 | Wire bond (`wire-bond`) | Wire bond (`bonding`) | 12 | `bond_pad_metal`, `bond_pad_thickness`, `select_die_from`, `wafer_map_file`, `reticle_map_file`, `bonding_diagram`, `die_attach_decap`, `die_attach`, `waive_die_attach_measurements`, `wire_type`, `wire_size`, `special_requests` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet3and4WaferPrepQfn.test.ts (sample sheet 3, standard 64VQFN); sheet5and6Overmold.test.ts (sample sheets 5 and 6, overmold); bgaAssemblyTypeFirst.test.ts (QP email 2026-11-23, #250) |
 | Sealing (`standard-sealing`) | Sealing (`sealing`) | 1 | `configurations` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet3and4WaferPrepQfn.test.ts (sample sheet 3, standard 64VQFN) |
@@ -60,7 +60,7 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 ## FM046: Overmold assembly build sheet
 
-13 module steps, 86 fields, 8 steps inferred.
+13 module steps, 87 fields, 8 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 | Die info (`die-info`) | Die condition (`condition`) | 7 | `passivated`, `probed`, `die_features`, `air_bridge_drawing`, `traceability`, `traceability_type`, `traceability_note` | Inferred | BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board) |
 | Wire bond (`wire-bond`) | Wire bond (`bonding`) | 12 | `bond_pad_metal`, `bond_pad_thickness`, `select_die_from`, `wafer_map_file`, `reticle_map_file`, `bonding_diagram`, `die_attach_decap`, `die_attach`, `waive_die_attach_measurements`, `wire_type`, `wire_size`, `special_requests` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet3and4WaferPrepQfn.test.ts (sample sheet 3, standard 64VQFN); sheet5and6Overmold.test.ts (sample sheets 5 and 6, overmold); bgaAssemblyTypeFirst.test.ts (QP email 2026-11-23, #250) |
 | Marking (`marking`) | Marking (`marking`) | 8 | `pin1_mark`, `marking_type`, `hand_mark_text`, `artwork`, `marking_text`, `pin1_orientation`, `serialization`, `serialization_description` | Evidenced | sheet5and6Overmold.test.ts (sample sheet 6, overmold QFN80) |
-| Package (`overmold-package`) | Package (`package`) | 18 | `provider`, `pad_length`, `pad_width`, `package_height`, `package_type`, `package_type_other`, `package_description`, `project_name`, `pin_count`, `lead_pitch`, `die_per_package`, `wire_count`, `package_quantity`, `total_die_required`, `body_size`, `body_thickness`, `body_thickness_other`, `lead_finish` | Evidenced | sheet5and6Overmold.test.ts (sample sheets 5 and 6, overmold) |
+| Package (`overmold-package`) | Package (`package`) | 19 | `provider`, `pad_length`, `pad_width`, `package_height`, `package_type`, `package_type_other`, `package_description`, `project_name`, `pin_count`, `lead_pitch`, `die_per_package`, `wire_count`, `package_quantity`, `total_die_required`, `body_length`, `body_width`, `body_thickness`, `body_thickness_other`, `lead_finish` | Evidenced | sheet5and6Overmold.test.ts (sample sheets 5 and 6, overmold) |
 | Package (`overmold-package`) | Photos and approval (`approvals`) | 5 | `photo_before_bonding`, `photo_before_molding`, `first_article`, `first_article_email`, `first_article_phone` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Shipping and instructions (`shared-ending`) | Instructions (`instructions`) | 2 | `special_instructions`, `reject_disposition` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 10 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_address`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_address`, `notice_emails` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet5and6Overmold.test.ts (sample sheet 6, overmold QFN80) |

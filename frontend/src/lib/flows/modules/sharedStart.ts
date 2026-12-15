@@ -61,7 +61,9 @@ export const sharedStart: ModuleSeed = {
           opt('standard', 'Standard'),
           opt('expedite', 'Expedite'),
           opt('premium', 'Premium'),
-        ]),
+        ], {
+          helpText: 'See your quote for delivery cycle time.',
+        }),
         yesNo('partial_shipments', 'OK to ship partial orders?'),
       ],
     },
