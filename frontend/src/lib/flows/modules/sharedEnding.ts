@@ -36,6 +36,7 @@ export const sharedEnding: ModuleSeed = {
           opt('customer_label', 'Customer label'), opt('pickup', 'Pickup'),
         ]),
         text('account_number', 'Account number', {
+          ...optional,
           helpText: 'If no account number is provided, QP will contact you for a prepaid shipping label.',
           showIf: when('shipping.shipping_method', ACCOUNT_CARRIERS, 'in'),
         }),
@@ -52,6 +53,7 @@ export const sharedEnding: ModuleSeed = {
           count('split_quantity', 'Quantity'),
           select('split_carrier', 'Carrier', SPLIT_CARRIERS),
           text('split_account_number', 'Account number', {
+            ...optional,
             helpText: 'If no account number is provided, QP will contact you for a prepaid shipping label.',
             showIf: when('row.split_carrier', ACCOUNT_CARRIERS, 'in'),
           }),

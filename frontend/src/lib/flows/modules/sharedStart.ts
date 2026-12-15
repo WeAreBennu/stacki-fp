@@ -40,7 +40,11 @@ export const sharedStart: ModuleSeed = {
           opt('purchase_order', 'Purchase order'),
           opt('card_or_wire', 'Credit card or wire transfer'),
         ]),
-        text('po_number', 'PO number', { showIf: when('order.payment_method', 'purchase_order') }),
+        text('po_number', 'PO number', {
+          ...optional,
+          helpText: 'Optional for quotes; required before final build.',
+          showIf: when('order.payment_method', 'purchase_order'),
+        }),
         yesNo('medical', 'Medical job?'),
         radio('dpas', 'DPAS rated?', [opt('do', 'DO'), opt('dx', 'DX'), opt('no', 'No')]),
         text('dpas_rating', 'Full rating from the PO, e.g. DO-A1', {

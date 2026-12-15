@@ -14,6 +14,7 @@ import { setSectionData } from '@/lib/flows/answers';
 import { blockingPageErrors } from '@/lib/flows/branching';
 import type { FlowPage } from '@/lib/flows/pages';
 import { pageRuleResults, pageSteps, validatePageEntryErrors, validatePageSteps, type PageErrors, type PageStep } from '@/lib/flows/pageSteps';
+import { shouldShowField } from '@/lib/forms/conditionalLogic';
 import { hasRuleErrors } from '@/lib/forms/ruleNotices';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
 import type { FlowAnswers } from '@/lib/flows/types';
@@ -54,6 +55,11 @@ function withAnswer(answers: FlowAnswers, entry: PageStep, fieldId: string, valu
 }
 
 const hasErrors = (errors: PageErrors): boolean => Object.values(errors).some((fields) => Object.keys(fields).length > 0);
+
+const hasVisibleRequiredField = (steps: PageStep[]): boolean =>
+  steps.some((entry) =>
+    entry.step.fields.some((field) => field.validation?.required === true && shouldShowField(field, entry.context)),
+  );
 
 function mergePageErrors(primary: PageErrors, extra: PageErrors): PageErrors {
   const out: PageErrors = { ...primary };
@@ -123,6 +129,12 @@ export function FlowPageView({
   return (
     <div className="flex flex-col gap-6">
       <h2 className="text-title-3">{page.title}</h2>
+      {hasVisibleRequiredField(steps) && (
+        <p className="text-xs text-muted-foreground">
+          <span aria-hidden="true" className="font-semibold text-destructive">*</span>{' '}
+          Required for final build. You can still submit for a quote if some details are not finalized yet; only branching questions are required to continue.
+        </p>
+      )}
 
       {steps.length > 0 ? (
         <Card ref={card} className="rounded-lg border-border shadow-none">
