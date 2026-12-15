@@ -21,6 +21,7 @@ const SAMPLE: Record<string, unknown> = {
 function valueFor(field: FormField): unknown {
   if (field.calculate) return undefined;
   if (field.type === 'unit') return { value: 100, unit: field.units?.[0]?.value ?? 'um' };
+  if (field.type === 'pin1_orientation') return { corner: 'top_left', rotation: '0' };
   if (field.type === 'file') return { path: `qa/${field.id}.pdf`, name: `${field.id}.pdf`, size: 1 };
   if (field.type === 'radio' || field.type === 'select') return field.options?.[0]?.value;
   if (field.type === 'checkbox') return field.options?.length ? [field.options[0].value] : true;

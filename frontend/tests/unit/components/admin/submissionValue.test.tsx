@@ -18,6 +18,20 @@ describe('Value', () => {
     expect(container.querySelector('pre')).toHaveTextContent('"name": "map.pdf"');
   });
 
+  it('reads a Pin 1 value as text, naming a part that was not picked', () => {
+    const { container, rerender } = render(<Value value={{ corner: 'bottom_right', rotation: '90' }} />);
+    expect(container).toHaveTextContent(/^Pin 1: Bottom-right, Marking orientation: 90 deg \(clockwise\)$/);
+    rerender(<Value value={{ corner: 'top_left' }} />);
+    expect(container).toHaveTextContent(/^Pin 1: Top-left, Marking orientation: not selected$/);
+    rerender(<Value value={{ rotation: '0' }} />);
+    expect(container).toHaveTextContent(/^Pin 1: not selected, Marking orientation: 0 deg \(horizontal\)$/);
+  });
+
+  it('still shows an old free-text Pin 1 answer as written', () => {
+    render(<Value value="Pin 1 top left, text reads left to right" />);
+    expect(screen.getByText('Pin 1 top left, text reads left to right')).toBeInTheDocument();
+  });
+
   it('prints scalars as text', () => {
     render(<Value value={42} />);
     expect(screen.getByText('42')).toBeInTheDocument();

@@ -2,6 +2,7 @@
 import { addBuild } from '@/lib/flows/builds';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { nextPosition, previousPosition } from '@/lib/flows/navigation';
+import { carryOverProjectName } from '@/lib/flows/projectNamePrefill';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
 import type {
   BuildType,
@@ -26,7 +27,10 @@ export function useFlowNavigation({
 }: NavigationArgs) {
   const goNext = () => {
     const next = nextPosition(order, current);
-    if (next) setPosition(next);
+    if (!next) return;
+    const carried = carryOverProjectName(answers, next.section, modules);
+    if (carried !== answers) setAnswers(carried);
+    setPosition(next);
   };
 
   const goBack = () => {
@@ -34,7 +38,11 @@ export function useFlowNavigation({
     if (previous) setPosition(previous);
   };
 
-  const jump = (path: SectionPath) => setPosition({ section: path, step: 0 });
+  const jump = (path: SectionPath) => {
+    const carried = carryOverProjectName(answers, path, modules);
+    if (carried !== answers) setAnswers(carried);
+    setPosition({ section: path, step: 0 });
+  };
 
   // Adds a build of the given type and opens its page (keyed by its first section).
   const addAndOpen = (type: BuildType) => {
@@ -43,7 +51,7 @@ export function useFlowNavigation({
     const [first] = resolveFlow(BUILD_SHEET_FLOW, modules, next).filter(
       (s) => s.build?.id === build.id,
     );
-    setAnswers(next);
+    setAnswers(carryOverProjectName(next, first.path, modules));
     setPosition({ section: first.path, step: 0 });
   };
 

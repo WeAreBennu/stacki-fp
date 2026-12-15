@@ -2,13 +2,14 @@
 // section (own phone, secondary contact), saved through PUT
 // /api/profile/contact and audited. A new build sheet starts with them in its
 // header (the user's own secondary contact wins over the company main
-// contact); an existing draft is never changed; a submission keeps the values
+// contact); an existing draft keeps the values it saved; a submission keeps the values
 // as entered. "Save these changes to my account" writes edited header values
 // back. Needs the seeded QA users and companies (scripts/seed-qa-users.ts) and
 // build sheet modules.
 
 import type { Page } from '@playwright/test';
 import { emptyAnswers } from '../../../src/lib/flows/answers';
+import { setWaferPrep } from '../../../src/lib/flows/builds';
 import { ACCOUNTS } from './support/accounts';
 import { clearClient, completeAnswers, flowFormId, latestModules, latestSubmission, putDraft } from './support/buildSheet';
 import { profileByEmail, rest } from './support/db';
@@ -44,7 +45,7 @@ async function go(page: Page, path: string) {
 async function openContacts(page: Page) {
   await go(page, '/forms/build-sheet');
   await page.getByRole('navigation', { name: 'Build sheet sections' }).getByRole('button', { name: /^Start,/ }).click();
-  await expect(page.getByRole('heading', { name: /Contacts/, level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Contacts', level: 3 })).toBeVisible();
 }
 
 test.describe('29. Contact details', () => {
@@ -90,11 +91,12 @@ test.describe('29. Contact details', () => {
     await clearClient(formId);
     const page = await fresh('client1');
     await openContacts(page);
-    await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Your name' })).toHaveValue('Casey Acme');
     await expect(page.getByRole('textbox', { name: 'Your email' })).toHaveValue(CLIENT);
     await expect(page.getByRole('textbox', { name: 'Your phone' })).toHaveValue(PROXY.phone);
-    await expect(page.getByRole('textbox', { name: 'Name', exact: true }).first()).toHaveValue(PROXY.secondary_contact_name);
-    await expect(page.getByRole('textbox', { name: 'Email', exact: true }).first()).toHaveValue(PROXY.secondary_contact_email);
+    const secondary = page.getByRole('group', { name: 'Secondary contacts 1 of 1' });
+    await expect(secondary.getByRole('textbox', { name: /^Name/ })).toHaveValue(PROXY.secondary_contact_name);
+    await expect(secondary.getByRole('textbox', { name: /^Email/ })).toHaveValue(PROXY.secondary_contact_email);
   });
 
   test('an existing draft keeps its own header values', async ({ fresh }) => {
@@ -107,7 +109,7 @@ test.describe('29. Contact details', () => {
 
   test('save these changes to my account: the edited phone goes to the account, the submission keeps it', async ({ fresh }) => {
     const { modules, pins } = await latestModules();
-    const complete = completeAnswers(modules, emptyAnswers());
+    const complete = completeAnswers(modules, setWaferPrep(emptyAnswers(), true)); // an order needs a service
     const contacts = { ...complete.start.contacts, your_phone: '+1 512 555 0199', add_secondary: 'no' };
     await putDraft(formId, { ...complete, start: { ...complete.start, contacts } }, pins, { section: 'ending', step: 0 });
 

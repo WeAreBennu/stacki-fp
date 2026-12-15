@@ -1,12 +1,16 @@
 // Page helpers for /admin/submissions and its edit dialog.
 
 import { expect, type Page } from '@playwright/test';
-import { waitForAccessCheck } from './fixtures';
+import { waitForAccessCheck, waitForHydration } from './fixtures';
 
+// Resolves once the list has hydrated and its first load is done (Export CSV is
+// disabled until then), so a search, filter or route mock after it is not lost.
 export async function openSubmissions(page: Page, search?: string): Promise<void> {
   await page.goto('/admin/submissions');
   await waitForAccessCheck(page);
+  await waitForHydration(page);
   await expect(page.getByRole('heading', { name: 'Submissions', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Export CSV' })).toBeEnabled();
   if (search) await searchFor(page, search);
 }
 

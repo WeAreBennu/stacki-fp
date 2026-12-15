@@ -16,6 +16,8 @@ interface FileUploadFieldProps {
   value: UploadedFileRef | UploadedFileRef[] | null | undefined;
   onChange: (value: UploadedFileRef | UploadedFileRef[] | null) => void;
   formId?: string;
+  // The field has an error of its own (missing answer or a failed rule).
+  invalid?: boolean;
   disabled?: boolean;
   disabledReason?: string;
 }
@@ -25,6 +27,7 @@ export function FileUploadField({
   value,
   onChange,
   formId,
+  invalid,
   disabled,
   disabledReason,
 }: FileUploadFieldProps) {
@@ -77,7 +80,7 @@ export function FileUploadField({
         accept={field.accept}
         multiple={field.multiple}
         disabled={disabled || uploading}
-        aria-invalid={!!uploadError}
+        aria-invalid={!!uploadError || !!invalid}
         aria-describedby={reasonId}
       />
 

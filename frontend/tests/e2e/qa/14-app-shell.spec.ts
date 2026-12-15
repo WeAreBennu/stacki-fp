@@ -10,9 +10,9 @@ const header = (page: Page) => page.getByRole('banner');
 const siteNav = (page: Page) => page.getByRole('navigation', { name: 'Site' });
 const navLabels = (page: Page) => siteNav(page).getByRole('link').allInnerTexts();
 
-// Users is admin-only: developers do not manage accounts.
+// Users, Companies and API keys are admin-only: developers do not manage accounts or keys.
 const STAFF_LINKS_FOR = {
-  admin1: ['Dashboard', 'Submissions', 'Users', 'Audit log', 'Forms'],
+  admin1: ['Dashboard', 'Submissions', 'Users', 'Companies', 'Audit log', 'API keys', 'Forms'],
   dev1: ['Dashboard', 'Submissions', 'Audit log', 'Forms'],
 };
 
@@ -29,21 +29,21 @@ test.describe('14. App header', () => {
     await expect(header(page).getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   });
 
-  test('client1 sees their build sheets, their email and role, and the mark goes to /forms', async ({ as }) => {
+  test('client1 sees the build sheet and their submissions, their email and role, and the mark goes to /forms', async ({ as }) => {
     const page = await as('client1');
     await page.goto('/forms');
-    expect(await navLabels(page)).toEqual(['Build sheets']);
-    await expect(siteNav(page).getByRole('link', { name: 'Build sheets' })).toHaveAttribute('aria-current', 'page');
+    expect(await navLabels(page)).toEqual(['Build sheet', 'Submissions']);
+    await expect(siteNav(page).getByRole('link', { name: 'Build sheet' })).toHaveAttribute('aria-current', 'page');
     await expect(header(page).getByText(ACCOUNTS.client1.email)).toBeVisible();
     await expect(header(page).getByText('Client', { exact: true })).toBeVisible();
     await expect(header(page).getByRole('link', { name: /Build Sheet Portal/ })).toHaveAttribute('href', '/forms');
   });
 
-  test('the build sheet keeps Build sheets current', async ({ as }) => {
+  test('the build sheet keeps its nav link current', async ({ as }) => {
     const page = await as('client1');
     await page.goto('/forms/build-sheet');
     await waitForAccessCheck(page);
-    await expect(siteNav(page).getByRole('link', { name: 'Build sheets' })).toHaveAttribute('aria-current', 'page');
+    await expect(siteNav(page).getByRole('link', { name: 'Build sheet' })).toHaveAttribute('aria-current', 'page');
   });
 
   for (const key of ['admin1', 'dev1'] as const) {

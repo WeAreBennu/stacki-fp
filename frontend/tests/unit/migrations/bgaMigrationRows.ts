@@ -1,5 +1,5 @@
 // Reads the rows of the #250 migration (20261130120000), for the tests that
-// keep it equal to the module seeds.
+// keep it equal to the module seeds, and the module rows of later ones.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { FormField, FormStep } from '@/lib/forms/types';
@@ -15,8 +15,8 @@ const FIELD_ROW = /\('([a-z-]+)', '([a-z_]+)', '([a-z_]+)', '((?:[^']|'')*)'::js
 export interface MigratedModule { slug: string; name: string; description: string; steps: FormStep[] }
 export interface MigratedField { slug: string; stepId: string; fieldId: string; field: FormField }
 
-export function migratedModules(): MigratedModule[] {
-  return [...sql.matchAll(MODULE_ROW)].map(([, slug, name, description, schema]) => ({
+export function migratedModules(source: string = sql): MigratedModule[] {
+  return [...source.matchAll(MODULE_ROW)].map(([, slug, name, description, schema]) => ({
     slug, name: unquote(name), description: unquote(description), steps: JSON.parse(unquote(schema)).steps,
   }));
 }

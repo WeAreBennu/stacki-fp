@@ -11,6 +11,7 @@ import {
 import { eyebrow } from '@/components/ui/traveler';
 import type { PositionSection, SectionPath } from '@/lib/flows/types';
 import { OutlineList, type OutlineItem } from './OutlineList';
+import { SalesRepContact } from './SalesRepContact';
 
 export type { OutlineItem } from './OutlineList';
 
@@ -48,6 +49,7 @@ export function FlowOutline({ items, current, canJump, onJump }: FlowOutlineProp
         <nav aria-label="Build sheet sections">
           <OutlineList {...list} />
         </nav>
+        <SalesRepContact />
       </div>
       <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DialogContent className={DRAWER_CLASSES} showCloseButton={false}>
@@ -58,6 +60,7 @@ export function FlowOutline({ items, current, canJump, onJump }: FlowOutlineProp
           <nav aria-label="Sections">
             <OutlineList {...list} />
           </nav>
+          <SalesRepContact />
         </DialogContent>
       </Dialog>
     </>

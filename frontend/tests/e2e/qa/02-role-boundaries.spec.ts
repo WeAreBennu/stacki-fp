@@ -1,7 +1,7 @@
 // Checklist section 2: Role boundaries
 
 import { TINY } from './support/schemas';
-import { expect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
+import { CLIENT_HOME, expect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
 
 const ADMIN_PAGES: [string, string][] = [
   ['/admin', 'Dashboard'],
@@ -15,14 +15,14 @@ test.describe('2. Role boundaries', () => {
     // Server-side guard: a signed-in client is sent to their own home page.
     const page = await as('client1');
     for (const [path] of ADMIN_PAGES) {
-      await expectRedirect(page, path, /\/forms$/);
+      await expectRedirect(page, path, CLIENT_HOME);
     }
   });
 
   // #103: /dev pages are now guarded server-side (routeAccess).
   test('client1: `/dev/forms` - page must be redirected/blocked (#103)', async ({ as }) => {
     const page = await as('client1');
-    await expectRedirect(page, '/dev/forms', /\/forms$/);
+    await expectRedirect(page, '/dev/forms', CLIENT_HOME);
   });
 
   test('admin1 can open the `/dev/forms` list (#103)', async ({ as }) => {

@@ -72,7 +72,9 @@ export const optional = { validation: { required: false } };
 // Traceability, asked the same way in wafer prep and die info. The note box
 // being required when "Other" is picked is left to the rules layer.
 export const traceability = (stepId: string): FormField[] => [
-  radio('traceability', 'Maintain die traceability?', [opt('yes', 'Yes'), opt('no', 'None required')]),
+  radio('traceability', 'Maintain die traceability?', [opt('yes', 'Yes'), opt('no', 'None required')], {
+    helpText: 'Examples: die type, x,y',
+  }),
   checks('traceability_type', 'Traceability type, pick any', [
     opt('xy', 'X,Y'), opt('die_type', 'Die type'), opt('quadrant', 'Quadrant'), opt('other', 'Other'),
   ], { showIf: when(`${stepId}.traceability`, 'yes') }),

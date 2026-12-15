@@ -10,6 +10,7 @@ import type { FormField, EvaluationContext } from '@/lib/forms/types';
 import { computeCalculatedField, sameCalculatedValue, type CalculatedValue } from '@/lib/forms/calculatedField';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
+import { Pin1OrientationField } from './Pin1OrientationField';
 import { FileUploadField } from './FileUploadField';
 import { GroupField } from './GroupField';
 import type { ToggleState } from '@/lib/forms/groupToggles';
@@ -103,12 +104,17 @@ export function FieldRenderer({
     choices.cleared ? optionsNoticeId : '',
   ].filter(Boolean).join(' ') || undefined;
   const invalid = !!error || notices.some((notice) => notice.severity !== 'warning');
+  const showInvalid = invalid && !unsure;
+  const wrapperProps = {
+    className: cn(fieldStack, showInvalid && 'rounded-md border border-destructive/40 bg-destructive/5 p-3'),
+    'data-invalid': showInvalid ? 'true' : undefined,
+  };
   const fieldNotices = <FieldNotices id={noticesId} results={notices} onAction={onRuleAction} />;
 
   // A group renders its own fieldset, legend and rows.
   if (field.type === 'group') {
     return (
-      <div className={fieldStack}>
+      <div {...wrapperProps}>
       <GroupField
         field={field}
         value={value}
@@ -132,11 +138,11 @@ export function FieldRenderer({
   // A linked field shows its source value and is read-only, like a calculated one.
   const displayValue = isLinked ? activeLink.value : field.calculate ? calculatedValue : value;
 
-  // radio and multi-option checkbox fields render several inputs for one
+  // radio, multi-option checkbox and Pin 1 fields render several inputs for one
   // logical question - a top-level <label htmlFor> pointing at field.id
   // doesn't associate with anything (no single element has that id), which
   // is invisible to screen readers. A fieldset/legend groups them properly.
-  const isGroup = field.type === 'radio' || isCheckboxGroup(field);
+  const isGroup = field.type === 'radio' || field.type === 'pin1_orientation' || isCheckboxGroup(field);
 
   const helpLines = (
     <>
@@ -153,7 +159,7 @@ export function FieldRenderer({
   );
 
   return (
-    <div className={fieldStack}>
+    <div {...wrapperProps}>
       {isGroup ? (
         <fieldset className={fieldsetClass} aria-describedby={describedBy}>
           <legend className={cn('mb-0 p-0', fieldLabel)}>
@@ -284,6 +290,7 @@ export function FieldRenderer({
                 id={field.id}
                 checked={!!displayValue}
                 onCheckedChange={onChange}
+                aria-invalid={invalid || undefined}
                 aria-describedby={describedBy}
                 disabled={readOnly}
               />
@@ -312,8 +319,20 @@ export function FieldRenderer({
             value={displayValue}
             onChange={onChange}
             formId={context.formId}
+            invalid={invalid}
             disabled={readOnly || uploadsDisabled}
             disabledReason={uploadsDisabled ? uploadsDisabledReason : undefined}
+          />
+        );
+
+      case 'pin1_orientation':
+        return (
+          <Pin1OrientationField
+            id={field.id}
+            value={displayValue}
+            onChange={onChange}
+            disabled={readOnly}
+            invalid={invalid}
           />
         );
 
