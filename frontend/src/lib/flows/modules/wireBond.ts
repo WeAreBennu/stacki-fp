@@ -45,14 +45,21 @@ export const wireBond: ModuleSeed = {
         upload('wafer_map_file', 'Wafer map', { showIf: when('bonding.select_die_from', 'wafer_map') }),
         upload('reticle_map_file', 'Reticle map', { showIf: when('bonding.select_die_from', 'reticle_map') }),
         upload('bonding_diagram', 'Bonding diagram with pin 1 and die orientation'),
-        radio('die_attach_decap', 'Die attach', [opt('qmi_529ht', 'QMI 529HT'), opt('epoxy_84_3', '84-3')], {
-          helpText: 'Decapsulated packages allow these two die attach materials only.',
+        radio('die_attach_decap', 'Die attach', [
+          opt('qmi_529ht', 'QMI 529HT* (conductive epoxy - thermally/electrically conductive)'),
+          opt('epoxy_84_3', '84-3* (non-conductive epoxy - electrically/thermally non-conductive)'),
+        ], {
+          helpText: '*STANDARD MATERIAL. OTHER OPTIONS MAY INCREASE COST/LEADTIME. Decapsulated packages allow these two die attach materials only.',
           showIf: decapsulatedPackage,
         }),
         radio('die_attach', 'Die attach', [
-          opt('qmi_529ht', 'QMI 529HT'), opt('epoxy_84_3', '84-3'),
-          opt('atrox_800hts', 'Atrox 800HTS'), opt('atrox_800ht2v', 'Atrox 800HT2V'),
+          opt('qmi_529ht', 'QMI 529HT* (conductive epoxy - thermally/electrically conductive)'),
+          opt('epoxy_84_3', '84-3* (non-conductive epoxy - electrically/thermally non-conductive)'),
+          opt('atrox_800hts', 'Atrox 800HTS (Sintered Ag, highly thermal - additional cost and increased turn time)'),
+          opt('atrox_800ht2v', 'Atrox 800HT2V (Sintered Ag, highly thermal, requires metallized backside - additional cost and increased turn time)'),
+          opt('daf', 'DAF (Die Attach Film)'),
         ], {
+          helpText: '*STANDARD MATERIAL. OTHER OPTIONS MAY INCREASE COST/LEADTIME. Other products may require special backside films.',
           showIf: {
             logic: 'OR',
             rules: [
