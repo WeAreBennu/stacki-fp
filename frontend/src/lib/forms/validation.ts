@@ -181,6 +181,7 @@ const formFieldSchema = z
   showIf: showIfSchema.optional(),
   options: z.array(selectOptionSchema).optional(),
   units: z.array(unitOptionSchema).optional(),
+  ownUnit: z.boolean().optional(),
   accept: z.string().optional(),
   multiple: z.boolean().optional(),
   calculate: z

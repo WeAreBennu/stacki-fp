@@ -12,6 +12,7 @@ export const EVIDENCE = {
   bgaTypeFirst: 'bgaAssemblyTypeFirst.test.ts (QP email 2026-11-23, #250)',
   header: 'QP planning notes 2026-10-06: the header is the same on every sheet',
   layouts: 'BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board)',
+  defaultUnit: 'added for the portal to save picking a unit on every field; not on a source form',
   board: 'module seed comment (FigJam board), no sample sheet',
 } as const;
 
