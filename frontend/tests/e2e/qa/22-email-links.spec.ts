@@ -15,7 +15,7 @@ import { ACCOUNTS } from './support/accounts';
 import { setClientSignInMode } from './support/mode';
 import { authUserExists, companyBySlug, profileByEmail, updateProfile } from './support/db';
 import { ANON_KEY, APP_URL, SUPABASE_URL } from './support/env';
-import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
+import { buildSheetHeading, CLIENT_HOME, expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { MAGIC_LINK_SENT, loginWithPassword, requestMagicLink, requestMagicLinkEmail } from './support/login';
 import { deleteMessage, receivedEmail, waitForEmailLink } from './support/mailhog';
 import { provisionUser, removeUsers, runEmail } from './support/provision';
@@ -114,7 +114,7 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     await expect(dialog).toContainText('invite link');
   });
 
-  test('An admin invites a client in the UI; the invite link works in a fresh browser and leads through the account page to the build sheets', async ({ as, browser }) => {
+  test('An admin invites a client in the UI; the invite link works in a fresh browser and leads through the account page to the build sheet', async ({ as, browser }) => {
     const since = new Date(Date.now() - 5_000);
     const admin = await as('admin1');
     await createInUi(admin, { email: INVITED, role: 'client' });
@@ -132,10 +132,10 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     await page.getByRole('textbox', { name: /last name/i }).fill('Invited');
     await page.getByRole('button', { name: 'Save and continue' }).click();
 
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
+    await expect(buildSheetHeading(page)).toBeVisible();
     await page.reload();
-    await expect(page).toHaveURL(/\/forms$/);
+    await expect(page).toHaveURL(CLIENT_HOME);
     expect(await profileByEmail(INVITED)).toMatchObject({ role: 'client', first_name: 'Ivy' });
     await page.context().close();
   });
@@ -161,8 +161,8 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
 
     // The same link still signs in afterwards.
     const signedIn = await openInFreshBrowser(browser, url);
-    await expect(signedIn).toHaveURL(/\/forms$/, { timeout: 20_000 });
-    await expect(signedIn.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
+    await expect(signedIn).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
+    await expect(buildSheetHeading(signedIn)).toBeVisible();
     await signedIn.context().close();
   });
 
@@ -242,7 +242,7 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     const ctx = await browser.newContext({ storageState: await storageStateFor(await magicLinkSession(ACCOUNTS.client1.email)) });
     const complete = await ctx.newPage();
     await complete.goto('/auth/signup');
-    await expect(complete).toHaveURL(/\/forms$/);
+    await expect(complete).toHaveURL(CLIENT_HOME);
     await ctx.close();
   });
 
@@ -278,7 +278,7 @@ test.describe('22. Email links and admin-only accounts (email_link mode)', () =>
     const ctx = await browser.newContext({ storageState: await storageStateFor(await magicLinkSession(PROMOTED)) });
     const user = await ctx.newPage();
     await user.goto('/admin/users');
-    await expect(user).toHaveURL(/\/forms$/);
+    await expect(user).toHaveURL(CLIENT_HOME);
 
     const admin = await as('admin1');
     await openUsers(admin);

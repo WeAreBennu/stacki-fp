@@ -54,7 +54,7 @@ jobs:
       #   SMTP connection fails DNS resolution and the whole admin API call
       #   errors out. The QA E2E suite also reads real emails from MailHog.
       # - storage is required by scripts/sweep-qa-data.ts and the QA file
-      #   upload specs (05-fill-submit). realtime is not touched by any test.
+      #   upload spec (13-build-sheet-flow). realtime is not touched by any test.
       - name: Start local Supabase
         env:
           POSTGRES_PASSWORD: postgres
@@ -273,8 +273,8 @@ jobs:
           bun run scripts/seed-qa-users.ts
           bun run scripts/seed-build-sheet-modules.ts
 
-      # Blocking. Runs the full QA E2E suite (auth, roles, form builder, fill
-      # and submit, isolation, admin screens, version history, audit log, build
+      # Blocking. Runs the full QA E2E suite (auth, roles, form builder,
+      # isolation, admin screens, version history, audit log, build
       # sheet flow, email links) against the seeded local Supabase stack.
       - name: Run QA E2E tests
         id: qa-e2e

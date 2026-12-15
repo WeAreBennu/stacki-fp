@@ -13,7 +13,7 @@ import type { Browser, Page } from '@playwright/test';
 import { passwordGrant } from './support/auth';
 import { profileByEmail, rest } from './support/db';
 import { APP_URL } from './support/env';
-import { axeViolations, expect, test, waitForHydration } from './support/fixtures';
+import { axeViolations, CLIENT_HOME, expect, test, waitForHydration } from './support/fixtures';
 import { loginWithPassword } from './support/login';
 import { deleteMessage, receivedEmail, waitForEmailLink } from './support/mailhog';
 import { provisionUser, removeUsers, runEmail } from './support/provision';
@@ -67,7 +67,7 @@ async function openLink(browser: Browser, url: URL): Promise<Page> {
 test.describe('25. Change and reset a password (password mode)', () => {
   test('My account has a labelled Password section that passes an axe WCAG 2.1 AA scan', async ({ page }) => {
     await loginWithPassword(page, { email: CLIENT, password: FIRST });
-    await expect(page).toHaveURL(/\/forms/, { timeout: 20_000 });
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
     const section = await openPasswordSection(page);
     await expect(section.getByLabel(/^current password/i)).toBeVisible();
     expect(await axeViolations(page, 'main')).toEqual([]);
@@ -75,7 +75,7 @@ test.describe('25. Change and reset a password (password mode)', () => {
 
   test('A wrong current password is marked invalid and nothing changes', async ({ page }) => {
     await loginWithPassword(page, { email: CLIENT, password: FIRST });
-    await expect(page).toHaveURL(/\/forms/, { timeout: 20_000 });
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
     const section = await openPasswordSection(page);
     await section.getByLabel(/^current password/i).fill('Wrong!Client#Pass9');
     await section.getByLabel(/^new password/i).fill(CHANGED);
@@ -89,7 +89,7 @@ test.describe('25. Change and reset a password (password mode)', () => {
 
   test('The right current password changes it with the keyboard: announced, audited, old one refused', async ({ page }) => {
     await loginWithPassword(page, { email: CLIENT, password: FIRST });
-    await expect(page).toHaveURL(/\/forms/, { timeout: 20_000 });
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
     const section = await openPasswordSection(page);
     await section.getByLabel(/^current password/i).fill(FIRST);
     await section.getByLabel(/^new password/i).fill(CHANGED);
@@ -128,7 +128,7 @@ test.describe('25. Change and reset a password (password mode)', () => {
     await reset.getByLabel(/^new password/i).fill(RESET);
     await reset.getByLabel(/confirm new password/i).fill(RESET);
     await reset.getByRole('button', { name: 'Save and continue' }).click();
-    await expect(reset).toHaveURL(/\/forms/, { timeout: 20_000 });
+    await expect(reset).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
 
     expect((await profileByEmail(CLIENT)).must_change_password).toBe(false);
     expect(await signsIn(CHANGED)).toBe(false);
@@ -144,7 +144,9 @@ test.describe('25. Change and reset a password (password mode)', () => {
     since.setTime(Date.now() - 1_000);
     await requestReset(page, CLIENT);
     const { id, url } = await waitForEmailLink(CLIENT, since);
-    await openLink(browser, url);
+    // Wait for the first use to finish, or the second could win the race.
+    const first = await openLink(browser, url);
+    await expect(first).toHaveURL(/\/auth\/signup$/, { timeout: 20_000 });
     const again = await openLink(browser, url);
     await expect(again).toHaveURL(/\/auth\/login\?reason=link_invalid$/);
     await deleteMessage(id);

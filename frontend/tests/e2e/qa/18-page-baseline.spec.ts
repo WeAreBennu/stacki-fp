@@ -23,7 +23,6 @@ test.afterAll(async () => removeForms([ids.module]));
 
 // [account, label, path]; paths that need the fixture module resolve per test.
 const PAGES: [AccountKey, string, () => Promise<string>][] = [
-  ['client2', '/forms', async () => '/forms'],
   ['client2', '/forms/build-sheet', async () => '/forms/build-sheet'],
   ['admin1', '/admin', async () => '/admin'],
   ['admin1', '/admin/submissions', async () => '/admin/submissions'],

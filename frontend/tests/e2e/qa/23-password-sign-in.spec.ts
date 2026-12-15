@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 import { passwordGrant, refreshTokenWorks, sessionRefreshWorks } from './support/auth';
 import { authUserExists, profileByEmail } from './support/db';
 import { ANON_KEY, SUPABASE_URL } from './support/env';
-import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
+import { buildSheetHeading, CLIENT_HOME, expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { loginWithPassword } from './support/login';
 import { receivedEmail } from './support/mailhog';
 import { removeUsers, runEmail } from './support/provision';
@@ -72,7 +72,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     expect(await receivedEmail(CLIENT, since)).toBe(false);
   });
 
-  test('The client signs in, is held on /auth/signup, sets a new password and details, and lands on the build sheets, still signed in', async ({ page }) => {
+  test('The client signs in, is held on /auth/signup, sets a new password and details, and lands on the build sheet, still signed in', async ({ page }) => {
     // Another session with the temporary password, e.g. someone who saw it.
     const elsewhere = await passwordGrant(CLIENT, TEMP);
     await loginWithPassword(page, { email: CLIENT, password: TEMP });
@@ -86,10 +86,10 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     await expect(page.getByText('Choose a password different from your current one')).toBeVisible();
 
     await chooseNewPassword(page, CHOSEN);
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Build sheets', level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
+    await expect(buildSheetHeading(page)).toBeVisible();
     await page.reload();
-    await expect(page).toHaveURL(/\/forms$/);
+    await expect(page).toHaveURL(CLIENT_HOME);
     expect(await profileByEmail(CLIENT)).toMatchObject({ must_change_password: false, first_name: 'Pat' });
 
     // Their own session survived the change (not just its access token):
@@ -97,7 +97,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     // session was signed out.
     expect(await sessionRefreshWorks(page.context())).toBe(true);
     await page.reload();
-    await expect(page).toHaveURL(/\/forms$/);
+    await expect(page).toHaveURL(CLIENT_HOME);
     expect(await refreshTokenWorks(elsewhere.refresh_token)).toBe(false);
   });
 
@@ -121,7 +121,7 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     await loginWithPassword(page, { email: CLIENT, password: RESET });
     await expect(page).toHaveURL(/\/auth\/signup$/, { timeout: 20_000 });
     await chooseNewPassword(page, CHOSEN_AGAIN);
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
     expect(await signsIn(CHOSEN_AGAIN)).toBe(true);
   });
 
@@ -147,9 +147,9 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
 
   test('A role change in the UI takes effect on the next request', async ({ as, page }) => {
     await loginWithPassword(page, { email: CLIENT, password: CHOSEN_AGAIN });
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
     await page.goto('/admin/users');
-    await expect(page).toHaveURL(/\/forms$/);
+    await expect(page).toHaveURL(CLIENT_HOME);
 
     const admin = await as('admin1');
     await openUsers(admin);
@@ -162,12 +162,12 @@ test.describe('23. Password sign-in for clients (password mode)', () => {
     await admin.getByRole('combobox', { name: `Change role for ${CLIENT}` }).selectOption('client');
     await expect(admin.getByRole('status')).toHaveText(`${CLIENT} is now client`);
     await page.goto('/admin/users');
-    await expect(page).toHaveURL(/\/forms$/);
+    await expect(page).toHaveURL(CLIENT_HOME);
   });
 
   test('A deactivated user is refused on the next request and at sign-in', async ({ as, page }) => {
     await loginWithPassword(page, { email: CLIENT, password: CHOSEN_AGAIN });
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
 
     const admin = await as('admin1');
     await openUsers(admin);

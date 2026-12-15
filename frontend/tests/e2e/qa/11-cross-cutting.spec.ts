@@ -6,8 +6,7 @@ import { builderPanel } from './support/builder';
 import { removeForms } from './support/cleanup';
 import { createForm, createSubmission, formPath } from './support/data';
 import { RUN_ID } from './support/env';
-import { expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
-import { openForm } from './support/fill';
+import { buildSheetHeading, expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { formAData, FORM_A_STEPS, TINY } from './support/schemas';
 import { openDialog, openSubmissions, row } from './support/submissions';
 
@@ -53,7 +52,7 @@ test.describe('11. Cross-cutting', () => {
       // /admin/users is admin-only: dev1 is redirected away from it.
       ...(await consoleErrors(as, 'dev1', ['/dev/forms', await formPath(ids.module, true), ...admin.filter((p) => p !== '/admin/users')])),
       ...(await consoleErrors(as, 'admin1', admin)),
-      ...(await consoleErrors(as, 'client1', ['/forms', await formPath(ids.form)])),
+      ...(await consoleErrors(as, 'client1', ['/forms/build-sheet', '/submissions'])),
     ];
     expect(errors).toEqual([]);
   });
@@ -82,7 +81,7 @@ test.describe('11. Cross-cutting', () => {
     });
   }
 
-  test('375px viewport: submissions table, form builder, fill-out form all usable', async ({ as }) => {
+  test('375px viewport: submissions table, form builder and build sheet are all usable', async ({ as }) => {
     const admin = await narrow(as, 'admin1');
     await openSubmissions(admin);
     await row(admin, ids.sub).getByRole('button', { name: 'View' }).scrollIntoViewIfNeeded();
@@ -95,16 +94,16 @@ test.describe('11. Cross-cutting', () => {
     await expect(dev.getByPlaceholder('Field Label').first()).toBeEditable();
     expect(await noSideScroll(dev), 'form builder scrolls sideways').toBe(true);
 
-    const client = await narrow(as, 'client1');
-    await openForm(client, ids.form, NAME);
-    await client.getByLabel('Customer name').fill('narrow');
-    await client.getByRole('checkbox', { name: 'Dicing' }).check();
-    expect(await noSideScroll(client), 'fill-out form scrolls sideways').toBe(true);
-    const next = client.getByRole('button', { name: 'Next' });
-    await next.scrollIntoViewIfNeeded();
-    await expect(next).toBeInViewport({ ratio: 1 });
-    await next.click();
-    await expect(client.getByText('Extras', { exact: true })).toBeVisible();
+    const client = await narrow(as, 'client2');
+    await client.goto('/forms/build-sheet');
+    await waitForHydration(client);
+    await expect(buildSheetHeading(client)).toBeVisible();
+    expect(await noSideScroll(client), 'build sheet scrolls sideways').toBe(true);
+    for (const name of ['Save Draft', 'Next']) {
+      const button = client.getByRole('button', { name, exact: true });
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
   });
 
   test('Sentry (if DSN configured locally) captures a server error without leaking details to the client', async () => {
@@ -124,17 +123,6 @@ test.describe('11. Cross-cutting', () => {
     expect(await noWindowVerticalScroll(page), 'form builder scrolls at the window level').toBe(true);
   });
 
-  // #102: the fill-out progress bar is named, and "Step N of M" is a status
-  // message rather than an alert.
-  test('The fill-out progress bar is named and the step count is a status, not an alert (#102)', async ({ as }) => {
-    const page = await as('client1');
-    await page.goto(await formPath(ids.form));
-    await waitForHydration(page);
-    await expect(page.getByRole('progressbar', { name: 'Form progress' })).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: /^Step \d+ of \d+$/ })).toBeVisible();
-    await expect(page.getByRole('alert').filter({ hasText: /Step \d+ of \d+/ })).toHaveCount(0);
-  });
-
   // One failed fetch on /admin/submissions or /admin/audit shows an inline
   // error above the results; the filters stay usable and the next fetch clears it.
   for (const [path, api, filter] of [
@@ -145,7 +133,10 @@ test.describe('11. Cross-cutting', () => {
       const page = await as('admin1');
       await page.goto(path);
       await waitForAccessCheck(page);
-      await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
+      await waitForHydration(page);
+      // The first load must be over, or it uses up the one failed reply.
+      await page.waitForLoadState('networkidle');
+      await expect(page.getByRole('button', { name: 'Export CSV' })).toBeEnabled();
       await page.route(api, route => route.fulfill({ status: 500, body: '{}' }), { times: 1 });
       await page.getByRole('button', { name: filter, exact: true }).click();
       await expect(page.getByRole('alert').filter({ hasText: 'Failed to fetch' })).toBeVisible();
