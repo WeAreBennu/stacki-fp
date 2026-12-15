@@ -11,7 +11,7 @@ import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { pageSteps, type PageStep } from '@/lib/flows/pageSteps';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
 import { setSectionData } from '@/lib/flows/answers';
-import type { FlowAnswers, ModuleSchemas, Section } from '@/lib/flows/types';
+import type { FlowAnswers, ModuleSchemas } from '@/lib/flows/types';
 import { sectionErrors, stepErrors, unplacedErrors, type FormDataErrors } from '@/lib/submissions/formDataErrors';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 import { FlowSubmissionData } from './FlowSubmissionData';
@@ -36,8 +36,6 @@ function withAnswer(answers: FlowAnswers, entry: PageStep, fieldId: string, valu
 // Builds share modules, so a field id alone repeats on the page.
 const inputPrefix = (entry: PageStep) => entry.key.replace(/[^\w-]/g, '_');
 
-const sectionTitle = (section: Section) => (section.build ? `${section.build.name}: ${section.title}` : section.title);
-
 export function SubmissionFlowFormDataEditor({
   submission,
   modules,
@@ -57,9 +55,12 @@ export function SubmissionFlowFormDataEditor({
         <FieldError key={message}>{message}</FieldError>
       ))}
       <FlowSubmissionData sections={services} />
-      {sections.map((section) => (
+      {sections.map((section, index) => (
         <div key={section.path} className="space-y-4">
-          <h4 className="text-sm font-semibold">{sectionTitle(section)}</h4>
+          {section.build && section.build.id !== sections[index - 1]?.build?.id && (
+            <h3 className="text-base font-semibold">{section.build.name}</h3>
+          )}
+          <h4 className="text-sm font-semibold">{section.title}</h4>
           <RuleWarningsList warnings={warnings.filter((warning) => warning.section === section.path)} />
           {/* Uploads are stored per submission, so one client's file never replaces another's. */}
           {pageSteps({ sections: [section] }, answers, submission.id).map((entry) => (

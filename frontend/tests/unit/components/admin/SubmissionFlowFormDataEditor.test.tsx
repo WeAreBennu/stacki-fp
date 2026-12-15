@@ -78,6 +78,13 @@ describe('SubmissionFlowFormDataEditor', () => {
     expect(second.modules.package).toEqual({ main: { finish: 'gold' } });
   });
 
+  it('heads each build once, as the read-only view does', () => {
+    render(<Editor answers={answersWith({ builds: [build('b1', 'Build 1'), build('b2', 'Build 2')] })} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Build 1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Build 2' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 4, name: 'Die Info' })).toHaveLength(2);
+  });
+
   it('gives every input on the page its own id', () => {
     const { container } = render(
       <Editor answers={answersWith({ builds: [build('b1', 'Build 1'), build('b2', 'Build 2')] })} modules={modulesWithChoice()} />,
@@ -88,11 +95,11 @@ describe('SubmissionFlowFormDataEditor', () => {
 
   it('opens a section as soon as an edit calls for it', async () => {
     render(<Editor answers={answersWith({ builds: [build('b1', 'Build 1', { type: 'bgaFcCob' })] })} />);
-    expect(screen.queryByRole('heading', { name: 'Build 1: Bga Flip Chip' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Bga Flip Chip' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Flip chip' }));
 
-    expect(screen.getByRole('heading', { name: 'Build 1: Bga Flip Chip' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bga Flip Chip' })).toBeInTheDocument();
   });
 
   it('keeps the services, the review flag and the checks at submit in view', () => {
