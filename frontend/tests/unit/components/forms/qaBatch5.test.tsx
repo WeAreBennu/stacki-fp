@@ -1,20 +1,35 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FieldRenderer } from '@/components/forms/FieldRenderer';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { formatPin1Orientation, isPin1OrientationValue } from '@/lib/forms/pin1Orientation';
 import { validateStepFields } from '@/lib/forms/stepValidation';
-import type { FormField } from '@/lib/forms/types';
+import type { FormField, FormSchema } from '@/lib/forms/types';
+import { validateDraftData, validateSubmission } from '@/lib/forms/submissionValidation';
 import { stringifyFieldValue } from '@/lib/pdf/fieldValue';
 import { filledBuild, filledOrder, submit, withModule } from '../../lib/flows/qpSheets/sheetFixtures';
+
+const LABEL = 'Pin 1 corner and how the marking sits relative to it';
+const BOTH_PARTS = `${LABEL}: select both the Pin 1 corner and the marking orientation`;
 
 const pin1Field: FormField = {
   id: 'pin1_orientation',
   type: 'pin1_orientation',
-  label: 'Pin 1 corner and how the marking sits relative to it',
+  label: LABEL,
   validation: { required: true },
 };
+const optionalPin1: FormField = { ...pin1Field, validation: { required: false } };
+const schemaOf = (field: FormField) =>
+  ({ steps: [{ id: 'marking', title: 'Marking', fields: [field] }] }) as unknown as FormSchema;
+const MALFORMED = [
+  'Top left, horizontal',
+  ['top_left'],
+  {},
+  { corner: 'middle' },
+  { corner: 'top_left', rotation: 90 },
+  { corner: 'top_left', rotation: '0', note: 'x' },
+];
 
 describe('QA Batch 5 (#283): Pin 1 corner and marking orientation selector', () => {
   it('validates and formats Pin 1 orientation values for submission data and PDF output', () => {
@@ -49,10 +64,10 @@ describe('QA Batch 5 (#283): Pin 1 corner and marking orientation selector', () 
     );
 
     await userEvent.click(screen.getByRole('button', { name: '90 deg (clockwise)' }));
-    expect(onChange).toHaveBeenLastCalledWith({ corner: 'top_left', rotation: '90' });
+    expect(onChange).toHaveBeenLastCalledWith({ rotation: '90' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Pin 1 corner: Top-right' }));
-    expect(onChange).toHaveBeenLastCalledWith({ corner: 'top_right', rotation: '0' });
+    expect(onChange).toHaveBeenLastCalledWith({ corner: 'top_right' });
 
     rerender(
       <FieldRenderer
@@ -66,6 +81,60 @@ describe('QA Batch 5 (#283): Pin 1 corner and marking orientation selector', () 
     expect(screen.getByRole('button', { name: 'Pin 1 corner: Top-right' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: '90 deg (clockwise)' }));
     expect(onChange).toHaveBeenLastCalledWith({ corner: 'top_right', rotation: '90' });
+  });
+
+  it('keeps the part already picked and shows only that part', async () => {
+    const onChange = vi.fn();
+    const show = (value: unknown) => (
+      <FieldRenderer field={pin1Field} value={value} onChange={onChange} context={{ formData: {}, currentStep: 0 }} />
+    );
+    const pressed = () => screen.getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    const { rerender } = render(show({ corner: 'top_right' }));
+    expect(pressed()).toEqual(['Pin 1 corner: Top-right']);
+    expect(screen.queryByText('MARKING')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: '180 deg (upside down)' }));
+    expect(onChange).toHaveBeenLastCalledWith({ corner: 'top_right', rotation: '180' });
+
+    rerender(show({ rotation: '90' }));
+    expect(pressed()).toEqual(['90 deg (clockwise)']);
+    expect(screen.getByText('MARKING')).toHaveClass('rotate-90');
+    await userEvent.click(screen.getByRole('button', { name: 'Pin 1 corner: Bottom-left' }));
+    expect(onChange).toHaveBeenLastCalledWith({ corner: 'bottom_left', rotation: '90' });
+
+    rerender(show('Top left, horizontal'));
+    expect(screen.queryAllByRole('button', { pressed: true })).toEqual([]);
+  });
+
+  it('groups the buttons under the field label', () => {
+    render(
+      <FieldRenderer field={optionalPin1} value={undefined} onChange={vi.fn()} context={{ formData: {}, currentStep: 0 }} />,
+    );
+    const group = screen.getByRole('group', { name: LABEL });
+    expect(within(group).getAllByRole('button')).toHaveLength(8);
+  });
+
+  it.each([{ corner: 'top_left' }, { rotation: '0' }])('keeps the partial value %j in a draft but never submits it', (value) => {
+    const data = { marking: { pin1_orientation: value } };
+    for (const [field, message] of [[pin1Field, `${LABEL} is required`], [optionalPin1, BOTH_PARTS]] as const) {
+      expect(validateDraftData(schemaOf(field), data).errors).toEqual({});
+      expect(validateStepFields([field], data.marking, { skipRequired: true }).errors).toEqual({});
+      expect(validateSubmission(schemaOf(field), data).errors).toEqual({ 'marking.pin1_orientation': message });
+    }
+  });
+
+  it.each(MALFORMED)('rejects the malformed value %j on submit and in a draft', (value) => {
+    const data = { marking: { pin1_orientation: value } };
+    for (const field of [pin1Field, optionalPin1]) {
+      expect(validateSubmission(schemaOf(field), data).valid).toBe(false);
+      expect(validateStepFields([field], data.marking).valid).toBe(false);
+      expect(validateDraftData(schemaOf(field), data).errors).toEqual({
+        'marking.pin1_orientation': `${LABEL} has an invalid value`,
+      });
+    }
+  });
+
+  it.each([undefined, null, '', { corner: 'top_left', rotation: '0' }])('accepts %j in an optional field', (value) => {
+    expect(validateSubmission(schemaOf(optionalPin1), { marking: { pin1_orientation: value } }).errors).toEqual({});
   });
 
   it('marks controls aria-invalid when invalid and disables them when readOnly', () => {

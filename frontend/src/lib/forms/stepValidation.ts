@@ -2,7 +2,7 @@
 // Validates the values entered for one form step against each field's rules
 
 import type { FormField, ValidationResult } from './types';
-import { isPin1OrientationValue } from './pin1Orientation';
+import { checkPin1Value, isPin1OrientationValue } from './pin1Orientation';
 import { checkUnitField } from './unitLimits';
 import { isUnitValue, numberOf } from './unitValues';
 import { isUnsure } from './unsure';
@@ -47,6 +47,12 @@ export function validateStepFields(
     if (field.type === 'unit') {
       const unitError = checkUnitField(field, value);
       if (unitError) errors[field.id] = unitError;
+    }
+
+    // While entering answers (skipRequired) a half-made pick is not an error yet.
+    if (field.type === 'pin1_orientation' && !options?.skipRequired) {
+      const pin1Error = checkPin1Value(field.label, value);
+      if (pin1Error) errors[field.id] = pin1Error;
     }
 
     if (field.validation?.pattern && value) {

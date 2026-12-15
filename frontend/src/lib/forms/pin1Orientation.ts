@@ -25,19 +25,34 @@ export const MARKING_ORIENTATIONS: ReadonlyArray<{ value: MarkingOrientation; la
 const CORNER_LABELS = new Map<string, string>(PIN1_CORNERS.map((c) => [c.value, c.label]));
 const ROTATION_LABELS = new Map<string, string>(MARKING_ORIENTATIONS.map((r) => [r.value, r.label]));
 
-export function isPin1OrientationValue(value: unknown): value is Pin1OrientationValue {
+// What the user has picked so far: one part or both. Drafts may hold it, but
+// only a complete value (Pin1OrientationValue) can be submitted.
+export type Pin1Selection = Partial<Pin1OrientationValue>;
+
+const PART_LABELS = new Map<string, ReadonlyMap<string, string>>([
+  ['corner', CORNER_LABELS],
+  ['rotation', ROTATION_LABELS],
+]);
+
+// At least one part picked, every part one of the offered choices, nothing else.
+export function isPin1Selection(value: unknown): value is Pin1Selection {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const record = value as Record<string, unknown>;
-  return (
-    typeof record.corner === 'string' &&
-    CORNER_LABELS.has(record.corner) &&
-    typeof record.rotation === 'string' &&
-    ROTATION_LABELS.has(record.rotation)
-  );
+  const parts = Object.entries(value);
+  return parts.length > 0 && parts.every(([part, choice]) => PART_LABELS.get(part)?.has(choice) === true);
 }
 
-export function formatPin1Orientation(value: Pin1OrientationValue): string {
-  const corner = CORNER_LABELS.get(value.corner) as string;
-  const rotation = ROTATION_LABELS.get(value.rotation) as string;
-  return `Pin 1: ${corner}, Marking orientation: ${rotation}`;
+export function isPin1OrientationValue(value: unknown): value is Pin1OrientationValue {
+  return isPin1Selection(value) && value.corner !== undefined && value.rotation !== undefined;
+}
+
+// The error for a stored value that is neither blank nor complete.
+export function checkPin1Value(label: string, value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '' || isPin1OrientationValue(value)) return undefined;
+  return `${label}: select both the Pin 1 corner and the marking orientation`;
+}
+
+const labelOf = (labels: ReadonlyMap<string, string>, choice = '') => labels.get(choice) ?? 'not selected';
+
+export function formatPin1Orientation({ corner, rotation }: Pin1Selection): string {
+  return `Pin 1: ${labelOf(CORNER_LABELS, corner)}, Marking orientation: ${labelOf(ROTATION_LABELS, rotation)}`;
 }

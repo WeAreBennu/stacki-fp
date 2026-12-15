@@ -1,21 +1,22 @@
 // Visual 4-corner Pin 1 selector and marking orientation control (#283).
+// Stores and shows only what was picked: a missing part is never filled in.
+// FieldRenderer wraps it in the fieldset that names and describes the group.
 import {
-  isPin1OrientationValue,
+  isPin1Selection,
   MARKING_ORIENTATIONS,
   PIN1_CORNERS,
   type MarkingOrientation,
   type Pin1Corner,
-  type Pin1OrientationValue,
+  type Pin1Selection,
 } from '@/lib/forms/pin1Orientation';
 import { cn } from '@/lib/utils';
 
 interface Pin1OrientationFieldProps {
   id: string;
   value: unknown;
-  onChange: (value: Pin1OrientationValue) => void;
+  onChange: (value: Pin1Selection) => void;
   disabled?: boolean;
   invalid?: boolean;
-  describedBy?: string;
 }
 
 const CORNER_POSITION: Record<Pin1Corner, string> = {
@@ -38,21 +39,11 @@ export function Pin1OrientationField({
   onChange,
   disabled = false,
   invalid = false,
-  describedBy,
 }: Pin1OrientationFieldProps) {
-  const current = isPin1OrientationValue(value) ? value : null;
-  const rotation: MarkingOrientation = current?.rotation ?? '0';
-
-  const selectCorner = (corner: Pin1Corner) => {
-    onChange({ corner, rotation });
-  };
-
-  const selectRotation = (nextRotation: MarkingOrientation) => {
-    onChange({ corner: current?.corner ?? 'top_left', rotation: nextRotation });
-  };
+  const current: Pin1Selection = isPin1Selection(value) ? value : {};
 
   return (
-    <div id={id} className="flex flex-col gap-4" aria-describedby={describedBy}>
+    <div id={id} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <p className="text-xs font-medium text-muted-foreground">Select Pin 1 corner on package</p>
         <div
@@ -62,7 +53,7 @@ export function Pin1OrientationField({
           )}
         >
           {PIN1_CORNERS.map((corner) => {
-            const active = current?.corner === corner.value;
+            const active = current.corner === corner.value;
             return (
               <button
                 key={corner.value}
@@ -71,7 +62,7 @@ export function Pin1OrientationField({
                 aria-label={`Pin 1 corner: ${corner.label}`}
                 aria-pressed={active}
                 aria-invalid={invalid || undefined}
-                onClick={() => selectCorner(corner.value)}
+                onClick={() => onChange({ ...current, corner: corner.value })}
                 className={cn(
                   'absolute grid size-11 cursor-pointer place-items-center rounded-full border text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
                   CORNER_POSITION[corner.value],
@@ -84,15 +75,17 @@ export function Pin1OrientationField({
               </button>
             );
           })}
-          <span
-            aria-hidden="true"
-            className={cn(
-              'select-none font-mono text-xs font-semibold tracking-widest text-foreground transition-transform',
-              ROTATION_CLASS[rotation],
-            )}
-          >
-            MARKING
-          </span>
+          {current.rotation && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'select-none font-mono text-xs font-semibold tracking-widest text-foreground transition-transform',
+                ROTATION_CLASS[current.rotation],
+              )}
+            >
+              MARKING
+            </span>
+          )}
         </div>
       </div>
 
@@ -100,7 +93,7 @@ export function Pin1OrientationField({
         <p className="text-xs font-medium text-muted-foreground">Marking orientation relative to Pin 1</p>
         <div className="flex flex-wrap gap-2">
           {MARKING_ORIENTATIONS.map((opt) => {
-            const active = current?.rotation === opt.value;
+            const active = current.rotation === opt.value;
             return (
               <button
                 key={opt.value}
@@ -108,7 +101,7 @@ export function Pin1OrientationField({
                 disabled={disabled}
                 aria-pressed={active}
                 aria-invalid={invalid || undefined}
-                onClick={() => selectRotation(opt.value)}
+                onClick={() => onChange({ ...current, rotation: opt.value })}
                 className={cn(
                   'min-h-9 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
                   active
