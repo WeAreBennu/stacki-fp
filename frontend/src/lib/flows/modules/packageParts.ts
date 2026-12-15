@@ -17,6 +17,17 @@ export const customerPackageSize = (): FormField[] => [
 
 export const decapsulation = (label: string): FormField => yesNo('decapsulation', label, { showIf: byCustomer });
 
+export const totalDieRequired = (): FormField => ({
+  id: 'total_die_required',
+  type: 'number',
+  label: 'Total die required',
+  helpText: 'Calculated as die per package multiplied by quantity to be built.',
+  calculate: {
+    formula: 'package.die_per_package * package.package_quantity',
+    dependencies: ['package.die_per_package', 'package.package_quantity'],
+  },
+});
+
 export const packageDetails = (): FormField[] => [
   text('project_name', 'Project name'),
   count('pin_count', 'Pin count'),
@@ -24,6 +35,7 @@ export const packageDetails = (): FormField[] => [
   count('die_per_package', 'Die per package'),
   count('wire_count', 'Wire count'),
   count('package_quantity', 'Quantity'),
+  totalDieRequired(),
   length('body_length', 'Body length'),
   length('body_width', 'Body width'),
 ];

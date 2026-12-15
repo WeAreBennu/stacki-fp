@@ -1,7 +1,7 @@
 // Wafer prep steps after backgrind: dicing, pick and place, and return
 // (board: Wafer Prep, from "Dicing needed?" to the acknowledgement).
 import type { FormField, FormStep } from '../../forms/types';
-import { checks, count, length, opt, radio, text, traceability, when, yesNo } from './fields';
+import { checks, count, length, opt, optional, radio, text, traceability, when, yesNo } from './fields';
 
 const diced = when('dicing.dicing', 'yes');
 
@@ -48,8 +48,16 @@ export const waferPrepDicingSteps: FormStep[] = [
     title: 'Pick and place',
     showIf: diced,
     fields: [
-      yesNo('pick_place', 'Pick and place needed?'),
-      count('pick_count', 'Number of die to pick', { showIf: when('picking.pick_place', 'yes') }),
+      checks('pick_place', 'Pick and place', [
+        opt('waffle_or_gel_pak', 'Pick and place into waffle or gel paks needed?'),
+        opt('assembly_only', 'Pick and place for assembly only?'),
+      ], optional),
+      count('pick_count_waffle_gel', 'Number of die to pick into waffle or gel paks', {
+        showIf: when('picking.pick_place', 'waffle_or_gel_pak', 'contains'),
+      }),
+      count('pick_count_assembly', 'Number of die to pick for assembly', {
+        showIf: when('picking.pick_place', 'assembly_only', 'contains'),
+      }),
       checks('die_carrier', 'Die carrier', [
         opt('waffle_pack', 'Waffle pack'), opt('gel_pak', 'Gel-Pak'), opt('tape', 'Left on tape'), opt('other', 'Other'),
       ]),

@@ -4,7 +4,7 @@
 // here at all, so there is nothing to accidentally leak.
 
 import { useState } from 'react';
-import { Copy, Download, MessageSquarePlus } from 'lucide-react';
+import { ArrowLeft, Copy, Download, MessageSquarePlus } from 'lucide-react';
 import { StatusMark } from '@/components/admin/StatusMark';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
 import { outlineButton, pageFacts, pageMain, primaryButton } from '@/components/admin/adminStyles';
@@ -33,6 +33,13 @@ export function SubmissionDetailView({ submission }: Props) {
 
   return (
     <main className={pageMain}>
+      <a
+        href="/submissions"
+        className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Back to submissions
+      </a>
       <header className={pageHeader}>
         <div>
           <p className={eyebrow}>Submission</p>
@@ -66,6 +73,12 @@ export function SubmissionDetailView({ submission }: Props) {
           </button>
         )}
       </div>
+
+      <p className="text-sm text-muted-foreground">
+        {submission.status === 'submitted'
+          ? 'Submitted build sheets are locked for review. Use Request an edit to ask the QP team for changes, or Duplicate to start a new draft.'
+          : 'This submission is locked and can no longer be edited. Contact your sales rep or Duplicate it to start a new build sheet.'}
+      </p>
 
       {pdfError && <p role="alert" className={pageFacts}>{pdfError}</p>}
       {duplicate.error && <p role="alert" className={pageFacts}>{duplicate.error}</p>}
