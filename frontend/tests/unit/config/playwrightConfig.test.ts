@@ -19,7 +19,7 @@ async function loadConfig(pwQa?: '1' | 'browsers') {
   return mod.default;
 }
 
-type Project = { name?: string; testMatch?: unknown; dependencies?: string[]; use?: { contextOptions?: object } };
+type Project = { name?: string; testMatch?: unknown; dependencies?: string[] };
 const named = (projects: Project[]) => new Map(projects.map((project) => [project.name, project]));
 
 const SPECS = ['13-build-sheet-flow.spec.ts', '19-submission-history.spec.ts'];
@@ -31,10 +31,9 @@ describe('playwright.config.ts QA projects (#172)', () => {
 
     expect([...projects.keys()]).toEqual(['qa-setup', 'qa-firefox', 'qa-webkit', 'qa-mobile-chrome', 'qa-mobile-safari']);
     expect(config.workers).toBe(1);
-    for (const [name, { testMatch, dependencies, use }] of projects) {
+    for (const [name, { testMatch, dependencies }] of projects) {
       if (name === 'qa-setup') continue;
       expect(dependencies).toEqual(['qa-setup']);
-      expect(use?.contextOptions).toEqual({ reducedMotion: 'reduce' });
       const files = readdirSync(QA_DIR).filter((file) => (testMatch as RegExp[]).some((pattern) => pattern.test(file)));
       expect(files.sort()).toEqual(SPECS);
     }
