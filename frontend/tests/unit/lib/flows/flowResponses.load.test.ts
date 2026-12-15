@@ -145,8 +145,23 @@ describe('loadFlowResponse', () => {
       accountContact: EMPTY_CONTACT,
     });
     expect(loadPinnedModules).toHaveBeenCalledWith({ 'die-info': 1 });
-    expect(companyMainContact).not.toHaveBeenCalled();
-    expect(getOwnIdentity).not.toHaveBeenCalled();
+  });
+
+  it('fills header details added to the company after the draft was started, keeping what the client entered', async () => {
+    const fields = ['company_name', 'company_address', 'company_phone', 'company_email'].map((id) => ({ id, type: 'text', label: id }));
+    const start = { slug: 'shared-start', name: 'Start', revision: 2, steps: [{ id: 'contacts', title: 'Contacts', fields }] };
+    vi.mocked(loadPinnedModules).mockResolvedValue({ 'shared-start': start } as any);
+    vi.mocked(userCompany).mockResolvedValue({
+      id: 'c1', name: 'Acme Inc', main_contact_id: null, billing_city: 'Austin', main_phone: '+1 512', contact_email: 'orders@acme.example',
+    } as any);
+    const contacts = { company_name: 'Acme West', company_phone: '' };
+    vi.mocked(getFlowDraft).mockResolvedValue({ ...draft, data: { ...emptyAnswers(), start: { contacts } } } as any);
+
+    const body = await bodyOf(await loadFlowResponse(user));
+
+    expect(body.answers.start.contacts).toEqual({
+      company_name: 'Acme West', company_phone: '', company_address: 'Austin', company_email: 'orders@acme.example',
+    });
   });
 
   it('takes the latest modules for a draft from an older flow version (#250)', async () => {
