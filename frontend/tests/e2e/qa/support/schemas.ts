@@ -44,14 +44,7 @@ export const FORM_A_STEPS: FormStep[] = [
   },
 ];
 
-// Form A with its conditional step-2 fields required, for the checklist
-// item "hidden required field doesn't block submit".
-export const FORM_A_STRICT_STEPS: FormStep[] = FORM_A_STEPS.map(step => ({
-  ...step,
-  fields: step.fields.map(f => (f.showIf ? { ...f, validation: { required: true } } : f)),
-}));
-
-// A single step, so the required checkbox group is validated on Submit.
+// A single step with a required checkbox group and a radio group.
 export const SINGLE_STEP: FormStep[] = [
   {
     id: 'main', title: 'Main', fields: [

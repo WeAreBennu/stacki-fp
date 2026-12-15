@@ -60,7 +60,8 @@ test.describe('24. My account', () => {
     await page.getByRole('textbox', { name: /job title/i }).fill(`Firmware Lead ${Date.now()}`);
     await page.getByRole('button', { name: 'Save changes' }).click();
 
-    await expect(page.getByRole('status')).toHaveText('Your changes are saved.');
+    // Contact details has its own status line on this page.
+    await expect(page.getByRole('region', { name: 'Your details' }).getByRole('status')).toHaveText('Your changes are saved.');
     await expect(page).toHaveURL(/\/account$/);
     const saved = await profileByEmail(dev2.email);
     expect(saved.job_title).toMatch(/^Firmware Lead /);

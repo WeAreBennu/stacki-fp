@@ -51,6 +51,7 @@ test.describe('28. Company clients', () => {
     await expect(page.getByRole('region', { name: 'Submissions' })).toBeVisible();
     expect(await axeViolations(page, 'main')).toEqual([]);
     await clients(page).getByRole('button', { name: 'Add client' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add client' })).toBeVisible();
     expect(await axeViolations(page, '[role="dialog"]')).toEqual([]);
   });
 

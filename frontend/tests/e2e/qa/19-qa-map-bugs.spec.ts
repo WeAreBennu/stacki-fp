@@ -145,8 +145,11 @@ test.describe('19. QA Map bugs', () => {
     await openSubmissions(page, MARK);
     const dialog = await openDialog(page, ids.sub2);
     await dialog.getByLabel('Status').selectOption('approved');
-    await dialog.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-    await expect(dialog.getByLabel('Reason for this edit')).not.toBeInViewport();
+    // The dialog can still grow while its parts load, so scroll until it is at the bottom.
+    await expect(async () => {
+      await dialog.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      await expect(dialog.getByLabel('Reason for this edit')).not.toBeInViewport({ timeout: 500 });
+    }).toPass({ timeout: 15_000 });
 
     await dialog.getByRole('button', { name: 'Save' }).click();
 

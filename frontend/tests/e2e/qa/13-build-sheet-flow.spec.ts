@@ -1,29 +1,46 @@
 // Build sheet flow (sub-project 1): one order with a wafer prep, a standard
 // build using wafer prep die and an overmold build. Covers the Services step,
-// outline jumps by keyboard, removing a build, resume, submit, the admin view
-// by section, and WCAG 2.1 AA scans. Needs the seeded flow and modules
+// outline jumps by keyboard, removing a build, conditional fields and uploads,
+// resume, a submit that fails and is retried, the admin view by section, and WCAG 2.1 AA scans. Needs the seeded flow and modules
 // (scripts/seed-build-sheet-modules.ts). Serial: the tests share one draft.
 
 import type { Page } from '@playwright/test';
 import { emptyAnswers } from '../../../src/lib/flows/answers';
-import { axeViolations, expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
+import { BUILD_SHEET_FLOW, moduleSlugsOf } from '../../../src/lib/flows/buildSheet';
+import { userIdFor } from './support/auth';
+import { removeUploads } from './support/cleanup';
+import { storage } from './support/db';
+import { RUN_ID } from './support/env';
+import { axeViolations, buildSheetHeading, expect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { openDialog, openSubmissions } from './support/submissions';
 import {
-  clearClient, clientDraft, completeAnswers, fillSteps, flowFormId, latestModules, latestSubmission, putDraft,
+  clearClient, clientDraft, completeAnswers, flowFormId, latestModules, latestSubmission, putDraft, withStart,
 } from './support/buildSheet';
 
 test.describe.configure({ mode: 'serial' });
 
 let formId = '';
 let submissionId = '';
+const uploads: string[] = [];
+const PDF = { name: `${RUN_ID}-label.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%e2e\n') };
 
 const outline = (page: Page) => page.getByRole('navigation', { name: 'Build sheet sections' });
+
+// Each page of the order (a build is one page) is one outline button, named "<title>, <status>".
+const outlinePage = (page: Page, title: string) =>
+  outline(page).getByRole('button', { name: new RegExp(`^${title}, `) });
 
 async function openBuildSheet(page: Page): Promise<void> {
   await page.goto('/forms/build-sheet');
   await waitForAccessCheck(page);
   await waitForHydration(page);
-  await expect(page.getByRole('heading', { name: 'QP Build Sheet', level: 1 })).toBeVisible();
+  await expect(buildSheetHeading(page)).toBeVisible();
+}
+
+// Opens a page from the outline and waits for the draft save that follows.
+async function openPage(page: Page, title: string, section: string): Promise<void> {
+  await outlinePage(page, title).click();
+  await expect.poll(async () => (await clientDraft(formId))?.flow_position.section).toBe(section);
 }
 
 test.beforeAll(async () => {
@@ -31,11 +48,11 @@ test.beforeAll(async () => {
   await clearClient(formId);
   // Start is filled already, so the outline can jump; the client lands on Services.
   const { modules, pins } = await latestModules();
-  const answers = { ...emptyAnswers(), start: fillSteps(modules['shared-start'].steps) };
-  await putDraft(formId, answers, pins, { section: 'services', step: 0 });
+  await putDraft(formId, withStart(modules, emptyAnswers()), pins, { section: 'services', step: 0 });
 });
 
 test.afterAll(async () => {
+  await removeUploads(uploads);
   await clearClient(formId);
 });
 
@@ -53,8 +70,8 @@ test.describe('13. Build sheet flow', () => {
     await page.getByRole('group', { name: 'Overmold builds' })
       .getByLabel('How will the die arrive?').selectOption('gel_pak');
 
-    await expect(outline(page).getByRole('heading', { name: 'Standard assembly 1' })).toBeVisible();
-    await expect(outline(page).getByRole('heading', { name: 'Overmold 1' })).toBeVisible();
+    await expect(outlinePage(page, 'Standard assembly 1')).toBeVisible();
+    await expect(outlinePage(page, 'Overmold 1')).toBeVisible();
 
     // Moving on saves the draft (it also autosaves every 30 seconds). Next is
     // pressed from the bottom of the page: the new section opens at its top
@@ -70,15 +87,12 @@ test.describe('13. Build sheet flow', () => {
   test('the outline jumps between sections by keyboard', async ({ as }) => {
     const page = await as('client1');
     await openBuildSheet(page);
-    const dieInfo = outline(page).getByRole('button', { name: /^Die info,/ });
-    await expect(dieInfo).toHaveCount(2);
-    await dieInfo.nth(1).focus();
+    await outlinePage(page, 'Overmold 1').focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Overmold 1: Die info' })).toBeVisible();
     // An outline jump also moves focus to the opened page's heading (#216).
     await expect(page.getByRole('heading', { name: 'Overmold 1', level: 2, exact: true })).toBeFocused();
 
-    await outline(page).getByRole('button', { name: /^Services and builds,/ }).focus();
+    await outlinePage(page, 'Services and builds').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('checkbox', { name: 'Wafer prep' })).toBeChecked();
   });
@@ -86,16 +100,15 @@ test.describe('13. Build sheet flow', () => {
   test('removing a build with answers asks first, then the outline drops it', async ({ as }) => {
     const page = await as('client1');
     await openBuildSheet(page);
+    await outlinePage(page, 'Services and builds').click();
     await page.getByRole('button', { name: 'Add another Standard assembly build' }).click();
     await page.getByRole('group', { name: 'Standard assembly builds' })
       .getByLabel('How will the die arrive?').nth(1).selectOption('waffle_pack');
-    await expect(outline(page).getByRole('heading', { name: 'Standard assembly 2' })).toBeVisible();
 
-    // Builds keep the order they were added in: Standard 1, Overmold 1, Standard 2.
-    await outline(page).getByRole('button', { name: /^Die info,/ }).nth(2).click();
-    await expect(page.getByRole('heading', { name: 'Standard assembly 2: Die info' })).toBeVisible();
+    await outlinePage(page, 'Standard assembly 2').click();
+    await expect(page.getByRole('heading', { name: 'Standard assembly 2', level: 2, exact: true })).toBeVisible();
     await page.getByLabel('Pad opening value').fill('80');
-    await outline(page).getByRole('button', { name: /^Services and builds,/ }).click();
+    await outlinePage(page, 'Services and builds').click();
 
     await page.getByRole('button', { name: 'Remove Standard assembly 2' }).click();
     const dialog = page.getByRole('dialog');
@@ -103,22 +116,46 @@ test.describe('13. Build sheet flow', () => {
     await expect(dialog).toContainText('Its answers will be deleted.');
     expect(await axeViolations(page)).toEqual([]);
     await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
-    await expect(outline(page).getByRole('heading', { name: 'Standard assembly 2' })).toHaveCount(0);
+    await expect(outlinePage(page, 'Standard assembly 2')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Next' }).click();
     await expect.poll(async () => (await clientDraft(formId))?.data.builds.length).toBe(2);
   });
 
+  test('an upload shown by an answer is stored under the client and survives a reload', async ({ as }) => {
+    const page = await as('client1');
+    await openBuildSheet(page);
+    await outlinePage(page, 'Shipping and instructions').click();
+    const upload = page.locator('input[type="file"]');
+    await expect(page.getByRole('radio', { name: 'Customer label' })).toBeVisible();
+    await expect(upload).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Customer label' }).click();
+    await upload.setInputFiles(PDF);
+    await expect(page.getByRole('listitem').filter({ hasText: PDF.name })).toBeVisible();
+    await page.getByRole('button', { name: 'Save Draft' }).click();
+    await expect(page).toHaveURL(/\/submissions$/);
+
+    const stored = (await clientDraft(formId))?.data.ending.shipping.label_file as { path: string; name: string; size: number };
+    uploads.push(stored.path);
+    expect(stored).toMatchObject({ name: PDF.name, size: PDF.buffer.length });
+    expect(stored.path.startsWith(`${userIdFor('client1')}/${formId}/label_file/`)).toBe(true);
+    expect((await storage(`object/build-sheets/${stored.path}`)).status).toBe(200);
+
+    await openBuildSheet(page);
+    await expect(page.getByRole('button', { name: `Remove ${PDF.name}` })).toBeVisible();
+    await page.getByRole('radio', { name: 'Pickup' }).click();
+    await expect(upload).toHaveCount(0);
+  });
+
   test('reload resumes on the saved section with the answers restored', async ({ as }) => {
     const page = await as('client1');
     await openBuildSheet(page);
-    await outline(page).getByRole('button', { name: /^Furnished materials,/ }).click();
+    await openPage(page, 'Furnished materials', 'furnished');
     await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
-    await expect.poll(async () => (await clientDraft(formId))?.data.builds.length).toBe(2);
     await page.reload();
     await waitForAccessCheck(page);
     await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
-    await expect(outline(page).getByRole('heading', { name: 'Overmold 1' })).toBeVisible();
+    await expect(outlinePage(page, 'Overmold 1')).toBeVisible();
   });
 
   test('Save Draft saves at once, confirms on submission history, and the sheet resumes', async ({ as }) => {
@@ -141,12 +178,12 @@ test.describe('13. Build sheet flow', () => {
     await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
   });
 
-  test('submit lands on the section that needs attention, then submits', async ({ as }) => {
+  test('submit lands on the section that needs attention, keeps the answers when the network fails, then submits', async ({ as }) => {
     const draft = await clientDraft(formId);
     const { modules } = await latestModules();
     const complete = completeAnswers(modules, draft!.data);
     // Everything is filled except furnished materials; the client is on the last step.
-    await putDraft(formId, { ...complete, furnished: {} }, draft!.module_revisions, { section: 'ending', step: 1 });
+    await putDraft(formId, { ...complete, furnished: {} }, draft!.module_revisions, { section: 'ending', step: 0 });
 
     const page = await as('client1');
     await openBuildSheet(page);
@@ -156,15 +193,18 @@ test.describe('13. Build sheet flow', () => {
     await expect(outline(page).getByRole('button', { name: 'Furnished materials, Needs attention' })).toBeVisible();
 
     await page.getByRole('radio', { name: 'No' }).check();
-    await outline(page).getByRole('button', { name: /^Shipping and instructions,/ }).click();
-    await page.getByRole('button', { name: 'Next' }).click();
+    await outlinePage(page, 'Shipping and instructions').click();
+    await page.route('**/api/forms/*/submit', (route) => route.abort('internetdisconnected'), { times: 1 });
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Failed to submit the build sheet' })).toBeVisible();
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByText('Build sheet submitted.')).toBeVisible();
 
     const row = await latestSubmission(formId);
     submissionId = row.id;
-    expect(Object.keys(row.module_revisions)).toHaveLength(14);
-    expect(row.flow_version).toBe(1);
+    expect(await clientDraft(formId), 'the draft is cleared by the submit').toBeUndefined();
+    expect(Object.keys(row.module_revisions).sort()).toEqual(moduleSlugsOf(BUILD_SHEET_FLOW).sort());
+    expect(row.flow_version).toBe(BUILD_SHEET_FLOW.version);
     expect(row.form_data.builds.map((b: { name: string }) => b.name)).toEqual(['Standard assembly 1', 'Overmold 1']);
   });
 
@@ -179,7 +219,7 @@ test.describe('13. Build sheet flow', () => {
 
   test('the outline drawer on a phone is accessible', async ({ as }) => {
     const { modules, pins } = await latestModules();
-    await putDraft(formId, { ...emptyAnswers(), start: fillSteps(modules['shared-start'].steps) }, pins,
+    await putDraft(formId, withStart(modules, emptyAnswers()), pins,
       { section: 'services', step: 0 });
     const page = await as('client1');
     await page.setViewportSize({ width: 375, height: 812 });
