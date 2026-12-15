@@ -225,6 +225,55 @@ git branch -d issue-47-database-schema-migrations
 git push origin --delete issue-47-database-schema-migrations
 ```
 
+## Releases and Versioning
+
+Full versioning rules (what bumps major/minor/patch, how the wiki Changelog and
+root `CHANGELOG.md` relate) are documented on the wiki's
+[Versioning and Releases](https://github.com/WeAreBennu/stacki-fp/wiki/Versioning-and-Releases)
+page. This section is the practical how-to for cutting one.
+
+### When to tag a release
+
+Tag a release at a delivery or payment milestone, not on every merged PR.
+Confirm the cutoff commit with the user before tagging; do not infer it from
+commit dates alone.
+
+### Steps
+
+1. Confirm the cutoff commit and the version number (semver `vMAJOR.MINOR.PATCH`)
+   with the user. Never choose the bump yourself.
+2. Add a new `## [vX.Y.Z] - YYYY-MM-DD` section to the top of `CHANGELOG.md`,
+   grouped into `### Added`, `### Changed`, `### Fixed`. Summarize for QP from
+   the wiki Changelog lines and merged PRs since the last tag; do not paste raw
+   commit messages.
+3. Open a PR with the `CHANGELOG.md` update (and any related wiki/doc changes)
+   and get it merged to `main` first.
+4. Tag the merged commit on `main`:
+
+```bash
+git tag -a v0.1.0 -m "v0.1.0"
+git push origin v0.1.0
+```
+
+5. Create the GitHub release from that tag, with release notes copied from the
+   new `CHANGELOG.md` section (not GitHub's auto-generated notes):
+
+```bash
+gh release create v0.1.0 --title "v0.1.0" --notes-file <path-to-notes>
+```
+
+### Rules for agents
+
+- Never create, move, or delete a git tag or GitHub release unless the user
+  explicitly asks for that release in the current session.
+- Never retag or re-push an existing tag. If a tag was cut wrong, ask the user
+  before doing anything; do not delete it unilaterally.
+- Never pick the version bump (major/minor/patch) yourself; ask.
+- A published release's `CHANGELOG.md` section is never rewritten. New changes
+  go in a new section at the top, under the next version.
+- No AI/tool attribution in `CHANGELOG.md`, release notes, or anywhere else in
+  the repo.
+
 ## References
 
 - [GitHub: Linking a pull request to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue)
