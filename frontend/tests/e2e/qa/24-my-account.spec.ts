@@ -7,6 +7,8 @@ import { ACCOUNTS, type AccountKey } from './support/accounts';
 import { profileByEmail, rest, updateProfile, type Profile } from './support/db';
 import { axeViolations, expect, expectLoginRedirect, test, waitForHydration } from './support/fixtures';
 
+// 01-auth and 14-app-shell sign dev2 out everywhere, which ends its shared
+// session, so these tests sign dev2 in afresh.
 const dev2 = ACCOUNTS.dev2;
 
 test.describe('24. My account', () => {
@@ -40,8 +42,8 @@ test.describe('24. My account', () => {
     });
   }
 
-  test('the page is labelled and passes an axe WCAG 2.1 AA scan', async ({ as }) => {
-    const page = await as('dev2');
+  test('the page is labelled and passes an axe WCAG 2.1 AA scan', async ({ fresh }) => {
+    const page = await fresh('dev2');
     await page.goto('/account');
     await waitForHydration(page);
     await expect(page.getByRole('textbox', { name: /first name/i })).toBeVisible();
@@ -51,8 +53,8 @@ test.describe('24. My account', () => {
     expect(await axeViolations(page, 'main')).toEqual([]);
   });
 
-  test('saving a new job title stays on the page, announces it and writes an audit entry', async ({ as }) => {
-    const page = await as('dev2');
+  test('saving a new job title stays on the page, announces it and writes an audit entry', async ({ fresh }) => {
+    const page = await fresh('dev2');
     await page.goto('/account');
     await waitForHydration(page);
     await page.getByRole('textbox', { name: /first name/i }).fill('Dana');
@@ -60,7 +62,8 @@ test.describe('24. My account', () => {
     await page.getByRole('textbox', { name: /job title/i }).fill(`Firmware Lead ${Date.now()}`);
     await page.getByRole('button', { name: 'Save changes' }).click();
 
-    await expect(page.getByRole('status')).toHaveText('Your changes are saved.');
+    // Contact details has its own status line on this page.
+    await expect(page.getByRole('region', { name: 'Your details' }).getByRole('status')).toHaveText('Your changes are saved.');
     await expect(page).toHaveURL(/\/account$/);
     const saved = await profileByEmail(dev2.email);
     expect(saved.job_title).toMatch(/^Firmware Lead /);
@@ -70,8 +73,8 @@ test.describe('24. My account', () => {
     expect(audits[0].new_data.job_title).toBe(saved.job_title);
   });
 
-  test('an empty required field is marked invalid and nothing is saved', async ({ as }) => {
-    const page = await as('dev2');
+  test('an empty required field is marked invalid and nothing is saved', async ({ fresh }) => {
+    const page = await fresh('dev2');
     await page.goto('/account');
     await waitForHydration(page);
     const first = page.getByRole('textbox', { name: /first name/i });
@@ -83,9 +86,9 @@ test.describe('24. My account', () => {
 
   test('the API refuses an email or role change from the account fields', async ({ api }) => {
     const fields = { first_name: 'Dana', last_name: 'Developer', job_title: null };
-    expect((await api('dev2', 'PUT', '/api/profile', { ...fields, email: 'x@example.com' })).status()).toBe(400);
-    expect((await api('dev2', 'PUT', '/api/profile', { ...fields, role: 'admin' })).status()).toBe(400);
-    expect((await api('dev2', 'PUT', '/api/profile', { ...fields, company_name: 'Elsewhere' })).status()).toBe(400);
-    expect((await profileByEmail(dev2.email)).role).toBe('developer');
+    expect((await api('dev1', 'PUT', '/api/profile', { ...fields, email: 'x@example.com' })).status()).toBe(400);
+    expect((await api('dev1', 'PUT', '/api/profile', { ...fields, role: 'admin' })).status()).toBe(400);
+    expect((await api('dev1', 'PUT', '/api/profile', { ...fields, company_name: 'Elsewhere' })).status()).toBe(400);
+    expect((await profileByEmail(ACCOUNTS.dev1.email)).role).toBe('developer');
   });
 });

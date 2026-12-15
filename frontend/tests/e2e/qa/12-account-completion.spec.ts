@@ -5,7 +5,7 @@
 import { ACCOUNTS } from './support/accounts';
 import { hasSessionCookie } from './support/auth';
 import { profileByEmail, updateProfile } from './support/db';
-import { axeViolations, expect, expectRedirect, test, waitForHydration } from './support/fixtures';
+import { axeViolations, CLIENT_HOME, expect, expectRedirect, test, waitForHydration } from './support/fixtures';
 import { loginWithPassword } from './support/login';
 
 const client4 = ACCOUNTS.client4;
@@ -52,7 +52,7 @@ test.describe('12. Account completion and staying signed in', () => {
     await expect(page).toHaveURL(/\/auth\/signup$/);
   });
 
-  test('Completing the account saves the details, lands on /forms, and closes the account page', async ({ fresh }) => {
+  test('Completing the account saves the details, lands on the build sheet, and closes the account page', async ({ fresh }) => {
     const page = await fresh('client4');
     await page.goto('/auth/signup');
     await waitForHydration(page);
@@ -61,25 +61,25 @@ test.describe('12. Account completion and staying signed in', () => {
     await page.getByRole('textbox', { name: /job title/i }).fill('Process Engineer');
     await page.getByRole('button', { name: 'Save and continue' }).click();
 
-    await expect(page).toHaveURL(/\/forms$/, { timeout: 20_000 });
+    await expect(page).toHaveURL(CLIENT_HOME, { timeout: 20_000 });
     const saved = await profileByEmail(client4.email);
     expect(saved).toMatchObject({ first_name: 'Morgan', last_name: 'Umbrella', job_title: 'Process Engineer' });
     expect(saved.role).toBe('client');
 
-    await expectRedirect(page, '/auth/signup', /\/forms$/);
+    await expectRedirect(page, '/auth/signup', CLIENT_HOME);
   });
 
   test('The session cookie keeps the user signed in across browser restarts until Sign out', async ({ browser, fresh }) => {
     const page = await fresh('client4');
     await page.goto('/forms');
-    await expect(page).toHaveURL(/\/forms$/);
+    await expect(page).toHaveURL(CLIENT_HOME);
 
     // Simulate closing and reopening the browser: a new context with only the saved cookies.
     const cookies = await page.context().cookies();
     const reopened = await browser.newContext({ storageState: { cookies, origins: [] } });
     const again = await reopened.newPage();
     await again.goto('/forms');
-    await expect(again).toHaveURL(/\/forms$/);
+    await expect(again).toHaveURL(CLIENT_HOME);
 
     // Sign out is a React island: a click before it hydrates does nothing.
     await waitForHydration(again);

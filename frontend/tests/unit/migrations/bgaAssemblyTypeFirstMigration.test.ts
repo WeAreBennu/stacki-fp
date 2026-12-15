@@ -1,7 +1,8 @@
 // The #250 migration copies the new and reshaped BGA modules, and the wire
 // bond die attach field, into existing databases. Subsequent feedback PRs
-// evolve bga-package (e.g. #265, #290), so bga-package is checked for its
-// #250 structural fields while the unchanged modules match their seeds.
+// evolve bga-package (e.g. #265, #290) and wire-bond die attach labels (#267),
+// so those are checked for their #250 structural fields and showIf logic while
+// the unchanged modules match their seeds.
 import { describe, expect, it } from 'vitest';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { updateFormSchemaInput } from '@/lib/forms/validation';
@@ -31,11 +32,16 @@ describe(BGA_MIGRATION, () => {
     expect(fieldIds).toContain('decapsulation');
   });
 
-  it('sets the wire bond die attach fields of the seed', () => {
+  it('sets the wire bond die attach fields with the #250 showIf conditions', () => {
     const bonding = seedOf('wire-bond').steps.find((s) => s.id === 'bonding')!;
-    const rows = ['die_attach_decap', 'die_attach'].map((fieldId) => ({
-      slug: 'wire-bond', stepId: 'bonding', fieldId, field: asJson(bonding.fields.find((f) => f.id === fieldId)),
-    }));
-    expect(migratedFields()).toEqual(rows);
+    const migrated = migratedFields();
+    expect(migrated.map((r) => ({ slug: r.slug, stepId: r.stepId, fieldId: r.fieldId }))).toEqual([
+      { slug: 'wire-bond', stepId: 'bonding', fieldId: 'die_attach_decap' },
+      { slug: 'wire-bond', stepId: 'bonding', fieldId: 'die_attach' },
+    ]);
+    for (const row of migrated) {
+      const seedField = bonding.fields.find((f) => f.id === row.fieldId)!;
+      expect((row.field as { showIf?: unknown }).showIf).toEqual(asJson(seedField.showIf));
+    }
   });
 });

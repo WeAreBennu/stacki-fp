@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sharedStart } from '@/lib/flows/modules/sharedStart';
-import { HEADER_FIELD_IDS } from '@/lib/flows/headerPrefill';
 
 const sql = readFileSync(
   resolve(import.meta.dirname, '../../../../supabase/migrations/20261119150000_build_sheet_company_header.sql'),
@@ -19,7 +18,7 @@ describe('company header migration (20261119150000)', () => {
   it('adds exactly the seed header fields, first in the Contacts step', () => {
     const fields = JSON.parse(constant('header_fields'));
     expect(fields).toEqual(contacts.fields.slice(0, fields.length));
-    expect(fields.map((field: { id: string }) => field.id)).toEqual(HEADER_FIELD_IDS);
+    expect(fields.map((field: { id: string }) => field.id)).toEqual(['company_name', 'company_address', 'company_phone']);
   });
 
   it('sets a step description (later updated by 20261124120000)', () => {

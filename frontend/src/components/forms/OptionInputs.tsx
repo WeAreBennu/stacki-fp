@@ -62,7 +62,13 @@ export function OptionInputs({ kind, field, shown, value, onChange, readOnly, in
       <RadioGroup value={value || ''} onValueChange={onChange} disabled={readOnly}>
         {shown.map((s) => (
           <OptionRow key={s.option.value} id={idOf(s)} shown={s}>
-            <RadioGroupItem value={s.option.value} id={idOf(s)} disabled={!s.available} aria-describedby={reasonOf(s)} />
+            <RadioGroupItem
+              value={s.option.value}
+              id={idOf(s)}
+              disabled={!s.available}
+              aria-invalid={invalid || undefined}
+              aria-describedby={reasonOf(s)}
+            />
           </OptionRow>
         ))}
       </RadioGroup>
@@ -81,6 +87,7 @@ export function OptionInputs({ kind, field, shown, value, onChange, readOnly, in
               onChange(checked ? [...selected, s.option.value] : selected.filter((v) => v !== s.option.value))
             }
             disabled={readOnly || !s.available}
+            aria-invalid={invalid || undefined}
             aria-describedby={reasonOf(s)}
           />
         </OptionRow>

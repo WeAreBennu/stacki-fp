@@ -78,8 +78,15 @@ export async function expectLoginRedirect(page: Page, path: string): Promise<voi
   await expectRedirect(page, path, /\/auth\/login$/);
 }
 
+// Where a client lands: /forms redirects to the one build sheet flow.
+export const CLIENT_HOME = /\/forms\/build-sheet$/;
+
+// The build sheet's own heading, shown once its answers have loaded.
+export const buildSheetHeading = (page: Page) => page.getByRole('heading', { name: 'QP Build Sheet', level: 1 });
+
 // Server-side guards (routeAccess) send a signed-in user who may not open a
-// page to their own home instead: clients to /forms, staff to /admin/users.
+// page to their own home instead: clients to the build sheet (CLIENT_HOME),
+// admins to /admin/users, developers to /admin.
 export async function expectRedirect(page: Page, path: string, to: RegExp): Promise<void> {
   await page.goto(path);
   await expect(page).toHaveURL(to, { timeout: 20_000 });

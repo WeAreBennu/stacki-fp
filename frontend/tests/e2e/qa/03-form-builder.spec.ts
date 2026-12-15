@@ -1,16 +1,20 @@
 // Checklist section 3: Form builder (dev1) (#80, #83). The builder edits
 // only the build sheet modules and flow (#181): there is no new-form page.
 
+import type { Page } from '@playwright/test';
 import { addField, clickSave, openBuilder } from './support/builder';
 import { removeForms } from './support/cleanup';
 import { createForm, formPath } from './support/data';
 import { rest } from './support/db';
 import { RUN_ID } from './support/env';
 import { axeViolations, expect, test } from './support/fixtures';
-import { SINGLE_STEP, TINY } from './support/schemas';
+import { FORM_A_STEPS, SINGLE_STEP, TINY } from './support/schemas';
 
 const created: string[] = [];
 test.afterAll(async () => removeForms(created));
+
+// A step of the module as the build sheet renders it, in the live preview.
+const previewStep = (page: Page, title: string) => page.getByRole('region', { name: title, exact: true });
 
 test.describe('3. Form builder (dev1) (#80, #83)', () => {
   test('Edit a module: add text, number, unit (length), select, radio group, required checkbox group ("Services Required"), a `showIf` field depending on the checkbox group, and a file field', async ({ as }) => {
@@ -77,14 +81,15 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
   });
 
   test('Keyboard: Tab into checkbox and radio groups, Space/arrows toggle, focus ring visible', async ({ as }) => {
-    const id = await createForm(`${RUN_ID} keyboard`, SINGLE_STEP);
+    const id = await createForm(`${RUN_ID} keyboard`, SINGLE_STEP, 'module');
     created.push(id);
     const page = await as('dev1');
-    await page.goto(await formPath(id));
-    await page.getByLabel('Reference').focus();
+    await openBuilder(page, id);
+    const step = previewStep(page, 'Main');
+    await step.getByRole('textbox', { name: 'Reference' }).focus();
 
     await page.keyboard.press('Tab');
-    const first = page.getByRole('checkbox', { name: 'Back grinding' });
+    const first = step.getByRole('checkbox', { name: 'Back grinding' });
     await expect(first).toBeFocused();
     await page.keyboard.press('Space');
     await expect(first).toBeChecked();
@@ -97,22 +102,63 @@ test.describe('3. Form builder (dev1) (#80, #83)', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('radio', { name: 'Standard' })).toBeFocused();
+    await expect(step.getByRole('radio', { name: 'Standard' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('radio', { name: 'Rush' })).toBeChecked();
+    await expect(step.getByRole('radio', { name: 'Rush' })).toBeChecked();
 
-    await expect(page.getByRole('group', { name: /Services Required/ })).toBeVisible();
+    await expect(step.getByRole('group', { name: /Services Required/ })).toBeVisible();
   });
 
-  // #102: the fill-out form has no axe WCAG 2.1 AA violations, apart from
-  // colour contrast, which is tracked separately in #62.
-  test('Keyboard: fill-out form with checkbox and radio groups passes an axe WCAG 2.1 AA scan (#102)', async ({ as }) => {
-    const id = await createForm(`${RUN_ID} axe`, SINGLE_STEP);
+  test('`showIf` on a checkbox or radio group: the field appears and disappears as the answer changes (#90)', async ({ as }) => {
+    const id = await createForm(`${RUN_ID} showif`, FORM_A_STEPS, 'module');
     created.push(id);
     const page = await as('dev1');
-    await page.goto(await formPath(id));
-    await expect(page.getByRole('group', { name: /Services Required/ })).toBeVisible();
-    expect((await axeViolations(page)).filter(v => !v.startsWith('color-contrast:'))).toEqual([]);
+    await openBuilder(page, id);
+    const details = previewStep(page, 'Details');
+    const extras = previewStep(page, 'Extras');
+    await expect(extras.getByRole('textbox', { name: 'General notes' })).toBeVisible();
+
+    for (const [role, name, shown] of [['checkbox', 'Dicing', 'Dicing notes'], ['radio', 'Rush', 'Rush reason']] as const) {
+      const field = extras.getByRole('textbox', { name: shown });
+      await expect(field).toHaveCount(0);
+      await details.getByRole(role, { name }).click();
+      await expect(field).toBeVisible();
+    }
+    await details.getByRole('checkbox', { name: 'Dicing' }).click();
+    await expect(extras.getByRole('textbox', { name: 'Dicing notes' })).toHaveCount(0);
+    await details.getByRole('radio', { name: 'Standard' }).click();
+    await expect(extras.getByRole('textbox', { name: 'Rush reason' })).toHaveCount(0);
+  });
+
+  test('Unit field: enter a value in mm, switch unit, confirm conversion is correct', async ({ as }) => {
+    const id = await createForm(`${RUN_ID} units`, FORM_A_STEPS, 'module');
+    created.push(id);
+    const page = await as('dev1');
+    await openBuilder(page, id);
+    const details = previewStep(page, 'Details');
+    const conversions = details.getByRole('status').getByRole('listitem');
+    const unit = details.getByRole('combobox', { name: 'Die thickness unit' });
+    await details.getByRole('spinbutton', { name: 'Die thickness value' }).fill('2');
+    // No unit is preselected (#119), so nothing converts until one is picked
+    await expect(unit).toContainText('Unit');
+    await expect(conversions).toHaveCount(0);
+    await unit.click();
+    await page.getByRole('option', { name: 'Millimeters' }).click();
+    await expect(conversions).toHaveText(['2 Millimeters', '2000 Microns', '78.74 Mils']);
+    await unit.click();
+    await page.getByRole('option', { name: 'Microns' }).click();
+    await expect(conversions).toHaveText(['0.002 Millimeters', '2 Microns', '0.07874 Mils']);
+  });
+
+  // #102: the fill-out fields have no axe WCAG 2.1 AA violations, apart from
+  // colour contrast, which is tracked separately in #62.
+  test('Keyboard: fill-out fields with checkbox and radio groups passes an axe WCAG 2.1 AA scan (#102)', async ({ as }) => {
+    const id = await createForm(`${RUN_ID} axe`, SINGLE_STEP, 'module');
+    created.push(id);
+    const page = await as('dev1');
+    await openBuilder(page, id);
+    await expect(previewStep(page, 'Main').getByRole('group', { name: /Services Required/ })).toBeVisible();
+    expect((await axeViolations(page, '[aria-labelledby="preview-main-title"]')).filter(v => !v.startsWith('color-contrast:'))).toEqual([]);
   });
 
   test('Screen reader (NVDA): group question is announced as the fieldset legend', async () => {

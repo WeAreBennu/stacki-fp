@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { ACCOUNTS, ACCOUNT_KEYS } from './support/accounts';
 import { magicLinkSession, signInSession, storageStateFor } from './support/auth';
 import { profileByEmail, updateProfile } from './support/db';
-import { expect, expectLoginRedirect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
+import { CLIENT_HOME, expect, expectLoginRedirect, expectRedirect, test, waitForAccessCheck } from './support/fixtures';
 import { loginWithPassword } from './support/login';
 
 test.describe.configure({ mode: 'serial' });
@@ -37,13 +37,13 @@ test.describe('10. User management and deactivation (#73)', () => {
     }
   });
 
-  test('Change dev3 to client - dev3 re-logs in, loses admin pages, lands on `/forms` (#98)', async ({ api, browser }) => {
+  test('Change dev3 to client - dev3 re-logs in, loses admin pages, lands on the build sheet (#98)', async ({ api, browser }) => {
     const { id } = await profileByEmail(dev3.email);
     expect((await api('admin1', 'PATCH', `/api/users/${id}`, { role: 'client' })).status()).toBe(200);
     // Now a client: it signs in with the email link (an otp session), not a password.
     const ctx = await browser.newContext({ storageState: await storageStateFor(await magicLinkSession(dev3.email)) });
     const page = await ctx.newPage();
-    await expectRedirect(page, '/admin', /\/forms$/);
+    await expectRedirect(page, '/admin', CLIENT_HOME);
     await ctx.close();
   });
 

@@ -2,11 +2,10 @@
 
 import { tokenFor, userIdFor } from './support/auth';
 import { removeForms, removeUploads } from './support/cleanup';
-import { createDraft, createForm, createSubmission, submission } from './support/data';
+import { createDraft, createForm, createSubmission, formPath, submission } from './support/data';
 import { rest } from './support/db';
 import { ANON_KEY, RUN_ID, SUPABASE_URL } from './support/env';
 import { expect, test } from './support/fixtures';
-import { openForm } from './support/fill';
 import { formAData, FORM_A_STEPS } from './support/schemas';
 import type { AccountKey } from './support/accounts';
 
@@ -43,18 +42,21 @@ test.describe('6. Client isolation', () => {
     expect((await api('client2', 'GET', '/api/submissions')).status()).toBe(403);
     expect((await api('client2', 'GET', `/api/submissions/${ids.sub}`)).status()).toBe(403);
     expect((await api('client2', 'GET', `/api/submissions/${ids.sub}/versions`)).status()).toBe(403);
-    const draft = await api('client2', 'GET', `/api/forms/${ids.form}/draft`);
-    expect(draft.status()).toBe(200);
-    expect((await draft.json()).draft).toBeNull();
+    // Clients reach only the build sheet flow, so another form's draft is refused outright.
+    expect((await api('client2', 'GET', `/api/forms/${ids.form}/draft`)).status()).toBe(403);
 
-    const rows = await asClient('client2', `rest/v1/build_sheets?id=eq.${ids.sub}`);
+    // Clients may read only some columns, so a request for all of them is refused (42501).
+    const rows = await asClient('client2', `rest/v1/build_sheets?select=id&id=eq.${ids.sub}`);
     expect(await rows.json()).toEqual([]);
     const drafts = await asClient('client2', `rest/v1/form_drafts?user_id=eq.${userIdFor('client1')}`);
     expect(await drafts.json()).toEqual([]);
+    const own = await asClient('client1', `rest/v1/form_drafts?form_id=eq.${ids.form}`);
+    expect(await own.json(), 'control: the owner can read it').toHaveLength(1);
 
     const page = await as('client2');
-    await openForm(page, ids.form, NAME);
-    await expect(page.getByLabel('Customer name')).toHaveValue('');
+    const response = await page.goto(await formPath(ids.form));
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { name: 'Form not found', level: 1 })).toBeVisible();
   });
 
   test("client2 cannot read client1's uploaded file (Storage API with client2 token returns 403/404)", async () => {

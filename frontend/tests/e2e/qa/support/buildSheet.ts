@@ -5,7 +5,10 @@
 import type { FormField, FormStep } from '../../../../src/lib/forms/types';
 import type { FlowAnswers, FlowPosition, ModulePins, ModuleSchemas, StepData } from '../../../../src/lib/flows/types';
 import { BUILD_SHEET_FLOW } from '../../../../src/lib/flows/buildSheet';
+import { activeModules } from '../../../../src/lib/flows/activeModules';
 import { setSectionData } from '../../../../src/lib/flows/answers';
+import { clientModules } from '../../../../src/lib/flows/clientModules';
+import { withItarAnswer } from '../../../../src/lib/flows/itar';
 import { resolveFlow } from '../../../../src/lib/flows/resolveFlow';
 import { validateFlowSubmission } from '../../../../src/lib/flows/validateFlowSubmission';
 import { profileByEmail, rest } from './db';
@@ -55,18 +58,28 @@ export function fillSteps(steps: FormStep[]): StepData {
   );
 }
 
-// Fills every visible section of the given order, then checks it validates.
-export function completeAnswers(modules: ModuleSchemas, answers: FlowAnswers): FlowAnswers {
-  let out = answers;
+// An order with only Start filled in. ITAR is answered No: a Yes switches file
+// uploads off for the whole build sheet.
+export function withStart(modules: ModuleSchemas, answers: FlowAnswers): FlowAnswers {
+  return withItarAnswer({ ...answers, start: fillSteps(modules['shared-start'].steps) }, 'no');
+}
+
+// Fills every section the client sees of the given order, then checks it
+// validates. QP-only fields are left out: an order holding one is refused.
+export function completeAnswers(allModules: ModuleSchemas, answers: FlowAnswers): FlowAnswers {
+  const modules = clientModules(activeModules(allModules));
+  let out = withStart(modules, answers);
   for (const section of resolveFlow(BUILD_SHEET_FLOW, modules, out)) {
-    if (section.path !== 'services') out = setSectionData(out, section.path, fillSteps(section.steps));
+    if (section.path !== 'services' && section.path !== 'start') out = setSectionData(out, section.path, fillSteps(section.steps));
   }
   const result = validateFlowSubmission(BUILD_SHEET_FLOW, modules, out);
   if (!result.valid) throw new Error(`completeAnswers left errors: ${JSON.stringify(result.errors)}`);
   return out;
 }
 
-export async function clientDraft(formId: string): Promise<{ data: FlowAnswers; module_revisions: ModulePins } | undefined> {
+export async function clientDraft(formId: string): Promise<
+  { data: FlowAnswers; module_revisions: ModulePins; flow_position: FlowPosition } | undefined
+> {
   const { id } = await profileByEmail(CLIENT);
   return (await rest<any[]>(`form_drafts?form_id=eq.${formId}&user_id=eq.${id}`))[0];
 }

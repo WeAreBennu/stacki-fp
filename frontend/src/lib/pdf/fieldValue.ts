@@ -4,6 +4,7 @@
 // a repeatable group is an array of row objects - all would otherwise
 // print as "[object Object]".
 import { TOGGLES_SUFFIX } from '@/lib/forms/groupToggles';
+import { formatPin1Orientation, isPin1Selection } from '@/lib/forms/pin1Orientation';
 import { humanize } from './humanize';
 
 const hasValue = (value: unknown) => value !== undefined && value !== null && value !== '';
@@ -50,6 +51,9 @@ function describeRows(rows: Record<string, unknown>[]): string {
 export function stringifyFieldValue(value: unknown): string {
   if (isUnitValue(value)) {
     return `${value.value} ${UNIT_SYMBOLS[value.unit] ?? value.unit}`;
+  }
+  if (isPin1Selection(value)) {
+    return formatPin1Orientation(value);
   }
   if (isFileRef(value)) {
     return value.name;

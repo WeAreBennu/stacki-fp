@@ -22,6 +22,7 @@ const fieldTypeSchema = z.enum([
   'unit',
   'group',
   'info',
+  'pin1_orientation',
 ]);
 
 const comparisonOperatorSchema = z.enum([
