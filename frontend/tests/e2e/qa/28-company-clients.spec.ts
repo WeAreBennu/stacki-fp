@@ -75,6 +75,8 @@ test.describe('28. Company clients', () => {
     await go(page, '/admin/companies/umbrella-photonics');
     await row(page, MOVER).getByRole('button', { name: /^Remove/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Remove from company' }).click();
+    // The open dialog hides the table, so wait for the removal before looking for the row.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(row(page, MOVER)).toHaveCount(0);
     expect((await profileByEmail(MOVER)).company_id).toBeNull();
 

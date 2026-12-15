@@ -45,7 +45,8 @@ test.describe('6. Client isolation', () => {
     // Clients reach only the build sheet flow, so another form's draft is refused outright.
     expect((await api('client2', 'GET', `/api/forms/${ids.form}/draft`)).status()).toBe(403);
 
-    const rows = await asClient('client2', `rest/v1/build_sheets?id=eq.${ids.sub}`);
+    // Clients may read only some columns, so a request for all of them is refused (42501).
+    const rows = await asClient('client2', `rest/v1/build_sheets?select=id&id=eq.${ids.sub}`);
     expect(await rows.json()).toEqual([]);
     const drafts = await asClient('client2', `rest/v1/form_drafts?user_id=eq.${userIdFor('client1')}`);
     expect(await drafts.json()).toEqual([]);
