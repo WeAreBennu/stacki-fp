@@ -7,23 +7,25 @@ import { eyebrow } from '@/components/ui/traveler';
 import { StepFields } from '@/components/forms/StepFields';
 import { shouldShowStep } from '@/lib/forms/conditionalLogic';
 import type { EvaluationContext, FormSchema } from '@/lib/forms/types';
+import { stepErrors, type FormDataErrors } from '@/lib/submissions/formDataErrors';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 
-const NO_ERRORS: Record<string, string> = {};
+const NO_ERRORS: FormDataErrors = {};
 
 interface SubmissionFormDataEditorProps {
   submission: SubmissionWithUser;
   schema: FormSchema;
+  errors?: FormDataErrors;
   onFieldChange: (key: string, value: unknown) => void;
 }
 
-export function SubmissionFormDataEditor({ submission, schema, onFieldChange }: SubmissionFormDataEditorProps) {
+export function SubmissionFormDataEditor({ submission, schema, errors = NO_ERRORS, onFieldChange }: SubmissionFormDataEditorProps) {
   const formData = submission.form_data || {};
 
   return (
     <div className="space-y-6">
       {schema.steps.map((step, index) => {
-        const context: EvaluationContext = { formData, currentStep: index, formId: schema.id };
+        const context: EvaluationContext = { formData, currentStep: index, formId: submission.id };
         if (!shouldShowStep(step, context)) return null;
 
         return (
@@ -32,10 +34,11 @@ export function SubmissionFormDataEditor({ submission, schema, onFieldChange }: 
             <StepFields
               step={step}
               stepData={formData[step.id] ?? {}}
-              errors={NO_ERRORS}
+              errors={stepErrors(errors, step.id)}
               onFieldChange={(fieldId, value) => onFieldChange(`${step.id}.${fieldId}`, value)}
               context={context}
               layout="stack"
+              idPrefix={step.id}
             />
           </div>
         );

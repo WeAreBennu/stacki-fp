@@ -174,4 +174,33 @@ describe('EditRequestsPanel', () => {
     expect(await screen.findByText(/no edit requests yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/pending\)/i)).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['Approve', 'approved'],
+    ['Decline', 'declined'],
+  ])('%s sends the note with the decision and shows it afterwards (#251)', async (button, status) => {
+    const resolved = { ...pendingRequest, status, resolution_note: 'Width is now 5 mm' };
+    (global.fetch as any)
+      .mockResolvedValueOnce(jsonResponse([pendingRequest]))
+      .mockResolvedValueOnce(jsonResponse(resolved))
+      .mockResolvedValueOnce(jsonResponse([resolved]));
+    render(<EditRequestsPanel submissionId="s1" />);
+    await userEvent.click(screen.getByRole('button', { name: /show edit requests/i }));
+
+    const note = await screen.findByLabelText('Note to the client (optional)');
+    expect(note).toHaveAttribute('maxlength', '2000');
+    await userEvent.type(note, '  Width is now 5 mm ');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+
+    expect(JSON.parse((global.fetch as any).mock.calls[1][1].body)).toEqual({ status, resolution_note: 'Width is now 5 mm' });
+    expect(await screen.findByText('Width is now 5 mm')).toBeInTheDocument();
+  });
+
+  it('sends no note when it is left blank', async () => {
+    (global.fetch as any).mockResolvedValue(jsonResponse([pendingRequest]));
+    render(<EditRequestsPanel submissionId="s1" />);
+    await userEvent.click(screen.getByRole('button', { name: /show edit requests/i }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(JSON.parse((global.fetch as any).mock.calls[1][1].body)).toEqual({ status: 'approved' });
+  });
 });

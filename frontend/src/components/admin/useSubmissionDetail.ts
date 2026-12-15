@@ -37,7 +37,7 @@ export function useSubmissionDetail(submission: SubmissionWithUser) {
               ...submission,
               toggle_labels: body.toggle_labels,
               flow_sections: body.flow_sections,
-              flow_edit_sections: body.flow_edit_sections,
+              flow_edit_modules: body.flow_edit_modules,
               internal: body.internal,
             })
         )

@@ -1,21 +1,29 @@
-// Every field of a flow (build sheet) submission editable (#251): the same
-// resolved sections the client-facing wizard renders, fed through the same
-// StepFields the non-flow editor uses. The "services" section has no steps
-// (its build-type/service choices are a different, structural edit, not a
-// plain field edit) and so renders nothing here, by design.
+// Every client answer of a flow (build sheet) submission editable (#251),
+// through the same StepFields the client-facing wizard uses. Sections are
+// worked out from the answers on screen, so an edit that opens or closes a
+// section shows at once. The services section (build types, die arrival) is a
+// structural choice and stays read-only.
 
 import { eyebrow } from '@/components/ui/traveler';
+import { FieldError } from '@/components/forms/FieldError';
 import { StepFields } from '@/components/forms/StepFields';
+import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { pageSteps, type PageStep } from '@/lib/flows/pageSteps';
+import { resolveFlow } from '@/lib/flows/resolveFlow';
 import { setSectionData } from '@/lib/flows/answers';
-import type { FlowAnswers, Section } from '@/lib/flows/types';
+import type { FlowAnswers, ModuleSchemas, Section } from '@/lib/flows/types';
+import { sectionErrors, stepErrors, unplacedErrors, type FormDataErrors } from '@/lib/submissions/formDataErrors';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
+import { FlowSubmissionData } from './FlowSubmissionData';
+import { ReviewFlag, RuleWarningsList } from './RuleWarningsList';
 
-const NO_ERRORS: Record<string, string> = {};
+const NO_ERRORS: FormDataErrors = {};
 
 interface SubmissionFlowFormDataEditorProps {
   submission: SubmissionWithUser;
-  sections: Section[];
+  // The modules as the client was asked them (staffEditModules).
+  modules: ModuleSchemas;
+  errors?: FormDataErrors;
   onAnswersChange: (next: FlowAnswers) => void;
 }
 
@@ -25,26 +33,49 @@ function withAnswer(answers: FlowAnswers, entry: PageStep, fieldId: string, valu
   return setSectionData(answers, entry.section.path, data);
 }
 
-export function SubmissionFlowFormDataEditor({ submission, sections, onAnswersChange }: SubmissionFlowFormDataEditorProps) {
+// Builds share modules, so a field id alone repeats on the page.
+const inputPrefix = (entry: PageStep) => entry.key.replace(/[^\w-]/g, '_');
+
+const sectionTitle = (section: Section) => (section.build ? `${section.build.name}: ${section.title}` : section.title);
+
+export function SubmissionFlowFormDataEditor({
+  submission,
+  modules,
+  errors = NO_ERRORS,
+  onAnswersChange,
+}: SubmissionFlowFormDataEditorProps) {
   const answers = submission.form_data as FlowAnswers;
-  const steps = pageSteps({ key: 'start', title: '', group: 'start', sections }, answers, 'build-sheet');
+  const warnings = submission.rule_warnings ?? [];
+  const sections = resolveFlow(BUILD_SHEET_FLOW, modules, answers).filter((section) => section.steps.length > 0);
+  const unplaced = unplacedErrors(errors, new Set(sections.map((section) => section.path)));
+  const services = (submission.flow_sections ?? []).filter((section) => section.path === 'services');
 
   return (
     <div className="space-y-6">
-      {steps.map((entry) => (
-        <div key={entry.key} className="space-y-2">
-          <p className={eyebrow}>
-            {entry.section.build ? `${entry.section.build.name}: ` : ''}
-            {entry.step.title}
-          </p>
-          <StepFields
-            step={entry.step}
-            stepData={entry.data[entry.step.id] ?? {}}
-            errors={NO_ERRORS}
-            onFieldChange={(fieldId, value) => onAnswersChange(withAnswer(answers, entry, fieldId, value))}
-            context={entry.context}
-            layout="stack"
-          />
+      <ReviewFlag warnings={warnings} />
+      {unplaced.map((message) => (
+        <FieldError key={message}>{message}</FieldError>
+      ))}
+      <FlowSubmissionData sections={services} />
+      {sections.map((section) => (
+        <div key={section.path} className="space-y-4">
+          <h4 className="text-sm font-semibold">{sectionTitle(section)}</h4>
+          <RuleWarningsList warnings={warnings.filter((warning) => warning.section === section.path)} />
+          {/* Uploads are stored per submission, so one client's file never replaces another's. */}
+          {pageSteps({ sections: [section] }, answers, submission.id).map((entry) => (
+            <div key={entry.key} className="space-y-2">
+              <p className={eyebrow}>{entry.step.title}</p>
+              <StepFields
+                step={entry.step}
+                stepData={entry.data[entry.step.id] ?? {}}
+                errors={stepErrors(sectionErrors(errors, section.path), entry.step.id)}
+                onFieldChange={(fieldId, value) => onAnswersChange(withAnswer(answers, entry, fieldId, value))}
+                context={entry.context}
+                layout="stack"
+                idPrefix={inputPrefix(entry)}
+              />
+            </div>
+          ))}
         </div>
       ))}
     </div>

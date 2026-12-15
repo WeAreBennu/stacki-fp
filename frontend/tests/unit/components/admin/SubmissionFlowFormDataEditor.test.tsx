@@ -1,81 +1,127 @@
-// Editable flow (build sheet) form data (#251): every section's real fields
-// become inputs, through the same StepFields the client-facing wizard uses.
+// Editable flow (build sheet) form data (#251): every client answer becomes an
+// input, through the same StepFields the client-facing wizard uses.
 
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { SubmissionFlowFormDataEditor } from '@/components/admin/SubmissionFlowFormDataEditor';
-import type { Section } from '@/lib/flows/types';
+import { flowSectionsView } from '@/lib/flows/flowSectionsView';
+import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
+import type { Build, FlowAnswers } from '@/lib/flows/types';
+import type { FormDataErrors } from '@/lib/submissions/formDataErrors';
+import { answersWith, testModules } from '../../lib/flows/fixtures';
 
-const sections: Section[] = [
-  {
-    path: 'start',
-    title: 'Start',
-    module: 'shared-start',
-    steps: [
-      {
-        id: 'contacts',
-        title: 'Contacts',
-        fields: [{ id: 'company_name', type: 'text', label: 'Company' }],
-      },
-    ],
-    scope: { start: {}, furnished: {}, waferPrep: null },
-  },
-];
+const build = (id: string, name: string, overrides: Partial<Build> = {}): Build => ({
+  id, name, type: 'standard', dieArrival: 'tape', modules: {}, ...overrides,
+});
 
-const submission = {
-  id: 's1',
-  form_data: {
-    start: { contacts: { company_name: 'Acme' } },
-    services: { waferPrep: false },
-    furnished: {},
-    waferPrep: null,
-    builds: [],
-    ending: {},
-  },
+const choice = {
+  id: 'finish', type: 'radio', label: 'Finish',
+  options: [{ label: 'Gold', value: 'gold' }, { label: 'Tin', value: 'tin' }],
 } as any;
 
+function modulesWithChoice() {
+  const modules = testModules();
+  modules['standard-package'].steps[0].fields.push(choice);
+  return modules;
+}
+
+interface EditorProps {
+  answers: FlowAnswers;
+  modules?: ReturnType<typeof testModules>;
+  errors?: FormDataErrors;
+  warnings?: unknown[];
+  onChange?: (next: FlowAnswers) => void;
+}
+
+// Holds the answers as the dialog does, so an edit shows on the next render.
+function Editor({ answers: initial, modules = testModules(), errors, warnings, onChange }: EditorProps) {
+  const [answers, setAnswers] = useState(initial);
+  const submission = {
+    id: 's1', form_data: answers, rule_warnings: warnings, flow_sections: flowSectionsView(BUILD_SHEET_FLOW, modules, initial),
+  } as any;
+  return (
+    <SubmissionFlowFormDataEditor
+      submission={submission}
+      modules={modules}
+      errors={errors}
+      onAnswersChange={(next) => {
+        setAnswers(next);
+        onChange?.(next);
+      }}
+    />
+  );
+}
+
 describe('SubmissionFlowFormDataEditor', () => {
-  it('renders a step field as an input and reports edits through onAnswersChange', () => {
-    const onAnswersChange = vi.fn();
-    render(<SubmissionFlowFormDataEditor submission={submission} sections={sections} onAnswersChange={onAnswersChange} />);
+  it('renders an answer as an input and reports the edited answers', () => {
+    const onChange = vi.fn();
+    render(<Editor answers={answersWith({ start: { main: { note: 'Acme' } } })} onChange={onChange} />);
 
-    const input = screen.getByLabelText('Company') as HTMLInputElement;
+    const input = screen.getAllByLabelText(/^Note/)[0];
     expect(input).toHaveValue('Acme');
-
     fireEvent.change(input, { target: { value: 'Acme Edited' } });
-    expect(onAnswersChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ start: { contacts: { company_name: 'Acme Edited' } } })
-    );
+
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ start: { main: { note: 'Acme Edited' } } }));
   });
 
-  it('labels a build section step with the build name', () => {
-    const buildSections: Section[] = [
-      {
-        path: 'build:b1:backgrind',
-        title: 'Back grind',
-        module: 'backgrind',
-        build: { id: 'b1', name: 'Build 1' },
-        steps: [{ id: 'step', title: 'Settings', fields: [{ id: 'note', type: 'text', label: 'Note' }] }],
-        scope: { start: {}, furnished: {}, waferPrep: null },
-      },
-    ];
-    const withBuild = {
-      ...submission,
-      form_data: { ...submission.form_data, builds: [{ id: 'b1', type: 'standard', name: 'Build 1', dieArrival: null, modules: {} }] },
-    };
+  it('changes the second build, not the first, when its label is clicked', async () => {
+    const onChange = vi.fn();
+    render(<Editor answers={answersWith({ builds: [build('b1', 'Build 1'), build('b2', 'Build 2')] })} modules={modulesWithChoice()} onChange={onChange} />);
 
-    render(<SubmissionFlowFormDataEditor submission={withBuild} sections={buildSections} onAnswersChange={vi.fn()} />);
-    expect(screen.getByText('Build 1: Settings')).toBeInTheDocument();
+    await userEvent.click(screen.getAllByText('Gold')[1]);
+
+    const [first, second] = (onChange.mock.lastCall![0] as FlowAnswers).builds;
+    expect(first.modules).toEqual({});
+    expect(second.modules.package).toEqual({ main: { finish: 'gold' } });
   });
 
-  it('renders nothing for a section with no steps, such as services', () => {
-    const servicesOnly: Section[] = [
-      { path: 'services', title: 'Services and builds', module: null, steps: [], scope: { start: {}, furnished: {}, waferPrep: null } },
-    ];
+  it('gives every input on the page its own id', () => {
     const { container } = render(
-      <SubmissionFlowFormDataEditor submission={submission} sections={servicesOnly} onAnswersChange={vi.fn()} />
+      <Editor answers={answersWith({ builds: [build('b1', 'Build 1'), build('b2', 'Build 2')] })} modules={modulesWithChoice()} />,
     );
-    expect(container.querySelector('input')).not.toBeInTheDocument();
+    const ids = Array.from(container.querySelectorAll('[id]')).map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('opens a section as soon as an edit calls for it', async () => {
+    render(<Editor answers={answersWith({ builds: [build('b1', 'Build 1', { type: 'bgaFcCob' })] })} />);
+    expect(screen.queryByRole('heading', { name: 'Build 1: Bga Flip Chip' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Flip chip' }));
+
+    expect(screen.getByRole('heading', { name: 'Build 1: Bga Flip Chip' })).toBeInTheDocument();
+  });
+
+  it('keeps the services, the review flag and the checks at submit in view', () => {
+    const warning = { ruleId: 'r1', key: 'main.note', severity: 'review', message: 'Check the note', section: 'start' };
+    render(<Editor answers={answersWith({ builds: [build('b1', 'Build 1')] })} warnings={[warning]} />);
+
+    expect(screen.getByText('Build 1: type')).toBeInTheDocument();
+    expect(screen.getByText('Needs QP review')).toBeInTheDocument();
+    expect(screen.getByText('Check the note')).toBeInTheDocument();
+  });
+
+  it('shows a refused answer next to its field, and one without a field at the top', () => {
+    render(
+      <Editor
+        answers={answersWith({})}
+        errors={{ start: { 'main.note': 'Note is required' }, services: { 'services.order': 'Choose a service' } }}
+      />,
+    );
+    const [start, furnished] = screen.getAllByLabelText(/^Note/);
+    expect(start).toHaveAttribute('aria-invalid', 'true');
+    expect(furnished).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByText('Note is required')).toBeInTheDocument();
+    expect(screen.getByText('Choose a service')).toBeInTheDocument();
+  });
+
+  it('renders the answers alone when the submission has no section view or warnings', () => {
+    const submission = { id: 's1', form_data: answersWith({}) } as any;
+    render(<SubmissionFlowFormDataEditor submission={submission} modules={testModules()} onAnswersChange={vi.fn()} />);
+    expect(screen.getAllByLabelText(/^Note/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Wafer prep')).not.toBeInTheDocument();
   });
 });

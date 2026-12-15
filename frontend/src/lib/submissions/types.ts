@@ -2,10 +2,9 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import type { FlowWarning } from '@/lib/flows/validateFlowSubmission';
-import type { ModulePins } from '@/lib/flows/types';
+import type { ModulePins, ModuleSchemas } from '@/lib/flows/types';
 import type { InternalDetail } from './internalDetail';
 import type { FlowSectionView } from '@/lib/flows/flowSectionsView';
-import type { Section } from '@/lib/flows/types';
 
 // Matches the real build_sheets_status_check constraint
 // (supabase/migrations/20260915151261_update_build_sheets_table.sql) -
@@ -51,10 +50,9 @@ export interface SubmissionWithUser extends Submission {
   toggle_labels?: Record<string, Record<string, string>>;
   // Set on the detail view of a flow submission: its sections by flow order.
   flow_sections?: FlowSectionView[];
-  // Set on the detail view of a flow submission (#251): the same sections,
-  // resolved with their real FormStep/FormField definitions and scope, for
-  // the admin's editable form-data view (StepFields reuse).
-  flow_edit_sections?: Section[];
+  // Set on the detail view of a flow submission (#251): the modules it
+  // was pinned to, as the client was asked them, for the form-data editor.
+  flow_edit_modules?: ModuleSchemas;
   // Set on the detail view of a flow submission: its internal (QP only)
   // answers, their version and the sections QP can edit (#121).
   internal?: InternalDetail;

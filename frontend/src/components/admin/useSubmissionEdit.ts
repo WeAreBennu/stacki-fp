@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { requestSubmissionUpdate } from '@/components/admin/requestSubmissionUpdate';
+import type { FormDataErrors } from '@/lib/submissions/formDataErrors';
 import type { SubmissionWithUser, SubmissionStatus } from '@/lib/submissions/types';
 
 export function useSubmissionEdit(
@@ -18,6 +19,8 @@ export function useSubmissionEdit(
   const [formData, setFormData] = useState(submission.form_data || {});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Refused answers, shown next to their fields.
+  const [fieldErrors, setFieldErrors] = useState<FormDataErrors>({});
   // Shown next to the reason field rather than in the dialog-wide alert.
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<SubmissionWithUser | null>(null);
@@ -48,6 +51,7 @@ export function useSubmissionEdit(
   const submit = async (payload: Record<string, unknown>) => {
     setSaving(true);
     setError(null);
+    setFieldErrors({});
 
     const result = await requestSubmissionUpdate(submission.id, payload);
     setSaving(false);
@@ -57,6 +61,7 @@ export function useSubmissionEdit(
       return;
     }
     setError(result.message);
+    if (result.kind === 'error') setFieldErrors(result.fieldErrors);
     if (result.kind === 'conflict') {
       setConflict(result.current);
       onConflict?.(result.current);
@@ -103,6 +108,7 @@ export function useSubmissionEdit(
     setFormData(conflict.form_data || {});
     setConflict(null);
     setError(null);
+    setFieldErrors({});
   };
 
   const handleKeepEditing = () => {
@@ -122,6 +128,7 @@ export function useSubmissionEdit(
     setFormData,
     saving,
     error,
+    fieldErrors,
     reasonError,
     needsReason,
     conflict,

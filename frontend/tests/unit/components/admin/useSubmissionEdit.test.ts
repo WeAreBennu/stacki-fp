@@ -104,7 +104,11 @@ describe('useSubmissionEdit', () => {
   });
 
   it('records a plain error without raising a conflict', async () => {
-    vi.mocked(requestSubmissionUpdate).mockResolvedValue({ kind: 'error', message: 'Server down' });
+    vi.mocked(requestSubmissionUpdate).mockResolvedValue({
+      kind: 'error',
+      message: 'Server down',
+      fieldErrors: { 'die.note': 'Note is required' },
+    });
     const { result } = renderHook(() => useSubmissionEdit(submission, vi.fn()));
 
     act(() => result.current.setEditReason('Why'));
@@ -114,6 +118,7 @@ describe('useSubmissionEdit', () => {
 
     expect(result.current.conflict).toBeNull();
     expect(result.current.error).toBe('Server down');
+    expect(result.current.fieldErrors).toEqual({ 'die.note': 'Note is required' });
   });
 
   it('does nothing on overwrite or reload when there is no conflict', async () => {

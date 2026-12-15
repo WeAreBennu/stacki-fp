@@ -113,6 +113,7 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
               submission={{ ...detail, form_data: edit.formData }}
               editable
               schema={schema}
+              errors={edit.fieldErrors}
               onFieldChange={edit.updateFormField}
               onAnswersChange={edit.setFormData}
             />

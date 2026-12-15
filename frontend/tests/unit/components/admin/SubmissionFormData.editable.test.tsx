@@ -136,4 +136,11 @@ describe('SubmissionFormData editable mode', () => {
     expect(screen.queryByText('Hidden step')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Extra')).not.toBeInTheDocument();
   });
+
+  it('shows a refused answer next to its field', () => {
+    render(<SubmissionFormData submission={submission} editable schema={schema} errors={{ 'die.note': 'Note is required' }} />);
+    expect(screen.getByText('Note is required')).toBeInTheDocument();
+    expect(screen.getByLabelText('Note')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Count')).toHaveAttribute('aria-invalid', 'false');
+  });
 });
