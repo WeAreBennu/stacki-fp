@@ -22,8 +22,16 @@ interface Props {
   submission: CustomerSubmission;
 }
 
+const WAFER_IDS_EDIT_PROMPT = 'Add Wafer IDs for Wafer Prep:\n';
+
+function needsWaferIds(formData: Record<string, unknown>): boolean {
+  const waferPrep = formData.waferPrep as Record<string, unknown> | undefined;
+  const ids = waferPrep?.ids as Record<string, unknown> | undefined;
+  return ids?.ids_known === 'no';
+}
+
 export function SubmissionDetailView({ submission }: Props) {
-  const [requestingEdit, setRequestingEdit] = useState(false);
+  const [editRequestInitialMessage, setEditRequestInitialMessage] = useState<string | null>(null);
   const [editRequestsRefresh, setEditRequestsRefresh] = useState(0);
   const { open: openPdf, opening: openingPdf, error: pdfError } = useSubmissionPdfOpen(submission.reference);
 
@@ -67,12 +75,27 @@ export function SubmissionDetailView({ submission }: Props) {
           {duplicate.duplicating ? 'Creating draft...' : 'Duplicate'}
         </button>
         {submission.status === 'submitted' && (
-          <button type="button" onClick={() => setRequestingEdit(true)} className={outlineButton}>
+          <button type="button" onClick={() => setEditRequestInitialMessage('')} className={outlineButton}>
             <MessageSquarePlus aria-hidden="true" />
             Request an edit
           </button>
         )}
       </div>
+
+      {submission.status === 'submitted' && needsWaferIds(submission.form_data) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-4 py-3 text-sm">
+          <p className="text-foreground">
+            Wafer IDs were not known at submission. Send them to QP to add them to this build sheet.
+          </p>
+          <button
+            type="button"
+            onClick={() => setEditRequestInitialMessage(WAFER_IDS_EDIT_PROMPT)}
+            className={outlineButton}
+          >
+            Add Wafer IDs
+          </button>
+        </div>
+      )}
 
       <p className="text-sm text-muted-foreground">
         {submission.status === 'submitted'
@@ -94,11 +117,12 @@ export function SubmissionDetailView({ submission }: Props) {
         <ReplaceDraftDialog onReplace={duplicate.replace} onCancel={duplicate.cancelReplace} />
       )}
 
-      {requestingEdit && (
+      {editRequestInitialMessage !== null && (
         <RequestEditDialog
           reference={submission.reference}
+          initialMessage={editRequestInitialMessage}
           onClose={() => {
-            setRequestingEdit(false);
+            setEditRequestInitialMessage(null);
             setEditRequestsRefresh((n) => n + 1);
           }}
         />

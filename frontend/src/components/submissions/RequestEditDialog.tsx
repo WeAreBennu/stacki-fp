@@ -11,11 +11,12 @@ import { useRequestEdit } from '@/lib/editRequests/useRequestEdit';
 
 interface RequestEditDialogProps {
   reference: string;
+  initialMessage?: string;
   onClose: () => void;
 }
 
-export function RequestEditDialog({ reference, onClose }: RequestEditDialogProps) {
-  const edit = useRequestEdit(reference);
+export function RequestEditDialog({ reference, initialMessage, onClose }: RequestEditDialogProps) {
+  const edit = useRequestEdit(reference, initialMessage);
 
   // The dialog's `open` prop is a literal `true` (controlled by the parent
   // rendering it or not), so the library only ever calls this to close it.

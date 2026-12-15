@@ -31,7 +31,10 @@ export const waferPrep: ModuleSeed = {
       id: 'ids',
       title: 'Wafer IDs',
       fields: [
-        yesNo('ids_known', 'Wafer IDs known yet?'),
+        yesNo('ids_known', 'Wafer IDs known yet?', {
+          helpText:
+            'If you do not know Wafer IDs yet, select No. You can add them after submission by requesting an edit or asking QP to update this build sheet.',
+        }),
         group('wafers', 'Wafers', [text('wafer_id', 'Wafer ID'), text('lot_number', 'Lot number')], {
           showIf: when('ids.ids_known', 'yes'),
           rowToggles: [{ id: 'same_lot', label: 'Same lot number for all wafers', childId: 'lot_number', mode: 'shared' }],

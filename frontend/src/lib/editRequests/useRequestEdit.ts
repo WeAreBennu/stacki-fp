@@ -4,9 +4,9 @@
 import { useState } from 'react';
 import { authFetch } from '@/lib/db/authFetch';
 
-export function useRequestEdit(reference: string) {
+export function useRequestEdit(reference: string, initialMessage = '') {
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(initialMessage);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -38,7 +38,7 @@ export function useRequestEdit(reference: string) {
 
   const reset = () => {
     setOpen(false);
-    setMessage('');
+    setMessage(initialMessage);
     setError(null);
     setSubmitted(false);
   };
