@@ -104,12 +104,17 @@ export function FieldRenderer({
     choices.cleared ? optionsNoticeId : '',
   ].filter(Boolean).join(' ') || undefined;
   const invalid = !!error || notices.some((notice) => notice.severity !== 'warning');
+  const showInvalid = invalid && !unsure;
+  const wrapperProps = {
+    className: cn(fieldStack, showInvalid && 'rounded-md border border-destructive/40 bg-destructive/5 p-3'),
+    'data-invalid': showInvalid ? 'true' : undefined,
+  };
   const fieldNotices = <FieldNotices id={noticesId} results={notices} onAction={onRuleAction} />;
 
   // A group renders its own fieldset, legend and rows.
   if (field.type === 'group') {
     return (
-      <div className={fieldStack}>
+      <div {...wrapperProps}>
       <GroupField
         field={field}
         value={value}
@@ -154,7 +159,7 @@ export function FieldRenderer({
   );
 
   return (
-    <div className={fieldStack}>
+    <div {...wrapperProps}>
       {isGroup ? (
         <fieldset className={fieldsetClass} aria-describedby={describedBy}>
           <legend className={cn('mb-0 p-0', fieldLabel)}>
@@ -285,6 +290,7 @@ export function FieldRenderer({
                 id={field.id}
                 checked={!!displayValue}
                 onCheckedChange={onChange}
+                aria-invalid={invalid || undefined}
                 aria-describedby={describedBy}
                 disabled={readOnly}
               />
@@ -313,6 +319,7 @@ export function FieldRenderer({
             value={displayValue}
             onChange={onChange}
             formId={context.formId}
+            invalid={invalid}
             disabled={readOnly || uploadsDisabled}
             disabledReason={uploadsDisabled ? uploadsDisabledReason : undefined}
           />
