@@ -28,7 +28,7 @@ export function useFlowNavigation({
   const goNext = () => {
     const next = nextPosition(order, current);
     if (!next) return;
-    const carried = carryOverProjectName(answers, next.section);
+    const carried = carryOverProjectName(answers, next.section, modules);
     if (carried !== answers) setAnswers(carried);
     setPosition(next);
   };
@@ -39,7 +39,7 @@ export function useFlowNavigation({
   };
 
   const jump = (path: SectionPath) => {
-    const carried = carryOverProjectName(answers, path);
+    const carried = carryOverProjectName(answers, path, modules);
     if (carried !== answers) setAnswers(carried);
     setPosition({ section: path, step: 0 });
   };
@@ -51,7 +51,7 @@ export function useFlowNavigation({
     const [first] = resolveFlow(BUILD_SHEET_FLOW, modules, next).filter(
       (s) => s.build?.id === build.id,
     );
-    setAnswers(carryOverProjectName(next, first.path));
+    setAnswers(carryOverProjectName(next, first.path, modules));
     setPosition({ section: first.path, step: 0 });
   };
 

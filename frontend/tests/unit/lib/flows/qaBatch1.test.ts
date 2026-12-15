@@ -3,10 +3,10 @@ import { emptyAnswers } from '@/lib/flows/answers';
 import { addBuild, setWaferPrep } from '@/lib/flows/builds';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { carryOverProjectName } from '@/lib/flows/projectNamePrefill';
-import type { FormField } from '@/lib/forms/types';
+import type { FormField, FormStep } from '@/lib/forms/types';
 import { filledBuild, filledOrder, modules, submit, um, withModule } from './qpSheets/sheetFixtures';
 import { useFlowNavigation } from '@/components/flows/useFlowNavigation';
-import type { FlowAnswers, FlowPosition } from '@/lib/flows/types';
+import type { FlowAnswers, FlowPosition, ModuleSchemas } from '@/lib/flows/types';
 
 const moduleBySlug = new Map(BUILD_SHEET_MODULES.map((m) => [m.slug, m]));
 
@@ -85,13 +85,13 @@ describe('#278 carryOverProjectName', () => {
     answers = addBuild(answers, 'bgaFcCob');
 
     const [std, om, bga] = answers.builds;
-    const afterStd = carryOverProjectName(answers, `build:${std.id}:dieInfo`);
+    const afterStd = carryOverProjectName(answers, `build:${std.id}:dieInfo`, modules);
     expect(afterStd.builds[0].modules.package?.package?.project_name).toBe('Alpha-42');
 
-    const afterOm = carryOverProjectName(afterStd, `build:${om.id}:package`);
+    const afterOm = carryOverProjectName(afterStd, `build:${om.id}:package`, modules);
     expect(afterOm.builds[1].modules.package?.package?.project_name).toBe('Alpha-42');
 
-    const afterBga = carryOverProjectName(afterOm, `build:${bga.id}:assemblyType`);
+    const afterBga = carryOverProjectName(afterOm, `build:${bga.id}:assemblyType`, modules);
     expect(afterBga.builds[2].modules.assemblyType?.assembly?.project_name).toBe('Alpha-42');
   });
 
@@ -106,7 +106,7 @@ describe('#278 carryOverProjectName', () => {
       ),
     };
 
-    const next = carryOverProjectName(answers, `build:${second.id}:dieInfo`);
+    const next = carryOverProjectName(answers, `build:${second.id}:dieInfo`, modules);
     expect(next.builds[1].modules.package?.package?.project_name).toBe('Build-One');
   });
 
@@ -120,17 +120,44 @@ describe('#278 carryOverProjectName', () => {
       builds: [{ ...build, modules: { package: { package: { project_name: 'Custom-Device' } } } }],
     };
 
-    const next = carryOverProjectName(answers, `build:${build.id}:package`);
+    const next = carryOverProjectName(answers, `build:${build.id}:package`, modules);
     expect(next).toBe(answers);
     expect(next.builds[0].modules.package?.package?.project_name).toBe('Custom-Device');
   });
 
   it('does nothing for non-build sections, unknown builds, or when no earlier project name exists', () => {
     const answers = addBuild(emptyAnswers(), 'standard');
-    expect(carryOverProjectName(answers, 'start')).toBe(answers);
-    expect(carryOverProjectName(answers, 'build:missing:dieInfo')).toBe(answers);
-    expect(carryOverProjectName(answers, 'build:malformed' as never)).toBe(answers);
-    expect(carryOverProjectName(answers, `build:${answers.builds[0].id}:dieInfo`)).toBe(answers);
+    expect(carryOverProjectName(answers, 'start', modules)).toBe(answers);
+    expect(carryOverProjectName(answers, 'build:missing:dieInfo', modules)).toBe(answers);
+    expect(carryOverProjectName(answers, 'build:malformed' as never, modules)).toBe(answers);
+    expect(carryOverProjectName(answers, `build:${answers.builds[0].id}:dieInfo`, modules)).toBe(answers);
+  });
+
+  describe('when the target module has no active Project name field', () => {
+    const withPackageStep = (change: (step: FormStep) => FormStep): ModuleSchemas => ({
+      ...modules,
+      'standard-package': {
+        ...modules['standard-package'],
+        steps: modules['standard-package'].steps.map((s) => (s.id === 'package' ? change(s) : s)),
+      },
+    });
+    const { 'standard-package': _omitted, ...withoutPackageModule } = modules;
+
+    it.each<[string, ModuleSchemas]>([
+      ['field removed', withPackageStep((s) => ({ ...s, fields: s.fields.filter((f) => f.id !== 'project_name') }))],
+      ['field disabled', withPackageStep((s) => ({
+        ...s, fields: s.fields.map((f) => (f.id === 'project_name' ? { ...f, disabled: true } : f)),
+      }))],
+      ['step disabled', withPackageStep((s) => ({ ...s, disabled: true }))],
+      ['module not loaded', withoutPackageModule],
+    ])('returns the answers unchanged: %s', (_case, loaded) => {
+      const prepped = { ...setWaferPrep(emptyAnswers(), true), waferPrep: { wafer: { project_name: 'Alpha-42' } } };
+      const answers = addBuild(prepped, 'standard');
+      const section = `build:${answers.builds[0].id}:dieInfo` as const;
+
+      expect(carryOverProjectName(answers, section, modules)).not.toBe(answers);
+      expect(carryOverProjectName(answers, section, loaded)).toBe(answers);
+    });
   });
 
   it('carries Project name during useFlowNavigation goNext, jump, and addAndOpen', () => {
