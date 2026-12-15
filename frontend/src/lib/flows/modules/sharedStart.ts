@@ -19,6 +19,7 @@ export const sharedStart: ModuleSeed = {
         text('company_name', 'Company', optional),
         longText('company_address', 'Company address', optional),
         text('company_phone', 'Company phone', { type: 'tel', ...optional }),
+        email('company_email', 'Company email', optional),
         // From the user's own account (#125, #222); stored as entered.
         text('your_name', 'Your name', optional),
         email('your_email', 'Your email', optional),
@@ -60,7 +61,9 @@ export const sharedStart: ModuleSeed = {
           opt('standard', 'Standard'),
           opt('expedite', 'Expedite'),
           opt('premium', 'Premium'),
-        ]),
+        ], {
+          helpText: 'See your quote for delivery cycle time.',
+        }),
         yesNo('partial_shipments', 'OK to ship partial orders?'),
       ],
     },

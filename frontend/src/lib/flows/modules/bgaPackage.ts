@@ -4,7 +4,7 @@
 // Project name and assembly type live in bga-assembly-type; bumps in flip chip.
 import type { ModuleSeed } from '../types';
 import { count, length, opt, optional, radio, text, upload, when, yesNo } from './fields';
-import { firstArticleFields } from './packageParts';
+import { firstArticleFields, totalDieRequired } from './packageParts';
 
 const bga = when('package.package_type', 'bga');
 const cob = when('package.package_type', 'cob');
@@ -42,6 +42,7 @@ export const bgaPackage: ModuleSeed = {
         count('die_per_package', 'Die per package'),
         count('connection_count', 'Bump or wire count'),
         count('package_quantity', 'Quantity'),
+        totalDieRequired(),
         text('package_description', 'Package description'),
         yesNo('photos', 'Photos during assembly?'),
         ...firstArticleFields('package'),

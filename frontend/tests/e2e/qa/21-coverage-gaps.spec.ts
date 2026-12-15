@@ -91,6 +91,9 @@ test.describe('21. Deleting a form', () => {
     expect((await api('dev1', 'DELETE', `/api/forms/${ids.api}`)).status()).toBe(204);
     const page = await as('dev1');
     await page.goto('/dev/forms');
+    await page.getByRole('tab', { name: 'Modules' }).click();
+    // The list has loaded once a seeded module shows.
+    await expect(page.getByRole('tabpanel').getByText('Start', { exact: true }).first()).toBeVisible();
     await expect(page.getByText(`${MARK} revisions`, { exact: true })).toHaveCount(0);
   });
 

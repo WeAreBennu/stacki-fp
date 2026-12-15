@@ -1,6 +1,6 @@
 // Marking, shared by every build type (board: Marking module).
 import type { ModuleSeed } from '../types';
-import { anyOf, longText, opt, optional, radio, text, upload, when, yesNo } from './fields';
+import { anyOf, opt, optional, radio, text, upload, when, yesNo } from './fields';
 
 const marked = when('marking.marking_type', 'none', 'neq');
 const artwork = anyOf(when('marking.marking_type', 'pad_print'), when('marking.marking_type', 'laser'));
@@ -28,12 +28,18 @@ export const marking: ModuleSeed = {
         }),
         upload('artwork', 'Artwork (PDF, Word or text)', { accept: '.pdf,.doc,.docx,.txt', showIf: artwork }),
         text('marking_text', 'Marking text', { ...optional, showIf: artwork }),
-        longText('pin1_orientation', 'Pin 1 corner and how the marking sits relative to it', { showIf: marked }),
+        {
+          id: 'pin1_orientation',
+          type: 'pin1_orientation',
+          label: 'Pin 1 corner and how the marking sits relative to it',
+          validation: { required: true },
+          showIf: marked,
+        },
         yesNo('serialization', 'Serialization?', {
           helpText: '(MAY INCREASE MARKING COSTS/LEADTIME)',
           showIf: marked,
         }),
-        text('serialization_description', 'Describe the serialization', {
+        text('serialization_description', 'Please describe and define the starting serial number.', {
           showIf: when('marking.serialization', 'yes'),
         }),
       ],

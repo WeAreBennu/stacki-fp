@@ -49,12 +49,17 @@ const qaProjects = [
   },
 ];
 
+// A full QA pass takes about 15 minutes. Past this the suite stops and reports,
+// so a stuck run never uses up the CI job before the report and the build.
+const QA_LIMIT_MS = 25 * 60_000;
+
 export default defineConfig({
   testDir: './tests/e2e',
   testIgnore: ['**/qa/**'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  globalTimeout: QA && process.env.CI ? QA_LIMIT_MS : undefined,
   workers: process.env.CI ? 1 : QA ? 4 : undefined,
   reporter: QA ? [['list'], ['html', { open: 'never' }]] : 'html',
 

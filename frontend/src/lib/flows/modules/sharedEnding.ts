@@ -36,6 +36,7 @@ export const sharedEnding: ModuleSeed = {
           opt('customer_label', 'Customer label'), opt('pickup', 'Pickup'),
         ]),
         text('account_number', 'Account number', {
+          helpText: 'If no account number is provided, QP will contact you for a prepaid shipping label.',
           showIf: when('shipping.shipping_method', ACCOUNT_CARRIERS, 'in'),
         }),
         upload('label_file', 'Shipping label (PDF)', {
@@ -51,6 +52,7 @@ export const sharedEnding: ModuleSeed = {
           count('split_quantity', 'Quantity'),
           select('split_carrier', 'Carrier', SPLIT_CARRIERS),
           text('split_account_number', 'Account number', {
+            helpText: 'If no account number is provided, QP will contact you for a prepaid shipping label.',
             showIf: when('row.split_carrier', ACCOUNT_CARRIERS, 'in'),
           }),
         ], {
@@ -58,6 +60,10 @@ export const sharedEnding: ModuleSeed = {
           showIf: when('shipping.multiple_addresses', 'yes'),
         }),
         yesNo('excess_elsewhere', 'Excess materials to a different address?', { showIf: shipped }),
+        text('excess_which_address', 'Which shipping address should receive excess materials?', {
+          helpText: 'Identify which of the shipping addresses above should receive excess materials.',
+          showIf: [...when('shipping.multiple_addresses', 'yes'), ...when('shipping.excess_elsewhere', 'no')],
+        }),
         longText('excess_address', 'Excess materials address', { showIf: when('shipping.excess_elsewhere', 'yes') }),
         text('notice_emails', 'Shipping notice emails', optional),
       ],

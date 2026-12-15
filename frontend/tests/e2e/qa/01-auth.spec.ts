@@ -4,7 +4,7 @@ import { ACCOUNTS } from './support/accounts';
 import { authUserExists } from './support/db';
 import { APP_URL, RUN_ID } from './support/env';
 import { hasSessionCookie, passwordGrant } from './support/auth';
-import { expect, expectLoginRedirect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
+import { CLIENT_HOME, expect, expectLoginRedirect, test, waitForAccessCheck, waitForHydration } from './support/fixtures';
 import { loginWithPassword } from './support/login';
 
 test.describe('1. Auth (#67)', () => {
@@ -12,8 +12,9 @@ test.describe('1. Auth (#67)', () => {
     for (const key of ['dev1', 'admin1', 'client1'] as const) {
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
-      const home = { client1: /\/forms$/, admin1: /\/admin\/users$/, dev1: /\/admin$/ }[key];
-      await expect(page).toHaveURL(home);
+      const home = { client1: CLIENT_HOME, admin1: /\/admin\/users$/, dev1: /\/admin$/ }[key];
+      await loginWithPassword(page, ACCOUNTS[key]);
+      await expect(page).toHaveURL(home, { timeout: 20_000 });
       await waitForAccessCheck(page);
       await ctx.close();
     }
@@ -61,6 +62,8 @@ test.describe('1. Auth (#67)', () => {
     const page = await fresh('dev2');
     await page.goto('/admin');
     await waitForAccessCheck(page);
+    // Sign out is a React island: a click before it hydrates does nothing.
+    await waitForHydration(page);
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/auth\/login$/);
     expect(await hasSessionCookie(page.context())).toBe(false);

@@ -2,7 +2,7 @@
 // delete companies on /admin/companies (slug URLs, never ids). A company in
 // use cannot be deleted; a deactivated one is hidden from the user pickers.
 // A new build sheet starts with the company name, address and phone filled
-// in; an existing draft is never changed. Needs the seeded QA companies
+// in; an existing draft keeps what it saved and gets the rest. Needs the seeded QA companies
 // (scripts/seed-qa-users.ts) and build sheet modules.
 
 import type { Page } from '@playwright/test';
@@ -36,7 +36,7 @@ async function go(page: Page, path: string) {
 async function openContacts(page: Page) {
   await go(page, '/forms/build-sheet');
   await page.getByRole('navigation', { name: 'Build sheet sections' }).getByRole('button', { name: /^Start,/ }).click();
-  await expect(page.getByRole('heading', { name: /Contacts/, level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Contacts', level: 3 })).toBeVisible();
 }
 
 test.describe('27. Companies', () => {
@@ -46,6 +46,7 @@ test.describe('27. Companies', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Companies' })).toBeVisible();
     expect(await axeViolations(page, 'main')).toEqual([]);
     await page.getByRole('button', { name: 'Add company' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add company' })).toBeVisible();
     expect(await axeViolations(page, '[role="dialog"]')).toEqual([]);
     await page.keyboard.press('Escape');
 
@@ -77,6 +78,7 @@ test.describe('27. Companies', () => {
   test('a deactivated company is not offered when creating a user', async ({ as }) => {
     const page = await as('admin1');
     await go(page, '/admin/users');
+    await expect(page.getByText('Loading users...')).toHaveCount(0);
     await page.getByRole('button', { name: 'Create user' }).click();
     const company = page.getByRole('dialog', { name: 'Create user' }).getByRole('combobox', { name: /^Company/ });
     await expect(company.getByRole('option', { name: 'Acme Semiconductor' })).toHaveCount(1);
@@ -97,13 +99,13 @@ test.describe('27. Companies', () => {
     await expect(page.getByRole('textbox', { name: 'Company phone' })).toHaveValue('+1 512 555 0100');
   });
 
-  test('an existing draft keeps its own header values', async ({ fresh }) => {
+  test('an existing draft keeps its saved header values and gets the missing ones', async ({ fresh }) => {
     const { pins } = await latestModules();
     const data = { ...emptyAnswers(), start: { contacts: { company_name: 'Acme (as typed)' } } };
     await putDraft(formId, data, pins, { section: 'start', step: 0 });
     const page = await fresh('client1');
     await openContacts(page);
     await expect(page.getByRole('textbox', { name: 'Company', exact: true })).toHaveValue('Acme (as typed)');
-    await expect(page.getByRole('textbox', { name: 'Company phone' })).toHaveValue('');
+    await expect(page.getByRole('textbox', { name: 'Company phone' })).toHaveValue('+1 512 555 0100');
   });
 });

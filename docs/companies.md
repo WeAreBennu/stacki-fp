@@ -110,18 +110,19 @@ The Submissions section shows the latest five and links
 
 ## Build sheet header prefill
 
-The Contacts step of the shared-start module has three optional fields:
-Company, Company address and Company phone. When a user opens the build
-sheet and has no draft yet, `frontend/src/lib/flows/headerPrefill.ts` fills
-them from the user's company: the name, the billing address (the shipping
-address when there is no billing one) and the main phone. Only the fields
-present in the pinned module revision are filled.
+The Contacts step of the shared-start module has four optional fields:
+Company, Company address, Company phone and Company email. Each time a user
+opens the build sheet, `frontend/src/lib/flows/headerPrefill.ts` fills them
+from the user's company: the name, the billing address (the shipping address
+when there is no billing one), the main phone and the main contact email. Only
+the fields present in the pinned module revision are filled.
 
-- An existing draft is never changed: the prefill runs only when there is no
-  draft.
+- On an existing draft only fields with no saved answer are filled, so
+  details added to the company after the draft was started still arrive. A
+  field the client typed in or emptied is never changed.
 - The values are ordinary answers: the client may change them, and they are
   stored on the draft and the submission as entered. Editing the company
-  later never changes a draft or a submission.
+  later never changes an answer already saved.
 - Your phone (#125): the user's own phone from My account fills "Your
   phone", the field right after Company phone.
 - Secondary contact (#125, #199): the first secondary contact (name, email,
@@ -157,9 +158,9 @@ address on a profile.
 - RLS: the columns follow the profiles row policies, so a client reads only
   their own (staff read every profile). A trigger refuses a change to them
   from any signed-in session, so the audited route is the only writer.
-- The header prefill (above) reads them on a new draft only. The values are
-  stored on the draft and the submission as entered; editing the account
-  later never changes either.
+- The header prefill (above) reads them when a draft is opened. The values
+  are stored on the draft and the submission as entered; editing the account
+  later never changes an answer already saved.
 
 ### Save these changes to my account
 

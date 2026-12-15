@@ -1,6 +1,8 @@
 // Checks that a submitted value uses only the choices a field offers:
-// select/radio/checkbox options, and the units of a unit field.
+// select/radio/checkbox options, the units of a unit field, and the corners
+// and rotations of a Pin 1 field (a partial pick is fine here: drafts hold it).
 
+import { isPin1Selection } from './pin1Orientation';
 import type { FormField } from './types';
 
 export function checkOptionMembership(
@@ -18,6 +20,11 @@ export function checkOptionMembership(
       errors[key] = `${field.label} has an invalid value`;
       return;
     }
+  }
+
+  if (field.type === 'pin1_orientation' && !isPin1Selection(value)) {
+    errors[key] = `${field.label} has an invalid value`;
+    return;
   }
 
   if (field.type === 'unit' && typeof value === 'object' && (value as { unit?: unknown }).unit !== undefined) {
