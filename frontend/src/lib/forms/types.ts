@@ -21,7 +21,8 @@ export type FieldType =
   | 'file'
   | 'unit' // number + unit dropdown (e.g., "10 mm")
   | 'group' // repeatable rows of child fields (see children/minRows/maxRows)
-  | 'info'; // content only (#122): label as title, help as body; holds no answer
+  | 'info' // content only (#122): label as title, help as body; holds no answer
+  | 'pin1_orientation'; // visual 4-corner Pin 1 + marking orientation (#283)
 
 export type ComparisonOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'contains' | 'regex';
 

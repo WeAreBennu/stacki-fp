@@ -10,6 +10,7 @@ import type { FormField, EvaluationContext } from '@/lib/forms/types';
 import { computeCalculatedField, sameCalculatedValue, type CalculatedValue } from '@/lib/forms/calculatedField';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
 import { UnitConverter } from './UnitConverter';
+import { Pin1OrientationField } from './Pin1OrientationField';
 import { FileUploadField } from './FileUploadField';
 import { GroupField } from './GroupField';
 import type { ToggleState } from '@/lib/forms/groupToggles';
@@ -137,11 +138,11 @@ export function FieldRenderer({
   // A linked field shows its source value and is read-only, like a calculated one.
   const displayValue = isLinked ? activeLink.value : field.calculate ? calculatedValue : value;
 
-  // radio and multi-option checkbox fields render several inputs for one
+  // radio, multi-option checkbox and Pin 1 fields render several inputs for one
   // logical question - a top-level <label htmlFor> pointing at field.id
   // doesn't associate with anything (no single element has that id), which
   // is invisible to screen readers. A fieldset/legend groups them properly.
-  const isGroup = field.type === 'radio' || isCheckboxGroup(field);
+  const isGroup = field.type === 'radio' || field.type === 'pin1_orientation' || isCheckboxGroup(field);
 
   const helpLines = (
     <>
@@ -321,6 +322,17 @@ export function FieldRenderer({
             invalid={invalid}
             disabled={readOnly || uploadsDisabled}
             disabledReason={uploadsDisabled ? uploadsDisabledReason : undefined}
+          />
+        );
+
+      case 'pin1_orientation':
+        return (
+          <Pin1OrientationField
+            id={field.id}
+            value={displayValue}
+            onChange={onChange}
+            disabled={readOnly}
+            invalid={invalid}
           />
         );
 
