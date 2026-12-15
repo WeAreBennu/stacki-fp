@@ -36,6 +36,11 @@ const qaSetup = {
   testIgnore: [],
 };
 
+// A jump between sections scrolls smoothly, and WebKit can land a click while the
+// page still moves, so it misses its button. Reduced motion jumps at once. The
+// `qa` project keeps the animation.
+const STILL_PAGE = { contextOptions: { reducedMotion: 'reduce' as const } };
+
 const qaBrowserProjects = [
   qaSetup,
   ...[
@@ -52,7 +57,7 @@ const qaBrowserProjects = [
     fullyParallel: false,
     timeout: 90_000,
     expect: { timeout: 15_000 },
-    use: { ...device, trace: 'retain-on-failure' as const },
+    use: { ...device, ...STILL_PAGE, trace: 'retain-on-failure' as const },
   })),
 ];
 
