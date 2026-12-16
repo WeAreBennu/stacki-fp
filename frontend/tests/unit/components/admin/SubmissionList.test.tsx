@@ -446,6 +446,49 @@ describe('SubmissionList', () => {
       })
     );
   });
+
+  it('disables bulk selection for live drafts and excludes them from select-all', async () => {
+    const liveDraft = {
+      ...mockSubmissions[0],
+      id: 'draft-0001-0000-0000-000000000000',
+      status: 'draft',
+      is_live_draft: true,
+      user_email: 'drafter@example.com',
+    };
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        submissions: [liveDraft, mockSubmissions[0]],
+        total: 2,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      }),
+    });
+
+    const user = userEvent.setup();
+    render(<SubmissionList />);
+
+    await waitFor(() => expect(screen.getByText('drafter@example.com')).toBeInTheDocument());
+
+    const draftCheckbox = screen.getByRole('checkbox', { name: /select submission draft-00/i });
+    expect(draftCheckbox).toBeDisabled();
+
+    await user.click(screen.getByRole('checkbox', { name: /select all on this page/i }));
+    expect(screen.getByText(/1 submission selected/i)).toBeInTheDocument();
+  });
+
+  it('links directly to the build sheet form and personal submissions from the header', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({ submissions: [], total: 0, page: 1, limit: 50, totalPages: 0 }),
+    });
+
+    render(<SubmissionList />);
+
+    expect(await screen.findByRole('link', { name: /new build sheet/i })).toHaveAttribute('href', '/forms');
+    expect(screen.getByRole('link', { name: /my submissions/i })).toHaveAttribute('href', '/submissions');
+  });
 });
 
 describe('SubmissionList status from the URL', () => {

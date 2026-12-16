@@ -16,9 +16,9 @@ const SLUGS = [
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);
 
-// Slugs superseded by 20261215132000_premium_wafer_arrival_notice are
-// verified in premiumWaferArrivalMigration.test.ts.
-const SUPERSEDED = new Set(['wafer-prep']);
+// Republished later; checked in quoteStageOptionalFieldsMigration.test.ts and
+// premiumWaferArrivalMigration.test.ts.
+const SUPERSEDED = new Set(['shared-start', 'wafer-prep', 'shared-ending']);
 const ACTIVE_SLUGS = SLUGS.filter((slug) => !SUPERSEDED.has(slug));
 
 describe(MIGRATION, () => {

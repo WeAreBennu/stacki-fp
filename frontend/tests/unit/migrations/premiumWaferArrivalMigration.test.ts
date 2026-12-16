@@ -7,7 +7,7 @@ import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { updateFormSchemaInput } from '@/lib/forms/validation';
 import { migratedModules } from './bgaMigrationRows';
 
-const MIGRATION = '20261215132000_premium_wafer_arrival_notice';
+const MIGRATION = '20261216122000_premium_wafer_arrival_notice';
 const SLUGS = ['wafer-prep'];
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);

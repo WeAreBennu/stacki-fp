@@ -11,6 +11,7 @@ export const SHARED_SOURCE_FORMS: SourceFormMapping = {
     contacts: [evidenced(ALL, E.header)],
     order: [inferred(ALL, E.header)],
     delivery: [evidenced(['FM013'], E.sheet2), inferred(['FM015', 'FM046', 'FM183'], E.header)],
+    measurements: [inferred(ALL, E.defaultUnit)],
   },
   'furnished-materials': {
     materials: [inferred(ASSEMBLY, E.board)],

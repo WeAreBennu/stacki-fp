@@ -229,4 +229,42 @@ describe('SubmissionHistoryList', () => {
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(3));
     expect((global.fetch as any).mock.calls[2][0]).not.toContain('status=');
   });
+
+  it('offers a draft status filter and resumes live drafts on click', async () => {
+    const draftRow = {
+      ...mockSubmission,
+      id: 'draft-1',
+      reference: '',
+      status: 'draft',
+      is_live_draft: true,
+      resume_href: '/forms/build-sheet',
+    };
+    mockFetchOnce({ submissions: [draftRow], total: 1, page: 1, limit: 50, totalPages: 1 });
+    render(<SubmissionHistoryList />);
+
+    const continueLink = await screen.findByRole('link', { name: 'Continue' });
+    expect(continueLink).toHaveAttribute('href', '/forms/build-sheet');
+    await userEvent.click(continueLink.closest('tr') as HTMLTableRowElement);
+    expect(window.location.href).toBe('/forms/build-sheet');
+
+    mockFetchOnce({ submissions: [], total: 0, page: 1, limit: 50, totalPages: 0 });
+    await userEvent.click(screen.getByRole('button', { name: 'draft' }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
+    expect((global.fetch as any).mock.calls[1][0]).toContain('status=draft');
+  });
+
+  it('falls back to /forms when a live draft omits resume_href', async () => {
+    const draftRow = {
+      ...mockSubmission,
+      id: 'draft-2',
+      reference: '',
+      status: 'draft',
+      is_live_draft: true,
+    };
+    mockFetchOnce({ submissions: [draftRow], total: 1, page: 1, limit: 50, totalPages: 1 });
+    render(<SubmissionHistoryList />);
+
+    const continueLink = await screen.findByRole('link', { name: 'Continue' });
+    expect(continueLink).toHaveAttribute('href', '/forms');
+  });
 });

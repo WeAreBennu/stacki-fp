@@ -60,7 +60,26 @@ bun run scripts/seed-build-sheet-modules.ts
 
 # 3. Run the QA E2E suite (from frontend/)
 bun run test:e2e:qa
+
+# 4. Run the core customer specs in Firefox, WebKit and on two phones
+bun run test:e2e:qa:browsers
+
+# Just one of them
+PW_QA=browsers bunx playwright test --project=qa-mobile-safari
 ```
+
+Run steps 3 and 4 one after the other, never at the same time: both use client1's single build sheet draft.
+
+#### Browser and device coverage
+
+| Specs | Desktop Chrome | Firefox | Safari (WebKit) | Pixel 5 | iPhone 12 |
+| --- | --- | --- | --- | --- | --- |
+| Default E2E (`tests/e2e/*.spec.ts`) | `chromium` | `firefox` | `webkit` | `Mobile Chrome` | `Mobile Safari` |
+| Build sheet from first answer to submit (`13-build-sheet-flow`) | `qa` | `qa-firefox` | `qa-webkit` | `qa-mobile-chrome` | `qa-mobile-safari` |
+| Submission history, PDF in a new tab and its download fallback (`19-submission-history`) | `qa` | `qa-firefox` | `qa-webkit` | `qa-mobile-chrome` | `qa-mobile-safari` |
+| All other QA specs | `qa`, `qa-email-link` | no | no | no | no |
+
+The other QA specs check server rules, stored data and staff screens, which do not change with the browser, so running them five times would only add CI time. These are emulated phones: checks on real devices are part of UAT (#19).
 
 ### Accessibility Tests
 ```bash

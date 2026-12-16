@@ -3,6 +3,7 @@
 
 import type { APIRoute } from 'astro';
 import { getSubmission, updateSubmission, SubmissionConflictError } from '@/lib/submissions/submissionService';
+import { getDraftSubmission } from '@/lib/submissions/draftSubmissions';
 import { submissionIdSchema, updateSubmissionSchema } from '@/lib/submissions/validation';
 import { getFormSchema } from '@/lib/forms/formService';
 import { validateSubmission } from '@/lib/forms/submissionValidation';
@@ -66,6 +67,10 @@ async function flowViewOf(submission: Submission) {
   if (!submission.module_revisions) return null;
   try {
     const modules = await loadPinnedModules(submission.module_revisions);
+    if (submission.is_live_draft) {
+      const { flow_sections } = staffFlowView(modules, submission.form_data as FlowAnswers, { data: {}, version: 0 });
+      return { flow_sections };
+    }
     const internal = await getInternalData(createServerClient(), submission.id);
     return {
       ...staffFlowView(modules, submission.form_data as FlowAnswers, internal),
@@ -92,7 +97,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
 
   try {
     const validatedParams = submissionIdSchema.parse({ id: params.id });
-    const submission = await getSubmission(validatedParams.id);
+    const submission = (await getSubmission(validatedParams.id)) ?? (await getDraftSubmission(validatedParams.id));
 
     if (!submission) return notFound();
 

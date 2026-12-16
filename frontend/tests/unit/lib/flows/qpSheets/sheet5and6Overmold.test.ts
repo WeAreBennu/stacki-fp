@@ -45,9 +45,9 @@ describe('QP sheet 6: overmold QFN80 with die from a wafer', () => {
     });
   });
 
-  it('blocks FedEx without an account number', () => {
+  it('allows FedEx without an account number (prepaid label fallback)', () => {
     const order = qfn('waffle_pack', {});
     const ending = answer(order.ending, { 'shipping.shipping_method': 'fedex', 'shipping.account_number': undefined });
-    expect(submit({ ...order, ending }).errors).toEqual({ ending: { 'shipping.account_number': expect.any(String) } });
+    expect(submit({ ...order, ending }).errors).toEqual({});
   });
 });
