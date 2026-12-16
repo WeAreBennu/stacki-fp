@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 import { ListFetchError } from '@/components/admin/ListFetchError';
 import { DateField } from '@/components/ui/DateField';
 
-const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['submitted', 'under_review', 'approved', 'rejected'];
+const STATUS_FILTER_OPTIONS: SubmissionStatus[] = ['draft', 'submitted', 'under_review', 'approved', 'rejected'];
 export const PAGE_SIZE = 50;
 
 interface MineResponse {
@@ -239,26 +239,31 @@ export function SubmissionHistoryList({ notice }: SubmissionHistoryListProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {submissions.map((submission) => (
-                    <tr
-                      key={submission.id}
-                      className={cn(tr, 'cursor-pointer')}
-                      onClick={() => { window.location.href = `/submissions/${submission.reference}`; }}
-                    >
-                      <td className={cn(td, mono)}>{formatDocumentReference(submission)}</td>
-                      <td className={td}><StatusMark status={submission.status} /></td>
-                      <td className={cn(td, mono)}>{isoDate(submission.created_at)}</td>
-                      <td className={cn(td, 'text-right')}>
-                        <a
-                          href={`/submissions/${submission.reference}`}
-                          className={cn(outlineButton, 'h-8 px-2.5')}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          View
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
+                  {submissions.map((submission) => {
+                    const href = submission.is_live_draft
+                      ? (submission.resume_href ?? '/forms')
+                      : `/submissions/${submission.reference}`;
+                    return (
+                      <tr
+                        key={submission.id}
+                        className={cn(tr, 'cursor-pointer')}
+                        onClick={() => { window.location.href = href; }}
+                      >
+                        <td className={cn(td, mono)}>{formatDocumentReference(submission)}</td>
+                        <td className={td}><StatusMark status={submission.status} /></td>
+                        <td className={cn(td, mono)}>{isoDate(submission.created_at)}</td>
+                        <td className={cn(td, 'text-right')}>
+                          <a
+                            href={href}
+                            className={cn(outlineButton, 'h-8 px-2.5')}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {submission.is_live_draft ? 'Continue' : 'View'}
+                          </a>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

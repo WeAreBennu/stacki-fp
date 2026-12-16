@@ -206,4 +206,23 @@ describe('SubmissionEditDialog', () => {
       expect(screen.getByText(/unexpected error occurred/i)).toBeInTheDocument()
     );
   });
+
+  it('shows a read-only view without edit controls or PDF buttons for a live draft', () => {
+    const draft: SubmissionWithUser = {
+      ...submission,
+      id: 'draft-1',
+      status: 'draft',
+      is_live_draft: true,
+      version: 0,
+      reference: '',
+    };
+
+    render(<SubmissionEditDialog submission={draft} onClose={vi.fn()} onUpdated={vi.fn()} />);
+
+    expect(screen.getByText(/still a draft/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /download pdf/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/reason for this edit/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Close' }).length).toBeGreaterThan(0);
+  });
 });

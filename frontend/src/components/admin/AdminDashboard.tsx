@@ -4,9 +4,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { StatusMark } from '@/components/admin/StatusMark';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, Plus } from 'lucide-react';
 import { eyebrow, pageHeader, pageTitle } from '@/components/ui/traveler';
-import { alertDestructive, emptyBlock, linkButton, mono, outlineButton, smallButton, table, td, th, tr } from './adminStyles';
+import { alertDestructive, emptyBlock, linkButton, mono, outlineButton, primaryButton, smallButton, table, td, th, tr } from './adminStyles';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { loadDashboard, QUEUE_STATUSES, type DashboardData, type HealthStatus } from '@/lib/admin/dashboard';
 import { isoDate } from '@/lib/format/isoDate';
@@ -43,12 +43,18 @@ export function AdminDashboard() {
           <p className={eyebrow}>Admin · {isoDate(new Date())}</p>
           <h1 className={pageTitle}>Dashboard</h1>
         </div>
-        {data && (
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <span aria-hidden="true" className={cn('size-2 rounded-full', HEALTH[data.health].dot)} />
-            {HEALTH[data.health].label}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-4">
+          {data && (
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <span aria-hidden="true" className={cn('size-2 rounded-full', HEALTH[data.health].dot)} />
+              {HEALTH[data.health].label}
+            </p>
+          )}
+          <a href="/forms" className={primaryButton}>
+            <Plus aria-hidden="true" />
+            New build sheet
+          </a>
+        </div>
       </header>
 
       {error ? (
