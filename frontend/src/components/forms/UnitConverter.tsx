@@ -4,6 +4,7 @@
 
 import { Input } from '@/components/ui/input';
 import type { FormField } from '@/lib/forms/types';
+import { numberOf } from '@/lib/forms/unitValues';
 import { UnitSelect } from './UnitSelect';
 import { ConversionDisplay } from './ConversionDisplay';
 import { useUnitConversion } from './useUnitConversion';
@@ -16,7 +17,9 @@ interface UnitFieldValue {
 interface UnitConverterProps {
   field: FormField;
   value: UnitFieldValue | undefined;
-  onChange: (value: UnitFieldValue) => void;
+  onChange: (value: UnitFieldValue | undefined) => void;
+  // Shown while the field has no number and no unit picked on it.
+  defaultUnit?: string;
   error?: string;
   // Also invalid without an error of its own (a failing rule).
   invalid?: boolean;
@@ -25,12 +28,26 @@ interface UnitConverterProps {
   disabled?: boolean;
 }
 
-export function UnitConverter({ field, value, onChange, error, invalid, describedBy, disabled }: UnitConverterProps) {
+// A number saved without a unit keeps asking for one: the default must not
+// decide what an already entered number means.
+function shownValue(value: UnitFieldValue | undefined, defaultUnit = ''): UnitFieldValue {
+  if (!value) return { value: '', unit: defaultUnit };
+  return numberOf(value.value) !== null ? value : { ...value, unit: value.unit || defaultUnit };
+}
+
+export function UnitConverter({ field, value, onChange, defaultUnit, error, invalid, describedBy, disabled }: UnitConverterProps) {
   const units = field.units || [];
-  // No unit is preselected: the user always picks one (no guessing)
-  const current = value || { value: '', unit: '' };
-  const numericValue = current.value === '' || current.value === null ? null : Number(current.value);
+  // Without a default unit none is preselected: the user picks one (no guessing)
+  const current = shownValue(value, defaultUnit);
+  const numericValue = numberOf(current.value);
   const conversions = useUnitConversion(numericValue, current.unit, units);
+
+  // Emptying a field in the default unit clears the answer, so it follows the
+  // default again if that changes.
+  const changeNumber = (text: string) => {
+    if (text) return onChange({ ...current, value: Number(text) });
+    onChange(defaultUnit && current.unit === defaultUnit ? undefined : { ...current, value: '' });
+  };
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -38,7 +55,7 @@ export function UnitConverter({ field, value, onChange, error, invalid, describe
         <Input
           type="number"
           value={current.value}
-          onChange={e => onChange({ ...current, value: e.target.value ? Number(e.target.value) : '' })}
+          onChange={e => changeNumber(e.target.value)}
           placeholder="Value"
           aria-label={`${field.label} value`}
           disabled={disabled}

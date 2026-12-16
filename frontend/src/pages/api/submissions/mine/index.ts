@@ -5,6 +5,8 @@
 
 import type { APIRoute } from 'astro';
 import { listMySubmissions } from '@/lib/submissions/submissionService';
+import { listMyDraftSubmissions } from '@/lib/submissions/draftSubmissions';
+import { mergeSubmissionsAndDrafts, shouldIncludeDrafts } from '@/lib/submissions/mergeDrafts';
 import { customerSubmissionFiltersSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
 import { ZodError } from 'zod';
@@ -27,7 +29,26 @@ export const GET: APIRoute = async ({ url, locals }) => {
     };
 
     const validatedFilters = customerSubmissionFiltersSchema.parse(params);
-    const result = await listMySubmissions(authResult.id, validatedFilters);
+    const drafts = shouldIncludeDrafts(validatedFilters.status)
+      ? await listMyDraftSubmissions(authResult.id, validatedFilters)
+      : [];
+    const fetchFilters =
+      drafts.length > 0 && validatedFilters.page > 1
+        ? { ...validatedFilters, page: 1, limit: validatedFilters.page * validatedFilters.limit }
+        : validatedFilters;
+    const rawResult = await listMySubmissions(authResult.id, fetchFilters);
+    const result =
+      drafts.length > 0
+        ? mergeSubmissionsAndDrafts(
+            {
+              submissions: rawResult.submissions,
+              total: rawResult.total,
+              page: validatedFilters.page,
+              limit: validatedFilters.limit,
+            },
+            drafts,
+          )
+        : rawResult;
 
     return new Response(JSON.stringify(result), {
       status: 200,
