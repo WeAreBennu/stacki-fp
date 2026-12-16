@@ -16,9 +16,10 @@ const SLUGS = [
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);
 
-// Slugs superseded by 20261215134000_frame_and_ring_liability_disclaimer are
-// verified in frameAndRingLiabilityMigration.test.ts.
-const SUPERSEDED = new Set(['wafer-prep']);
+// Republished later; checked in quoteStageOptionalFieldsMigration.test.ts,
+// overmoldBodyThicknessDisclaimerMigration.test.ts, and
+// frameAndRingLiabilityMigration.test.ts.
+const SUPERSEDED = new Set(['shared-start', 'wafer-prep', 'overmold-package', 'shared-ending']);
 const ACTIVE_SLUGS = SLUGS.filter((slug) => !SUPERSEDED.has(slug));
 
 describe(MIGRATION, () => {

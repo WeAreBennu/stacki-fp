@@ -9,7 +9,7 @@ import { CompanyFilterNote } from './CompanyFilterNote';
 import { companyFromUrl } from '@/lib/submissions/companyFromUrl';
 import { StatusMark, MarkDot, markClass } from './StatusMark';
 import { SubmissionEditDialog } from '@/components/admin/SubmissionEditDialog';
-import { ArrowLeft, ArrowRight, Download, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Plus, Search } from 'lucide-react';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { eyebrow, fieldClass, pageHeader, pageTitle } from '@/components/ui/traveler';
 import {
@@ -183,11 +183,13 @@ export function SubmissionList() {
     setPage(1);
   };
 
+  const selectableIds = submissions.filter((s) => !s.is_live_draft).map((s) => s.id);
+
   const handleSelectAll = () => {
-    if (selectedIds.length === submissions.length) {
+    if (selectedIds.length === selectableIds.length) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(submissions.map(s => s.id));
+      setSelectedIds(selectableIds);
     }
   };
 
@@ -264,6 +266,13 @@ export function SubmissionList() {
             <Download aria-hidden="true" />
             Export CSV
           </button>
+          <a href="/submissions" className={outlineButton}>
+            My submissions
+          </a>
+          <a href="/forms" className={primaryButton}>
+            <Plus aria-hidden="true" />
+            New build sheet
+          </a>
         </div>
       </header>
 
@@ -382,7 +391,8 @@ export function SubmissionList() {
                       <input
                         type="checkbox"
                         aria-label="Select all on this page"
-                        checked={selectedIds.length === submissions.length && submissions.length > 0}
+                        checked={selectableIds.length > 0 && selectedIds.length === selectableIds.length}
+                        disabled={selectableIds.length === 0}
                         onChange={handleSelectAll}
                         className="size-4 accent-primary"
                       />
@@ -408,6 +418,7 @@ export function SubmissionList() {
                             type="checkbox"
                             aria-label={`Select submission ${shortId}`}
                             checked={selectedIds.includes(submission.id)}
+                            disabled={Boolean(submission.is_live_draft)}
                             onChange={() => handleSelectOne(submission.id)}
                             className="size-4 accent-primary"
                           />

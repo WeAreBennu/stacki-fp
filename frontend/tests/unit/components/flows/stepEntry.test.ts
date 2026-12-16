@@ -1,32 +1,30 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { enterStep, focusStepField, scrollToFirstInvalid, type ScrollView } from '@/components/flows/stepEntry';
 
-type TestView = ScrollView & { scrollTo: ReturnType<typeof vi.fn<(options: ScrollToOptions) => void>> };
-
-function view(reduced: boolean | null, innerHeight?: number): TestView {
+function view(reduced: boolean | null): ScrollView {
   return {
-    scrollY: 500,
-    innerHeight,
-    scrollTo: vi.fn<(options: ScrollToOptions) => void>(),
+    innerHeight: 800,
     matchMedia: reduced === null ? undefined : () => ({ matches: reduced }) as MediaQueryList,
   };
 }
+
+// jsdom has no layout: records what is scrolled to, and how.
+const scrolled: [Element, ScrollIntoViewOptions][] = [];
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+  scrolled.length = 0;
+  Element.prototype.scrollIntoView = function (this: Element, options) {
+    scrolled.push([this, options as ScrollIntoViewOptions]);
+  };
+});
 
 function mount(html: string): HTMLElement {
   document.body.innerHTML = `<div id="root">${html}</div>`;
   return document.getElementById('root') as HTMLElement;
 }
 
-// jsdom has no layout: pin the element's viewport offset.
-function placeAt(element: Element, top: number): void {
-  element.getBoundingClientRect = () => ({ top }) as DOMRect;
-}
-
 describe('enterStep', () => {
-  beforeEach(() => {
-    document.body.innerHTML = '';
-  });
-
   it('moves focus to the heading and makes it focusable without a tab stop', () => {
     const root = mount('<h2>Die info</h2><input />');
     enterStep(root, view(false));
@@ -35,35 +33,23 @@ describe('enterStep', () => {
     expect(document.activeElement).toBe(heading);
   });
 
-  it('scrolls smoothly so the heading sits near the top of the window', () => {
+  it.each([
+    ['smoothly', false, 'smooth'],
+    ['without animation when reduced motion is preferred', true, 'auto'],
+    ['smoothly in a browser without matchMedia', null, 'smooth'],
+  ])('scrolls the heading to the top %s', (_, reduced, behavior) => {
     const root = mount('<h2>Die info</h2>');
-    placeAt(root.querySelector('h2') as Element, 1200);
-    const win = view(false);
-    enterStep(root, win);
-    expect(win.scrollTo).toHaveBeenCalledWith({ top: 1684, behavior: 'smooth' });
+    enterStep(root, view(reduced));
+    expect(scrolled).toEqual([[root.querySelector('h2'), { block: 'start', behavior }]]);
   });
 
-  it('jumps without animation when reduced motion is preferred', () => {
-    const root = mount('<h2>Die info</h2>');
-    placeAt(root.querySelector('h2') as Element, 100);
-    const win = view(true);
-    enterStep(root, win);
-    expect(win.scrollTo).toHaveBeenCalledWith({ top: 584, behavior: 'auto' });
-  });
-
-  it('treats a browser without matchMedia as preferring smooth scroll', () => {
-    const root = mount('<h2>Die info</h2>');
-    const win = view(null);
-    enterStep(root, win);
-    expect(win.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
-  });
-
-  it('never scrolls above the top of the page', () => {
-    const root = mount('<h2>Die info</h2>');
-    placeAt(root.querySelector('h2') as Element, -900);
-    const win = view(false);
-    enterStep(root, win);
-    expect(win.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+  it('still moves focus where scrollIntoView is missing', () => {
+    Element.prototype.scrollIntoView = undefined as unknown as Element['scrollIntoView'];
+    const root = mount('<h2>Die info</h2><div data-field-id="note"><input /></div>');
+    enterStep(root, view(false));
+    expect(document.activeElement).toBe(root.querySelector('h2'));
+    focusStepField(root, 'note', view(false));
+    expect(document.activeElement).toBe(root.querySelector('input'));
   });
 
   it('falls back to the legend when the view has no heading (the services step)', () => {
@@ -80,50 +66,35 @@ describe('enterStep', () => {
 
   it('scrolls to the view itself when it has nothing to focus', () => {
     const root = mount('<p>Nothing to fill in here.</p>');
-    placeAt(root, 40);
-    const win = view(false);
-    enterStep(root, win);
-    expect(win.scrollTo).toHaveBeenCalledWith({ top: 524, behavior: 'smooth' });
+    enterStep(root, view(false));
+    expect(scrolled).toEqual([[root, { block: 'start', behavior: 'smooth' }]]);
   });
 
   it('leaves the page alone when an invalid field already took focus', () => {
     const root = mount('<h2>Die info</h2><input aria-invalid="true" />');
-    const win = view(false);
-    enterStep(root, win);
-    expect(win.scrollTo).not.toHaveBeenCalled();
+    enterStep(root, view(false));
+    expect(scrolled).toEqual([]);
     expect(root.querySelector('h2')?.hasAttribute('tabindex')).toBe(false);
   });
 
   it('leaves the page alone when an invalid group already took focus', () => {
     const root = mount('<h2>Die info</h2><div data-invalid="true"><button>Method</button></div>');
-    const win = view(false);
-    enterStep(root, win);
-    expect(win.scrollTo).not.toHaveBeenCalled();
+    enterStep(root, view(false));
+    expect(scrolled).toEqual([]);
   });
 
   it('does nothing without a view to enter', () => {
-    const win = view(false);
-    enterStep(null, win);
-    expect(win.scrollTo).not.toHaveBeenCalled();
+    enterStep(null, view(false));
+    expect(scrolled).toEqual([]);
   });
 });
 
 describe('scrollToFirstInvalid', () => {
-  const scrolled: Element[] = [];
-
-  beforeEach(() => {
-    document.body.innerHTML = '';
-    scrolled.length = 0;
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this);
-    };
-  });
-
   it('focuses an invalid control that has no marked wrapper', () => {
     const root = mount('<input /><input id="bad" aria-invalid="true" />');
     scrollToFirstInvalid(root);
     expect(document.activeElement?.id).toBe('bad');
-    expect(scrolled).toEqual([document.activeElement]);
+    expect(scrolled).toEqual([[document.activeElement, { block: 'center' }]]);
   });
 
   it('prefers the enabled invalid control over a help button or disabled options', () => {
@@ -141,14 +112,14 @@ describe('scrollToFirstInvalid', () => {
     );
     scrollToFirstInvalid(root);
     expect(document.activeElement?.id).toBe('method');
-    expect(scrolled).toEqual([document.activeElement]);
+    expect(scrolled).toEqual([[document.activeElement, { block: 'center' }]]);
   });
 
   it('focuses the wrapper when every control inside is disabled', () => {
     const root = mount('<div id="wrap" data-invalid="true"><input disabled aria-invalid="true" /></div>');
     scrollToFirstInvalid(root);
     expect(document.activeElement?.id).toBe('wrap');
-    expect(scrolled).toEqual([document.activeElement]);
+    expect(scrolled).toEqual([[document.activeElement, { block: 'center' }]]);
   });
 
   it('does nothing without a container or an invalid field', () => {
@@ -160,38 +131,24 @@ describe('scrollToFirstInvalid', () => {
 });
 
 describe('focusStepField', () => {
-  beforeEach(() => {
-    document.body.innerHTML = '';
-  });
-
-  it('scrolls the field into the center of the viewport and focuses its input', () => {
+  it.each([
+    ['a field that fits in the center', 80, 'center'],
+    ['a field taller than the window from its top', 900, 'start'],
+  ])('shows %s and focuses its input', (_, height, block) => {
     const root = mount('<h2>Wafer Prep</h2><div data-field-id="final_thickness"><label>Final thickness</label><input type="number" /></div>');
     const wrapper = root.querySelector('[data-field-id="final_thickness"]') as HTMLElement;
-    wrapper.getBoundingClientRect = () => ({ top: 400, height: 80 }) as DOMRect;
-    const win = view(false, 800);
+    wrapper.getBoundingClientRect = () => ({ height }) as DOMRect;
 
-    expect(focusStepField(root, 'final_thickness', win)).toBe(true);
-    // 400 + 500 - (800 - 80) / 2 = 540
-    expect(win.scrollTo).toHaveBeenCalledWith({ top: 540, behavior: 'smooth' });
+    expect(focusStepField(root, 'final_thickness', view(true))).toBe(true);
+    expect(scrolled).toEqual([[wrapper, { block, behavior: 'auto' }]]);
     expect(document.activeElement).toBe(wrapper.querySelector('input'));
-  });
-
-  it('falls back to top-gap scroll when innerHeight is absent and respects reduced motion', () => {
-    const root = mount('<div data-field-id="note"><input /></div>');
-    const wrapper = root.querySelector('[data-field-id="note"]') as HTMLElement;
-    wrapper.getBoundingClientRect = () => ({ top: 100, height: 40 }) as DOMRect;
-    const win = view(true);
-
-    expect(focusStepField(root, 'note', win)).toBe(true);
-    expect(win.scrollTo).toHaveBeenCalledWith({ top: 584, behavior: 'auto' });
   });
 
   it('focuses the field container when its control is disabled (e.g. calculated field)', () => {
     const root = mount('<div data-field-id="die_size_x"><input disabled /></div>');
     const wrapper = root.querySelector('[data-field-id="die_size_x"]') as HTMLElement;
-    const win = view(false, 800);
 
-    expect(focusStepField(root, 'die_size_x', win)).toBe(true);
+    expect(focusStepField(root, 'die_size_x', view(false))).toBe(true);
     expect(wrapper.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(wrapper);
   });
@@ -200,16 +157,16 @@ describe('focusStepField', () => {
     const root = mount('<div data-field-id="die_size_x" tabindex="0"><input disabled /></div>');
     const wrapper = root.querySelector('[data-field-id="die_size_x"]') as HTMLElement;
 
-    expect(focusStepField(root, 'die_size_x', view(false, 800))).toBe(true);
+    expect(focusStepField(root, 'die_size_x', view(false))).toBe(true);
     expect(wrapper.getAttribute('tabindex')).toBe('0');
     expect(document.activeElement).toBe(wrapper);
   });
 
   it('returns false without scrolling when container is null or field is missing', () => {
     const root = mount('<h2>Wafer Prep</h2>');
-    const win = view(false, 800);
+    const win = view(false);
     expect(focusStepField(null, 'final_thickness', win)).toBe(false);
     expect(focusStepField(root, 'missing_field', win)).toBe(false);
-    expect(win.scrollTo).not.toHaveBeenCalled();
+    expect(scrolled).toEqual([]);
   });
 });

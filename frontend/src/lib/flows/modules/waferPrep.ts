@@ -13,10 +13,22 @@ export const waferPrep: ModuleSeed = {
     {
       id: 'wafer',
       title: 'Wafer',
+      rules: [
+        {
+          id: 'premium_wafer_arrival',
+          field: 'project_name',
+          left: { ref: 'start.delivery.delivery_speed' },
+          operator: 'neq',
+          right: { value: 'premium' },
+          severity: 'warning',
+          message: 'Premium delivery: wafers must arrive at QP by 8:00 AM PT.',
+        },
+      ],
       fields: [
         text('project_name', 'Project name'),
         text('wafer_material', 'Wafer material'),
-        length('diameter', 'Diameter'),
+        // Usually given in mm, whatever the order's default unit is.
+        length('diameter', 'Diameter', { ownUnit: true }),
         radio('processing', 'Portion to process', [
           opt('whole', 'Whole'), opt('three_quarter', '3/4'), opt('half', '1/2'), opt('quarter', '1/4'),
         ], { ...optional, helpText: 'Optional. Defaults to whole wafer if left blank.' }),
@@ -31,7 +43,10 @@ export const waferPrep: ModuleSeed = {
       id: 'ids',
       title: 'Wafer IDs',
       fields: [
-        yesNo('ids_known', 'Wafer IDs known yet?'),
+        yesNo('ids_known', 'Wafer IDs known yet?', {
+          helpText:
+            'If you do not know Wafer IDs yet, select No. You can add them after submission by requesting an edit or asking QP to update this build sheet.',
+        }),
         group('wafers', 'Wafers', [text('wafer_id', 'Wafer ID'), text('lot_number', 'Lot number')], {
           showIf: when('ids.ids_known', 'yes'),
           rowToggles: [{ id: 'same_lot', label: 'Same lot number for all wafers', childId: 'lot_number', mode: 'shared' }],

@@ -134,4 +134,12 @@ describe('AdminDashboard', () => {
     render(<AdminDashboard />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load the dashboard');
   });
+
+  it('links directly to the build sheet form from the dashboard header', async () => {
+    loadDashboardMock.mockResolvedValue(data());
+    render(<AdminDashboard />);
+
+    const link = await screen.findByRole('link', { name: /new build sheet/i });
+    expect(link).toHaveAttribute('href', '/forms');
+  });
 });

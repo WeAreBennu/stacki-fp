@@ -89,6 +89,10 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
     })),
     { module: 'wafer-prep', stepId: 'dicing', fieldId: 'die_size_x', label: 'Final die size X', type: 'number' },
     { module: 'wafer-prep', stepId: 'dicing', fieldId: 'die_size_y', label: 'Final die size Y', type: 'number' },
+    {
+      module: 'shared-start', stepId: 'delivery', fieldId: 'delivery_speed', label: 'Delivery speed',
+      type: 'radio', optionValues: ['standard', 'expedite', 'premium'],
+    },
   ],
 };
 

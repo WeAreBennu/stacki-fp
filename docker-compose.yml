@@ -83,7 +83,12 @@ services:
       - ./supabase/migrations/20261207120000_api_keys.sql:/docker-entrypoint-initdb.d/migrations/20261207120000_api_keys.sql
       - ./supabase/migrations/20261207130000_submission_pdfs.sql:/docker-entrypoint-initdb.d/migrations/20261207130000_submission_pdfs.sql
       - ./supabase/migrations/20261215120000_publish_qp_feedback_modules.sql:/docker-entrypoint-initdb.d/migrations/20261215120000_publish_qp_feedback_modules.sql
-      - ./supabase/migrations/20261215134000_frame_and_ring_liability_disclaimer.sql:/docker-entrypoint-initdb.d/migrations/20261215134000_frame_and_ring_liability_disclaimer.sql
+      - ./supabase/migrations/20261215140000_default_unit.sql:/docker-entrypoint-initdb.d/migrations/20261215140000_default_unit.sql
+      - ./supabase/migrations/20261216120000_quote_stage_optional_fields.sql:/docker-entrypoint-initdb.d/migrations/20261216120000_quote_stage_optional_fields.sql
+      - ./supabase/migrations/20261216121000_wafer_ids_later_help.sql:/docker-entrypoint-initdb.d/migrations/20261216121000_wafer_ids_later_help.sql
+      - ./supabase/migrations/20261216122000_premium_wafer_arrival_notice.sql:/docker-entrypoint-initdb.d/migrations/20261216122000_premium_wafer_arrival_notice.sql
+      - ./supabase/migrations/20261216123000_overmold_body_thickness_disclaimer.sql:/docker-entrypoint-initdb.d/migrations/20261216123000_overmold_body_thickness_disclaimer.sql
+      - ./supabase/migrations/20261216124000_frame_and_ring_liability_disclaimer.sql:/docker-entrypoint-initdb.d/migrations/20261216124000_frame_and_ring_liability_disclaimer.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

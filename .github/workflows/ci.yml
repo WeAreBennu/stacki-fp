@@ -11,7 +11,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     # The job's own local Supabase (docker compose). These are Supabase's
     # public self-host demo keys, not secrets; tests/setup.ts uses the same.
@@ -294,6 +294,30 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-qa
+          path: frontend/playwright-report/
+          retention-days: 30
+
+      # Blocking. The core customer specs again in Firefox, WebKit and on two
+      # phones (#172). Runs after the QA step, never beside it: both use
+      # client1's single build sheet draft.
+      - name: Run QA E2E tests in other browsers
+        id: qa-browsers
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && (steps.qa-e2e.outcome == 'success' || steps.qa-e2e.outcome == 'failure') }}
+        working-directory: ./frontend
+        run: bun run test:e2e:qa:browsers
+        env:
+          PUBLIC_SUPABASE_URL: ${{ env.LOCAL_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ env.LOCAL_SUPABASE_URL }}
+          ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
+
+      - name: Upload QA browsers Playwright report
+        if: ${{ !cancelled() && (steps.qa-browsers.outcome == 'success' || steps.qa-browsers.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-qa-browsers
           path: frontend/playwright-report/
           retention-days: 30
 

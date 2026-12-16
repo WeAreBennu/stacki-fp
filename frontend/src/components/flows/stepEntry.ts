@@ -1,17 +1,13 @@
 // Puts the reader at the start of a runner step that just opened: scrolls its
-// heading near the top of the window and moves focus to it, so keyboard and
+// heading near the top of the page area and moves focus to it, so keyboard and
 // screen reader users land on the new step instead of the old scroll position.
 
 // The window parts this needs, passed in so tests can stand in for them.
 export interface ScrollView {
-  scrollY: number;
-  innerHeight?: number;
-  scrollTo(options: ScrollToOptions): void;
+  innerHeight: number;
   matchMedia?: (query: string) => Pick<MediaQueryList, 'matches'>;
 }
 
-// Room left above the heading so it does not touch the window edge.
-const TOP_GAP = 16;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 // The step's heading, or the legend of the services step, which has none.
@@ -28,16 +24,16 @@ function scrollBehavior(view: ScrollView): ScrollBehavior {
   return view.matchMedia?.(REDUCED_MOTION).matches ? 'auto' : 'smooth';
 }
 
+// scrollIntoView moves whichever box holds the step: the app scrolls in
+// #page-outlet (BaseLayout), never in the window.
 function scrollToTopOf(element: Element, view: ScrollView): void {
-  const top = Math.max(0, element.getBoundingClientRect().top + view.scrollY - TOP_GAP);
-  view.scrollTo({ top, behavior: scrollBehavior(view) });
+  element.scrollIntoView?.({ block: 'start', behavior: scrollBehavior(view) });
 }
 
+// A field taller than the window is shown from its top instead.
 function scrollToCenterOf(element: Element, view: ScrollView): void {
-  const rect = element.getBoundingClientRect();
-  const offset = view.innerHeight ? Math.max(TOP_GAP, (view.innerHeight - rect.height) / 2) : TOP_GAP;
-  const top = Math.max(0, rect.top + view.scrollY - offset);
-  view.scrollTo({ top, behavior: scrollBehavior(view) });
+  const fits = element.getBoundingClientRect().height <= view.innerHeight;
+  element.scrollIntoView?.({ block: fits ? 'center' : 'start', behavior: scrollBehavior(view) });
 }
 
 function focusElement(element: HTMLElement): void {

@@ -16,8 +16,14 @@ describe('UnitSelect', () => {
 
     await user.click(screen.getByRole('combobox'));
 
-    expect(screen.getByText('Microns')).toBeInTheDocument();
-    expect(screen.getByText('Millimeters')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Microns' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Millimeters' })).toBeInTheDocument();
+  });
+
+  it('shows the label of the picked unit, not its stored value', () => {
+    render(<UnitSelect units={units} value="um" onChange={vi.fn()} />);
+
+    expect(screen.getByRole('combobox')).toHaveTextContent('Microns');
   });
 
   it('calls onChange when a unit is selected', async () => {

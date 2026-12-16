@@ -39,6 +39,10 @@ export interface Submission {
   flow_version?: number | null;
   // Rule warnings still showing at submit, computed on the server (#118).
   rule_warnings?: FlowWarning[];
+  // True for in-progress drafts loaded from form_drafts (not build_sheets).
+  is_live_draft?: boolean;
+  // Where the user resumes an in-progress draft, e.g. /forms/build-sheet.
+  resume_href?: string;
   created_at: string;
   updated_at: string;
 }

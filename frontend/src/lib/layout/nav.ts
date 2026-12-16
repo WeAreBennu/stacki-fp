@@ -20,6 +20,7 @@ const CLIENT_LINKS: NavLink[] = [
 const ADMIN_LINKS: NavLink[] = [
   { href: '/admin', label: 'Dashboard' },
   { href: '/admin/submissions', label: 'Submissions' },
+  { href: '/forms', label: 'Build sheet' },
   { href: '/admin/users', label: 'Users' },
   { href: '/admin/companies', label: 'Companies' },
   { href: '/admin/audit', label: 'Audit log' },

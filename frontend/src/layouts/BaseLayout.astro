@@ -25,7 +25,10 @@ const { title = 'QP Build Sheet Portal' } = Astro.props;
   </head>
   <body class="flex h-screen flex-col bg-background font-sans text-foreground">
     <AppHeader />
-    <div id="page-outlet" class="min-h-0 flex-1 overflow-y-auto">
+    {/* The page scrolls in here, not in the window. relative: keeps sr-only text
+        inside, or the window scrolls too and the header slides away.
+        scroll-pt: room above what is scrolled to the top. */}
+    <div id="page-outlet" class="relative min-h-0 flex-1 scroll-pt-4 overflow-y-auto">
       <slot />
     </div>
     <PageSkeletonTemplates />
