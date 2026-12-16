@@ -17,7 +17,8 @@ const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migr
 const rows = migratedModules(sql);
 
 // Republished later; checked in quoteStageOptionalFieldsMigration.test.ts,
-// premiumWaferArrivalMigration.test.ts, and overmoldBodyThicknessDisclaimerMigration.test.ts.
+// overmoldBodyThicknessDisclaimerMigration.test.ts, and
+// frameAndRingLiabilityMigration.test.ts.
 const SUPERSEDED = new Set(['shared-start', 'wafer-prep', 'overmold-package', 'shared-ending']);
 const ACTIVE_SLUGS = SLUGS.filter((slug) => !SUPERSEDED.has(slug));
 

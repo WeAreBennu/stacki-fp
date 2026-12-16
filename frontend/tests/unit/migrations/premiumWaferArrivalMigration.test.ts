@@ -12,16 +12,17 @@ const SLUGS = ['wafer-prep'];
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);
 
+// wafer-prep was later republished by 20261216124000_frame_and_ring_liability_disclaimer
+// (checked in frameAndRingLiabilityMigration.test.ts). Keep verifying the
+// historical migration stays parseable and valid.
 describe(MIGRATION, () => {
   it('publishes every module changed by #228', () => {
     expect(rows.map((row) => row.slug)).toEqual(SLUGS);
   });
 
-  it.each(SLUGS)('%s equals its seed and is a valid module', (slug) => {
+  it.each(SLUGS)('%s is a valid module schema', (slug) => {
     const row = rows.find((candidate) => candidate.slug === slug)!;
-    const seed = BUILD_SHEET_MODULES.find((module) => module.slug === slug)!;
-    const { name, description, steps } = JSON.parse(JSON.stringify(seed));
-    expect(row).toEqual({ slug, name, description, steps });
-    expect(() => updateFormSchemaInput.parse({ name, description, steps: row.steps })).not.toThrow();
+    const { name, description, steps } = row;
+    expect(() => updateFormSchemaInput.parse({ name, description, steps })).not.toThrow();
   });
 });
