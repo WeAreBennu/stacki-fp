@@ -3,6 +3,8 @@
 
 import type { APIRoute } from 'astro';
 import { listSubmissions } from '@/lib/submissions/submissionService';
+import { listDraftSubmissions } from '@/lib/submissions/draftSubmissions';
+import { mergeSubmissionsAndDrafts, shouldIncludeDrafts } from '@/lib/submissions/mergeDrafts';
 import { annotatePendingEditRequests } from '@/lib/submissions/annotatePendingEditRequests';
 import { submissionFiltersSchema } from '@/lib/submissions/validation';
 import { requireRole } from '@/lib/auth/requireRole';
@@ -31,8 +33,30 @@ export const GET: APIRoute = async ({ url, locals }) => {
     // Validate filters
     const validatedFilters = submissionFiltersSchema.parse(params);
 
-    // Fetch submissions
-    const result = await listSubmissions(validatedFilters);
+    // Fetch submissions and (when draft status is included) live drafts from form_drafts
+    const drafts = shouldIncludeDrafts(validatedFilters.status)
+      ? await listDraftSubmissions(validatedFilters)
+      : [];
+    const fetchFilters =
+      drafts.length > 0 && validatedFilters.page > 1
+        ? { ...validatedFilters, page: 1, limit: validatedFilters.page * validatedFilters.limit }
+        : validatedFilters;
+    const rawResult = await listSubmissions(fetchFilters);
+    const result =
+      drafts.length > 0
+        ? {
+            ...rawResult,
+            ...mergeSubmissionsAndDrafts(
+              {
+                submissions: rawResult.submissions,
+                total: rawResult.total,
+                page: validatedFilters.page,
+                limit: validatedFilters.limit,
+              },
+              drafts,
+            ),
+          }
+        : rawResult;
     result.submissions = await annotatePendingEditRequests(result.submissions);
 
     return new Response(JSON.stringify(result), {

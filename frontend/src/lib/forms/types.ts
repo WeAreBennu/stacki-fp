@@ -161,6 +161,9 @@ export interface FormField {
   // Field-specific config
   options?: SelectOption[]; // For select, radio, checkbox
   units?: UnitOption[]; // For unit type
+  // Unit type: never filled with the order's default unit (lib/flows/defaultUnit.ts),
+  // for a measurement usually given in another unit, e.g. wafer diameter.
+  ownUnit?: boolean;
   accept?: string; // For file type
   multiple?: boolean; // For file, checkbox
   

@@ -7,7 +7,7 @@ import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { updateFormSchemaInput } from '@/lib/forms/validation';
 import { migratedModules } from './bgaMigrationRows';
 
-const MIGRATION = '20261215133000_overmold_body_thickness_disclaimer';
+const MIGRATION = '20261216123000_overmold_body_thickness_disclaimer';
 const SLUGS = ['overmold-package'];
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);

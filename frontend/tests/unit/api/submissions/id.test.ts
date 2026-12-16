@@ -6,6 +6,9 @@ vi.mock('@/lib/flows/flowService', () => ({ loadPinnedModules: vi.fn() }));
 vi.mock('@/lib/submissions/internalDataService', () => ({
   getInternalData: vi.fn(async () => ({ data: {}, version: 0 })),
 }));
+vi.mock('@/lib/submissions/draftSubmissions', () => ({
+  getDraftSubmission: vi.fn(async () => null),
+}));
 
 vi.mock('@/lib/submissions/submissionService', async importActual => ({
   ...(await importActual<typeof import('@/lib/submissions/submissionService')>()),
@@ -21,6 +24,7 @@ import {
 } from '@/lib/submissions/submissionService';
 import { getFormSchema } from '@/lib/forms/formService';
 import { loadPinnedModules } from '@/lib/flows/flowService';
+import { getDraftSubmission } from '@/lib/submissions/draftSubmissions';
 import { emptyAnswers } from '@/lib/flows/answers';
 import { testModules } from '../../lib/flows/fixtures';
 
@@ -47,6 +51,27 @@ describe('GET /api/submissions/[id]', () => {
     vi.mocked(getSubmission).mockResolvedValue({ id: SUBMISSION_ID } as any);
     const response = await GET(ctx({ id: '1', email: 'a@b.com', role: 'admin' }));
     expect(response.status).toBe(200);
+  });
+
+  it('falls back to a live draft when no build_sheets row exists for the id', async () => {
+    vi.mocked(getSubmission).mockResolvedValue(null);
+    vi.mocked(getDraftSubmission).mockResolvedValue({
+      id: SUBMISSION_ID,
+      status: 'draft',
+      is_live_draft: true,
+      form_schema_id: null,
+      form_data: emptyAnswers(),
+      module_revisions: { 'shared-start': 1 },
+    } as any);
+    vi.mocked(loadPinnedModules).mockResolvedValue(testModules());
+
+    const response = await GET(ctx({ id: '1', email: 'a@b.com', role: 'admin' }));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.is_live_draft).toBe(true);
+    expect(body.flow_sections[0].path).toBe('start');
+    expect(body.internal).toBeUndefined();
   });
 });
 

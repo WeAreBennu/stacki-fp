@@ -41,7 +41,7 @@ export function OptionInputs({ kind, field, shown, value, onChange, readOnly, in
 
   if (kind === 'select') {
     return (
-      <Select value={value || ''} onValueChange={onChange} disabled={readOnly}>
+      <Select items={shown.map((s) => s.option)} value={value || ''} onValueChange={onChange} disabled={readOnly}>
         <SelectTrigger id={field.id} aria-invalid={invalid} aria-describedby={describedBy}>
           <SelectValue placeholder={field.placeholder || 'Choose...'} />
         </SelectTrigger>
