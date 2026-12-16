@@ -86,6 +86,7 @@ services:
       - ./supabase/migrations/20261215140000_default_unit.sql:/docker-entrypoint-initdb.d/migrations/20261215140000_default_unit.sql
       - ./supabase/migrations/20261216120000_quote_stage_optional_fields.sql:/docker-entrypoint-initdb.d/migrations/20261216120000_quote_stage_optional_fields.sql
       - ./supabase/migrations/20261216121000_wafer_ids_later_help.sql:/docker-entrypoint-initdb.d/migrations/20261216121000_wafer_ids_later_help.sql
+      - ./supabase/migrations/20261216122000_premium_wafer_arrival_notice.sql:/docker-entrypoint-initdb.d/migrations/20261216122000_premium_wafer_arrival_notice.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

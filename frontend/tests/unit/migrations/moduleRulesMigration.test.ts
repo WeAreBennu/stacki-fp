@@ -18,15 +18,28 @@ const sqls = MIGRATIONS.map((name) =>
 );
 const ROW = /\('([a-z-]+)', '([a-z_]+)', '((?:[^']|'')*)'::jsonb\)/g;
 
-// The #250 migration replaces whole modules later, with the rules their steps carry.
+const WHOLE_MODULE_MIGRATIONS = [
+  '20261216122000_premium_wafer_arrival_notice',
+];
+
+function laterMigratedModules() {
+  return [
+    ...migratedModules(),
+    ...WHOLE_MODULE_MIGRATIONS.flatMap((name) =>
+      migratedModules(readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${name}.sql`), 'utf8')),
+    ),
+  ];
+}
+
+// Whole-module migrations replace modules later, with the rules their steps carry.
 function replacedModuleRules(): Record<string, unknown> {
   return Object.fromEntries(
-    migratedModules().flatMap((m) => m.steps.filter((s) => s.rules).map((s) => [`${m.slug}/${s.id}`, s.rules])),
+    laterMigratedModules().flatMap((m) => m.steps.filter((s) => s.rules).map((s) => [`${m.slug}/${s.id}`, s.rules])),
   );
 }
 
 function migrationRows(): Record<string, unknown> {
-  const replaced = new Set(migratedModules().map((m) => m.slug));
+  const replaced = new Set(laterMigratedModules().map((m) => m.slug));
   const ruleRows = sqls.flatMap((sql) => [...sql.matchAll(ROW)])
     .filter(([, slug]) => !replaced.has(slug))
     .map(([, slug, stepId, json]) => [`${slug}/${stepId}`, JSON.parse(json.replace(/''/g, "'"))]);

@@ -13,6 +13,17 @@ export const waferPrep: ModuleSeed = {
     {
       id: 'wafer',
       title: 'Wafer',
+      rules: [
+        {
+          id: 'premium_wafer_arrival',
+          field: 'project_name',
+          left: { ref: 'start.delivery.delivery_speed' },
+          operator: 'neq',
+          right: { value: 'premium' },
+          severity: 'warning',
+          message: 'Premium delivery: wafers must arrive at QP by 8:00 AM PT.',
+        },
+      ],
       fields: [
         text('project_name', 'Project name'),
         text('wafer_material', 'Wafer material'),
