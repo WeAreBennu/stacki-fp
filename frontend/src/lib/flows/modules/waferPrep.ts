@@ -16,7 +16,8 @@ export const waferPrep: ModuleSeed = {
       fields: [
         text('project_name', 'Project name'),
         text('wafer_material', 'Wafer material'),
-        length('diameter', 'Diameter'),
+        // Usually given in mm, whatever the order's default unit is.
+        length('diameter', 'Diameter', { ownUnit: true }),
         radio('processing', 'Portion to process', [
           opt('whole', 'Whole'), opt('three_quarter', '3/4'), opt('half', '1/2'), opt('quarter', '1/4'),
         ], { ...optional, helpText: 'Optional. Defaults to whole wafer if left blank.' }),

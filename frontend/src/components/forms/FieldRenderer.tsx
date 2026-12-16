@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import type { FormField, EvaluationContext } from '@/lib/forms/types';
 import { computeCalculatedField, sameCalculatedValue, type CalculatedValue } from '@/lib/forms/calculatedField';
 import { isCheckboxGroup } from '@/lib/forms/fieldUtils';
+import { defaultUnitFor } from '@/lib/flows/defaultUnit';
 import { UnitConverter } from './UnitConverter';
 import { Pin1OrientationField } from './Pin1OrientationField';
 import { FileUploadField } from './FileUploadField';
@@ -305,6 +306,7 @@ export function FieldRenderer({
             field={field}
             value={displayValue}
             onChange={onChange}
+            defaultUnit={readOnly ? undefined : defaultUnitFor(field, context.scope?.start)}
             error={error}
             invalid={invalid}
             describedBy={describedBy}

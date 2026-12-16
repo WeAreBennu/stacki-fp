@@ -20,6 +20,9 @@ Merged after the staging delivery; not part of v0.1.0.
 - A PDF of each submission, generated and stored automatically on submit.
 - A documented, API-key-authenticated v1 REST API for integration use.
 - A visual selector for the Pin 1 corner and marking orientation.
+- A default unit of measurement in Start. It fills in the unit on every
+  measurement not entered yet, except wafer diameter, and can be changed on any
+  field.
 - The client company's contact details fill in on the build sheet, including on
   drafts already started. A value the customer typed is never replaced.
 - Sales rep contact on the build sheet, and clearer guidance after submitting on

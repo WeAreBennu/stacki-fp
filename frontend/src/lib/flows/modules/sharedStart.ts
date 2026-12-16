@@ -1,13 +1,13 @@
 // Shared start of every build sheet (board: SHARED START). Services and die
 // arrival are asked by the flow's own Services step, not here.
 import type { ModuleSeed } from '../types';
-import { email, group, longText, opt, optional, radio, text, when, yesNo } from './fields';
+import { email, group, LENGTH_UNITS, longText, opt, optional, radio, select, text, when, yesNo } from './fields';
 
 export const sharedStart: ModuleSeed = {
   slug: 'shared-start',
   name: 'Start',
   description:
-    'Contacts, payment and delivery. The company fields are prefilled on a new draft from the client company (#198), and the account contact details from the account (#125, #222).',
+    'Contacts, payment, delivery and the default unit. The company fields are prefilled on a new draft from the client company (#198), and the account contact details from the account (#125, #222).',
   steps: [
     {
       id: 'contacts',
@@ -65,6 +65,18 @@ export const sharedStart: ModuleSeed = {
           helpText: 'See your quote for delivery cycle time.',
         }),
         yesNo('partial_shipments', 'OK to ship partial orders?'),
+      ],
+    },
+    {
+      id: 'measurements',
+      title: 'Measurements',
+      fields: [
+        // Read by src/lib/flows/defaultUnit.ts.
+        select('default_unit', 'Default unit of measurement', LENGTH_UNITS, {
+          ...optional,
+          helpText:
+            'Fills in the unit on measurements you have not entered yet. You can still change it on any field. Wafer diameter always asks for its own unit.',
+        }),
       ],
     },
   ],
