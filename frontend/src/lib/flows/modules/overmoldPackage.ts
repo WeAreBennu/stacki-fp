@@ -28,7 +28,10 @@ export const overmoldPackage: ModuleSeed = {
           opt('0.45', '0.45 mm'), opt('0.70', '0.70 mm'), opt('0.80', '0.80 mm'), opt('0.90', '0.90 mm'), opt('1.37', '1.37 mm'),
           opt('1.45', '1.45 mm'), opt('2.00', '2.00 mm'), opt('other', 'Other'),
         ]),
-        length('body_thickness_other', 'Body thickness', { showIf: when('package.body_thickness', 'other') }),
+        length('body_thickness_other', 'Body thickness', {
+          helpText: 'Non-standard body thickness may require additional costs and lead time.',
+          showIf: when('package.body_thickness', 'other'),
+        }),
         radio('lead_finish', 'Lead finish', [
           opt('ni_au', 'QP standard Ni/Au'), opt('none', 'None'), opt('tin_non_magnetic', 'Tin, non-magnetic'),
           opt('tin_over_nickel', 'Tin over nickel'), opt('solder_plating', 'Solder plating'),
