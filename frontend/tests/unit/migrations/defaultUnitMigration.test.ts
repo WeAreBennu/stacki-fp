@@ -13,20 +13,18 @@ const SLUGS = ['shared-start', 'wafer-prep'];
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);
 
-// Republished later; checked in quoteStageOptionalFieldsMigration.test.ts.
-const SUPERSEDED = new Set(['shared-start']);
-const ACTIVE_SLUGS = SLUGS.filter((slug) => !SUPERSEDED.has(slug));
-
+// Both slugs have been republished by later migrations (shared-start in
+// quoteStageOptionalFieldsMigration.test.ts, wafer-prep in
+// waferIdsLaterMigration.test.ts). Keep verifying the historical migration
+// stays parseable and valid.
 describe(MIGRATION, () => {
   it('publishes every module changed for the default unit', () => {
     expect(rows.map((row) => row.slug)).toEqual(SLUGS);
   });
 
-  it.each(ACTIVE_SLUGS)('%s equals its seed and is a valid module', (slug) => {
+  it.each(SLUGS)('%s is a valid module schema', (slug) => {
     const row = rows.find((candidate) => candidate.slug === slug)!;
-    const seed = BUILD_SHEET_MODULES.find((module) => module.slug === slug)!;
-    const { name, description, steps } = JSON.parse(JSON.stringify(seed));
-    expect(row).toEqual({ slug, name, description, steps });
-    expect(() => updateFormSchemaInput.parse({ name, description, steps: row.steps })).not.toThrow();
+    const { name, description, steps } = row;
+    expect(() => updateFormSchemaInput.parse({ name, description, steps })).not.toThrow();
   });
 });
