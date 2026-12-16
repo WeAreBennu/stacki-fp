@@ -43,7 +43,10 @@ test('30. a default unit fills in every measurement but wafer diameter', async (
   await openSection(page, 'Standard assembly 1');
   await expect(unitOf(page, 'Die length')).toHaveText(/^mil\b/);
   await page.getByRole('spinbutton', { name: 'Die length value' }).fill('5');
-  await expect
-    .poll(async () => (await clientDraft(formId))?.data.builds[0].modules.dieInfo?.die?.die_length)
-    .toEqual({ value: 5, unit: 'mil' });
+  await page.getByRole('button', { name: 'Save Draft' }).click();
+  await expect(page).toHaveURL(/\/submissions$/);
+
+  const saved = (await clientDraft(formId))?.data;
+  expect(saved?.start.measurements).toEqual({ default_unit: 'mil' });
+  expect(saved?.builds[0].modules.dieInfo.die.die_length).toEqual({ value: 5, unit: 'mil' });
 });
