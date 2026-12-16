@@ -83,7 +83,8 @@ services:
       - ./supabase/migrations/20261207120000_api_keys.sql:/docker-entrypoint-initdb.d/migrations/20261207120000_api_keys.sql
       - ./supabase/migrations/20261207130000_submission_pdfs.sql:/docker-entrypoint-initdb.d/migrations/20261207130000_submission_pdfs.sql
       - ./supabase/migrations/20261215120000_publish_qp_feedback_modules.sql:/docker-entrypoint-initdb.d/migrations/20261215120000_publish_qp_feedback_modules.sql
-      - ./supabase/migrations/20261215130000_quote_stage_optional_fields.sql:/docker-entrypoint-initdb.d/migrations/20261215130000_quote_stage_optional_fields.sql
+      - ./supabase/migrations/20261215140000_default_unit.sql:/docker-entrypoint-initdb.d/migrations/20261215140000_default_unit.sql
+      - ./supabase/migrations/20261216120000_quote_stage_optional_fields.sql:/docker-entrypoint-initdb.d/migrations/20261216120000_quote_stage_optional_fields.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

@@ -7,7 +7,7 @@ import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { updateFormSchemaInput } from '@/lib/forms/validation';
 import { migratedModules } from './bgaMigrationRows';
 
-const MIGRATION = '20261215130000_quote_stage_optional_fields';
+const MIGRATION = '20261216120000_quote_stage_optional_fields';
 const SLUGS = ['shared-start', 'shared-ending'];
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);

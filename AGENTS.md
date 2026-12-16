@@ -454,6 +454,23 @@ Branch naming, commit format, and required PR body content (including the no
 AI attribution rule) are documented in `docs/agents/pr-workflow.md`. Read it
 before creating a branch, commit, or PR.
 
+### Versioning and releases
+
+The repo has one root `CHANGELOG.md` (grouped by release, for QP) and a
+separate, continuous wiki Changelog (one line per shipped PR, for
+developers/agents). Never confuse the two, and never skip the wiki Changelog
+line for a merged PR just because no release is being cut.
+
+Before touching a git tag, a GitHub release, or `CHANGELOG.md`:
+- Never create, move, delete, or retag a release unless the user explicitly
+  asks for that release in the current session.
+- Never choose the version bump (major/minor/patch) yourself; ask.
+- Never rewrite a published release's `CHANGELOG.md` section; new entries go
+  in a new section at the top.
+
+Full steps and rules are in `docs/agents/pr-workflow.md`; the versioning
+scheme itself is documented on the wiki's Versioning and Releases page.
+
 ### Domain docs
 
 Single-context repo. See `docs/agents/domain.md` and `CONTEXT.md`.

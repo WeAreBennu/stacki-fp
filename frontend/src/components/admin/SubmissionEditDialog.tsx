@@ -19,6 +19,7 @@ import { SubmissionConflictPanel } from '@/components/admin/SubmissionConflictPa
 import { InternalFieldsPanel } from '@/components/admin/InternalFieldsPanel';
 import { useSubmissionDetail } from '@/components/admin/useSubmissionDetail';
 import { useSubmissionEdit } from '@/components/admin/useSubmissionEdit';
+import { useSubmissionFormSchema } from '@/components/admin/useSubmissionFormSchema';
 import { useSubmissionPdfDownload } from '@/components/admin/useSubmissionPdfDownload';
 import type { SubmissionWithUser } from '@/lib/submissions/types';
 import { formatDocumentReference } from '@/lib/submissions/formatDocumentReference';
@@ -31,8 +32,10 @@ interface SubmissionEditDialogProps {
 }
 
 export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflict }: SubmissionEditDialogProps) {
+  const isLiveDraft = Boolean(submission.is_live_draft);
   const edit = useSubmissionEdit(submission, onUpdated, onConflict);
   const { detail } = useSubmissionDetail(submission);
+  const { schema } = useSubmissionFormSchema(submission.form_schema_id);
   const pdf = useSubmissionPdfDownload(submission.id);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
 
@@ -48,27 +51,27 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
       <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className={dialogHeader}>
           <p className={eyebrow}>
-            Submission · <span className="font-mono normal-case tracking-normal">{submission.id.slice(0, 8)}</span>
+            {isLiveDraft ? 'Draft' : 'Submission'} · <span className="font-mono normal-case tracking-normal">{submission.id.slice(0, 8)}</span>
           </p>
-          <DialogTitle className={dialogTitle}>Submission details</DialogTitle>
+          <DialogTitle className={dialogTitle}>{isLiveDraft ? 'Draft details' : 'Submission details'}</DialogTitle>
         </DialogHeader>
 
         <div className="min-w-0 space-y-6">
-          {edit.error && (
+          {!isLiveDraft && edit.error && (
             <div role="alert" className={alertDestructive}>
               <CircleAlert aria-hidden="true" />
               <span className="min-w-0 flex-1">{edit.error}</span>
             </div>
           )}
 
-          {pdf.error && (
+          {!isLiveDraft && pdf.error && (
             <div role="alert" className={alertDestructive}>
               <CircleAlert aria-hidden="true" />
               <span className="min-w-0 flex-1">{pdf.error}</span>
             </div>
           )}
 
-          {edit.conflict && (
+          {!isLiveDraft && edit.conflict && (
             <SubmissionConflictPanel
               latest={edit.conflict}
               saving={edit.saving}
@@ -78,13 +81,19 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             />
           )}
 
+          {isLiveDraft && (
+            <p className="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+              This build sheet is still a draft and has not been submitted yet.
+            </p>
+          )}
+
           <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
             {[
               { label: 'ID', value: submission.id, mono: true, wide: true },
               { label: 'Client', value: submission.user_email },
-              { label: 'Received', value: isoDateTime(submission.created_at), mono: true },
+              { label: isLiveDraft ? 'Last saved' : 'Received', value: isoDateTime(submission.created_at), mono: true },
               { label: 'Document', value: formatDocumentReference(submission), mono: true },
-              { label: 'Version', value: String(edit.base.version), mono: true },
+              ...(!isLiveDraft ? [{ label: 'Version', value: String(edit.base.version), mono: true }] : []),
               { label: 'Current status', value: <StatusMark status={edit.base.status} /> },
             ].map(({ label, value, mono, wide }) => (
               <div key={label} className={cn('min-w-0', wide && 'sm:col-span-2')}>
@@ -94,54 +103,77 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
             ))}
           </dl>
 
-          <SubmissionEditFields
-            status={edit.status}
-            onStatusChange={edit.setStatus}
-            reviewNotes={edit.reviewNotes}
-            onReviewNotesChange={edit.setReviewNotes}
-            editReason={edit.editReason}
-            onEditReasonChange={edit.setEditReason}
-            editReasonError={edit.reasonError}
-            editReasonRef={reasonRef}
-          />
+          {!isLiveDraft && (
+            <SubmissionEditFields
+              status={edit.status}
+              onStatusChange={edit.setStatus}
+              reviewNotes={edit.reviewNotes}
+              onReviewNotesChange={edit.setReviewNotes}
+              editReason={edit.editReason}
+              onEditReasonChange={edit.setEditReason}
+              editReasonError={edit.reasonError}
+              editReasonRef={reasonRef}
+            />
+          )}
 
           <section aria-labelledby="form-data-heading" className="space-y-2">
             <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
-            <SubmissionFormData submission={detail} />
+            <SubmissionFormData
+              submission={{ ...detail, form_data: edit.formData }}
+              editable={!isLiveDraft}
+              schema={schema}
+              errors={edit.fieldErrors}
+              onFieldChange={edit.updateFormField}
+              onAnswersChange={edit.setFormData}
+            />
           </section>
 
-          {detail.internal && <InternalFieldsPanel submissionId={submission.id} internal={detail.internal} />}
+          {!isLiveDraft && detail.internal && <InternalFieldsPanel submissionId={submission.id} internal={detail.internal} />}
 
-          <EditRequestsPanel submissionId={submission.id} />
+          {!isLiveDraft && (
+            <EditRequestsPanel
+              submissionId={submission.id}
+              onUseForEdit={(request) => {
+                edit.setEditReason(`Edit request from ${isoDateTime(request.created_at)}: ${request.message}`);
+                reasonRef.current?.focus();
+              }}
+            />
+          )}
 
-          <SubmissionVersionHistory submissionId={submission.id} />
+          {!isLiveDraft && <SubmissionVersionHistory submissionId={submission.id} />}
         </div>
 
         <DialogFooter className={dialogFooter}>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => pdf.download('customer')}
-            disabled={pdf.downloading !== null}
-          >
-            <Download aria-hidden="true" />
-            {pdf.downloading === 'customer' ? 'Downloading...' : 'Download PDF'}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => pdf.download('internal')}
-            disabled={pdf.downloading !== null}
-          >
-            <Download aria-hidden="true" />
-            {pdf.downloading === 'internal' ? 'Downloading...' : 'Download PDF (internal copy)'}
-          </Button>
+          {!isLiveDraft && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => pdf.download('customer')}
+                disabled={pdf.downloading !== null}
+              >
+                <Download aria-hidden="true" />
+                {pdf.downloading === 'customer' ? 'Downloading...' : 'Download PDF'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => pdf.download('internal')}
+                disabled={pdf.downloading !== null}
+              >
+                <Download aria-hidden="true" />
+                {pdf.downloading === 'internal' ? 'Downloading...' : 'Download PDF (internal copy)'}
+              </Button>
+            </>
+          )}
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          <Button onClick={handleSave} disabled={edit.saving}>
-            {edit.saving ? 'Saving...' : 'Save'}
-          </Button>
+          {!isLiveDraft && (
+            <Button onClick={handleSave} disabled={edit.saving}>
+              {edit.saving ? 'Saving...' : 'Save'}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

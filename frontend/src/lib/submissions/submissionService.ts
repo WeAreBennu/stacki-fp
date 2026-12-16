@@ -237,7 +237,8 @@ export async function getSubmission(id: string): Promise<SubmissionWithUser | nu
 
 export async function updateSubmission(
   id: string,
-  input: UpdateSubmissionInput,
+  // rule_warnings is set by the server from the checked answers, never by the caller's request.
+  input: UpdateSubmissionInput & Pick<Submission, 'rule_warnings'>,
   context: { editedBy: string; editReason?: string; expectedVersion: number }
 ): Promise<Submission> {
   const current = await getSubmission(id);

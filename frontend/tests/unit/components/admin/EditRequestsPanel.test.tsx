@@ -141,6 +141,30 @@ describe('EditRequestsPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/failed to resolve the edit request/i);
   });
 
+  it('offers "Use for edit" on an approved request and reports it to the caller (#251)', async () => {
+    const approvedRequest = { ...pendingRequest, status: 'approved' };
+    (global.fetch as any).mockResolvedValue(jsonResponse([approvedRequest]));
+    const onUseForEdit = vi.fn();
+    render(<EditRequestsPanel submissionId="s1" onUseForEdit={onUseForEdit} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /show edit requests/i }));
+    await screen.findByText('Please fix the width');
+
+    await userEvent.click(screen.getByRole('button', { name: /use for edit/i }));
+    expect(onUseForEdit).toHaveBeenCalledWith(approvedRequest);
+  });
+
+  it('does not offer "Use for edit" without a handler, or for a pending/declined request', async () => {
+    const approvedRequest = { ...pendingRequest, status: 'approved' };
+    (global.fetch as any).mockResolvedValue(jsonResponse([approvedRequest]));
+    render(<EditRequestsPanel submissionId="s1" />);
+
+    await userEvent.click(screen.getByRole('button', { name: /show edit requests/i }));
+    await screen.findByText('Please fix the width');
+
+    expect(screen.queryByRole('button', { name: /use for edit/i })).not.toBeInTheDocument();
+  });
+
   it('shows no pending count and an empty message with no requests', async () => {
     (global.fetch as any).mockResolvedValue(jsonResponse([]));
     render(<EditRequestsPanel submissionId="s1" />);
@@ -149,5 +173,34 @@ describe('EditRequestsPanel', () => {
 
     expect(await screen.findByText(/no edit requests yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/pending\)/i)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Approve', 'approved'],
+    ['Decline', 'declined'],
+  ])('%s sends the note with the decision and shows it afterwards (#251)', async (button, status) => {
+    const resolved = { ...pendingRequest, status, resolution_note: 'Width is now 5 mm' };
+    (global.fetch as any)
+      .mockResolvedValueOnce(jsonResponse([pendingRequest]))
+      .mockResolvedValueOnce(jsonResponse(resolved))
+      .mockResolvedValueOnce(jsonResponse([resolved]));
+    render(<EditRequestsPanel submissionId="s1" />);
+    await userEvent.click(screen.getByRole('button', { name: /show edit requests/i }));
+
+    const note = await screen.findByLabelText('Note to the client (optional)');
+    expect(note).toHaveAttribute('maxlength', '2000');
+    await userEvent.type(note, '  Width is now 5 mm ');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+
+    expect(JSON.parse((global.fetch as any).mock.calls[1][1].body)).toEqual({ status, resolution_note: 'Width is now 5 mm' });
+    expect(await screen.findByText('Width is now 5 mm')).toBeInTheDocument();
+  });
+
+  it('sends no note when it is left blank', async () => {
+    (global.fetch as any).mockResolvedValue(jsonResponse([pendingRequest]));
+    render(<EditRequestsPanel submissionId="s1" />);
+    await userEvent.click(screen.getByRole('button', { name: /show edit requests/i }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(JSON.parse((global.fetch as any).mock.calls[1][1].body)).toEqual({ status: 'approved' });
   });
 });

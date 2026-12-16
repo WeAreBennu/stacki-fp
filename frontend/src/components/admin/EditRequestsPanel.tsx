@@ -6,13 +6,18 @@
 import { Button } from '@/components/ui/button';
 import { isoDateTime } from '@/lib/format/isoDate';
 import { useEditRequestsPanel } from '@/lib/editRequests/useEditRequestsPanel';
+import type { EditRequest } from '@/lib/editRequests/types';
+import { EditRequestDecision } from './EditRequestDecision';
 import { linkButton, table, td, th, tr } from './adminStyles';
 
 interface EditRequestsPanelProps {
   submissionId: string;
+  // Prefills the edit reason below with a reference to this request (#251)
+  // and focuses it, so the admin's form-data edit records why it was made.
+  onUseForEdit?: (request: EditRequest) => void;
 }
 
-export function EditRequestsPanel({ submissionId }: EditRequestsPanelProps) {
+export function EditRequestsPanel({ submissionId, onUseForEdit }: EditRequestsPanelProps) {
   const { expanded, setExpanded, requests, error, resolvingId, resolve } = useEditRequestsPanel(submissionId);
   const pendingCount = requests?.filter((r) => r.status === 'pending').length ?? 0;
 
@@ -44,27 +49,23 @@ export function EditRequestsPanel({ submissionId }: EditRequestsPanelProps) {
                       {isoDateTime(request.created_at)}
                     </td>
                     <td className={td}>{request.message}</td>
-                    <td className={td}>{request.status}</td>
+                    <td className={td}>
+                      {request.status}
+                      {request.resolution_note && (
+                        <p className="text-xs whitespace-pre-line text-muted-foreground">{request.resolution_note}</p>
+                      )}
+                    </td>
                     <td className={`${td} whitespace-nowrap text-right`}>
                       {request.status === 'pending' && (
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={resolvingId === request.id}
-                            onClick={() => resolve(request.id, 'approved')}
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={resolvingId === request.id}
-                            onClick={() => resolve(request.id, 'declined')}
-                          >
-                            Decline
-                          </Button>
-                        </div>
+                        <EditRequestDecision
+                          resolving={resolvingId === request.id}
+                          onResolve={(status, note) => resolve(request.id, status, note)}
+                        />
+                      )}
+                      {request.status === 'approved' && onUseForEdit && (
+                        <Button size="sm" variant="outline" onClick={() => onUseForEdit(request)}>
+                          Use for edit
+                        </Button>
                       )}
                     </td>
                   </tr>

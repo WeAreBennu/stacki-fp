@@ -18,15 +18,15 @@ describe('navFor', () => {
     expect(navFor({ role: 'client', profileComplete: true, mustChangePassword: true })).toEqual([]);
   });
 
-  it('gives an admin the staff pages, ending with the form list', () => {
+  it('gives an admin the staff pages, including direct build sheet access, ending with the form list', () => {
     expect(hrefs(navFor({ role: 'admin', profileComplete: true, mustChangePassword: false }))).toEqual([
-      '/admin', '/admin/submissions', '/admin/users', '/admin/companies', '/admin/audit', '/admin/api-keys', '/dev/forms',
+      '/admin', '/admin/submissions', '/forms', '/admin/users', '/admin/companies', '/admin/audit', '/admin/api-keys', '/dev/forms',
     ]);
   });
 
   it('gives a developer the staff pages without Users, Companies or API keys (admins manage them)', () => {
     expect(hrefs(navFor({ role: 'developer', profileComplete: true, mustChangePassword: false }))).toEqual([
-      '/admin', '/admin/submissions', '/admin/audit', '/dev/forms',
+      '/admin', '/admin/submissions', '/forms', '/admin/audit', '/dev/forms',
     ]);
   });
 });

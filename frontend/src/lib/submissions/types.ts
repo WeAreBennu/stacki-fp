@@ -2,7 +2,7 @@
 // Part of Issue #15 - Implement Admin Submission Management
 
 import type { FlowWarning } from '@/lib/flows/validateFlowSubmission';
-import type { ModulePins } from '@/lib/flows/types';
+import type { ModulePins, ModuleSchemas } from '@/lib/flows/types';
 import type { InternalDetail } from './internalDetail';
 import type { FlowSectionView } from '@/lib/flows/flowSectionsView';
 
@@ -39,6 +39,10 @@ export interface Submission {
   flow_version?: number | null;
   // Rule warnings still showing at submit, computed on the server (#118).
   rule_warnings?: FlowWarning[];
+  // True for in-progress drafts loaded from form_drafts (not build_sheets).
+  is_live_draft?: boolean;
+  // Where the user resumes an in-progress draft, e.g. /forms/build-sheet.
+  resume_href?: string;
   created_at: string;
   updated_at: string;
 }
@@ -50,6 +54,9 @@ export interface SubmissionWithUser extends Submission {
   toggle_labels?: Record<string, Record<string, string>>;
   // Set on the detail view of a flow submission: its sections by flow order.
   flow_sections?: FlowSectionView[];
+  // Set on the detail view of a flow submission (#251): the modules it
+  // was pinned to, as the client was asked them, for the form-data editor.
+  flow_edit_modules?: ModuleSchemas;
   // Set on the detail view of a flow submission: its internal (QP only)
   // answers, their version and the sections QP can edit (#121).
   internal?: InternalDetail;

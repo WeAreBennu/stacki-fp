@@ -12,20 +12,21 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 | Form | Title | Module steps | Fields | Inferred steps |
 |---|---|---|---|---|
-| FM015 | Back grinding / wafer prep and dicing build sheet | 12 | 76 | 5 |
-| FM013 | Standard assembly build sheet | 15 | 92 | 7 |
-| FM046 | Overmold assembly build sheet | 13 | 87 | 8 |
-| FM183 | BGA, flip chip and COB assembly build sheet | 16 | 102 | 9 |
+| FM015 | Back grinding / wafer prep and dicing build sheet | 13 | 77 | 6 |
+| FM013 | Standard assembly build sheet | 16 | 93 | 8 |
+| FM046 | Overmold assembly build sheet | 14 | 88 | 9 |
+| FM183 | BGA, flip chip and COB assembly build sheet | 17 | 103 | 10 |
 
 ## FM015: Back grinding / wafer prep and dicing build sheet
 
-12 module steps, 76 fields, 5 steps inferred.
+13 module steps, 77 fields, 6 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
 | Start (`shared-start`) | Contacts (`contacts`) | 9 | `company_name`, `company_address`, `company_phone`, `company_email`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Order (`order`) | 6 | `payment_method`, `po_number`, `medical`, `dpas`, `dpas_rating`, `itar` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Delivery (`delivery`) | 2 | `delivery_speed`, `partial_shipments` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
+| Start (`shared-start`) | Measurements (`measurements`) | 1 | `default_unit` | Inferred | added for the portal to save picking a unit on every field; not on a source form |
 | Wafer prep (`wafer-prep`) | Wafer (`wafer`) | 6 | `project_name`, `wafer_material`, `diameter`, `processing`, `quantity_type`, `wafer_quantity` | Evidenced | sheet3and4WaferPrepQfn.test.ts (sample sheet 4, backgrind / dicing) |
 | Wafer prep (`wafer-prep`) | Wafer IDs (`ids`) | 2 | `ids_known`, `wafers` | Evidenced | sheet3and4WaferPrepQfn.test.ts (sample sheet 4, backgrind / dicing) |
 | Wafer prep (`wafer-prep`) | Wafer features (`features`) | 11 | `test_patterns`, `ink_dots`, `bumped`, `bump_material`, `bump_height`, `multi_project`, `mpw_files`, `passivated`, `probed`, `die_features`, `air_bridge_drawing` | Evidenced | sheet3and4WaferPrepQfn.test.ts (sample sheet 4, backgrind / dicing) |
@@ -38,13 +39,14 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 ## FM013: Standard assembly build sheet
 
-15 module steps, 92 fields, 7 steps inferred.
+16 module steps, 93 fields, 8 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
 | Start (`shared-start`) | Contacts (`contacts`) | 9 | `company_name`, `company_address`, `company_phone`, `company_email`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Order (`order`) | 6 | `payment_method`, `po_number`, `medical`, `dpas`, `dpas_rating`, `itar` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Delivery (`delivery`) | 2 | `delivery_speed`, `partial_shipments` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB) |
+| Start (`shared-start`) | Measurements (`measurements`) | 1 | `default_unit` | Inferred | added for the portal to save picking a unit on every field; not on a source form |
 | Furnished materials (`furnished-materials`) | Furnished materials (`materials`) | 2 | `sending_materials`, `materials_list` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Die info (`die-info`) | Die (`die`) | 4 | `die_length`, `die_width`, `die_thickness`, `pad_opening` | Evidenced | sheet1BgaFlipChip.test.ts (sample sheet 1, BGA flip chip); sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet3and4WaferPrepQfn.test.ts (sample sheet 3, standard 64VQFN) |
 | Die info (`die-info`) | Die IDs (`ids`) | 1 | `die_ids` | Inferred | BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board) |
@@ -60,13 +62,14 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 ## FM046: Overmold assembly build sheet
 
-13 module steps, 87 fields, 8 steps inferred.
+14 module steps, 88 fields, 9 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
 | Start (`shared-start`) | Contacts (`contacts`) | 9 | `company_name`, `company_address`, `company_phone`, `company_email`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Order (`order`) | 6 | `payment_method`, `po_number`, `medical`, `dpas`, `dpas_rating`, `itar` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Delivery (`delivery`) | 2 | `delivery_speed`, `partial_shipments` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
+| Start (`shared-start`) | Measurements (`measurements`) | 1 | `default_unit` | Inferred | added for the portal to save picking a unit on every field; not on a source form |
 | Furnished materials (`furnished-materials`) | Furnished materials (`materials`) | 2 | `sending_materials`, `materials_list` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Die info (`die-info`) | Die (`die`) | 4 | `die_length`, `die_width`, `die_thickness`, `pad_opening` | Inferred | BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board) |
 | Die info (`die-info`) | Die IDs (`ids`) | 1 | `die_ids` | Inferred | BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board) |
@@ -80,13 +83,14 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 ## FM183: BGA, flip chip and COB assembly build sheet
 
-16 module steps, 102 fields, 9 steps inferred.
+17 module steps, 103 fields, 10 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
 | Start (`shared-start`) | Contacts (`contacts`) | 9 | `company_name`, `company_address`, `company_phone`, `company_email`, `your_name`, `your_email`, `your_phone`, `add_secondary`, `secondary_contacts` | Evidenced | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Order (`order`) | 6 | `payment_method`, `po_number`, `medical`, `dpas`, `dpas_rating`, `itar` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
 | Start (`shared-start`) | Delivery (`delivery`) | 2 | `delivery_speed`, `partial_shipments` | Inferred | QP planning notes 2026-10-06: the header is the same on every sheet |
+| Start (`shared-start`) | Measurements (`measurements`) | 1 | `default_unit` | Inferred | added for the portal to save picking a unit on every field; not on a source form |
 | Furnished materials (`furnished-materials`) | Furnished materials (`materials`) | 2 | `sending_materials`, `materials_list` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Die info (`die-info`) | Die (`die`) | 4 | `die_length`, `die_width`, `die_thickness`, `pad_opening` | Evidenced | sheet1BgaFlipChip.test.ts (sample sheet 1, BGA flip chip); sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet3and4WaferPrepQfn.test.ts (sample sheet 3, standard 64VQFN) |
 | Die info (`die-info`) | Die IDs (`ids`) | 1 | `die_ids` | Inferred | BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board) |

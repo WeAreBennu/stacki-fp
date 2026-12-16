@@ -26,6 +26,8 @@ interface StepFieldsProps {
   onRuleAction?: (action: RuleAction) => void;
   uploadsDisabled?: boolean;
   uploadsDisabledReason?: string;
+  // Keeps input ids unique when one page shows the same field more than once.
+  idPrefix?: string;
 }
 
 const NO_RESULTS: readonly RuleResult[] = [];
@@ -51,7 +53,9 @@ export function StepFields({
   onRuleAction,
   uploadsDisabled,
   uploadsDisabledReason,
+  idPrefix,
 }: StepFieldsProps) {
+  const rendered = (field: FormField) => (idPrefix ? { ...field, id: `${idPrefix}-${field.id}` } : field);
   const visibleFields = step.fields.filter(field => shouldShowField(field, context));
   // A link into a fixed section gets an "Open" button that goes there.
   const openSource = (field: FormField) => {
@@ -65,7 +69,7 @@ export function StepFields({
       {visibleFields.map(field => (
         <div key={field.id} data-field-id={field.id} className={cellClass(field)}>
           <FieldRenderer
-            field={field}
+            field={rendered(field)}
             value={stepData[field.id]}
             onChange={value => onFieldChange(field.id, value)}
             error={errors[field.id]}
