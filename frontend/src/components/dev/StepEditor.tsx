@@ -261,6 +261,7 @@ export function StepEditor({
 
           <StepRulesEditor
             step={step}
+            allSteps={allSteps}
             onUpdate={(rules) => onUpdate({ ...step, rules: rules.length > 0 ? rules : undefined })}
           />
         </CardContent>
