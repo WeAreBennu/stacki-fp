@@ -44,7 +44,7 @@ describe('QA Batch 4 (#262): clarify post-submission viewing and editing', () =>
       ),
       pins: {},
       answers: order,
-      position: { section: 'ending', step: 0 },
+      position: { section: 'review', step: 0 },
     };
     const backend: FlowBackend = {
       load: vi.fn().mockResolvedValue({ state: 'ready', data: load }),
