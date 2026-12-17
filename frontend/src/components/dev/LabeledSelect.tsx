@@ -34,7 +34,7 @@ export function LabeledSelect({
 }: LabeledSelectProps) {
   const labelId = `${id}-label`;
   return (
-    <div>
+    <div className="min-w-0">
       <Label id={labelId} htmlFor={id} className="text-xs">
         {label}
       </Label>
@@ -45,7 +45,7 @@ export function LabeledSelect({
         <SelectTrigger
           id={id}
           aria-labelledby={labelId}
-          className="bg-card text-sm"
+          className="w-full max-sm:min-h-11 bg-card text-sm"
         >
           <SelectValue placeholder={placeholder}>
             {options.find((o) => o.value === value)?.label}
