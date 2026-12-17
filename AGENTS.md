@@ -313,7 +313,6 @@ This is a manufacturing system. Incorrect data leads to incorrect parts, wasted 
 
 #### Coverage Enforcement
 - CI/CD pipeline blocks merge if coverage < 100%
-- Mutation testing to verify test quality
 - No skipped or pending tests in main branch
 - Coverage reports generated per PR
 
@@ -420,7 +419,6 @@ bun add -D husky lint-staged
 - **Unit/Integration**: Vitest (fast, Vite-native)
 - **E2E**: Playwright (cross-browser, reliable)
 - **Coverage**: c8 or Vitest coverage
-- **Mutation Testing**: Stryker (verify test quality)
 - **Visual Regression**: Playwright screenshots (optional)
 - **API Testing**: Supertest or direct fetch calls
 - **Database Testing**: Supabase local dev + test fixtures
