@@ -15,6 +15,9 @@ Merged after the staging delivery; not part of v0.1.0.
 
 ### Added
 
+- An admin-only Analytics page showing submission totals, completion rate,
+  average time to complete, common validation errors by field, and top
+  submitting customers across 7, 30, or 90 days or all time.
 - Duplicate any past build sheet into a new draft. Answers that no longer fit
   the current questions are left out.
 - A PDF of each submission, generated and stored automatically on submit.

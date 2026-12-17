@@ -128,6 +128,13 @@ describe('routeAccess', () => {
       expect(routeAccess('/admin/api-keys', null)).toBe('/auth/login');
     });
 
+    it('keeps analytics for admins: developers go to their dashboard', () => {
+      expect(routeAccess('/admin/analytics', admin)).toBeNull();
+      expect(routeAccess('/admin/analytics', dev)).toBe('/admin');
+      expect(routeAccess('/admin/analytics', client)).toBe('/forms');
+      expect(routeAccess('/admin/analytics', null)).toBe('/auth/login');
+    });
+
     it('never redirects the public API to sign-in', () => {
       expect(routeAccess('/api/v1/submissions', null)).toBeNull();
     });

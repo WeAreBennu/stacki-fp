@@ -10,6 +10,9 @@ vi.mock('@/lib/flows/flowWriteResponses', () => ({
 }));
 
 vi.mock('@/lib/db/supabase', () => ({ createServerClient: vi.fn(() => ({ server: true })) }));
+vi.mock('@/lib/analytics/recordValidationEvents', () => ({
+  recordValidationEvents: vi.fn(async () => undefined),
+}));
 vi.mock('@/lib/submissions/submissionService', () => ({ getSubmission: vi.fn() }));
 vi.mock('@/lib/pdf/stored', () => ({
   createSubmissionPdfDeps: vi.fn(() => ({ deps: true })),
@@ -17,6 +20,7 @@ vi.mock('@/lib/pdf/stored', () => ({
 }));
 
 import { POST } from '@/pages/api/forms/[id]/submit';
+import { recordValidationEvents } from '@/lib/analytics/recordValidationEvents';
 import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
 import { getSubmission } from '@/lib/submissions/submissionService';
@@ -80,6 +84,7 @@ describe('POST /api/forms/[id]/submit', () => {
     expect(response.status).toBe(400);
     expect(body.details['step_1.name']).toBeDefined();
     expect(submitForm).not.toHaveBeenCalled();
+    expect(recordValidationEvents).toHaveBeenCalledWith({ server: true }, 'form_1', body.details);
   });
 
   it('submits with the server-validated (and calculation-corrected) data on success', async () => {
@@ -145,5 +150,32 @@ describe('POST /api/forms/[id]/submit', () => {
 
     expect(response.status).toBe(200);
     expect((await response.json()).id).toBe('new-id');
+  });
+
+  it('records validation events when a flow submit fails with details', async () => {
+    const flow = { ...schema, kind: 'flow', slug: 'build-sheet' };
+    vi.mocked(getFormSchema).mockResolvedValue(flow);
+    vi.mocked(submitFlowResponse).mockResolvedValue(
+      new Response(JSON.stringify({ error: 'Validation failed', details: { start: { qty: 'Required' } } }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: {}, pins: {} }));
+
+    expect(response.status).toBe(400);
+    expect(recordValidationEvents).toHaveBeenCalledWith({ server: true }, 'build-sheet', { start: { qty: 'Required' } });
+  });
+
+  it('skips validation logging when a flow 400 response has no details', async () => {
+    const flow = { ...schema, kind: 'flow', slug: 'build-sheet' };
+    vi.mocked(getFormSchema).mockResolvedValue(flow);
+    vi.mocked(submitFlowResponse).mockResolvedValue(new Response('bad json', { status: 400 }));
+
+    const response = await POST(ctx({ id: 'u1', role: 'client' }, { data: {}, pins: {} }));
+
+    expect(response.status).toBe(400);
+    expect(recordValidationEvents).not.toHaveBeenCalled();
   });
 });
