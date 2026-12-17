@@ -10,6 +10,7 @@ import type { FormField, FormStep } from '@/lib/forms/types';
 import { FieldEditorBasic } from './FieldEditorBasic';
 import { FieldEditorValidation } from './FieldEditorValidation';
 import { FieldEditorOptions, hasOptionsEditor } from './FieldEditorOptions';
+import { FormulaEditor, hasFormulaEditor } from './FormulaEditor';
 import { ConditionalLogicEditor } from './ConditionalLogicEditor';
 import { OptionConditionsEditor } from './OptionConditionsEditor';
 import { GroupEditor } from './GroupEditor';
@@ -150,6 +151,17 @@ export function FieldEditor({
                 />
               </div>
             )}
+          </div>
+        )}
+
+        {hasFormulaEditor(field, nested) && (
+          <div className="mt-4 border-t border-border pt-4">
+            <FormulaEditor
+              field={field}
+              allSteps={allSteps}
+              currentStepId={currentStepId}
+              onUpdate={onUpdate}
+            />
           </div>
         )}
 

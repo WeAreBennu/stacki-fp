@@ -15,6 +15,11 @@ Merged after the staging delivery; not part of v0.1.0.
 
 ### Added
 
+- A visual rule editor inside the module builder to add, edit, delete, and test
+  cross-sheet validation rules with sample values and units.
+- A visual formula editor on numeric and unit fields in the form builder, with a
+  field picker, operator and function buttons, live checks for broken or circular
+  references, and inline sample testing.
 - Duplicate any past build sheet into a new draft. Answers that no longer fit
   the current questions are left out.
 - A PDF of each submission, generated and stored automatically on submit.
