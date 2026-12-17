@@ -46,8 +46,6 @@ const baseProps = {
   onChange: vi.fn(),
   saveDraft: { save: vi.fn(), saving: false },
   onDone: vi.fn(),
-  isLast: false,
-  submitting: false,
   showErrors: false,
 };
 
@@ -122,11 +120,10 @@ describe('FlowPageView', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
-  it('labels the last page Submit, and Submitting... while submitting', () => {
-    const { rerender } = render(<FlowPageView {...baseProps} isLast page={twoSections} answers={filled()} />);
-    expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
-    rerender(<FlowPageView {...baseProps} isLast submitting page={twoSections} answers={filled()} />);
-    expect(screen.getByRole('button', { name: 'Submitting...' })).toBeDisabled();
+  it('uses a custom forward button label when nextLabel is provided', () => {
+    render(<FlowPageView {...baseProps} nextLabel="Review" page={twoSections} answers={filled()} />);
+    expect(screen.getByRole('button', { name: 'Review' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
   });
 
   it('shows the empty message for a page with no steps and still moves on', async () => {

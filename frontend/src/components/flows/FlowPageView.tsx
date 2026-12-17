@@ -1,9 +1,9 @@
-// Renders one runner page as in the Figma layout: the page title, then one
-// card holding every visible step of the page's sections under its own
-// heading, fields in two columns. Next moves on with entry errors but blocks
-// on unanswered branching questions; Submit checks blocking errors order-wide.
+// Renders one runner page: the page title, then one card holding every visible
+// step of the page's sections under its own heading, fields in two columns.
+// Next moves on with entry errors but blocks on unanswered branching questions.
+// Submission happens only on the final review step.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -37,10 +37,8 @@ interface FlowPageViewProps {
   onNextBlocked?: () => void;
   // True once the page was left or submit was tried: the page then shows its field errors.
   showErrors: boolean;
-  // Shown above the Save Draft / Next buttons (the last page lists open warnings).
-  beforeNav?: ReactNode;
-  isLast: boolean;
-  submitting: boolean;
+  // Label for the forward button (defaults to "Next"; the final page uses "Review").
+  nextLabel?: string;
   uploadsDisabled?: boolean;
   uploadsDisabledReason?: string;
 }
@@ -80,16 +78,13 @@ export function FlowPageView({
   onRuleAction,
   branchingFields = NO_BRANCHING,
   onNextBlocked,
-  beforeNav,
   showErrors,
-  isLast,
-  submitting,
+  nextLabel = 'Next',
   uploadsDisabled,
   uploadsDisabledReason,
 }: FlowPageViewProps) {
   const card = useRef<HTMLDivElement>(null);
   const [blockedAttempt, setBlockedAttempt] = useState(0);
-  const [submitScrollTick, setSubmitScrollTick] = useState(0);
   const steps = pageSteps(page, answers, formId);
   const ruleResults = pageRuleResults(steps);
   const blocking = blockingPageErrors(steps, branchingFields);
@@ -106,25 +101,20 @@ export function FlowPageView({
 
   useEffect(() => {
     if (showErrors || blockedAttempt > 0) scrollToFirstInvalid(card.current);
-  }, [showErrors, blockedAttempt, submitScrollTick, page.key]);
+  }, [showErrors, blockedAttempt, page.key]);
 
   const handleFieldChange = (entry: PageStep, fieldId: string, value: unknown) => {
     onChange(withAnswer(answers, entry, fieldId, value));
   };
 
   const handleDone = () => {
-    if (!isLast && hasErrors(blocking)) {
+    if (hasErrors(blocking)) {
       setBlockedAttempt((n) => n + 1);
       onNextBlocked?.();
       return;
     }
-    if (isLast && showErrors && hasErrors(errors)) {
-      setSubmitScrollTick((n) => n + 1);
-    }
     onDone();
   };
-
-  const nextLabel = isLast ? (submitting ? 'Submitting...' : 'Submit') : 'Next';
 
   return (
     <div className="flex flex-col gap-6">
@@ -179,19 +169,17 @@ export function FlowPageView({
         </Alert>
       )}
 
-      {beforeNav}
-
       <div className={FLOW_NAV}>
         <div className="flex items-center gap-2">
           {onBack && (
-            <Button type="button" variant="outline" onClick={onBack} disabled={submitting}>
+            <Button type="button" variant="outline" onClick={onBack}>
               <ArrowLeft aria-hidden="true" />
               Back
             </Button>
           )}
           <SaveDraftButton saveDraft={saveDraft} />
         </div>
-        <Button onClick={handleDone} disabled={submitting}>
+        <Button type="button" onClick={handleDone}>
           {nextLabel}
         </Button>
       </div>

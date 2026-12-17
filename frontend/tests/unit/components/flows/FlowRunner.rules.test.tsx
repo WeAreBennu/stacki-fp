@@ -67,7 +67,7 @@ describe('FlowRunner rule actions', () => {
     const answers = answersWith({ start: done, furnished: done, ending: done, builds: [build] });
     vi.mocked(authFetch).mockImplementation(async (url: string) =>
       url === '/api/flows/build-sheet'
-        ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'ending', step: 0 } })
+        ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'review', step: 0 } })
         : reply(),
     );
     render(<FlowRunner onDraftSaved={vi.fn()} />);
@@ -89,7 +89,7 @@ describe('FlowRunner rule actions', () => {
     const answers = answersWith({ start: { main: { note: 'Mine' } }, furnished: done, ending: done, services: { waferPrep: true }, waferPrep: done });
     vi.mocked(authFetch).mockImplementation(async (url: string) =>
       url === '/api/flows/build-sheet'
-        ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'ending', step: 0 } })
+        ? reply({ formId: 'f1', name: 'QP Build Sheet', modules, pins: {}, answers, position: { section: 'review', step: 0 } })
         : reply(),
     );
     render(<FlowRunner onDraftSaved={vi.fn()} />);

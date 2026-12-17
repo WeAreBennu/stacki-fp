@@ -28,7 +28,7 @@ describe('useFlowNavigation', () => {
   });
 
   it('does nothing past the last section', () => {
-    const { hook, setPosition } = setup('ending');
+    const { hook, setPosition } = setup('review');
     hook.result.current.goNext();
     expect(setPosition).not.toHaveBeenCalled();
   });
@@ -49,5 +49,31 @@ describe('useFlowNavigation', () => {
     const { hook, setPosition } = setup('start');
     hook.result.current.jump('furnished');
     expect(setPosition).toHaveBeenCalledWith({ section: 'furnished', step: 0 });
+  });
+
+  it('carries over project name when moving into a build via goNext or jump', () => {
+    const withProject = {
+      ...modules,
+      'standard-package': {
+        ...modules['standard-package'],
+        steps: [{ id: 'package', title: 'Package', fields: [{ id: 'project_name', type: 'text' as const, label: 'Project name' }] }],
+      },
+    };
+    const build = { id: 'b_aaaaaaaaaa', type: 'standard' as const, name: 'Standard 1', dieArrival: 'tape' as const, modules: {} };
+    const answers = answersWith({
+      services: { waferPrep: true },
+      waferPrep: { wafer: { project_name: 'Apollo' } },
+      builds: [build],
+    });
+    const sections = resolveFlow(BUILD_SHEET_FLOW, withProject, answers);
+    const order = navOrder(sections, answers);
+    const setPosition = vi.fn();
+    const setAnswers = vi.fn();
+    const { result } = renderHook(() =>
+      useFlowNavigation({ modules: withProject, answers, setAnswers, order, current: 'waferPrep', setPosition }),
+    );
+    result.current.goNext();
+    result.current.jump(`build:${build.id}:dieInfo`);
+    expect(setAnswers).toHaveBeenCalledTimes(2);
   });
 });

@@ -17,7 +17,7 @@ export interface FlowAnswers {
 }
 export type FixedSectionPath = 'start' | 'services' | 'furnished' | 'waferPrep' | 'ending';
 export type SectionPath = FixedSectionPath | `build:${string}:${string}`;
-export type PositionSection = SectionPath | 'addBuild';
+export type PositionSection = SectionPath | 'addBuild' | 'review';
 export interface FlowPosition { section: PositionSection; step: number }
 
 export interface LayoutEntry { key: string; module: string; showIf?: ShowIfCondition }

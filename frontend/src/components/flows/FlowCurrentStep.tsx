@@ -1,4 +1,4 @@
-// Renders the view for the current position: services, add-another-build, or a build sheet page.
+// Renders the view for the current position: services, add-another-build, review, or a build sheet page.
 import { AddAnotherBuild } from '@/components/flows/AddAnotherBuild';
 import type { Confirm } from '@/components/flows/serviceChanges';
 import type { SaveDraft } from '@/components/flows/SaveDraftButton';
@@ -15,7 +15,6 @@ interface FlowCurrentStepProps {
   pages: FlowPage[];
   answers: FlowAnswers;
   position: FlowPosition;
-  submitting: boolean;
   // True once the current page was left or submit was tried: pages then show their errors.
   submitAttempted: boolean;
   branchingFields?: ReadonlySet<string>;
@@ -24,16 +23,13 @@ interface FlowCurrentStepProps {
   onChange(next: FlowAnswers): void;
   // Save Draft on the services screen and the pages.
   saveDraft: SaveDraft;
-  // Back on the add-another-build choice only; the outline handles going back elsewhere.
   onBack(): void;
   onNext(): void;
   onAddBuild(type: BuildType): void;
-  onSubmit(): void;
   onRuleAction?: (action: RuleAction) => void;
   focusField?: FieldFocusRequest | null;
   onFieldFocused?: () => void;
-  // Shown on the last page only, above Submit.
-  beforeSubmit?: ReactNode;
+  review?: ReactNode;
   uploadsDisabled?: boolean;
   uploadsDisabledReason?: string;
 }
@@ -46,8 +42,8 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
 }
 
 function CurrentView(props: FlowCurrentStepProps) {
-  const { formId, pages, answers, position, submitting, submitAttempted, branchingFields, onNextBlocked, confirm, saveDraft } = props;
-  const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit, uploadsDisabled, uploadsDisabledReason } = props;
+  const { formId, pages, answers, position, submitAttempted, branchingFields, onNextBlocked, confirm, saveDraft } = props;
+  const { onChange, onBack, onNext, onAddBuild, onRuleAction, review, uploadsDisabled, uploadsDisabledReason } = props;
 
   if (position.section === 'services') {
     return (
@@ -66,10 +62,12 @@ function CurrentView(props: FlowCurrentStepProps) {
   if (position.section === 'addBuild') {
     return <AddAnotherBuild onAdd={onAddBuild} onContinue={onNext} onBack={onBack} />;
   }
+  if (position.section === 'review') {
+    return <>{review}</>;
+  }
 
   // The runner only holds positions that navOrder lists, so the page is always found.
   const page = pages.find((p) => p.key === position.section) as FlowPage;
-  const isLast = page.key === 'ending';
   return (
     <FlowPageView
       key={page.key}
@@ -79,14 +77,12 @@ function CurrentView(props: FlowCurrentStepProps) {
       onChange={onChange}
       saveDraft={saveDraft}
       onBack={page.key === 'start' ? undefined : onBack}
-      onDone={isLast ? onSubmit : onNext}
+      onDone={onNext}
       onRuleAction={onRuleAction}
       branchingFields={branchingFields}
       onNextBlocked={onNextBlocked}
-      beforeNav={isLast ? beforeSubmit : undefined}
       showErrors={submitAttempted}
-      isLast={isLast}
-      submitting={submitting}
+      nextLabel={page.key === 'ending' ? 'Review' : undefined}
       uploadsDisabled={uploadsDisabled}
       uploadsDisabledReason={uploadsDisabledReason}
     />

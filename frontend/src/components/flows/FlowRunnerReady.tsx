@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FlowCurrentStep } from '@/components/flows/FlowCurrentStep';
+import { FlowReviewView } from '@/components/flows/FlowReviewView';
 import type { FieldFocusRequest } from '@/components/flows/useStepEntry';
 import { FlowOutline, type OutlineItem } from '@/components/flows/FlowOutline';
 import type { FlowLoad } from '@/components/flows/useFlowLoad';
@@ -26,6 +27,8 @@ import { applyRuleAction } from './ruleActions';
 import { SubmitWarnings } from './SubmitWarnings';
 import { SaveContactChoice } from './SaveContactChoice';
 import { useContactSaveBack } from './useContactSaveBack';
+import { buildReviewErrors } from '@/lib/flows/reviewErrors';
+import { buildReviewModel, sectionDisplayTitle } from '@/lib/flows/reviewView';
 import { validateFlowSubmission } from '@/lib/flows/validateFlowSubmission';
 import type { Section, SectionPath } from '@/lib/flows/types';
 import type { RuleAction } from '@/lib/forms/ruleTypes';
@@ -44,19 +47,20 @@ function savedTime(iso: string): string {
 // "Build A, Package" for a build section, the section title otherwise.
 function sectionTitle(sections: readonly Section[], path: SectionPath): string {
   // Warnings only come from resolved sections, so the section is always found.
-  const section = sections.find((s) => s.path === path) as Section;
-  return section.build ? `${section.build.name}, ${section.title}` : section.title;
+  return sectionDisplayTitle(sections.find((s) => s.path === path) as Section);
 }
 
-// One outline entry per page, under its Start / Services / Finish heading.
+// One outline entry per page under Start / Services / Finish, ending with Review.
 function outlineItems(
   pages: FlowPage[],
   answers: FlowAnswers,
   submitAttempted: boolean,
   blocked: ReadonlySet<PositionSection>,
   branching: ReadonlySet<string>,
+  current: PositionSection,
+  hasBlocking: boolean,
 ): OutlineItem[] {
-  return pages.map((page) => {
+  const items: OutlineItem[] = pages.map((page) => {
     const show = submitAttempted || blocked.has(page.key);
     return {
       path: page.key,
@@ -65,6 +69,13 @@ function outlineItems(
       status: pageStatus(page.sections.map((s) => sectionStatus(s, answers, show, branching))),
     };
   });
+  items.push({
+    path: 'review',
+    title: 'Review and submit',
+    group: PAGE_GROUP_LABELS.finish,
+    status: (submitAttempted || current === 'review') && hasBlocking ? 'needs_attention' : 'not_started',
+  });
+  return items;
 }
 
 interface FlowRunnerReadyProps {
@@ -86,10 +97,11 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
     [load.modules, answers],
   );
   const pages = useMemo(() => groupPages(sections), [sections]);
-  const warnings = useMemo(
-    () => validateFlowSubmission(BUILD_SHEET_FLOW, load.modules, answers).warnings,
+  const validation = useMemo(
+    () => validateFlowSubmission(BUILD_SHEET_FLOW, load.modules, answers),
     [load.modules, answers],
   );
+  const warnings = validation.warnings;
   const order = navOrder(sections, answers);
   const effective = effectivePosition(sections, answers, position);
   const started = useRef(false);
@@ -117,18 +129,28 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
   });
   const contact = useContactSaveBack(load, answers);
   const submit = useFlowSubmit({ load, answers, pages, setPosition, onSubmitted, beforeSend: contact.save });
-  const items = outlineItems(pages, answers, submit.submitAttempted, blockedPages, branching);
+  const items = outlineItems(pages, answers, submit.submitAttempted, blockedPages, branching, effective.section, !validation.valid);
   const [focusField, setFocusField] = useState<FieldFocusRequest | null>(null);
   const focusNonce = useRef(0);
+  const jumpTo = (path: SectionPath, fieldId?: string) => {
+    if (fieldId) {
+      focusNonce.current += 1;
+      setFocusField({ id: fieldId, nonce: focusNonce.current });
+    }
+    nav.jump(path);
+  };
   const onRuleAction = async (action: RuleAction) => {
     const outcome = await applyRuleAction(action, answers, confirm);
     if (outcome.answers !== answers) setAnswers(outcome.answers);
-    if (outcome.jumpField) {
-      focusNonce.current += 1;
-      setFocusField({ id: outcome.jumpField, nonce: focusNonce.current });
-    }
-    nav.jump(outcome.jumpTo);
+    jumpTo(outcome.jumpTo, outcome.jumpField);
   };
+  const reviewData = useMemo(() => {
+    if (effective.section !== 'review') return null;
+    return {
+      model: buildReviewModel(sections, pages, answers),
+      errors: buildReviewErrors(sections, pages, answers, load.formId, validation.blockingErrors),
+    };
+  }, [effective.section, sections, pages, answers, load.formId, validation.blockingErrors]);
   const notice = submit.notice;
 
   return (
@@ -178,7 +200,6 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
             pages={pages}
             answers={answers}
             position={effective}
-            submitting={submit.submitting}
             submitAttempted={submit.submitAttempted}
             branchingFields={branching}
             onNextBlocked={() => markBlocked(effective.section)}
@@ -188,17 +209,29 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
             onBack={nav.goBack}
             onNext={nav.goNext}
             onAddBuild={nav.addAndOpen}
-            onSubmit={() => void submit.submit()}
             onRuleAction={(action) => void onRuleAction(action)}
             focusField={focusField}
             onFieldFocused={() => setFocusField(null)}
             uploadsDisabled={itar.acknowledged}
             uploadsDisabledReason={ITAR_UPLOADS_DISABLED_MESSAGE}
-            beforeSubmit={
-              <>
-                <SubmitWarnings warnings={warnings} titleOf={(path) => sectionTitle(sections, path)} />
-                <SaveContactChoice choice={contact} />
-              </>
+            review={
+              reviewData && (
+                <FlowReviewView
+                  model={reviewData.model}
+                  errors={reviewData.errors}
+                  saveDraft={saveDraft}
+                  submitting={submit.submitting}
+                  onBack={nav.goBack}
+                  onEdit={jumpTo}
+                  onSubmit={() => void submit.submit()}
+                  beforeSubmit={
+                    <>
+                      <SubmitWarnings warnings={warnings} titleOf={(path) => sectionTitle(sections, path)} />
+                      <SaveContactChoice choice={contact} />
+                    </>
+                  }
+                />
+              )
             }
           />
         </div>

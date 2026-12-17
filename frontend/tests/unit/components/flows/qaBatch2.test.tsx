@@ -50,8 +50,6 @@ const basePageProps = {
   onChange: vi.fn(),
   saveDraft: { save: vi.fn(), saving: false },
   onDone: vi.fn(),
-  isLast: false,
-  submitting: false,
   showErrors: false,
 };
 
@@ -83,7 +81,7 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
     expect(document.activeElement).toBe(firstRadio);
   });
 
-  it('#285 re-scrolls to the first invalid field when Submit is clicked again on the last page', async () => {
+  it('#285 re-scrolls to the first invalid field when Review is clicked again while branching errors remain', async () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     const onDone = vi.fn();
@@ -94,15 +92,16 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
         {...basePageProps}
         page={page}
         answers={answersWith({})}
+        branchingFields={new Set(['shared-start:order.payment_method'])}
         onDone={onDone}
-        isLast={true}
+        nextLabel="Review"
         showErrors={true}
       />,
     );
 
     scrollIntoView.mockClear();
-    await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
-    expect(onDone).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
+    expect(onDone).not.toHaveBeenCalled();
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
   });
 
@@ -150,24 +149,28 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
       fields: [{ id: 'drawing', type: 'file', label: 'Drawing', validation: { required: true } }],
     };
     render(
-      <FlowPageView {...basePageProps} page={makePage('ending', [fileStep])} answers={answersWith({})} isLast showErrors />,
+      <FlowPageView {...basePageProps} page={makePage('ending', [fileStep])} answers={answersWith({})} nextLabel="Review" showErrors />,
     );
     const input = document.getElementById('drawing');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveFocus();
   });
 
-  it('#264 disables Back while a submit is in flight', async () => {
+  it('#264 renders Back on the ending page alongside Review', async () => {
     const onBack = vi.fn();
-    const props = { ...basePageProps, page: makePage('ending', [branchingRadioStep]), answers: answersWith({}), onBack, isLast: true };
-    const { rerender } = render(<FlowPageView {...props} submitting />);
+    render(
+      <FlowPageView
+        {...basePageProps}
+        page={makePage('ending', [branchingRadioStep])}
+        answers={answersWith({})}
+        onBack={onBack}
+        nextLabel="Review"
+      />,
+    );
     const back = screen.getByRole('button', { name: 'Back' });
-    expect(back).toBeDisabled();
-    await userEvent.click(back);
-    expect(onBack).not.toHaveBeenCalled();
-
-    rerender(<FlowPageView {...props} submitting={false} />);
     expect(back).toBeEnabled();
+    await userEvent.click(back);
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it('#264 renders a Back button on non-start FlowPageView and FlowServicesView and wires it from FlowCurrentStep', async () => {
@@ -181,7 +184,6 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
         pages={[startPage, endingPage]}
         answers={answersWith({})}
         position={{ section: 'start', step: 0 }}
-        submitting={false}
         submitAttempted={false}
         confirm={vi.fn()}
         onChange={vi.fn()}
@@ -189,7 +191,6 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
         onBack={onBack}
         onNext={vi.fn()}
         onAddBuild={vi.fn()}
-        onSubmit={vi.fn()}
       />,
     );
     expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
@@ -200,7 +201,6 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
         pages={[startPage, endingPage]}
         answers={answersWith({})}
         position={{ section: 'services', step: 0 }}
-        submitting={false}
         submitAttempted={false}
         confirm={vi.fn()}
         onChange={vi.fn()}
@@ -208,7 +208,6 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
         onBack={onBack}
         onNext={vi.fn()}
         onAddBuild={vi.fn()}
-        onSubmit={vi.fn()}
       />,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -220,7 +219,6 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
         pages={[startPage, endingPage]}
         answers={answersWith({})}
         position={{ section: 'ending', step: 0 }}
-        submitting={false}
         submitAttempted={false}
         confirm={vi.fn()}
         onChange={vi.fn()}
@@ -228,7 +226,6 @@ describe('QA Batch 2: validation scroll/highlight (#285), back navigation (#264)
         onBack={onBack}
         onNext={vi.fn()}
         onAddBuild={vi.fn()}
-        onSubmit={vi.fn()}
       />,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
