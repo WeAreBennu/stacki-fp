@@ -1,11 +1,12 @@
 // Field Editor Component
 // Edit a single form field - all properties visible
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { eyebrow } from '@/components/ui/traveler';
+import { cn } from '@/lib/utils';
 import type { FormField, FormStep } from '@/lib/forms/types';
 import { FieldEditorBasic } from './FieldEditorBasic';
 import { FieldEditorValidation } from './FieldEditorValidation';
@@ -15,6 +16,7 @@ import { OptionConditionsEditor } from './OptionConditionsEditor';
 import { GroupEditor } from './GroupEditor';
 import { DeleteBlocked, UsedByList } from './UsedByList';
 import { SwitchOffToggle, setDisabled } from './SwitchOffToggle';
+import { LabeledSelect } from './LabeledSelect';
 import type { FieldReference } from '@/lib/forms/fieldReferences';
 
 const NONE: readonly FieldReference[] = [];
@@ -34,6 +36,8 @@ interface FieldEditorProps {
   onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  dragHandle?: ReactNode;
+  onMoveToStep?: (targetStepId: string) => void;
   // A child of a group: it cannot itself be a group.
   nested?: boolean;
   // What reads this field (#123); deleting it is refused while any do.
@@ -52,6 +56,8 @@ export function FieldEditor({
   onDelete,
   onMoveUp,
   onMoveDown,
+  dragHandle,
+  onMoveToStep,
   usedBy = NONE,
 }: FieldEditorProps) {
   const [blocked, setBlocked] = useState(false);
@@ -61,12 +67,15 @@ export function FieldEditor({
     <Card className="bg-card shadow-none">
       <CardContent className="p-4">
         {/* Header with actions */}
-        <div className="mb-4 flex items-center justify-between">
-          <p className={eyebrow}>Field {fieldNumber}</p>
+        <div className="mb-4 flex items-center gap-2">
+          {dragHandle}
+          <p className={cn(eyebrow, 'mr-auto')}>Field {fieldNumber}</p>
           <div className="flex gap-1">
             <Button
+              type="button"
               variant="outline"
               size="icon-xs"
+              className="cursor-pointer"
               onClick={onMoveUp}
               disabled={fieldNumber === 1}
               aria-label="Move up"
@@ -75,8 +84,10 @@ export function FieldEditor({
               <ChevronUp className="size-4" aria-hidden="true" />
             </Button>
             <Button
+              type="button"
               variant="outline"
               size="icon-xs"
+              className="cursor-pointer"
               onClick={onMoveDown}
               disabled={fieldNumber === totalFields}
               aria-label="Move down"
@@ -162,6 +173,23 @@ export function FieldEditor({
             onUpdate={(conditions) => onUpdate({ ...field, showIf: conditions })}
           />
         </div>
+
+        {!nested && onMoveToStep && allSteps.length > 1 && (
+          <div className="mt-4 border-t border-border pt-4">
+            <LabeledSelect
+              id={`${field.id}-move-step`}
+              label="Move to step"
+              value={currentStepId}
+              options={allSteps.map((step, index) => ({
+                value: step.id,
+                label: step.title ? `Step ${index + 1}: ${step.title}` : `Step ${index + 1}`,
+              }))}
+              onChange={(targetStepId) => {
+                if (targetStepId !== currentStepId) onMoveToStep(targetStepId);
+              }}
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

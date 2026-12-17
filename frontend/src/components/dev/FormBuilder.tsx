@@ -2,6 +2,18 @@
 // Visual form schema editor for developers
 // Split view: builder on left, live preview on right
 
+import { useState } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,8 +24,12 @@ import { FormMetadata } from './FormMetadata';
 import { StepEditor } from './StepEditor';
 import { FormPreview } from './FormPreview';
 import { useFormBuilder } from './useFormBuilder';
+import { BuilderDragOverlay } from './BuilderDragOverlay';
+import { SortableItem } from './SortableItem';
+import { builderCollisionDetection, createDndAnnouncements } from './builderDnd';
 import { activeSteps } from '@/lib/forms/activeSchema';
 import { generateUniqueId } from '@/lib/forms/fieldUtils';
+import { moveFieldBetweenSteps, reorderSteps, resolveDragEnd, stepDragId } from '@/lib/forms/reorder';
 
 interface FormBuilderProps {
   formId: string;
@@ -63,13 +79,31 @@ export function FormBuilder({ formId }: FormBuilderProps) {
     setSteps(steps.filter((_, i) => i !== index));
   };
 
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
   const moveStep = (index: number, direction: 'up' | 'down') => {
     const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= steps.length) return;
+    const next = reorderSteps(steps, index, newIndex);
+    if (next !== steps) setSteps(next);
+  };
 
-    const newSteps = [...steps];
-    [newSteps[index], newSteps[newIndex]] = [newSteps[newIndex], newSteps[index]];
-    setSteps(newSteps);
+  const moveFieldToStep = (sourceStepId: string, fieldIndex: number, targetStepId: string) => {
+    const next = moveFieldBetweenSteps(steps, sourceStepId, fieldIndex, targetStepId, Number.MAX_SAFE_INTEGER);
+    if (next !== steps) setSteps(next);
+  };
+
+  const handleDragStart = ({ active }: DragStartEvent) => {
+    setActiveDragId(String(active.id));
+  };
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setActiveDragId(null);
+    const next = resolveDragEnd(steps, String(active.id), over ? String(over.id) : null);
+    if (next) setSteps(next);
   };
 
   return (
@@ -123,20 +157,46 @@ export function FormBuilder({ formId }: FormBuilderProps) {
               </Button>
             </div>
 
-            {steps.map((step, index) => (
-              <StepEditor
-                key={step.id}
-                step={step}
-                stepNumber={index + 1}
-                totalSteps={steps.length}
-                allSteps={steps}
-                onUpdate={(updatedStep) => updateStep(index, updatedStep)}
-                onDelete={() => deleteStep(index)}
-                onMoveUp={() => moveStep(index, 'up')}
-                onMoveDown={() => moveStep(index, 'down')}
-                flowUsages={flowUsages}
-              />
-            ))}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={builderCollisionDetection}
+              accessibility={{ announcements: createDndAnnouncements(steps) }}
+              onDragStart={handleDragStart}
+              onDragCancel={() => setActiveDragId(null)}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext items={steps.map((step) => stepDragId(step.id))} strategy={verticalListSortingStrategy}>
+                <div className="space-y-4">
+                  {steps.map((step, index) => (
+                    <SortableItem
+                      key={step.id}
+                      id={stepDragId(step.id)}
+                      handleLabel={`Drag step ${index + 1}${step.title ? `: ${step.title}` : ''}`}
+                      highlightOnOver
+                    >
+                      {(handle) => (
+                        <StepEditor
+                          step={step}
+                          stepNumber={index + 1}
+                          totalSteps={steps.length}
+                          allSteps={steps}
+                          dragHandle={handle}
+                          onMoveFieldToStep={(fieldIndex, targetStepId) =>
+                            moveFieldToStep(step.id, fieldIndex, targetStepId)
+                          }
+                          onUpdate={(updatedStep) => updateStep(index, updatedStep)}
+                          onDelete={() => deleteStep(index)}
+                          onMoveUp={() => moveStep(index, 'up')}
+                          onMoveDown={() => moveStep(index, 'down')}
+                          flowUsages={flowUsages}
+                        />
+                      )}
+                    </SortableItem>
+                  ))}
+                </div>
+              </SortableContext>
+              <DragOverlay>{activeDragId && <BuilderDragOverlay steps={steps} activeId={activeDragId} />}</DragOverlay>
+            </DndContext>
           </section>
         </div>
 

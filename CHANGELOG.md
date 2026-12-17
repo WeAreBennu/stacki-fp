@@ -27,6 +27,8 @@ Merged after the staging delivery; not part of v0.1.0.
   drafts already started. A value the customer typed is never replaced.
 - Sales rep contact on the build sheet, and clearer guidance after submitting on
   how to view a build sheet or ask for a change.
+- Drag-and-drop reordering for steps and fields in the form builder, including
+  moving fields between steps, with keyboard and screen-reader support.
 
 ### Changed
 
