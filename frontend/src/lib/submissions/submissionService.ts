@@ -201,11 +201,11 @@ export async function getMySubmissionByReference(
   return toCustomerSubmission(data);
 }
 
-export async function getSubmission(id: string): Promise<SubmissionWithUser | null> {
+async function findSubmission(column: 'id' | 'reference', value: string): Promise<SubmissionWithUser | null> {
   const { data, error } = await supabase
     .from('build_sheets')
     .select('*')
-    .eq('id', id)
+    .eq(column, value)
     .single();
 
   if (error) {
@@ -233,6 +233,15 @@ export async function getSubmission(id: string): Promise<SubmissionWithUser | nu
     user_email: user?.email || '',
     user_role: user?.role || '',
   };
+}
+
+export async function getSubmission(id: string): Promise<SubmissionWithUser | null> {
+  return findSubmission('id', id);
+}
+
+// Staff-scoped read by human-readable reference (page URLs never carry row ids).
+export async function getSubmissionByReference(reference: string): Promise<SubmissionWithUser | null> {
+  return findSubmission('reference', reference);
 }
 
 export async function updateSubmission(

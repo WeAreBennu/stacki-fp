@@ -224,5 +224,56 @@ describe('SubmissionEditDialog', () => {
     expect(screen.queryByRole('button', { name: /download pdf/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/reason for this edit/i)).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Close' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: /edit form/i })).not.toBeInTheDocument();
+  });
+
+  it('auto-expands edit requests and shows the client message when a request is pending', async () => {
+    vi.mocked(authFetch).mockResolvedValue({
+      ok: true,
+      json: async () => [
+        {
+          id: 'r1',
+          submission_id: 'sub-1',
+          requested_by: 'user-1',
+          message: 'Please update the wafer size to 300mm',
+          status: 'pending',
+          resolved_by: null,
+          resolution_note: null,
+          created_at: '2026-09-15T10:00:00Z',
+          resolved_at: null,
+        },
+      ],
+    } as any);
+
+    render(
+      <SubmissionEditDialog
+        submission={{ ...submission, pending_edit_request: true }}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('Please update the wafer size to 300mm')).toBeInTheDocument();
+    expect(authFetch).toHaveBeenCalledWith('/api/submissions/sub-1/edit-requests');
+  });
+
+  it('links to the editable submitted form for non-draft flow submissions only', () => {
+    vi.mocked(authFetch).mockResolvedValue({ ok: false, json: async () => ({}) } as any);
+    const { rerender } = render(
+      <SubmissionEditDialog submission={submission} onClose={vi.fn()} onUpdated={vi.fn()} />
+    );
+    expect(screen.queryByRole('link', { name: /edit form/i })).not.toBeInTheDocument();
+
+    rerender(
+      <SubmissionEditDialog
+        submission={{ ...submission, module_revisions: { header: 1 } }}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('link', { name: /edit form/i })).toHaveAttribute(
+      'href',
+      '/admin/submissions/BS-TEST0001/edit'
+    );
   });
 });

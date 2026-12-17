@@ -499,6 +499,7 @@ export function SubmissionList() {
           onConflict={(latest) =>
             setSubmissions(prev => prev.map(s => (s.id === latest.id ? latest : s)))
           }
+          onEditRequestResolved={fetchSubmissions}
         />
       )}
     </main>

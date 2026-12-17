@@ -27,7 +27,7 @@ interface FlowPageViewProps {
   formId: string;
   answers: FlowAnswers;
   onChange(next: FlowAnswers): void;
-  saveDraft: SaveDraft;
+  saveDraft?: SaveDraft;
   onBack?: () => void;
   onDone(): void;
   onRuleAction?: (action: RuleAction) => void;
@@ -41,6 +41,7 @@ interface FlowPageViewProps {
   beforeNav?: ReactNode;
   isLast: boolean;
   submitting: boolean;
+  hideSubmit?: boolean;
   uploadsDisabled?: boolean;
   uploadsDisabledReason?: string;
 }
@@ -84,6 +85,7 @@ export function FlowPageView({
   showErrors,
   isLast,
   submitting,
+  hideSubmit = false,
   uploadsDisabled,
   uploadsDisabledReason,
 }: FlowPageViewProps) {
@@ -189,11 +191,13 @@ export function FlowPageView({
               Back
             </Button>
           )}
-          <SaveDraftButton saveDraft={saveDraft} />
+          {saveDraft && <SaveDraftButton saveDraft={saveDraft} />}
         </div>
-        <Button onClick={handleDone} disabled={submitting}>
-          {nextLabel}
-        </Button>
+        {(!isLast || !hideSubmit) && (
+          <Button onClick={handleDone} disabled={submitting}>
+            {nextLabel}
+          </Button>
+        )}
       </div>
     </div>
   );

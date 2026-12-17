@@ -1,0 +1,42 @@
+---
+// Staff edit page for a submitted build sheet, routed by its human-readable
+// reference (page URLs never carry database ids - AGENTS.md).
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { AdminSubmissionEditPage } from '@/components/admin/AdminSubmissionEditPage';
+import { eyebrow } from '@/components/ui/traveler';
+import { pendingEditRequestSubmissionIds } from '@/lib/editRequests/editRequestService';
+import { getSubmissionByReference } from '@/lib/submissions/submissionService';
+
+export const prerender = false;
+
+const submission = await getSubmissionByReference(Astro.params.reference ?? '');
+const editable = submission && submission.module_revisions ? submission : null;
+if (!editable) Astro.response.status = 404;
+
+const pending = editable ? await pendingEditRequestSubmissionIds([editable.id]) : new Set<string>();
+---
+
+<BaseLayout title={editable ? `Edit ${editable.reference} - Admin` : 'Submission not found'}>
+  {editable ? (
+    <AdminSubmissionEditPage
+      client:load
+      submission={{
+        id: editable.id,
+        reference: editable.reference,
+        version: editable.version,
+        user_email: editable.user_email,
+        pending_edit_request: pending.has(editable.id),
+      }}
+    />
+  ) : (
+    <main class="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-4 py-12 sm:px-8">
+      <p class={eyebrow}>Not found</p>
+      <h1 class="text-title-2">Submission not found</h1>
+      <p class="text-sm">
+        <a href="/admin/submissions" class="text-primary underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current">
+          Back to submissions
+        </a>
+      </p>
+    </main>
+  )}
+</BaseLayout>
