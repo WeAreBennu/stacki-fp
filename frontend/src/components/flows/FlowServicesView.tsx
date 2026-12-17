@@ -13,7 +13,7 @@ interface FlowServicesViewProps {
   answers: FlowAnswers;
   onChange(next: FlowAnswers): void;
   confirm: Confirm;
-  saveDraft: SaveDraft;
+  saveDraft?: SaveDraft;
   onBack?: () => void;
   onNext(): void;
   onNextBlocked?: () => void;
@@ -49,7 +49,7 @@ export function FlowServicesView({
               Back
             </Button>
           )}
-          <SaveDraftButton saveDraft={saveDraft} />
+          {saveDraft && <SaveDraftButton saveDraft={saveDraft} />}
         </div>
         <Button onClick={next}>Next</Button>
       </div>

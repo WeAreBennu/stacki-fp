@@ -5,9 +5,9 @@
 import { useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { CircleAlert, Download } from 'lucide-react';
+import { CircleAlert, Download, Pencil } from 'lucide-react';
 import { eyebrow } from '@/components/ui/traveler';
-import { alertDestructive, dialogFooter, dialogHeader, dialogTitle } from './adminStyles';
+import { alertDestructive, dialogFooter, dialogHeader, dialogTitle, outlineButton, smallButton } from './adminStyles';
 import { StatusMark } from '@/components/admin/StatusMark';
 import { isoDateTime } from '@/lib/format/isoDate';
 import { cn } from '@/lib/utils';
@@ -29,10 +29,21 @@ interface SubmissionEditDialogProps {
   onClose: () => void;
   onUpdated: (updated: SubmissionWithUser) => void;
   onConflict?: (latest: SubmissionWithUser) => void;
+  onEditRequestResolved?: () => void;
 }
 
-export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflict }: SubmissionEditDialogProps) {
+export function SubmissionEditDialog({
+  submission,
+  onClose,
+  onUpdated,
+  onConflict,
+  onEditRequestResolved,
+}: SubmissionEditDialogProps) {
   const isLiveDraft = Boolean(submission.is_live_draft);
+  const editFormHref =
+    !isLiveDraft && submission.module_revisions && submission.reference
+      ? `/admin/submissions/${encodeURIComponent(submission.reference)}/edit`
+      : null;
   const edit = useSubmissionEdit(submission, onUpdated, onConflict);
   const { detail } = useSubmissionDetail(submission);
   const { schema } = useSubmissionFormSchema(submission.form_schema_id);
@@ -104,6 +115,18 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
           </dl>
 
           {!isLiveDraft && (
+            <EditRequestsPanel
+              submissionId={submission.id}
+              defaultExpanded={Boolean(submission.pending_edit_request)}
+              onResolved={onEditRequestResolved}
+              onUseForEdit={(request) => {
+                edit.setEditReason(`Edit request from ${isoDateTime(request.created_at)}: ${request.message}`);
+                reasonRef.current?.focus();
+              }}
+            />
+          )}
+
+          {!isLiveDraft && (
             <SubmissionEditFields
               status={edit.status}
               onStatusChange={edit.setStatus}
@@ -117,7 +140,15 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
           )}
 
           <section aria-labelledby="form-data-heading" className="space-y-2">
-            <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
+            <div className="flex items-center justify-between gap-3">
+              <h3 id="form-data-heading" className={eyebrow}>Form data</h3>
+              {editFormHref && (
+                <a href={editFormHref} className={cn(outlineButton, smallButton)}>
+                  <Pencil aria-hidden="true" />
+                  Edit form
+                </a>
+              )}
+            </div>
             <SubmissionFormData
               submission={{ ...detail, form_data: edit.formData }}
               editable={!isLiveDraft}
@@ -129,16 +160,6 @@ export function SubmissionEditDialog({ submission, onClose, onUpdated, onConflic
           </section>
 
           {!isLiveDraft && detail.internal && <InternalFieldsPanel submissionId={submission.id} internal={detail.internal} />}
-
-          {!isLiveDraft && (
-            <EditRequestsPanel
-              submissionId={submission.id}
-              onUseForEdit={(request) => {
-                edit.setEditReason(`Edit request from ${isoDateTime(request.created_at)}: ${request.message}`);
-                reasonRef.current?.focus();
-              }}
-            />
-          )}
 
           {!isLiveDraft && <SubmissionVersionHistory submissionId={submission.id} />}
         </div>

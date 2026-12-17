@@ -203,4 +203,65 @@ describe('EditRequestsPanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(JSON.parse((global.fetch as any).mock.calls[1][1].body)).toEqual({ status: 'approved' });
   });
+
+  it('auto-expands and shows the message when defaultExpanded is true', async () => {
+    (global.fetch as any).mockResolvedValue(jsonResponse([pendingRequest]));
+    render(<EditRequestsPanel submissionId="s1" defaultExpanded />);
+
+    expect(await screen.findByText('Please fix the width')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /hide edit requests/i })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('resets and reloads requests when submissionId changes', async () => {
+    const secondRequest = { ...pendingRequest, id: 'r2', submission_id: 's2', message: 'Change thickness to 200um' };
+    (global.fetch as any)
+      .mockResolvedValueOnce(jsonResponse([pendingRequest]))
+      .mockResolvedValueOnce(jsonResponse([secondRequest]));
+
+    const { rerender } = render(<EditRequestsPanel submissionId="s1" defaultExpanded />);
+    expect(await screen.findByText('Please fix the width')).toBeInTheDocument();
+
+    rerender(<EditRequestsPanel submissionId="s2" defaultExpanded />);
+    expect(await screen.findByText('Change thickness to 200um')).toBeInTheDocument();
+    expect(screen.queryByText('Please fix the width')).not.toBeInTheDocument();
+  });
+
+  it('calls onResolved after approving a request', async () => {
+    const onResolved = vi.fn();
+    (global.fetch as any)
+      .mockResolvedValueOnce(jsonResponse([pendingRequest]))
+      .mockResolvedValueOnce(jsonResponse({ ...pendingRequest, status: 'approved' }))
+      .mockResolvedValueOnce(jsonResponse([{ ...pendingRequest, status: 'approved' }]));
+
+    render(<EditRequestsPanel submissionId="s1" defaultExpanded onResolved={onResolved} />);
+    await screen.findByText('Please fix the width');
+
+    await userEvent.click(screen.getByRole('button', { name: /approve/i }));
+    await waitFor(() => expect(onResolved).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows a fallback label when a request message is blank and renders multiline text with wrapping', async () => {
+    (global.fetch as any).mockResolvedValue(
+      jsonResponse([
+        { ...pendingRequest, id: 'r1', message: '   ' },
+        { ...pendingRequest, id: 'r2', message: 'Line 1\nLine 2' },
+      ])
+    );
+
+    render(<EditRequestsPanel submissionId="s1" defaultExpanded />);
+    expect(await screen.findByText(/no message provided/i)).toBeInTheDocument();
+    const cell = screen.getByText(/line 1/i);
+    expect(cell.className).toContain('whitespace-pre-wrap');
+  });
+
+  it('shows the server error message when loading returns an error body', async () => {
+    (global.fetch as any)
+      .mockResolvedValueOnce(jsonResponse({ error: 'Forbidden' }, false))
+      .mockResolvedValueOnce({ ok: false, json: () => Promise.reject(new Error('not json')) });
+    const { rerender } = render(<EditRequestsPanel submissionId="s1" defaultExpanded />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Forbidden');
+
+    rerender(<EditRequestsPanel submissionId="s2" defaultExpanded />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/failed to load edit requests/i);
+  });
 });

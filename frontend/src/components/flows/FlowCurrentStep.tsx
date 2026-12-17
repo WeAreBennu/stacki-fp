@@ -23,12 +23,13 @@ interface FlowCurrentStepProps {
   confirm: Confirm;
   onChange(next: FlowAnswers): void;
   // Save Draft on the services screen and the pages.
-  saveDraft: SaveDraft;
+  saveDraft?: SaveDraft;
   // Back on the add-another-build choice only; the outline handles going back elsewhere.
   onBack(): void;
   onNext(): void;
   onAddBuild(type: BuildType): void;
   onSubmit(): void;
+  hideSubmit?: boolean;
   onRuleAction?: (action: RuleAction) => void;
   focusField?: FieldFocusRequest | null;
   onFieldFocused?: () => void;
@@ -47,7 +48,7 @@ export function FlowCurrentStep(props: FlowCurrentStepProps) {
 
 function CurrentView(props: FlowCurrentStepProps) {
   const { formId, pages, answers, position, submitting, submitAttempted, branchingFields, onNextBlocked, confirm, saveDraft } = props;
-  const { onChange, onBack, onNext, onAddBuild, onSubmit, onRuleAction, beforeSubmit, uploadsDisabled, uploadsDisabledReason } = props;
+  const { onChange, onBack, onNext, onAddBuild, onSubmit, hideSubmit, onRuleAction, beforeSubmit, uploadsDisabled, uploadsDisabledReason } = props;
 
   if (position.section === 'services') {
     return (
@@ -87,6 +88,7 @@ function CurrentView(props: FlowCurrentStepProps) {
       showErrors={submitAttempted}
       isLast={isLast}
       submitting={submitting}
+      hideSubmit={hideSubmit}
       uploadsDisabled={uploadsDisabled}
       uploadsDisabledReason={uploadsDisabledReason}
     />

@@ -1,5 +1,5 @@
 // The loaded build sheet: draft state, page routing, outline and submit.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FlowCurrentStep } from '@/components/flows/FlowCurrentStep';
@@ -67,15 +67,38 @@ function outlineItems(
   });
 }
 
+export interface FlowSaveBarContext {
+  submitting: boolean;
+  submit(): void;
+}
+
 interface FlowRunnerReadyProps {
   load: FlowLoad;
   onSubmitted(): void;
   // Called once Save Draft has stored the draft: the page then leaves the runner.
   onDraftSaved(): void;
+  // When true, skips draft autosave and hides Save Draft (used when staff edit a submission).
+  disableDrafts?: boolean;
+  eyebrowText?: string;
+  headerAction?: ReactNode;
+  beforeGrid?: ReactNode;
+  renderSaveBar?: (context: FlowSaveBarContext) => ReactNode;
 }
 
-export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerReadyProps) {
-  const { answers, setAnswers, position, setPosition, lastSavedAt, error, saveNow } = useFlowDraft(load);
+export function FlowRunnerReady({
+  load,
+  onSubmitted,
+  onDraftSaved,
+  disableDrafts = false,
+  eyebrowText = 'Build sheet',
+  headerAction,
+  beforeGrid,
+  renderSaveBar,
+}: FlowRunnerReadyProps) {
+  const { answers, setAnswers, position, setPosition, lastSavedAt, error, saveNow } = useFlowDraft(
+    load,
+    disableDrafts ? 0 : 30000,
+  );
   const [blockedPages, setBlockedPages] = useState<Set<PositionSection>>(() => new Set());
   const { confirm, dialog } = useConfirm();
   const itar = useItarAcknowledgement(load.answers, answers, setAnswers);
@@ -100,12 +123,13 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
 
   // Save the draft when the section changes, but not on the first render.
   useEffect(() => {
+    if (disableDrafts) return;
     if (!started.current) {
       started.current = true;
       return;
     }
     void saveNow();
-  }, [position.section]);
+  }, [position.section, disableDrafts]);
 
   const nav = useFlowNavigation({
     modules: load.modules,
@@ -135,13 +159,14 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-8">
       <header className={pageHeader}>
         <div>
-          <p className={eyebrow}>Build sheet</p>
+          <p className={eyebrow}>{eyebrowText}</p>
           <h1 className={pageTitle}>{load.name}</h1>
         </div>
-        {lastSavedAt && (
+        {headerAction ?? (lastSavedAt && (
           <p className="font-mono text-xs text-muted-foreground">{`Draft saved ${savedTime(lastSavedAt)}`}</p>
-        )}
+        ))}
       </header>
+      {beforeGrid}
       {/* ITAR-controlled data is out of scope for the portal (no encryption,
           no export controls), so it is sent to QP some other way. Shown only
           once the customer has acknowledged ITAR on this build sheet. */}
@@ -184,11 +209,12 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
             onNextBlocked={() => markBlocked(effective.section)}
             confirm={confirm}
             onChange={itar.onAnswersChange}
-            saveDraft={saveDraft}
+            saveDraft={disableDrafts ? undefined : saveDraft}
             onBack={nav.goBack}
             onNext={nav.goNext}
             onAddBuild={nav.addAndOpen}
             onSubmit={() => void submit.submit()}
+            hideSubmit={Boolean(renderSaveBar)}
             onRuleAction={(action) => void onRuleAction(action)}
             focusField={focusField}
             onFieldFocused={() => setFocusField(null)}
@@ -209,6 +235,7 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
           <AlertDescription>{notice.text}</AlertDescription>
         </Alert>
       )}
+      {renderSaveBar?.({ submitting: submit.submitting, submit: () => void submit.submit() })}
       {dialog}
       {itar.dialog}
     </div>

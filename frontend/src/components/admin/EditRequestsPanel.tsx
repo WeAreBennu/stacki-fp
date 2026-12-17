@@ -12,13 +12,23 @@ import { linkButton, table, td, th, tr } from './adminStyles';
 
 interface EditRequestsPanelProps {
   submissionId: string;
+  defaultExpanded?: boolean;
+  onResolved?: () => void;
   // Prefills the edit reason below with a reference to this request (#251)
   // and focuses it, so the admin's form-data edit records why it was made.
   onUseForEdit?: (request: EditRequest) => void;
 }
 
-export function EditRequestsPanel({ submissionId, onUseForEdit }: EditRequestsPanelProps) {
-  const { expanded, setExpanded, requests, error, resolvingId, resolve } = useEditRequestsPanel(submissionId);
+export function EditRequestsPanel({
+  submissionId,
+  defaultExpanded,
+  onResolved,
+  onUseForEdit,
+}: EditRequestsPanelProps) {
+  const { expanded, setExpanded, requests, error, resolvingId, resolve } = useEditRequestsPanel(submissionId, {
+    defaultExpanded,
+    onResolved,
+  });
   const pendingCount = requests?.filter((r) => r.status === 'pending').length ?? 0;
 
   return (
@@ -33,45 +43,52 @@ export function EditRequestsPanel({ submissionId, onUseForEdit }: EditRequestsPa
           {requests === null && !error && <p className="text-sm text-muted-foreground">Loading...</p>}
           {requests?.length === 0 && <p className="text-sm text-muted-foreground">No edit requests yet.</p>}
           {requests && requests.length > 0 && (
-            <table className={table}>
-              <thead>
-                <tr>
-                  <th scope="col" className={th}>Requested</th>
-                  <th scope="col" className={th}>Message</th>
-                  <th scope="col" className={th}>Status</th>
-                  <th scope="col" className={th}><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {requests.map((request) => (
-                  <tr key={request.id} className={tr}>
-                    <td className={`${td} whitespace-nowrap font-mono text-xs tabular-nums`}>
-                      {isoDateTime(request.created_at)}
-                    </td>
-                    <td className={td}>{request.message}</td>
-                    <td className={td}>
-                      {request.status}
-                      {request.resolution_note && (
-                        <p className="text-xs whitespace-pre-line text-muted-foreground">{request.resolution_note}</p>
-                      )}
-                    </td>
-                    <td className={`${td} whitespace-nowrap text-right`}>
-                      {request.status === 'pending' && (
-                        <EditRequestDecision
-                          resolving={resolvingId === request.id}
-                          onResolve={(status, note) => resolve(request.id, status, note)}
-                        />
-                      )}
-                      {request.status === 'approved' && onUseForEdit && (
-                        <Button size="sm" variant="outline" onClick={() => onUseForEdit(request)}>
-                          Use for edit
-                        </Button>
-                      )}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className={table}>
+                <thead>
+                  <tr>
+                    <th scope="col" className={th}>Requested</th>
+                    <th scope="col" className={th}>Message</th>
+                    <th scope="col" className={th}>Status</th>
+                    <th scope="col" className={th}><span className="sr-only">Actions</span></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {requests.map((request) => {
+                    const text = request.message?.trim();
+                    return (
+                      <tr key={request.id} className={tr}>
+                        <td className={`${td} whitespace-nowrap font-mono text-xs tabular-nums`}>
+                          {isoDateTime(request.created_at)}
+                        </td>
+                        <td className={`${td} min-w-48 whitespace-pre-wrap break-words text-foreground`}>
+                          {text ? request.message : <span className="text-muted-foreground">No message provided.</span>}
+                        </td>
+                        <td className={td}>
+                          {request.status}
+                          {request.resolution_note && (
+                            <p className="text-xs whitespace-pre-line text-muted-foreground">{request.resolution_note}</p>
+                          )}
+                        </td>
+                        <td className={`${td} whitespace-nowrap text-right`}>
+                          {request.status === 'pending' && (
+                            <EditRequestDecision
+                              resolving={resolvingId === request.id}
+                              onResolve={(status, note) => resolve(request.id, status, note)}
+                            />
+                          )}
+                          {request.status === 'approved' && onUseForEdit && (
+                            <Button size="sm" variant="outline" onClick={() => onUseForEdit(request)}>
+                              Use for edit
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       )}
