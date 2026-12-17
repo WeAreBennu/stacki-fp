@@ -6,6 +6,7 @@ import { FieldEditor } from '@/components/dev/FieldEditor';
 const basicProps: unknown[] = [];
 const validationProps: unknown[] = [];
 const optionsProps: unknown[] = [];
+const formulaProps: unknown[] = [];
 const conditionalProps: Array<{ onUpdate: (c: unknown) => void; allSteps: unknown[]; currentStepId: string }> = [];
 
 vi.mock('@/components/dev/FieldEditorBasic', () => ({
@@ -25,6 +26,13 @@ vi.mock('@/components/dev/FieldEditorOptions', async (importActual) => ({
   FieldEditorOptions: (props: unknown) => {
     optionsProps.push(props);
     return <div>options section</div>;
+  },
+}));
+vi.mock('@/components/dev/FormulaEditor', async (importActual) => ({
+  hasFormulaEditor: (await importActual<typeof import('@/components/dev/FormulaEditor')>()).hasFormulaEditor,
+  FormulaEditor: (props: unknown) => {
+    formulaProps.push(props);
+    return <div>formula section</div>;
   },
 }));
 vi.mock('@/components/dev/ConditionalLogicEditor', () => ({
@@ -69,6 +77,15 @@ describe('FieldEditor (coverage)', () => {
     renderEditor({ field: { id: 'email', type: 'text', label: 'Email', showIf: [] } as never });
     expect(screen.getByText('validation section')).toBeInTheDocument();
     expect(screen.queryByText('options section')).not.toBeInTheDocument();
+    expect(screen.queryByText('formula section')).not.toBeInTheDocument();
+  });
+
+  it('shows the formula section only for top-level number and unit fields', () => {
+    const props = renderEditor({ field: { id: 'total', type: 'number', label: 'Total', showIf: [] } as never });
+    expect(screen.getByText('formula section')).toBeInTheDocument();
+    const formula = formulaProps[formulaProps.length - 1] as { onUpdate: unknown; currentStepId: string };
+    expect(formula.onUpdate).toBe(props.onUpdate);
+    expect(formula.currentStepId).toBe('s2');
   });
 
   it('passes the field, taken ids and update handler to the basic section', () => {
