@@ -217,22 +217,22 @@ test.describe('13. Build sheet flow', () => {
     const { modules } = await latestModules();
     const complete = completeAnswers(modules, draft!.data);
     // Everything is filled except furnished materials; the client is on the last step.
-    await putDraft(formId, { ...complete, furnished: {} }, draft!.module_revisions, { section: 'ending', step: 0 });
+    await putDraft(formId, { ...complete, furnished: {} }, draft!.module_revisions, { section: 'review', step: 0 });
 
     const page = await as('client1');
     await openBuildSheet(page);
-    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(page.getByText('Some sections need attention.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Furnished materials', level: 2 })).toBeVisible();
     await expect((await showOutline(page)).getByRole('button', { name: 'Furnished materials, Needs attention' })).toBeVisible();
     await hideOutline(page);
 
     await page.getByRole('radio', { name: 'No' }).check();
-    await jumpTo(page, 'Shipping and instructions');
+    await jumpTo(page, 'Review and submit');
     await page.route('**/api/forms/*/submit', (route) => route.abort('internetdisconnected'), { times: 1 });
-    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Failed to submit the build sheet' })).toBeVisible();
-    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(page.getByText('Build sheet submitted.')).toBeVisible();
 
     const row = await latestSubmission(formId);

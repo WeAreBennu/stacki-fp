@@ -10,10 +10,10 @@ const header = (page: Page) => page.getByRole('banner');
 const siteNav = (page: Page) => page.getByRole('navigation', { name: 'Site' });
 const navLabels = (page: Page) => siteNav(page).getByRole('link').allInnerTexts();
 
-// Users, Companies and API keys are admin-only: developers do not manage accounts or keys.
+// Analytics, Users, Companies and API keys are admin-only: developers do not manage accounts or keys.
 const STAFF_LINKS_FOR = {
-  admin1: ['Dashboard', 'Submissions', 'Users', 'Companies', 'Audit log', 'API keys', 'Forms'],
-  dev1: ['Dashboard', 'Submissions', 'Audit log', 'Forms'],
+  admin1: ['Dashboard', 'Submissions', 'Analytics', 'Build sheet', 'Users', 'Companies', 'Audit log', 'API keys', 'Forms'],
+  dev1: ['Dashboard', 'Submissions', 'Build sheet', 'Audit log', 'Forms'],
 };
 
 test.describe('14. App header', () => {
