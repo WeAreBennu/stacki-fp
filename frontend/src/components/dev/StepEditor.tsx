@@ -1,7 +1,8 @@
 // Step Editor Component
 // Edit a single form step with fields
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ChevronDown, ChevronRight, ChevronUp, Plus } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,9 @@ import { collectFieldIds, createNewField } from '@/lib/forms/fieldUtils';
 import { stepUsages, usagesOf, type FieldReference } from '@/lib/forms/fieldReferences';
 import { DeleteBlocked } from './UsedByList';
 import { SwitchOffToggle, setDisabled } from './SwitchOffToggle';
+import { EmptyStepDropZone } from './EmptyStepDropZone';
+import { SortableItem } from './SortableItem';
+import { fieldDragId } from '@/lib/forms/reorder';
 
 interface StepEditorProps {
   step: FormStep;
@@ -30,6 +34,8 @@ interface StepEditorProps {
   onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  dragHandle?: ReactNode;
+  onMoveFieldToStep?: (fieldIndex: number, targetStepId: string) => void;
   // Reads of this module's fields from other sections of the build sheet (#123).
   flowUsages?: (stepId: string, fieldId: string) => FieldReference[];
 }
@@ -45,6 +51,8 @@ export function StepEditor({
   onDelete,
   onMoveUp,
   onMoveDown,
+  dragHandle,
+  onMoveFieldToStep,
   flowUsages = NO_FLOW_USAGES,
 }: StepEditorProps) {
   const [expanded, setExpanded] = useState(true);
@@ -102,6 +110,7 @@ export function StepEditor({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-2">
+            {dragHandle}
             <Button
               type="button"
               variant="ghost"
@@ -124,8 +133,10 @@ export function StepEditor({
           </div>
           <div className="flex gap-1">
             <Button
+              type="button"
               variant="outline"
               size="icon-sm"
+              className="cursor-pointer"
               onClick={onMoveUp}
               disabled={stepNumber === 1}
               aria-label="Move step up"
@@ -134,8 +145,10 @@ export function StepEditor({
               <ChevronUp className="size-4" aria-hidden="true" />
             </Button>
             <Button
+              type="button"
               variant="outline"
               size="icon-sm"
+              className="cursor-pointer"
               onClick={onMoveDown}
               disabled={stepNumber === totalSteps}
               aria-label="Move step down"
@@ -233,30 +246,44 @@ export function StepEditor({
               </Button>
             </div>
 
-            {step.fields.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-input p-6 text-center text-sm text-muted-foreground">
-                No fields yet. Add a field to start.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {step.fields.map((field, index) => (
-                  <FieldEditor
-                    key={index}
-                    field={field}
-                    fieldNumber={index + 1}
-                    totalFields={step.fields.length}
-                    allSteps={allSteps}
-                    takenIds={takenIdsFor(field.id)}
-                    usedBy={usedBy(field.id)}
-                    currentStepId={step.id}
-                    onUpdate={(updatedField) => updateField(index, updatedField)}
-                    onDelete={() => deleteField(index)}
-                    onMoveUp={() => moveField(index, 'up')}
-                    onMoveDown={() => moveField(index, 'down')}
-                  />
-                ))}
-              </div>
-            )}
+            <SortableContext
+              items={step.fields.map((field) => fieldDragId(step.id, field.id))}
+              strategy={verticalListSortingStrategy}
+            >
+              {step.fields.length === 0 ? (
+                <EmptyStepDropZone stepId={step.id} />
+              ) : (
+                <div className="space-y-3">
+                  {step.fields.map((field, index) => (
+                    <SortableItem
+                      key={index}
+                      id={fieldDragId(step.id, field.id)}
+                      handleLabel={`Drag field ${index + 1}${field.label ? `: ${field.label}` : ''}`}
+                    >
+                      {(handle) => (
+                        <FieldEditor
+                          field={field}
+                          fieldNumber={index + 1}
+                          totalFields={step.fields.length}
+                          allSteps={allSteps}
+                          takenIds={takenIdsFor(field.id)}
+                          usedBy={usedBy(field.id)}
+                          currentStepId={step.id}
+                          dragHandle={handle}
+                          onMoveToStep={
+                            onMoveFieldToStep ? (targetStepId) => onMoveFieldToStep(index, targetStepId) : undefined
+                          }
+                          onUpdate={(updatedField) => updateField(index, updatedField)}
+                          onDelete={() => deleteField(index)}
+                          onMoveUp={() => moveField(index, 'up')}
+                          onMoveDown={() => moveField(index, 'down')}
+                        />
+                      )}
+                    </SortableItem>
+                  ))}
+                </div>
+              )}
+            </SortableContext>
           </div>
 
           <StepRulesEditor

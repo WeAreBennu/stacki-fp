@@ -38,6 +38,8 @@ Merged after the staging delivery; not part of v0.1.0.
 - A review screen before submit showing every active section, attached files
   grouped by field, blocking errors, and warnings, with Edit links back to each
   section.
+- Drag-and-drop reordering for steps and fields in the form builder, including
+  moving fields between steps, with keyboard and screen-reader support.
 
 ### Changed
 
