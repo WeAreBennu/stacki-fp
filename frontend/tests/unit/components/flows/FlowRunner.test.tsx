@@ -182,9 +182,28 @@ describe('FlowRunner', () => {
     expect(await screen.findByRole('heading', { name: 'Shared Ending' })).toBeInTheDocument();
   });
 
-  it('jumps to the first section with blocking errors on submit and flags sections with errors', async () => {
+  it('advances from ending to review without showing Submit on ending', async () => {
     const user = userEvent.setup();
     renderRunner(answersWith({ ending: filled() }), { section: 'ending', step: 0 });
+    expect(await screen.findByRole('heading', { name: 'Shared Ending' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    const heading = await screen.findByRole('heading', { name: 'Review and submit' });
+    expect(heading).toBeInTheDocument();
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it('navigates back to the selected section when Edit is clicked on the review screen', async () => {
+    const user = userEvent.setup();
+    renderRunner(withBuilds(overmold), { section: 'review', step: 0 });
+    await screen.findByRole('heading', { name: 'Review and submit' });
+    await user.click(screen.getByRole('button', { name: 'Edit Shared Start' }));
+    expect(await screen.findByRole('heading', { name: 'Shared Start' })).toBeInTheDocument();
+  });
+
+  it('jumps to the first section with blocking errors on submit and flags sections with errors', async () => {
+    const user = userEvent.setup();
+    renderRunner(answersWith({ ending: filled() }), { section: 'review', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Some sections need attention.')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Services' })).toBeInTheDocument();
@@ -202,8 +221,8 @@ describe('FlowRunner', () => {
     // Blank non-branching required fields stay calm rather than flagging every skipped step with "!".
     expect(screen.getByRole('button', { name: 'Shared Start, Not started' })).toBeInTheDocument();
 
-    // Jump to Ending and submit with non-branching entry errors across the order.
-    await user.click(screen.getByRole('button', { name: /^Shared Ending,/ }));
+    // Jump to Review and submit with non-branching entry errors across the order.
+    await user.click(screen.getByRole('button', { name: /^Review and submit,/ }));
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Build sheet submitted.')).toBeInTheDocument();
   });
@@ -220,20 +239,20 @@ describe('FlowRunner', () => {
     const bgaBtn = screen.getByRole('button', { name: 'BGA 1, Needs attention, has errors' });
     expect(bgaBtn).toHaveTextContent('!');
 
-    // Jump to Ending and try Submit: still blocked and jumps back to BGA 1.
-    await user.click(screen.getByRole('button', { name: /^Shared Ending,/ }));
+    // Jump to Review and try Submit: still blocked and jumps back to BGA 1.
+    await user.click(screen.getByRole('button', { name: /^Review and submit,/ }));
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Some sections need attention.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'BGA 1' })).toBeInTheDocument();
   });
 
-  it('stays on the ending section when the order fails the envelope check', async () => {
+  it('stays on the review screen when the order fails the envelope check', async () => {
     const user = userEvent.setup();
     const longName = { ...overmold, name: 'x'.repeat(61) };
-    renderRunner(answersWith({ ending: filled(), builds: [longName] }), { section: 'ending', step: 0 });
+    renderRunner(answersWith({ ending: filled(), builds: [longName] }), { section: 'review', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Some sections need attention.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Shared Ending' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Review and submit' })).toBeInTheDocument();
   });
 
   it('posts a complete order and shows the success message', async () => {
@@ -245,7 +264,7 @@ describe('FlowRunner', () => {
       waferPrep: filled(),
       ending: filled(),
     });
-    renderRunner(answers, { section: 'ending', step: 0 });
+    renderRunner(answers, { section: 'review', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Build sheet submitted.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
@@ -258,7 +277,7 @@ describe('FlowRunner', () => {
     try {
       renderRunner(
         answersWith({ start: filled(), furnished: filled(), services: { waferPrep: true }, waferPrep: filled(), ending: filled() }),
-        { section: 'ending', step: 0 },
+        { section: 'review', step: 0 },
       );
       await flushPromises();
       fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
@@ -277,7 +296,7 @@ describe('FlowRunner', () => {
   it('shows the server error when submit fails', async () => {
     const user = userEvent.setup();
     submitReply = reply(409, { error: 'Build sheet is locked' });
-    renderRunner(answersWith({ start: filled(), furnished: filled(), services: { waferPrep: true }, waferPrep: filled(), ending: filled() }), { section: 'ending', step: 0 });
+    renderRunner(answersWith({ start: filled(), furnished: filled(), services: { waferPrep: true }, waferPrep: filled(), ending: filled() }), { section: 'review', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Build sheet is locked')).toBeInTheDocument();
   });
@@ -285,7 +304,7 @@ describe('FlowRunner', () => {
   it('shows the fallback message when submit fails without an error body', async () => {
     const user = userEvent.setup();
     submitReply = reply(500, {});
-    renderRunner(answersWith({ start: filled(), furnished: filled(), services: { waferPrep: true }, waferPrep: filled(), ending: filled() }), { section: 'ending', step: 0 });
+    renderRunner(answersWith({ start: filled(), furnished: filled(), services: { waferPrep: true }, waferPrep: filled(), ending: filled() }), { section: 'review', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Failed to submit the build sheet')).toBeInTheDocument();
   });
@@ -293,7 +312,7 @@ describe('FlowRunner', () => {
   it('shows the fallback message when the submit request fails', async () => {
     const user = userEvent.setup();
     submitError = new Error('offline');
-    renderRunner(answersWith({ start: filled(), furnished: filled(), services: { waferPrep: true }, waferPrep: filled(), ending: filled() }), { section: 'ending', step: 0 });
+    renderRunner(answersWith({ start: filled(), furnished: filled(), services: { waferPrep: true }, waferPrep: filled(), ending: filled() }), { section: 'review', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Submit' }));
     expect(await screen.findByText('Failed to submit the build sheet')).toBeInTheDocument();
   });

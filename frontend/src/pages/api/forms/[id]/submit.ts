@@ -9,6 +9,7 @@ import { requireRole } from '@/lib/auth/requireRole';
 import { safeApiErrorResponse } from '@/lib/errors/safeApiErrorResponse';
 import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
 import { createServerClient } from '@/lib/db/supabase';
+import { recordValidationEvents } from '@/lib/analytics/recordValidationEvents';
 import { getSubmission } from '@/lib/submissions/submissionService';
 import { createSubmissionPdfDeps, storeSubmissionPdfs } from '@/lib/pdf/stored';
 import { runAfterResponse, type WaitUntilContext } from '@/lib/runtime/runAfterResponse';
@@ -24,6 +25,13 @@ function pdfOnSubmit(locals: App.Locals): (submissionId: string) => Promise<void
     runAfterResponse(context, () =>
       storeSubmissionPdfs(createSubmissionPdfDeps(createServerClient()), getSubmission, submissionId),
     );
+}
+
+function logValidationErrors(locals: App.Locals, formSlug: string, details: unknown): Promise<void> {
+  const context = (locals as { cfContext?: WaitUntilContext }).cfContext;
+  return runAfterResponse(context, () =>
+    recordValidationEvents(createServerClient(), formSlug, details),
+  );
 }
 
 export const POST: APIRoute = async ({ params, request, locals }) => {
@@ -55,7 +63,15 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     const accessCheck = formAccessError(authResult.role, schema.kind);
     if (accessCheck) return accessCheck;
 
-    if (schema.kind === 'flow') return submitFlowResponse(schema, authResult, body, afterSubmit);
+    const formSlug = schema.slug ?? schema.id;
+    if (schema.kind === 'flow') {
+      const response = await submitFlowResponse(schema, authResult, body, afterSubmit);
+      if (response.status === 400) {
+        const failed = await response.clone().json().catch(() => null);
+        if (failed?.details) await logValidationErrors(locals, formSlug, failed.details);
+      }
+      return response;
+    }
 
     const { data } = body;
     if (!data) {
@@ -67,6 +83,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
 
     const validation = validateSubmission(schema, data);
     if (!validation.valid) {
+      await logValidationErrors(locals, formSlug, validation.errors);
       return new Response(
         JSON.stringify({ error: 'Validation failed', details: validation.errors }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }

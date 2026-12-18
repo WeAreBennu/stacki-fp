@@ -45,12 +45,12 @@ beforeEach(() => {
 function renderRunner(answers: FlowAnswers, accountContact: unknown = saved) {
   mocked.mockImplementation(async (url: string) => {
     if (url === '/api/flows/build-sheet') {
-      return reply(200, { formId: 'f1', name: 'QP Build Sheet', modules: modules(), pins: { 'shared-start': 1 }, answers, position: { section: 'ending', step: 0 }, accountContact });
+      return reply(200, { formId: 'f1', name: 'QP Build Sheet', modules: modules(), pins: { 'shared-start': 1 }, answers, position: { section: 'review', step: 0 }, accountContact });
     }
     if (url === '/api/profile/contact') return contactReply;
     return reply(200);
   });
-  render(<FlowRunner />);
+  render(<FlowRunner onDraftSaved={vi.fn()} />);
   return screen.findByRole('button', { name: 'Submit' });
 }
 

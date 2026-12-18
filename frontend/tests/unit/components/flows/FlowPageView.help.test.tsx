@@ -21,7 +21,7 @@ describe('FlowPageView section help', () => {
   it('shows the step help with its image', () => {
     render(
       <FlowPageView page={page} formId="f" answers={answersWith({ services: { waferPrep: true }, waferPrep: {} })}
-        onChange={vi.fn()} saveDraft={{ save: vi.fn(), saving: false }} onDone={vi.fn()} isLast={false} submitting={false} showErrors={false} />,
+        onChange={vi.fn()} saveDraft={{ save: vi.fn(), saving: false }} onDone={vi.fn()} showErrors={false} />,
     );
     expect(screen.getByText('Street width is the saw cut.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Street width diagram' })).toBeInTheDocument();

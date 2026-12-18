@@ -1,0 +1,10 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { AnalyticsPage } from '@/components/admin/analytics/AnalyticsPage';
+
+export const prerender = false;
+---
+
+<BaseLayout title="Analytics">
+  <AnalyticsPage client:load />
+</BaseLayout>

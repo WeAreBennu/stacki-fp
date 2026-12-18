@@ -32,7 +32,7 @@ export function homeFor(user: RouteUser): string {
   return HOME[user.role];
 }
 
-const ADMIN_ONLY_PAGES = ['/admin/users', '/admin/companies', '/admin/api-keys'];
+const ADMIN_ONLY_PAGES = ['/admin/analytics', '/admin/users', '/admin/companies', '/admin/api-keys'];
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 

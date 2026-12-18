@@ -21,15 +21,18 @@ bun run dev
 
 Use bun for everything (never npm/npx).
 
-### Test accounts
+### Test accounts and seeding
 
-There is no public signup: an admin creates accounts. Seed the 10 local QA accounts (3 developers, 3 admins, 4 clients) with:
+There is no public signup: an admin creates accounts. From the repository root, seed the 10 local QA accounts (3 developers, 3 admins, 4 clients) and the build-sheet flow plus its 15 module rows:
 
 ```bash
 bun run scripts/seed-qa-users.ts
+bun run scripts/seed-build-sheet-modules.ts
 ```
 
-Staff sign in with a password. Clients use a password too while the client sign-in mode is `password` (the default), or a magic link from MailHog in `email_link` mode. The accounts and passwords are on the wiki's [Manual QA](https://github.com/WeAreBennu/stacki-fp/wiki/Manual-QA) page.
+Run `seed-qa-users.ts` first on a local database because `seed-build-sheet-modules.ts` defaults to `dev1@qp.local` as the creator when `SUPABASE_URL` is unset or localhost. Both scripts are safe to re-run (see [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md)).
+
+Staff sign in with a password. Clients use a password too while `client_sign_in_mode` is `password` (the default), or a magic link from MailHog in `email_link` mode. The accounts and passwords are on the wiki's [Manual QA](https://github.com/WeAreBennu/stacki-fp/wiki/Manual-QA) page.
 
 ### After pulling new migrations
 
@@ -48,35 +51,44 @@ If the `storage` container exits on a cold start (it can race Postgres), run `do
 |------|---------------|
 | `frontend/` | Astro + React app, unit/integration tests (Vitest) and E2E tests (Playwright) |
 | `supabase/` | Migrations, local Supabase config and Kong routes |
-| `scripts/` | Local helpers such as the QA user seeder |
-| `docs/` | Agent guides and the build sheet vs Figma gap analysis |
+| `scripts/` | Local and admin helpers such as QA user and build-sheet module seeders |
+| `docs/` | Agent guides, API reference, auth and hosted setup, and build-sheet docs |
 
 ## Stack
 
 - **Frontend**: Astro (Server Islands) + React + Tailwind + shadcn/ui, styled with the QP design system
-- **Database**: Supabase (PostgreSQL with Row Level Security, Storage for uploads)
-- **Auth**: Supabase Auth: password for staff, magic link for admin-provisioned client accounts
+- **Database**: Supabase (PostgreSQL with Row Level Security, Storage for uploads and submission PDFs)
+- **Auth**: Supabase Auth: password for staff; password or magic link (`client_sign_in_mode`) for admin-provisioned client accounts
 - **Hosting**: Cloudflare Workers via `@astrojs/cloudflare`
 - **Testing**: Vitest (100% coverage enforced) + Playwright + axe-core
 - **Monitoring**: Sentry
 
-## What's built
+## Status (as of 2026-12-17)
 
-- **Accounts and permissions**: roles enforced by RLS, admin user management, audit log viewer, cookie sessions with server-side guards on `/forms`, `/admin` and `/dev`. A client completes their profile after the first magic-link sign-in.
-- **Forms**: multi-step forms, a visual form builder with conditional logic, unit conversion, server-side validation, per-form access, file uploads and slug URLs (`/forms/<slug>`).
-- **Build sheet**: composed from modules synced with the FigJam board, laid out one page per service as in the Figma file, with calculated fields parsed without `eval`.
-- **Submissions**: staff editing with optimistic concurrency, an audit trail and version history, plus a PDF for each submitted build sheet.
+The latest tagged release is `v0.1.0` (2026-12-01), with subsequent changes on `main` tracked under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 
-Still to do: cross-field validation (#26), the remaining calculated-field work (#27), the backgrind/dicing, standard assembly and overmold sections (#28, #29, #44), and client submission history (#13). [docs/BUILD_SHEET_FIGMA_GAP.md](docs/BUILD_SHEET_FIGMA_GAP.md) tracks where the build sheet still differs from Figma.
+What is built:
 
-Out of scope: ITAR-controlled data (clients send it to QP separately, outside the app) and SharePoint integration.
+- **Accounts and permissions**: roles enforced by RLS, admin user management (`/admin/users`), company and contact management (`/admin/companies`), and an audit log viewer (`/admin/audit`). Public signup is off; staff sign in with a password, and clients sign in with a password or magic link depending on `auth_settings.client_sign_in_mode`. Self-service account management covers profile completion on first sign-in, password change, and forgot-password. Cookie sessions and server-side guards protect `/forms`, `/admin`, and `/dev`.
+- **Build sheet and module builder**: one unified build sheet (`/forms/<slug>`) composed from 15 versioned modules mapped to QP forms FM015, FM013, FM046, and FM183. Covers wafer prep (back grinding and dicing), standard assembly, overmold, and BGA / flip chip / COB, laid out one page per service or build with service selection so only selected sections appear. The builder (`/dev/forms`) edits the build sheet modules with version history, conditional logic, unit-aware fields and a default unit setting in Start, repeatable row groups, cross-sheet validation, linked fields, calculated fields parsed without `eval`, a visual Pin 1 corner and marking orientation selector, QP-only internal fields, company contact prefill, sales rep contact, quote-stage optional fields, server-side validation, file uploads, and slug URLs. Per-form access grants (`form_permissions`) and arbitrary form creation were removed.
+- **Submissions and PDFs**: draft autosave and resume, live drafts in portal views, customer submission history (`/submissions`) with duplicating a past submission into a new draft, client-initiated edit requests (with admin editing of approved requests), and adding Wafer IDs after submission. Staff review, search, and edit submissions with optimistic concurrency, an audit trail, and version history. On submit, the portal generates and stores customer and internal PDF copies in the private `submission-pdfs` bucket, rendering on demand if a stored copy is missing or stale.
+- **REST API**: read-only v1 REST API (`/api/v1`) for QP systems, authenticated by SHA-256-hashed API keys managed in `/admin/api-keys`, with an OpenAPI 3.1 schema at `/api/v1/openapi.json`.
+- **Operations**: health check endpoints (`/api/health`, `/api/health/detailed`) and Sentry error monitoring.
+
+Open work is tracked in GitHub Issues. See [docs/BUILD_SHEET_FIGMA_GAP.md](docs/BUILD_SHEET_FIGMA_GAP.md) for differences from the Figma file and [docs/source-form-coverage.md](docs/source-form-coverage.md) for step-level mapping to FM015, FM013, FM046, and FM183.
+
+Out of scope: ITAR-controlled data (removed on 2026-10-21; clients send it to QP separately, outside the app) and SharePoint integration.
 
 ## Documentation
 
-- [Wiki](https://github.com/WeAreBennu/stacki-fp/wiki): how each process works from start to finish and how it is tested, for QP admins, developers and agents; plus architecture, database and RLS, CI, deploy and manual QA. Check it with `bun scripts/check-wiki.ts wiki` (see its Maintaining this Wiki page)
-- [docs/api.md](docs/api.md): the read-only REST API (`/api/v1`) for QP systems, API keys and examples
+- [Wiki](https://github.com/WeAreBennu/stacki-fp/wiki): end-to-end guides and QA coverage for QP admins, developers, and agents, plus architecture, database and RLS, CI, deploy, and manual QA. Check it with `bun scripts/check-wiki.ts wiki`
+- [CHANGELOG.md](CHANGELOG.md): release notes written for QP
+- [docs/api.md](docs/api.md): read-only REST API (`/api/v1`), API keys, and examples
+- [docs/auth-setup.md](docs/auth-setup.md): staff and client sign-in modes (`password` and `email_link`)
+- [docs/companies.md](docs/companies.md): client companies and contacts
+- [docs/hosted-supabase-runbook.md](docs/hosted-supabase-runbook.md): hosted migrations, seeding, and Cloudflare Worker deployment
 - [AGENTS.md](AGENTS.md): project rules and conventions
-- [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md): local services, auth and storage testing, writing migrations
+- [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md): local services, seeding, auth and storage testing, and writing migrations
 - [frontend/TESTING_README.md](frontend/TESTING_README.md): testing guide
 - [frontend/tests/MANUAL_QA_CHECKLIST.md](frontend/tests/MANUAL_QA_CHECKLIST.md): manual QA checklist (automated as `bun run test:e2e:qa`, opt-in, needs the local stack)
 - [SECURITY.md](SECURITY.md): security policy

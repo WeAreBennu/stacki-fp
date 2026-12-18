@@ -15,6 +15,14 @@ Merged after the staging delivery; not part of v0.1.0.
 
 ### Added
 
+- A visual rule editor inside the module builder to add, edit, delete, and test
+  cross-sheet validation rules with sample values and units.
+- A visual formula editor on numeric and unit fields in the form builder, with a
+  field picker, operator and function buttons, live checks for broken or circular
+  references, and inline sample testing.
+- An admin-only Analytics page showing submission totals, completion rate,
+  average time to complete, common validation errors by field, and top
+  submitting customers across 7, 30, or 90 days or all time.
 - Duplicate any past build sheet into a new draft. Answers that no longer fit
   the current questions are left out.
 - A PDF of each submission, generated and stored automatically on submit.
@@ -27,6 +35,9 @@ Merged after the staging delivery; not part of v0.1.0.
   drafts already started. A value the customer typed is never replaced.
 - Sales rep contact on the build sheet, and clearer guidance after submitting on
   how to view a build sheet or ask for a change.
+- A review screen before submit showing every active section, attached files
+  grouped by field, blocking errors, and warnings, with Edit links back to each
+  section.
 - Drag-and-drop reordering for steps and fields in the form builder, including
   moving fields between steps, with keyboard and screen-reader support.
 

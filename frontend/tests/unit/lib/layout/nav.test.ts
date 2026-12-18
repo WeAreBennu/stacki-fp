@@ -20,7 +20,7 @@ describe('navFor', () => {
 
   it('gives an admin the staff pages, including direct build sheet access, ending with the form list', () => {
     expect(hrefs(navFor({ role: 'admin', profileComplete: true, mustChangePassword: false }))).toEqual([
-      '/admin', '/admin/submissions', '/forms', '/admin/users', '/admin/companies', '/admin/audit', '/admin/api-keys', '/dev/forms',
+      '/admin', '/admin/submissions', '/admin/analytics', '/forms', '/admin/users', '/admin/companies', '/admin/audit', '/admin/api-keys', '/dev/forms',
     ]);
   });
 

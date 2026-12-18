@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { eyebrow } from '@/components/ui/traveler';
-import type { PositionSection, SectionPath } from '@/lib/flows/types';
+import type { PositionSection } from '@/lib/flows/types';
 import { OutlineList, type OutlineItem } from './OutlineList';
 import { SalesRepContact } from './SalesRepContact';
 
@@ -19,7 +19,7 @@ interface FlowOutlineProps {
   items: OutlineItem[];
   current: PositionSection;
   canJump: boolean;
-  onJump(path: SectionPath): void;
+  onJump(path: PositionSection): void;
 }
 
 const DRAWER_CLASSES =
@@ -27,7 +27,7 @@ const DRAWER_CLASSES =
 
 export function FlowOutline({ items, current, canJump, onJump }: FlowOutlineProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const jump = (path: SectionPath) => {
+  const jump = (path: PositionSection) => {
     setDrawerOpen(false);
     onJump(path);
   };

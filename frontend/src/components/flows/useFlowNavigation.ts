@@ -10,7 +10,6 @@ import type {
   FlowPosition,
   ModuleSchemas,
   PositionSection,
-  SectionPath,
 } from '@/lib/flows/types';
 
 interface NavigationArgs {
@@ -38,7 +37,7 @@ export function useFlowNavigation({
     if (previous) setPosition(previous);
   };
 
-  const jump = (path: SectionPath) => {
+  const jump = (path: PositionSection) => {
     const carried = carryOverProjectName(answers, path, modules);
     if (carried !== answers) setAnswers(carried);
     setPosition({ section: path, step: 0 });

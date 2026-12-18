@@ -25,8 +25,6 @@ const baseProps = {
   onChange: vi.fn(),
   saveDraft: { save: vi.fn(), saving: false },
   onDone: vi.fn(),
-  isLast: false,
-  submitting: false,
   showErrors: false,
 };
 

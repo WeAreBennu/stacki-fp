@@ -9,13 +9,15 @@ import type { FlowAnswers, FlowPosition, PositionSection, Section } from '@/lib/
 // The first page of the flow, where a new or duplicated draft opens.
 export const START: FlowPosition = { section: 'start', step: 0 };
 
-// Page keys in visiting order, with addBuild before ending while more builds may be added.
+// Page keys in visiting order, with addBuild before ending while more builds
+// may be added, and the review step at the end.
 export function navOrder(sections: Section[], answers: FlowAnswers): PositionSection[] {
   const order: PositionSection[] = groupPages(sections).map((page) => page.key);
   const count = answers.builds.length;
   const canAddBuild = count >= 1 && count < MAX_BUILDS;
   const endingIndex = order.indexOf('ending');
   if (canAddBuild && endingIndex >= 0) order.splice(endingIndex, 0, 'addBuild');
+  if (order.length > 0) order.push('review');
   return order;
 }
 
