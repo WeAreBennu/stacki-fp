@@ -111,12 +111,12 @@ test.describe('29. Contact details', () => {
     const { modules, pins } = await latestModules();
     const complete = completeAnswers(modules, setWaferPrep(emptyAnswers(), true)); // an order needs a service
     const contacts = { ...complete.start.contacts, your_phone: '+1 512 555 0199', add_secondary: 'no' };
-    await putDraft(formId, { ...complete, start: { ...complete.start, contacts } }, pins, { section: 'ending', step: 0 });
+    await putDraft(formId, { ...complete, start: { ...complete.start, contacts } }, pins, { section: 'review', step: 0 });
 
     const page = await fresh('client1');
     await go(page, '/forms/build-sheet');
     await page.getByRole('checkbox', { name: 'Save these changes to my account' }).check();
-    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(page.getByText('Build sheet submitted.')).toBeVisible();
     // The secondary contact was left off this sheet, so the account keeps it.
     expect(await contactOf(CLIENT)).toEqual({ ...PROXY, phone: '+1 512 555 0199' });
