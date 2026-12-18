@@ -223,6 +223,10 @@ The QA suite matches the existing CI policy for Playwright and build steps:
 - Every pull request is still gated by unit and database/RLS integration tests at 100% coverage plus dependency security audits.
 - Running both E2E suites on `push` to `main` catches regressions immediately upon merge, and `workflow_dispatch` lets developers run the full E2E and QA E2E pipeline on any branch before merging when changing auth, form flows, or E2E specs.
 
+### Mutation testing (removed 2026-12-17)
+
+Stryker (`@stryker-mutator/core` and `@stryker-mutator/vitest-runner`) was removed on 2026-12-17. Its CI step had been commented out, so the packages sat unused while adding dependency overhead (including a `minimatch` range covered by the shared `bun audit` ignores, which remain for other dev and build tooling). The 100% Vitest coverage thresholds (lines, functions, branches, and statements) remain enforced in CI.
+
 ## Accessibility Testing
 
 ### Automated

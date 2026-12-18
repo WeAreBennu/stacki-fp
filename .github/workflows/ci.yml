@@ -211,24 +211,6 @@ jobs:
       # and fail_ci_if_error: true was hard-failing CI on every run.
       # Re-add once a real token is set up.
 
-      # Mutation testing disabled until all unit tests pass
-      # TODO: Enable once tests/unit/ui/input.test.tsx and API integration tests are fixed
-      # - name: Run mutation testing
-      #   working-directory: ./frontend
-      #   run: bun run test:mutation
-      #   env:
-      #     PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
-      #     PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY || 'test-key' }}
-      #     SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'test-service-key' }}
-
-      # - name: Upload mutation report
-      #   uses: actions/upload-artifact@v4
-      #   if: always()
-      #   with:
-      #     name: mutation-report
-      #     path: frontend/reports/mutation/
-      #     retention-days: 30
-
       # E2E/a11y/build only meaningfully validate the actual deployed target,
       # so they're skipped on pull_request runs to cut CI time and bot usage
       # on every PR push. They run, and fail the job, on push to main.
@@ -375,7 +357,7 @@ jobs:
         # GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g
         # (glob, moderate) and GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4
         # (minimatch, moderate): the fixed majors are outside the ranges
-        # @sentry/bundler-plugins, eslint, stryker and the shadcn CLI accept.
+        # @sentry/bundler-plugins, eslint and the shadcn CLI accept.
         # Build and dev tooling only, never at runtime. Remove these ignores
         # once those packages move to glob >= 14.0.6 and minimatch >= 11.0.8.
         # GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff
