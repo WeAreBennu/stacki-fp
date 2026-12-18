@@ -1,9 +1,9 @@
 // The section list shared by the inline outline and the small-screen drawer.
 // Consecutive sections with the same group sit under one group heading.
-import type { PositionSection, SectionPath, SectionStatus } from '@/lib/flows/types';
+import type { PositionSection, SectionStatus } from '@/lib/flows/types';
 
 export interface OutlineItem {
-  path: SectionPath;
+  path: PositionSection;
   title: string;
   group?: string;
   status: SectionStatus;
@@ -37,7 +37,7 @@ interface OutlineListProps {
   items: OutlineItem[];
   current: PositionSection;
   canJump: boolean;
-  onJump(path: SectionPath): void;
+  onJump(path: PositionSection): void;
 }
 
 interface GroupRun {
@@ -55,7 +55,7 @@ function groupRuns(items: OutlineItem[]): GroupRun[] {
   return runs;
 }
 
-const ALWAYS_OPEN: SectionPath[] = ['start', 'services'];
+const ALWAYS_OPEN: PositionSection[] = ['start', 'services'];
 
 export function OutlineList({ items, current, canJump, onJump }: OutlineListProps) {
   const complete = items.filter((item) => item.status === 'complete').length;

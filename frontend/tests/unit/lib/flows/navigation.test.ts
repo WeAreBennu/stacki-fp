@@ -19,8 +19,9 @@ describe('navOrder', () => {
   it('inserts addBuild before ending when there are builds below the maximum', () => {
     const answers = answersWith({ builds: builds(1), services: { waferPrep: true } });
     const paths = navOrder(sectionsFor(answers), answers);
-    expect(paths.at(-2)).toBe('addBuild');
-    expect(paths.at(-1)).toBe('ending');
+    expect(paths.at(-3)).toBe('addBuild');
+    expect(paths.at(-2)).toBe('ending');
+    expect(paths.at(-1)).toBe('review');
   });
 
   it('omits addBuild with no builds', () => {
@@ -32,13 +33,17 @@ describe('navOrder', () => {
     const answers = answersWith({ builds: builds(1) });
     const id = builds(1)[0].id;
     expect(navOrder(sectionsFor(answers), answers)).toEqual([
-      'start', 'services', 'furnished', `build:${id}:dieInfo`, 'addBuild', 'ending',
+      'start', 'services', 'furnished', `build:${id}:dieInfo`, 'addBuild', 'ending', 'review',
     ]);
   });
 
   it('omits addBuild once the maximum is reached', () => {
     const answers = answersWith({ builds: builds(MAX_BUILDS), services: { waferPrep: true } });
     expect(navOrder(sectionsFor(answers), answers)).not.toContain('addBuild');
+  });
+
+  it('returns an empty list when there are no sections', () => {
+    expect(navOrder([], answersWith({}))).toEqual([]);
   });
 });
 
