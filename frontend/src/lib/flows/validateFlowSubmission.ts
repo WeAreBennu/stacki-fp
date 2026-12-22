@@ -2,7 +2,7 @@
 // Returns the cleaned envelope (hidden sections and layout keys dropped).
 import { emptyAnswers, setSectionData } from '@/lib/flows/answers';
 import { blockingSectionErrors, branchingFieldsOf } from '@/lib/flows/branching';
-import { flowAnswersSchema } from '@/lib/flows/flowAnswersSchema';
+import { flowDraftSchema } from '@/lib/flows/flowAnswersSchema';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
 import { validateSection, type SectionValidation } from '@/lib/flows/validateSection';
 import type { RuleResult } from '@/lib/forms/ruleTypes';
@@ -27,8 +27,10 @@ export interface FlowValidationResult {
   warnings: FlowWarning[];
 }
 
+// The draft shape: a build with no name is reported by the services section,
+// next to every other section's errors, and still blocks the submit.
 function envelopeErrors(raw: unknown): FlowValidationResult | null {
-  const parsed = flowAnswersSchema.safeParse(raw);
+  const parsed = flowDraftSchema.safeParse(raw);
   if (parsed.success) return null;
   const issues: Record<string, string> = {};
   for (const issue of parsed.error.issues) {
@@ -58,7 +60,7 @@ export function validateFlowSubmission(
 ): FlowValidationResult {
   const shape = envelopeErrors(raw);
   if (shape) return shape;
-  const answers = flowAnswersSchema.parse(raw) as FlowAnswers;
+  const answers = flowDraftSchema.parse(raw) as FlowAnswers;
   const branching = branchingFieldsOf(def, modules);
 
   let cleaned: FlowAnswers = {

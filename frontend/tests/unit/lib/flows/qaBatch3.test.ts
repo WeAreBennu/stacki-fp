@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { computeCalculatedField } from '@/lib/forms/calculatedField';
 import type { FormField } from '@/lib/forms/types';
-import { answer, filledBuild, filledOrder, submit } from './qpSheets/sheetFixtures';
+import { answer, filledBuild, filledOrder, submit, splitAddress } from './qpSheets/sheetFixtures';
 
 const moduleBySlug = new Map(BUILD_SHEET_MODULES.map((m) => [m.slug, m]));
 
@@ -72,8 +72,8 @@ describe('QA Batch 3: wafer prep, shipping, and assembly form logic', () => {
       ending: answer(base.ending, {
         'shipping.multiple_addresses': 'yes',
         'shipping.ship_splits': [
-          { split_address: 'Site A', split_quantity: 50, split_carrier: 'fedex', split_account_number: '111' },
-          { split_address: 'Site B', split_quantity: 50, split_carrier: 'fedex', split_account_number: '111' },
+          { ...splitAddress('Site A'), split_quantity: 50, split_carrier: 'fedex', split_account_number: '111' },
+          { ...splitAddress('Site B'), split_quantity: 50, split_carrier: 'fedex', split_account_number: '111' },
         ],
         'shipping.excess_elsewhere': 'no',
         'shipping.excess_which_address': undefined,

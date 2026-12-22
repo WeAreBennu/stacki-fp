@@ -34,6 +34,9 @@ export function validateStepFields(
 
     if (field.type === 'number' && value !== undefined && value !== null) {
       const numValue = Number(value);
+      if (field.validation?.integer && !Number.isInteger(numValue)) {
+        errors[field.id] = `${field.label} must be a whole number`;
+      }
       if (field.validation?.min !== undefined && numValue < field.validation.min) {
         errors[field.id] =
           field.validation.minMessage || `${field.label} must be at least ${field.validation.min}`;

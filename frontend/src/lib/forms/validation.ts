@@ -90,6 +90,7 @@ const fieldValidationSchema = z.object({
   max: z.number().optional(),
   maxUnit: z.string().min(1).optional(),
   maxMessage: z.string().optional(),
+  integer: z.boolean().optional(),
   pattern: z.string().optional(),
   patternMessage: z.string().optional(),
   message: z.string().optional(),

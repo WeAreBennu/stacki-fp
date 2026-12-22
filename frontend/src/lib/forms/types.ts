@@ -82,6 +82,8 @@ export interface FieldValidation {
   max?: number;
   maxUnit?: string;
   maxMessage?: string;
+  // Number fields only: refuse a fraction.
+  integer?: boolean;
   pattern?: string;
   patternMessage?: string;
   message?: string; // Legacy fallback

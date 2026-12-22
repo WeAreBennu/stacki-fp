@@ -1,11 +1,13 @@
 // One build in the services step: name, die arrival and remove.
-// Errors arrive already merged: live name checks plus server errors.
+// The name is checked as it is typed; a new build has none yet, so its blank
+// name is only an error once typed in or when Next reports it.
+import { useState } from 'react';
 import { ChevronDown, CircleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DIE_ARRIVAL_LABELS } from '@/lib/flows/buildSheet';
-import { renameBuild, setDieArrival } from '@/lib/flows/builds';
+import { buildDisplayName, buildNameError, renameBuild, setDieArrival } from '@/lib/flows/builds';
 import type { Build, DieArrival, FlowAnswers } from '@/lib/flows/types';
 import { FIELD_ERROR } from './flowStyles';
 
@@ -20,6 +22,8 @@ interface BuildRowProps {
 const ARRIVALS = Object.keys(DIE_ARRIVAL_LABELS) as DieArrival[];
 
 export function BuildRow({ build, answers, error, onChange, onRemove }: BuildRowProps) {
+  const [nameEntered, setNameEntered] = useState(build.name !== '');
+  const nameError = (nameEntered ? buildNameError(answers, build.id) : null) ?? error.name;
   const nameId = `build-name-${build.id}`;
   const dieId = `build-die-${build.id}`;
   const arrivals = ARRIVALS.filter((a) => a !== 'wafer_prep' || answers.services.waferPrep);
@@ -31,14 +35,18 @@ export function BuildRow({ build, answers, error, onChange, onRemove }: BuildRow
         <Input
           id={nameId}
           value={build.name}
-          aria-invalid={error.name ? true : undefined}
-          aria-describedby={error.name ? `${nameId}-error` : undefined}
-          onChange={(e) => onChange(renameBuild(answers, build.id, e.target.value))}
+          placeholder="Enter a build name"
+          aria-invalid={nameError ? true : undefined}
+          aria-describedby={nameError ? `${nameId}-error` : undefined}
+          onChange={(e) => {
+            setNameEntered(true);
+            onChange(renameBuild(answers, build.id, e.target.value));
+          }}
         />
-        {error.name && (
+        {nameError && (
           <p id={`${nameId}-error`} className={FIELD_ERROR}>
             <CircleAlert aria-hidden="true" className="size-3 shrink-0" />
-            {error.name}
+            {nameError}
           </p>
         )}
       </div>
@@ -84,7 +92,7 @@ export function BuildRow({ build, answers, error, onChange, onRemove }: BuildRow
         type="button"
         variant="ghost"
         className="justify-self-start sm:mt-[26px]"
-        aria-label={`Remove ${build.name}`}
+        aria-label={`Remove ${buildDisplayName(answers.builds, build)}`}
         onClick={onRemove}
       >
         Remove

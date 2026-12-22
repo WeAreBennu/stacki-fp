@@ -168,11 +168,13 @@ describe('FlowRunner', () => {
     expect(screen.queryByRole('heading', { name: 'Overmold 1' })).not.toBeInTheDocument();
   });
 
-  it('adds a build from the add-another step and opens its page', async () => {
+  it('adds a build from the add-another step and asks for its name and die arrival', async () => {
     const user = userEvent.setup();
     renderRunner(withBuilds(standard), { section: 'addBuild', step: 0 });
     await user.click(await screen.findByRole('button', { name: 'Add a Overmold build' }));
-    expect(await screen.findByRole('heading', { name: 'Overmold 1' })).toBeInTheDocument();
+    const names = await screen.findAllByLabelText('Build name');
+    expect(names.map((input) => (input as HTMLInputElement).value)).toEqual([standard.name, '']);
+    expect(screen.getAllByLabelText('How will the die arrive?')).toHaveLength(2);
   });
 
   it('continues from add-another to the ending section', async () => {

@@ -41,7 +41,7 @@ export const wireBond: ModuleSeed = {
         length('bond_pad_thickness', 'Bond pad thickness', optional),
         radio('select_die_from', 'Select die from', [
           opt('center', 'Center of wafer'), opt('wafer_map', 'Wafer map'), opt('reticle_map', 'Reticle map'),
-        ], { showIf: when('build.meta.dieArrival', ['wafer_prep', 'tape'], 'in') }),
+        ], { showIf: when('build.meta.dieArrival', 'wafer_prep') }),
         upload('wafer_map_file', 'Wafer map', { showIf: when('bonding.select_die_from', 'wafer_map') }),
         upload('reticle_map_file', 'Reticle map', { showIf: when('bonding.select_die_from', 'reticle_map') }),
         upload('bonding_diagram', 'Bonding diagram with pin 1 and die orientation'),

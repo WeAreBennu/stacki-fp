@@ -153,7 +153,7 @@ describe('FlowPageView', () => {
     expect(onDone).not.toHaveBeenCalled();
     expect(onNextBlocked).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Note die is required')).toBeInTheDocument();
-    expect(screen.getByText('Answer the required branching questions on this page to continue.')).toBeInTheDocument();
+    expect(screen.getByText('Answer the required questions to continue.')).toBeInTheDocument();
 
     const answeredBranch = answersWith({
       builds: [{

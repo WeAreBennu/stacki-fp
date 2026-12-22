@@ -4,7 +4,7 @@ import type { AuthorizedUser } from '@/lib/auth/requireRole';
 import type { FormSchema } from '@/lib/forms/types';
 import { submitForm } from '@/lib/forms/formService';
 import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
-import { flowAnswersSchema } from '@/lib/flows/flowAnswersSchema';
+import { flowDraftSchema } from '@/lib/flows/flowAnswersSchema';
 import { activeModules } from '@/lib/flows/activeModules';
 import { clientModules } from '@/lib/flows/clientModules';
 import { flowFailure } from '@/lib/flows/flowFailure';
@@ -35,7 +35,7 @@ export async function saveFlowDraftResponse(
     const parsed = saveBodySchema.safeParse(body);
     if (!parsed.success) return validationFailed(issueDetails(parsed.error, 'body'));
 
-    const answers = flowAnswersSchema.safeParse(parsed.data.data);
+    const answers = flowDraftSchema.safeParse(parsed.data.data);
     if (!answers.success) {
       return validationFailed({ envelope: issueDetails(answers.error, 'envelope') });
     }

@@ -28,6 +28,10 @@ Merged after the staging delivery; not part of v0.1.0.
 - A PDF of each submission, generated and stored automatically on submit.
 - A documented, API-key-authenticated v1 REST API for integration use.
 - A visual selector for the Pin 1 corner and marking orientation.
+- Expedite and premium delivery now say that additional charges will apply.
+- Shipping addresses are entered as street, city, state, ZIP and country.
+- A "Whole numbers only" option on number fields in the form builder. Quantities
+  and counts on the build sheet use it.
 - A default unit of measurement in Start. It fills in the unit on every
   measurement not entered yet, except wafer diameter, and can be changed on any
   field.

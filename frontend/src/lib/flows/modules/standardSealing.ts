@@ -1,12 +1,22 @@
 // Standard assembly sealing and leads (board: Standard Assembly, from "Add a
 // sealing configuration" to the package outline drawing). Each row is either
 // encapsulation or a lid plus a seal, so mixed lots fit in one build.
+import type { ConditionGroup } from '../../forms/types';
 import type { ModuleSeed } from '../types';
-import { count, group, opt, optional, radio, select, text, upload, when } from './fields';
+import { count, group, measure, opt, optional, radio, select, text, upload, when } from './fields';
 import { sealingRules } from './sealingRules';
 import { sealQuantityRule } from './quantityRules';
 
 const lid = when('row.method', 'lid');
+
+// The method is checked too: a pick made before the method changed stays in the row.
+const pickedOther: ConditionGroup = {
+  logic: 'OR',
+  rules: [
+    { logic: 'AND', rules: [...when('row.method', 'encapsulate'), ...when('row.encapsulation', 'other')] },
+    { logic: 'AND', rules: [...lid, ...when('row.lid', 'other')] },
+  ],
+};
 
 export const standardSealing: ModuleSeed = {
   slug: 'standard-sealing',
@@ -38,7 +48,7 @@ export const standardSealing: ModuleSeed = {
             opt('epoxy', 'Epoxy'), opt('epoxy_2_corners', 'Epoxy on 2 corners'),
             opt('epoxy_4_corners', 'Epoxy on 4 corners'), opt('solder', 'Solder'), opt('taped', 'Taped'),
           ], { showIf: lid }),
-          text('other_description', 'Describe "Other"', optional),
+          text('other_description', 'Describe "Other"', { ...optional, showIf: pickedOther }),
         ]),
       ],
     },
@@ -50,7 +60,7 @@ export const standardSealing: ModuleSeed = {
         radio('lead_trim', 'Lead trim?', [
           opt('no', 'No'), opt('custom', 'Yes, custom length'), opt('standard', 'Yes, let QP determine the length'),
         ]),
-        count('lead_length', 'Lead length (mil)', { showIf: when('leads.lead_trim', 'custom') }),
+        measure('lead_length', 'Lead length (mil)', { showIf: when('leads.lead_trim', 'custom') }),
         upload('outline_drawing', 'Package outline drawing', { showIf: when('leads.lead_trim', 'custom') }),
       ],
     },

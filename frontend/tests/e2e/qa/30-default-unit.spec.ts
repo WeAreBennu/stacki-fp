@@ -19,8 +19,8 @@ test.beforeAll(async () => {
   await clearClient(formId);
   const { modules, pins } = await latestModules();
   const order = addBuild(setWaferPrep(emptyAnswers(), true), 'standard');
-  // The outline stays locked until every build has a die arrival.
-  const builds = order.builds.map((build) => ({ ...build, dieArrival: 'waffle_pack' as const }));
+  // The outline stays locked until every build has a name and a die arrival.
+  const builds = order.builds.map((build) => ({ ...build, name: 'Standard assembly 1', dieArrival: 'waffle_pack' as const }));
   const answers = withStart(modules, { ...order, builds });
   await putDraft(formId, { ...answers, start: { ...answers.start, measurements: {} } }, pins, { section: 'start', step: 0 });
 });

@@ -56,7 +56,8 @@
   --border: var(--k-20);
   --border-strong: var(--k-80);
   --input: var(--k-50);
-  --ring: var(--qp-red-700);
+  /* Dark gray, not brand red: a red outline reads as an error. */
+  --ring: var(--k-80);
   --success: oklch(0.5 0.12 152);
   --warning: oklch(0.52 0.12 65);
   --info: oklch(0.5 0.12 240);

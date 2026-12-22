@@ -1,7 +1,7 @@
 // #200: seal quantities add up to the build quantity (QP review), and
 // shipping split quantities add up to all builds together (warning).
 import { describe, it, expect } from 'vitest';
-import { answer, buildSection, filledBuild, filledOrder, submit, withModule } from './qpSheets/sheetFixtures';
+import { answer, buildSection, filledBuild, filledOrder, submit, withModule, splitAddress } from './qpSheets/sheetFixtures';
 import { resolveReference } from '@/lib/flows/scopedRefs';
 import { buildScope } from '@/lib/flows/scope';
 import { operandValues } from '@/lib/forms/ruleOperands';
@@ -23,7 +23,7 @@ const shipTo = (order: FlowAnswers, quantities: number[]): FlowAnswers => ({
   ending: answer(order.ending, {
     'shipping.shipping_method': 'fedex',
     'shipping.multiple_addresses': 'yes',
-    'shipping.ship_splits': quantities.map((n) => ({ split_address: 'A', split_quantity: n, split_carrier: 'fedex', split_account_number: '1' })),
+    'shipping.ship_splits': quantities.map((n) => ({ ...splitAddress('A'), split_quantity: n, split_carrier: 'fedex', split_account_number: '1' })),
   }),
 });
 
@@ -59,7 +59,7 @@ describe('shipping splits (warning)', () => {
   it('skips the check for a wafer prep only order and a single address', () => {
     expect(ruleIds(shipTo(filledOrder(null, true), [7]))).toEqual([]);
     const single = filledOrder(standard(100, [100]));
-    expect(ruleIds({ ...single, ending: answer(single.ending, { 'shipping.multiple_addresses': 'no', 'shipping.ship_address': 'A' }) })).toEqual([]);
+    expect(ruleIds({ ...single, ending: answer(single.ending, { 'shipping.multiple_addresses': 'no', 'shipping.ship_street': 'A' }) })).toEqual([]);
   });
 });
 

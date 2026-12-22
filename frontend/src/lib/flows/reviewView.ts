@@ -1,4 +1,5 @@
 // Builds the client-visible review model: active sections and grouped attachments.
+import { buildDisplayName } from '@/lib/flows/builds';
 import { sectionData } from '@/lib/flows/answers';
 import { BUILD_TYPE_LABELS, DIE_ARRIVAL_LABELS } from '@/lib/flows/buildSheet';
 import { pageContaining, type FlowPage } from '@/lib/flows/pages';
@@ -47,11 +48,12 @@ function servicesFields(answers: FlowAnswers): ReviewField[] {
     { key: 'services.waferPrep', label: 'Wafer prep', value: { kind: 'text', text: answers.services.waferPrep ? 'Yes' : 'No' } },
   ];
   for (const build of answers.builds) {
+    const name = buildDisplayName(answers.builds, build);
     fields.push(
-      { key: `services.${build.id}.type`, label: `${build.name}: type`, value: { kind: 'text', text: BUILD_TYPE_LABELS[build.type] } },
+      { key: `services.${build.id}.type`, label: `${name}: type`, value: { kind: 'text', text: BUILD_TYPE_LABELS[build.type] } },
       {
         key: `services.${build.id}.dieArrival`,
-        label: `${build.name}: die arrival`,
+        label: `${name}: die arrival`,
         value: build.dieArrival ? { kind: 'text', text: DIE_ARRIVAL_LABELS[build.dieArrival] } : { kind: 'empty' },
       },
     );

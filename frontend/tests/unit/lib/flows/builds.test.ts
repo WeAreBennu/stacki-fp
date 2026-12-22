@@ -59,33 +59,11 @@ describe('dieFromOf', () => {
 });
 
 describe('addBuild', () => {
-  it('names the first build of a type with number 1', () => {
+  it('adds an unnamed build with no die arrival or answers', () => {
     const next = addBuild(emptyAnswers(), 'standard', () => 0);
-    expect(next.builds).toHaveLength(1);
-    expect(next.builds[0]).toEqual({
-      id: 'b_aaaaaaaaaa',
-      type: 'standard',
-      name: 'Standard assembly 1',
-      dieArrival: null,
-      modules: {},
-    });
-  });
-
-  it('numbers two standard builds 1 and 2', () => {
-    const once = addBuild(emptyAnswers(), 'standard');
-    const twice = addBuild(once, 'standard');
-    expect(twice.builds.map((b) => b.name)).toEqual(['Standard assembly 1', 'Standard assembly 2']);
-  });
-
-  it('reuses the lowest free number after a removal', () => {
-    const twice = addBuild(addBuild(emptyAnswers(), 'standard'), 'standard');
-    const removed = removeBuild(twice, twice.builds[0].id);
-    expect(addBuild(removed, 'standard').builds.at(-1)?.name).toBe('Standard assembly 1');
-  });
-
-  it('counts names across all build types, case-insensitively', () => {
-    const answers = withBuilds(build({ name: 'overmold 1  ' }));
-    expect(addBuild(answers, 'overmold').builds.at(-1)?.name).toBe('Overmold 2');
+    expect(next.builds).toEqual([
+      { id: 'b_aaaaaaaaaa', type: 'standard', name: '', dieArrival: null, modules: {} },
+    ]);
   });
 
   it('gives each build a distinct id', () => {

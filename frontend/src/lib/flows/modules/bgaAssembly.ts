@@ -2,7 +2,7 @@
 // flip chip (with the bump questions), SMT, and the seal quantities that follow wire bond.
 import type { ModuleSeed } from '../types';
 import { sealQuantityRule } from './quantityRules';
-import { count, group, length, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
+import { count, group, length, measure, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
 
 export const bgaFlipChip: ModuleSeed = {
   slug: 'bga-flip-chip',
@@ -24,7 +24,7 @@ export const bgaFlipChip: ModuleSeed = {
         upload('orientation_drawing', 'Drawing with bumped die orientation and pin 1'),
         yesNo('underfill', 'Underfill required?'),
         yesNo('temperature_limit', 'Temperature constraints?'),
-        count('max_temperature', 'Maximum temperature (°C)', { showIf: when('flip_chip.temperature_limit', 'yes') }),
+        measure('max_temperature', 'Maximum temperature (°C)', { showIf: when('flip_chip.temperature_limit', 'yes') }),
         radio('flip_chip_method', 'Flip chip method', [
           opt('thermocompression', 'Thermocompression (280 °C or more, gold bumps)'),
           opt('thermosonic', 'Thermosonic (150 to 180 °C, gold bumps, 4 to 6 weeks)'),
@@ -78,7 +78,7 @@ export const bgaSealing: ModuleSeed = {
             opt('remolded', 'Remolded'), opt('overmolded', 'Overmolded'), opt('other', 'Other'),
           ]),
           count('seal_quantity', 'Quantity'),
-          text('seal_other', 'Describe "Other"', optional),
+          text('seal_other', 'Describe "Other"', { ...optional, showIf: when('row.seal_method', 'other') }),
         ]),
         length('frame_od', 'Frame OD', { showIf: framed }),
         length('moldcap_thickness', 'Mold cap thickness', { showIf: overmolded }),

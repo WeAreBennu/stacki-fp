@@ -60,6 +60,16 @@ export const sharedStart: ModuleSeed = {
     {
       id: 'delivery',
       title: 'Delivery',
+      rules: [
+        {
+          id: 'delivery_speed_charge',
+          field: 'delivery_speed',
+          operator: 'eq',
+          right: { value: 'standard' },
+          severity: 'warning',
+          message: 'Additional charges will apply for this selection.',
+        },
+      ],
       fields: [
         radio('delivery_speed', 'Delivery speed', [
           opt('standard', 'Standard'),

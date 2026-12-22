@@ -23,18 +23,22 @@ export function addBuild(
   random: () => number = Math.random,
 ): FlowAnswers {
   if (answers.builds.length >= MAX_BUILDS) throw new Error('At most 10 builds per order');
-  const taken = new Set(answers.builds.map((b) => b.name.trim().toLowerCase()));
-  const label = BUILD_TYPE_LABELS[type];
-  let n = 1;
-  while (taken.has(`${label} ${n}`.toLowerCase())) n++;
   const build: Build = {
     id: newBuildId(random),
     type,
-    name: `${label} ${n}`,
+    name: '',
     dieArrival: null,
     modules: {},
   };
   return { ...answers, builds: [...answers.builds, build] };
+}
+
+// What to call a build on screen: its name, or its type and number while the
+// customer has not named it yet.
+export function buildDisplayName(builds: readonly Build[], build: Build): string {
+  if (build.name.trim() !== '') return build.name;
+  const position = builds.filter((b) => b.type === build.type).findIndex((b) => b.id === build.id) + 1;
+  return `${BUILD_TYPE_LABELS[build.type]} build ${position}`;
 }
 
 export function removeBuild(answers: FlowAnswers, id: string): FlowAnswers {

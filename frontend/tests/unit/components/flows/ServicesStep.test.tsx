@@ -53,15 +53,15 @@ function setup(
 }
 
 describe('ServicesStep service toggles', () => {
-  it('ticking Standard assembly adds a build with the default name', async () => {
+  it('ticking Standard assembly adds a build with no name yet', async () => {
     const { spy, user } = setup(answersWith({}));
     await user.click(screen.getByRole('checkbox', { name: 'Standard assembly' }));
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({
-        builds: [expect.objectContaining({ type: 'standard', name: 'Standard assembly 1' })],
+        builds: [expect.objectContaining({ type: 'standard', name: '' })],
       }),
     );
-    expect(screen.getByLabelText('Build name')).toHaveValue('Standard assembly 1');
+    expect(screen.getByLabelText('Build name')).toHaveValue('');
   });
 
   it('unticking a type with no answers removes its builds without asking', async () => {
@@ -203,7 +203,7 @@ describe('ServicesStep builds', () => {
     await user.click(screen.getByRole('button', { name: 'Add another Standard assembly build' }));
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({
-        builds: [build, expect.objectContaining({ name: 'Standard assembly 2' })],
+        builds: [build, expect.objectContaining({ type: 'standard', name: '' })],
       }),
     );
   });

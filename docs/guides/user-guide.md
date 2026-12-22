@@ -74,7 +74,7 @@ A draft can store a single part, but if you select one part, both must be select
 
 ### Quote-stage optional fields
 
-Fields marked with `*` are required for final build. You can still submit a build sheet for a quote when some details are not finalized yet; only branching questions (and service selection rules) block advancing or submitting. Where offered, tick **I'm not sure, QP will help** to flag a field for QP review instead of entering a value.
+Fields marked with `*` are required for final build. You can still submit a build sheet for a quote when some details are not finalized yet; only questions that decide what is asked next (and service selection rules) block advancing or submitting. Where offered, tick **I'm not sure, QP will help** to flag a field for QP review instead of entering a value.
 
 ### ITAR out-of-scope notice
 

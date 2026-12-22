@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILD_SHEET_MODULES } from '@/lib/flows/modules';
 import { availableOptions } from '@/lib/forms/optionVisibility';
 import type { FormField } from '@/lib/forms/types';
-import { answer, buildSection, filledBuild, filledOrder, submit, withModule } from './qpSheets/sheetFixtures';
+import { answer, buildSection, filledBuild, filledOrder, submit, withModule, splitAddress } from './qpSheets/sheetFixtures';
 
 const moduleBySlug = new Map(BUILD_SHEET_MODULES.map((m) => [m.slug, m]));
 
@@ -162,22 +162,20 @@ describe('Feedback Group 3: conditional visibility and single-field additions', 
     expect(submit(orderMpw).errors.waferPrep?.['dicing.sacrifice_die']).toEqual(expect.any(String));
   });
 
-  it('#266 hides Select die from when incoming material is die (waffle_pack or gel_pak)', () => {
-    for (const arrival of ['waffle_pack', 'gel_pak'] as const) {
+  it('#266 asks Select die from only for die coming out of wafer prep', () => {
+    for (const arrival of ['waffle_pack', 'gel_pak', 'tape'] as const) {
       const build = withModule(filledBuild('standard', arrival), 'wireBond', {
         'bonding.select_die_from': undefined,
       });
       expect(submit(filledOrder(build)).errors[buildSection('wireBond')]).toBeUndefined();
     }
 
-    for (const arrival of ['tape', 'wafer_prep'] as const) {
-      const build = withModule(filledBuild('standard', arrival), 'wireBond', {
-        'bonding.select_die_from': undefined,
-      });
-      expect(submit(filledOrder(build, arrival === 'wafer_prep')).errors[buildSection('wireBond')]?.['bonding.select_die_from']).toEqual(
-        expect.any(String),
-      );
-    }
+    const fromWaferPrep = withModule(filledBuild('standard', 'wafer_prep'), 'wireBond', {
+      'bonding.select_die_from': undefined,
+    });
+    expect(submit(filledOrder(fromWaferPrep, true)).errors[buildSection('wireBond')]?.['bonding.select_die_from']).toEqual(
+      expect.any(String),
+    );
   });
 
   it('#282 hides Lead Trim for OmPP packages', () => {
@@ -215,8 +213,8 @@ describe('Feedback Group 3: conditional visibility and single-field additions', 
       'shipping.shipping_method': 'fedex',
       'shipping.multiple_addresses': 'yes',
       'shipping.ship_splits': [
-        { split_address: '123 Main St', split_quantity: 50, split_carrier: 'courier' },
-        { split_address: '456 Oak Ave', split_quantity: 50, split_carrier: 'customer_label' },
+        { ...splitAddress('123 Main St'), split_quantity: 50, split_carrier: 'courier' },
+        { ...splitAddress('456 Oak Ave'), split_quantity: 50, split_carrier: 'customer_label' },
       ],
     });
     expect(submit(multiOrder).errors.ending).toBeUndefined();
