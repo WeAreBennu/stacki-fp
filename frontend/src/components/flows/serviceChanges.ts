@@ -2,6 +2,7 @@
 // each returns the same answers object so the caller can skip onChange.
 import {
   addBuild,
+  buildDisplayName,
   buildHasAnswers,
   needsConfirmToDisableWaferPrep,
   removeBuild,
@@ -48,7 +49,7 @@ export async function changeRemoveBuild(
   confirm: Confirm,
 ): Promise<FlowAnswers> {
   if (buildHasAnswers(build)) {
-    if (!(await confirm(`Remove ${build.name}? Its answers will be deleted.`))) return answers;
+    if (!(await confirm(`Remove ${buildDisplayName(answers.builds, build)}? Its answers will be deleted.`))) return answers;
   }
   return removeBuild(answers, build.id);
 }

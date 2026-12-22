@@ -101,10 +101,16 @@ test.describe('13. Build sheet flow', () => {
     await page.getByRole('checkbox', { name: 'Wafer prep' }).click();
     await page.getByRole('checkbox', { name: 'Standard assembly' }).click();
     await page.getByRole('checkbox', { name: 'Overmold' }).click();
-    await page.getByRole('group', { name: 'Standard assembly builds' })
-      .getByLabel('How will the die arrive?').selectOption('wafer_prep');
-    await page.getByRole('group', { name: 'Overmold builds' })
-      .getByLabel('How will the die arrive?').selectOption('gel_pak');
+    const standard = page.getByRole('group', { name: 'Standard assembly builds' });
+    const overmold = page.getByRole('group', { name: 'Overmold builds' });
+    // Names are never filled in for the customer; Next asks for them.
+    await expect(standard.getByLabel('Build name')).toHaveValue('');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText('Enter a build name')).toHaveCount(2);
+    await standard.getByLabel('Build name').fill('Standard assembly 1');
+    await standard.getByLabel('How will the die arrive?').selectOption('wafer_prep');
+    await overmold.getByLabel('Build name').fill('Overmold 1');
+    await overmold.getByLabel('How will the die arrive?').selectOption('gel_pak');
 
     await expectInOutline(page, 'Standard assembly 1');
     await expectInOutline(page, 'Overmold 1');
@@ -136,8 +142,9 @@ test.describe('13. Build sheet flow', () => {
     await openBuildSheet(page);
     await jumpTo(page, 'Services and builds');
     await page.getByRole('button', { name: 'Add another Standard assembly build' }).click();
-    await page.getByRole('group', { name: 'Standard assembly builds' })
-      .getByLabel('How will the die arrive?').nth(1).selectOption('waffle_pack');
+    const standard = page.getByRole('group', { name: 'Standard assembly builds' });
+    await standard.getByLabel('Build name').nth(1).fill('Standard assembly 2');
+    await standard.getByLabel('How will the die arrive?').nth(1).selectOption('waffle_pack');
 
     await jumpTo(page, 'Standard assembly 2');
     await expect(page.getByRole('heading', { name: 'Standard assembly 2', level: 2, exact: true })).toBeVisible();

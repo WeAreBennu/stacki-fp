@@ -8,7 +8,7 @@ import { checkOptionMembership } from './optionMembership';
 import { activeChildIds, type ToggleState } from './groupToggles';
 import { evaluateConditions } from './conditionalLogic';
 import { collapseRows } from './groupCollapse';
-import { isRowEmpty } from './rowEmpty';
+import { firstValue, isRowEmpty } from './rowEmpty';
 
 export const DEFAULT_MAX_ROWS = 25;
 
@@ -77,6 +77,36 @@ export function validateGroupRows(
   }
 
   return rows;
+}
+
+// Value errors (limits, whole numbers, pattern) of the rows as they are being
+// entered, keyed "<key>[<row index>].<child id>" by the row on screen. Blank
+// required children are left for validateGroupRows. A child shared by all rows
+// is checked once, keyed "<key>[shared].<child id>".
+export function groupEntryErrors(
+  field: FormField,
+  value: unknown,
+  key: string,
+  state?: ToggleState,
+  formData: Record<string, Record<string, any>> = {}
+): Record<string, string> {
+  const { waived, shared } = activeChildIds(field, state);
+  const children = (field.children ?? []).filter((child) => !waived.has(child.id));
+  const errors: Record<string, string> = {};
+  const check = (fields: FormField[], row: Record<string, any>, rowKey: string) => {
+    const result = validateStepFields(fields, row, { skipRequired: true });
+    for (const [childId, message] of Object.entries(result.errors)) errors[`${key}[${rowKey}].${childId}`] = message;
+  };
+
+  const rows = (Array.isArray(value) ? value : []).map((row) => (isPlainObject(row) ? row : {}));
+  rows.forEach((row, index) => {
+    const context = { formData: { ...formData, row }, currentStep: 0 };
+    check(children.filter((c) => !shared.has(c.id) && evaluateConditions(c.showIf, context)), row, String(index));
+  });
+  for (const child of children.filter((c) => shared.has(c.id))) {
+    check([child], { [child.id]: firstValue(rows, child.id) }, 'shared');
+  }
+  return errors;
 }
 
 // Draft shape check: a list of row objects with known child ids and option

@@ -208,7 +208,7 @@ export function FlowRunnerReady({ load, onSubmitted, onDraftSaved }: FlowRunnerR
             saveDraft={saveDraft}
             onBack={nav.goBack}
             onNext={nav.goNext}
-            onAddBuild={nav.addAndOpen}
+            onAddBuild={nav.addAnother}
             onRuleAction={(action) => void onRuleAction(action)}
             focusField={focusField}
             onFieldFocused={() => setFocusField(null)}

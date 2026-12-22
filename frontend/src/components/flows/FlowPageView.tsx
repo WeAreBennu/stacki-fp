@@ -122,7 +122,7 @@ export function FlowPageView({
       {hasVisibleRequiredField(steps) && (
         <p className="text-xs text-muted-foreground">
           <span aria-hidden="true" className="font-semibold text-destructive">*</span>{' '}
-          Required for final build. You can still submit for a quote if some details are not finalized yet; only branching questions are required to continue.
+          Required for final build. You can still submit for a quote if some details are not finalized yet; only questions that decide what is asked next are required to continue.
         </p>
       )}
 
@@ -163,7 +163,7 @@ export function FlowPageView({
           <CircleAlert aria-hidden="true" />
           <AlertDescription>
             {isBlocked
-              ? 'Answer the required branching questions on this page to continue.'
+              ? 'Answer the required questions to continue.'
               : 'Some fields on this page need attention.'}
           </AlertDescription>
         </Alert>

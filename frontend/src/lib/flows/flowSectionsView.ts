@@ -1,5 +1,6 @@
 // Admin view of a build sheet order: its resolved sections in flow order, each
 // with the answers stored for it. Pure: reads the flow, schemas and answers only.
+import { buildDisplayName } from '@/lib/flows/builds';
 import { resolveFlow } from '@/lib/flows/resolveFlow';
 import { sectionData } from '@/lib/flows/answers';
 import { BUILD_TYPE_LABELS, DIE_ARRIVAL_LABELS } from '@/lib/flows/buildSheet';
@@ -37,11 +38,12 @@ function servicesFields(answers: FlowAnswers): FlowSectionView['fields'] {
     { key: 'services.waferPrep', label: 'Wafer prep', value: answers.services.waferPrep ? 'Yes' : 'No' },
   ];
   for (const build of answers.builds) {
+    const name = buildDisplayName(answers.builds, build);
     fields.push(
-      { key: `services.${build.id}.type`, label: `${build.name}: type`, value: BUILD_TYPE_LABELS[build.type] },
+      { key: `services.${build.id}.type`, label: `${name}: type`, value: BUILD_TYPE_LABELS[build.type] },
       {
         key: `services.${build.id}.dieArrival`,
-        label: `${build.name}: die arrival`,
+        label: `${name}: die arrival`,
         value: build.dieArrival ? DIE_ARRIVAL_LABELS[build.dieArrival] : 'Not set',
       },
     );

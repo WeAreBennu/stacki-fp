@@ -86,6 +86,19 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
       {/* Min/Max for number and unit fields */}
       {isNumberField && <FieldEditorLimits field={field} updateValidation={patchValidation} />}
 
+      {field.type === 'number' && (
+        <div className="flex items-center space-x-2">
+          <Checkbox
+            id={`${field.id}-integer`}
+            checked={field.validation?.integer || false}
+            onCheckedChange={(checked) => updateValidation('integer', checked)}
+          />
+          <Label htmlFor={`${field.id}-integer`} className="text-sm font-medium cursor-pointer">
+            Whole numbers only
+          </Label>
+        </div>
+      )}
+
       {/* Pattern validation for text fields */}
       {isTextField && (
         <div className="space-y-2">
@@ -144,6 +157,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
       {(field.validation?.required || 
         field.validation?.min !== undefined || 
         field.validation?.max !== undefined || 
+        field.validation?.integer ||
         field.validation?.pattern) && (
         <div className="space-y-1 rounded-md border border-border bg-muted p-3">
           <p className={eyebrow}>Validation rules</p>
@@ -157,6 +171,7 @@ export function FieldEditorValidation({ field, onUpdate }: FieldEditorValidation
             {field.validation?.max !== undefined && (
               <li>Max {field.validation.max}{limitSuffix('max')}: {field.validation?.maxMessage || getDefaultMessage('max')}</li>
             )}
+            {field.validation?.integer && <li>Whole numbers only</li>}
             {field.validation?.pattern && (
               <li>Pattern: {field.validation?.patternMessage || getDefaultMessage('pattern')}</li>
             )}

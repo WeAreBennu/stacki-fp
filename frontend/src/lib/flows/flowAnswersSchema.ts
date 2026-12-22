@@ -1,28 +1,30 @@
-// Zod schema for the whole order envelope (FlowAnswers). Checked on every submit,
-// before any section validation runs. Shape only: section rules live elsewhere.
+// Zod schemas for the whole order envelope (FlowAnswers), checked before any
+// section validation runs. Shape only: section rules live elsewhere. A draft
+// may hold builds the customer has not named yet; an order may not.
 import { z } from 'zod';
 import { MAX_BUILDS } from '@/lib/flows/buildSheet';
 
 const stepDataSchema = z.record(z.string(), z.record(z.string(), z.unknown()));
 const buildIdSchema = z.string().regex(/^b_[a-z0-9]{10}$/);
-const buildNameSchema = z
-  .string()
-  .refine((s) => s.trim().length >= 1 && s.trim().length <= 60, {
-    message: 'Enter a build name',
-  });
+const draftNameSchema = z.string().refine((s) => s.trim().length <= 60, {
+  message: 'Use 60 characters or fewer',
+});
+const orderNameSchema = draftNameSchema.refine((s) => s.trim() !== '', {
+  message: 'Enter a build name',
+});
 
-const buildSchema = z
+const buildSchema = (nameSchema: z.ZodType<string>) => z
   .object({
     id: buildIdSchema,
     type: z.enum(['standard', 'overmold', 'bgaFcCob']),
-    name: buildNameSchema,
+    name: nameSchema,
     dieArrival: z.enum(['waffle_pack', 'gel_pak', 'tape', 'wafer_prep']).nullable(),
     modules: z.record(z.string(), stepDataSchema),
   })
   .strict();
 
-const buildListSchema = z
-  .array(buildSchema)
+const buildListSchema = (nameSchema: z.ZodType<string>) => z
+  .array(buildSchema(nameSchema))
   .max(MAX_BUILDS)
   .superRefine((builds, ctx) => {
     const ids = new Set<string>();
@@ -37,7 +39,7 @@ const buildListSchema = z
       }
       ids.add(build.id);
       const key = build.name.trim().toLowerCase();
-      if (names.has(key)) {
+      if (key !== '' && names.has(key)) {
         ctx.addIssue({
           code: 'custom',
           message: 'Another build already has this name',
@@ -48,13 +50,16 @@ const buildListSchema = z
     });
   });
 
-export const flowAnswersSchema = z
+const envelopeSchema = (nameSchema: z.ZodType<string>) => z
   .object({
     start: stepDataSchema,
     services: z.object({ waferPrep: z.boolean() }).strict(),
     furnished: stepDataSchema,
     waferPrep: stepDataSchema.nullable(),
-    builds: buildListSchema,
+    builds: buildListSchema(nameSchema),
     ending: stepDataSchema,
   })
   .strict();
+
+export const flowDraftSchema = envelopeSchema(draftNameSchema);
+export const flowAnswersSchema = envelopeSchema(orderNameSchema);

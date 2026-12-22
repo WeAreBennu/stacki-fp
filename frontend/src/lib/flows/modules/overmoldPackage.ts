@@ -34,7 +34,7 @@ export const overmoldPackage: ModuleSeed = {
         }),
         radio('lead_finish', 'Lead finish', [
           opt('ni_au', 'QP standard Ni/Au'), opt('none', 'None'), opt('tin_non_magnetic', 'Tin, non-magnetic'),
-          opt('tin_over_nickel', 'Tin over nickel'), opt('solder_plating', 'Solder plating'),
+          opt('tin_over_nickel', 'Tin over nickel'),
         ]),
       ],
     },

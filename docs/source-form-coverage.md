@@ -12,14 +12,14 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 
 | Form | Title | Module steps | Fields | Inferred steps |
 |---|---|---|---|---|
-| FM015 | Back grinding / wafer prep and dicing build sheet | 13 | 77 | 6 |
-| FM013 | Standard assembly build sheet | 16 | 93 | 8 |
-| FM046 | Overmold assembly build sheet | 14 | 88 | 9 |
-| FM183 | BGA, flip chip and COB assembly build sheet | 17 | 103 | 10 |
+| FM015 | Back grinding / wafer prep and dicing build sheet | 13 | 85 | 6 |
+| FM013 | Standard assembly build sheet | 16 | 101 | 8 |
+| FM046 | Overmold assembly build sheet | 14 | 96 | 9 |
+| FM183 | BGA, flip chip and COB assembly build sheet | 17 | 111 | 10 |
 
 ## FM015: Back grinding / wafer prep and dicing build sheet
 
-13 module steps, 77 fields, 6 steps inferred.
+13 module steps, 85 fields, 6 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
@@ -35,11 +35,11 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 | Wafer prep (`wafer-prep`) | Pick and place (`picking`) | 12 | `pick_place`, `pick_count_waffle_gel`, `pick_count_assembly`, `die_carrier`, `carrier_other`, `carrier_supplier`, `die_inspection`, `traceability`, `traceability_type`, `traceability_note`, `frame_and_ring`, `remnant_packaging` | Evidenced | sheet3and4WaferPrepQfn.test.ts (sample sheet 4, backgrind / dicing) |
 | Wafer prep (`wafer-prep`) | Standard processes (`acknowledge`) | 1 | `standard_processes` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Shipping and instructions (`shared-ending`) | Instructions (`instructions`) | 2 | `special_instructions`, `reject_disposition` | Inferred | module seed comment (FigJam board), no sample sheet |
-| Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 10 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_address`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_address`, `notice_emails` | Inferred | module seed comment (FigJam board), no sample sheet |
+| Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 18 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_street`, `ship_city`, `ship_state`, `ship_postal_code`, `ship_country`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_street`, `excess_city`, `excess_state`, `excess_postal_code`, `excess_country`, `notice_emails` | Inferred | module seed comment (FigJam board), no sample sheet |
 
 ## FM013: Standard assembly build sheet
 
-16 module steps, 93 fields, 8 steps inferred.
+16 module steps, 101 fields, 8 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
@@ -58,11 +58,11 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 | Sealing (`standard-sealing`) | Lead trim (`leads`) | 3 | `lead_trim`, `lead_length`, `outline_drawing` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Marking (`marking`) | Marking (`marking`) | 8 | `pin1_mark`, `marking_type`, `hand_mark_text`, `artwork`, `marking_text`, `pin1_orientation`, `serialization`, `serialization_description` | Inferred | BUILD_SHEET_FLOW layouts in buildSheet.ts (FigJam board) |
 | Shipping and instructions (`shared-ending`) | Instructions (`instructions`) | 2 | `special_instructions`, `reject_disposition` | Inferred | module seed comment (FigJam board), no sample sheet |
-| Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 10 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_address`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_address`, `notice_emails` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet5and6Overmold.test.ts (sample sheet 6, overmold QFN80) |
+| Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 18 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_street`, `ship_city`, `ship_state`, `ship_postal_code`, `ship_country`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_street`, `excess_city`, `excess_state`, `excess_postal_code`, `excess_country`, `notice_emails` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet5and6Overmold.test.ts (sample sheet 6, overmold QFN80) |
 
 ## FM046: Overmold assembly build sheet
 
-14 module steps, 88 fields, 9 steps inferred.
+14 module steps, 96 fields, 9 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
@@ -79,11 +79,11 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 | Package (`overmold-package`) | Package (`package`) | 19 | `provider`, `pad_length`, `pad_width`, `package_height`, `package_type`, `package_type_other`, `package_description`, `project_name`, `pin_count`, `lead_pitch`, `die_per_package`, `wire_count`, `package_quantity`, `total_die_required`, `body_length`, `body_width`, `body_thickness`, `body_thickness_other`, `lead_finish` | Evidenced | sheet5and6Overmold.test.ts (sample sheets 5 and 6, overmold) |
 | Package (`overmold-package`) | Photos and approval (`approvals`) | 5 | `photo_before_bonding`, `photo_before_molding`, `first_article`, `first_article_email`, `first_article_phone` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Shipping and instructions (`shared-ending`) | Instructions (`instructions`) | 2 | `special_instructions`, `reject_disposition` | Inferred | module seed comment (FigJam board), no sample sheet |
-| Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 10 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_address`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_address`, `notice_emails` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet5and6Overmold.test.ts (sample sheet 6, overmold QFN80) |
+| Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 18 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_street`, `ship_city`, `ship_state`, `ship_postal_code`, `ship_country`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_street`, `excess_city`, `excess_state`, `excess_postal_code`, `excess_country`, `notice_emails` | Evidenced | sheet2StandardCob.test.ts (sample sheet 2, standard COB); sheet5and6Overmold.test.ts (sample sheet 6, overmold QFN80) |
 
 ## FM183: BGA, flip chip and COB assembly build sheet
 
-17 module steps, 103 fields, 10 steps inferred.
+17 module steps, 111 fields, 10 steps inferred.
 
 | Module | Step | Fields | Field ids | Basis | Evidence |
 |---|---|---|---|---|---|
@@ -103,7 +103,7 @@ Each module step is mapped to the paper forms its questions come from. **Evidenc
 | SMT (`bga-smt`) | SMT (`smt`) | 3 | `components_provider`, `bill_of_materials`, `layout_diagram` | Evidenced | bgaAssemblyTypeFirst.test.ts (QP email 2026-11-23, #250) |
 | Sealing (`bga-sealing`) | Sealing (`sealing`) | 3 | `seals`, `frame_od`, `moldcap_thickness` | Inferred | module seed comment (FigJam board), no sample sheet |
 | Shipping and instructions (`shared-ending`) | Instructions (`instructions`) | 2 | `special_instructions`, `reject_disposition` | Inferred | module seed comment (FigJam board), no sample sheet |
-| Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 10 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_address`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_address`, `notice_emails` | Inferred | module seed comment (FigJam board), no sample sheet |
+| Shipping and instructions (`shared-ending`) | Shipping (`shipping`) | 18 | `shipping_method`, `account_number`, `label_file`, `multiple_addresses`, `ship_street`, `ship_city`, `ship_state`, `ship_postal_code`, `ship_country`, `ship_splits`, `excess_elsewhere`, `excess_which_address`, `excess_street`, `excess_city`, `excess_state`, `excess_postal_code`, `excess_country`, `notice_emails` | Inferred | module seed comment (FigJam board), no sample sheet |
 
 ## Not yet verified at field level
 

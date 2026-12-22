@@ -1,9 +1,7 @@
 // Navigation for the build sheet runner: next, back, outline jumps and adding a build.
 import { addBuild } from '@/lib/flows/builds';
-import { BUILD_SHEET_FLOW } from '@/lib/flows/buildSheet';
 import { nextPosition, previousPosition } from '@/lib/flows/navigation';
 import { carryOverProjectName } from '@/lib/flows/projectNamePrefill';
-import { resolveFlow } from '@/lib/flows/resolveFlow';
 import type {
   BuildType,
   FlowAnswers,
@@ -43,16 +41,12 @@ export function useFlowNavigation({
     setPosition({ section: path, step: 0 });
   };
 
-  // Adds a build of the given type and opens its page (keyed by its first section).
-  const addAndOpen = (type: BuildType) => {
-    const next = addBuild(answers, type);
-    const build = next.builds[next.builds.length - 1];
-    const [first] = resolveFlow(BUILD_SHEET_FLOW, modules, next).filter(
-      (s) => s.build?.id === build.id,
-    );
-    setAnswers(carryOverProjectName(next, first.path, modules));
-    setPosition({ section: first.path, step: 0 });
+  // Adds a build of the given type and opens Services, which asks for its name
+  // and die arrival; its own page depends on the die arrival.
+  const addAnother = (type: BuildType) => {
+    setAnswers(addBuild(answers, type));
+    setPosition({ section: 'services', step: 0 });
   };
 
-  return { goNext, goBack, jump, addAndOpen };
+  return { goNext, goBack, jump, addAnother };
 }

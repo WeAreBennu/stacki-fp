@@ -16,11 +16,8 @@ const SLUGS = [
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);
 
-// Republished later; checked in quoteStageOptionalFieldsMigration.test.ts,
-// overmoldBodyThicknessDisclaimerMigration.test.ts, and
-// frameAndRingLiabilityMigration.test.ts.
-const SUPERSEDED = new Set(['shared-start', 'wafer-prep', 'overmold-package', 'shared-ending']);
-const ACTIVE_SLUGS = SLUGS.filter((slug) => !SUPERSEDED.has(slug));
+// The others were republished later; checked in qaBatch7ModulesMigration.test.ts.
+const ACTIVE_SLUGS = ['marking'];
 
 describe(MIGRATION, () => {
   it('publishes every module changed by the QP feedback', () => {

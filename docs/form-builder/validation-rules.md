@@ -8,7 +8,7 @@ Check **Required field** in the **Validation** section of a field card to mark i
 
 In the build sheet flow, `FlowPageView` displays a notice when a page has visible required fields:
 
-> Required for final build. You can still submit for a quote if some details are not finalized yet; only branching questions are required to continue.
+> Required for final build. You can still submit for a quote if some details are not finalized yet; only questions that decide what is asked next are required to continue.
 
 `validateFlowSubmission` separates `errors` (used to flag incomplete sections) from `blockingErrors` (which stop submission):
 

@@ -160,7 +160,7 @@ describe('#278 carryOverProjectName', () => {
     });
   });
 
-  it('carries Project name during useFlowNavigation goNext, jump, and addAndOpen', () => {
+  it('carries Project name during useFlowNavigation goNext and jump, also into a build added later', () => {
     let answers: FlowAnswers = setWaferPrep(emptyAnswers(), true);
     answers = { ...answers, waferPrep: { wafer: { project_name: 'Nav-Proj' } } };
     answers = addBuild(answers, 'standard');
@@ -206,13 +206,25 @@ describe('#278 carryOverProjectName', () => {
       },
       order: ['waferPrep', `build:${jumpId}:dieInfo`],
       current: 'waferPrep',
-      setPosition: () => {},
+      setPosition: (pos) => positions.push(pos),
     });
 
     jumpNav.jump(`build:${jumpId}:dieInfo`);
     expect(jumpAnswers.builds[0].modules.package?.package?.project_name).toBe('Jump-Proj');
 
-    jumpNav.addAndOpen('bgaFcCob');
+    jumpNav.addAnother('bgaFcCob');
+    expect(positions[positions.length - 1]).toEqual({ section: 'services', step: 0 });
+    const addedSection = `build:${jumpAnswers.builds[1].id}:assemblyType` as const;
+    useFlowNavigation({
+      modules,
+      answers: jumpAnswers,
+      setAnswers: (next) => {
+        jumpAnswers = next;
+      },
+      order: ['services', addedSection],
+      current: 'services',
+      setPosition: (pos) => positions.push(pos),
+    }).goNext();
     expect(jumpAnswers.builds[1].modules.assemblyType?.assembly?.project_name).toBe('Jump-Proj');
   });
 });

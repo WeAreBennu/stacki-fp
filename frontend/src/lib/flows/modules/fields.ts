@@ -51,7 +51,13 @@ export const longText =(id: string, label: string, extra: Extra = {}): FormField
   id, type: 'textarea', label, ...required, ...extra,
 });
 
+// How many of something: whole numbers only. Use measure() for a plain number
+// that may be fractional.
 export const count = (id: string, label: string, extra: Extra = {}): FormField => ({
+  id, type: 'number', label, validation: { required: true, min: 1, integer: true }, ...extra,
+});
+
+export const measure = (id: string, label: string, extra: Extra = {}): FormField => ({
   id, type: 'number', label, validation: { required: true, min: 1 }, ...extra,
 });
 
@@ -68,6 +74,16 @@ export const group = (id: string, label: string, children: FormField[], extra: E
 });
 
 export const optional = { validation: { required: false } };
+
+// An address in separate parts. The state and ZIP labels also fit addresses
+// outside the US; the country is only needed there.
+export const addressFields = (idPrefix: string, extra: Extra = {}): FormField[] => [
+  text(`${idPrefix}_street`, 'Street address', extra),
+  text(`${idPrefix}_city`, 'City', extra),
+  text(`${idPrefix}_state`, 'State or province', extra),
+  text(`${idPrefix}_postal_code`, 'ZIP or postal code', extra),
+  text(`${idPrefix}_country`, 'Country', { ...extra, ...optional, helpText: 'Leave blank for the United States.' }),
+];
 
 // Traceability, asked the same way in wafer prep and die info. The note box
 // being required when "Other" is picked is left to the rules layer.

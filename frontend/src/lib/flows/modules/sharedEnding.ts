@@ -1,14 +1,22 @@
 // Shared ending of every build sheet (board: SHARED ENDING), up to the
 // shipping notice emails. The review page, missing-field summary, QP-only
 // fields and notifying the salesperson are sub-project 4.
+import type { FormField } from '../../forms/types';
 import type { ModuleSeed } from '../types';
 import { shippingSplitRule } from './quantityRules';
-import { count, group, longText, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
+import { addressFields, count, group, longText, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
 
 const ACCOUNT_CARRIERS = ['fedex', 'dhl', 'ups'];
 const CARRIERS = [opt('fedex', 'FedEx'), opt('dhl', 'DHL'), opt('ups', 'UPS'), opt('courier', 'Courier')];
 const SPLIT_CARRIERS = [...CARRIERS, opt('customer_label', 'Customer label')];
 const shipped = when('shipping.shipping_method', 'pickup', 'neq');
+
+// Labelled as the excess address: it can sit right below the ship-to address.
+const excessAddressFields = (): FormField[] =>
+  addressFields('excess', { showIf: when('shipping.excess_elsewhere', 'yes') }).map((field) => ({
+    ...field,
+    label: `Excess materials: ${field.label.toLowerCase().replace('zip', 'ZIP')}`,
+  }));
 
 export const sharedEnding: ModuleSeed = {
   slug: 'shared-ending',
@@ -47,9 +55,9 @@ export const sharedEnding: ModuleSeed = {
           showIf: when('shipping.shipping_method', 'customer_label'),
         }),
         yesNo('multiple_addresses', 'Ship to more than one address?', { showIf: shipped }),
-        longText('ship_address', 'Ship-to address', { showIf: when('shipping.multiple_addresses', 'no') }),
+        ...addressFields('ship', { showIf: when('shipping.multiple_addresses', 'no') }),
         group('ship_splits', 'Addresses', [
-          longText('split_address', 'Address'),
+          ...addressFields('split'),
           count('split_quantity', 'Quantity'),
           select('split_carrier', 'Carrier', SPLIT_CARRIERS),
           text('split_account_number', 'Account number', {
@@ -66,7 +74,7 @@ export const sharedEnding: ModuleSeed = {
           helpText: 'Identify which of the shipping addresses above should receive excess materials.',
           showIf: [...when('shipping.multiple_addresses', 'yes'), ...when('shipping.excess_elsewhere', 'no')],
         }),
-        longText('excess_address', 'Excess materials address', { showIf: when('shipping.excess_elsewhere', 'yes') }),
+        ...excessAddressFields(),
         text('notice_emails', 'Shipping notice emails', optional),
       ],
     },

@@ -31,13 +31,13 @@ export const totalDieRequired = (): FormField => ({
 export const packageDetails = (): FormField[] => [
   text('project_name', 'Project name'),
   count('pin_count', 'Pin count'),
-  length('lead_pitch', 'Lead pitch'),
+  length('lead_pitch', 'Lead pitch', optional),
   count('die_per_package', 'Die per package'),
   count('wire_count', 'Wire count'),
   count('package_quantity', 'Quantity'),
   totalDieRequired(),
-  length('body_length', 'Body length'),
-  length('body_width', 'Body width'),
+  length('body_length', 'Body length', optional),
+  length('body_width', 'Body width', optional),
 ];
 
 export const balling = (): FormField[] => [

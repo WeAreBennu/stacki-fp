@@ -81,4 +81,9 @@ export const buildSection = (key: string) => `build:${BUILD_ID}:${key}`;
 
 export const um = (value: number, unit = 'um') => ({ value, unit });
 
+// The address parts of one "ship to more than one address" row.
+export const splitAddress = (street: string) => ({
+  split_street: street, split_city: 'Escondido', split_state: 'CA', split_postal_code: '92025',
+});
+
 export { moduleSlugsOf };

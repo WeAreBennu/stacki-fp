@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { BuildRow } from '@/components/flows/BuildRow';
 import { Button } from '@/components/ui/button';
 import { BUILD_TYPE_LABELS, MAX_BUILDS } from '@/lib/flows/buildSheet';
-import { addBuild, buildNameError } from '@/lib/flows/builds';
+import { addBuild } from '@/lib/flows/builds';
 import type { Build, BuildType, FlowAnswers } from '@/lib/flows/types';
 import { FIELDSET, LEGEND } from './flowStyles';
 
@@ -29,7 +29,7 @@ export function BuildTypeGroup({ type, answers, errors, onChange, onRemove }: Bu
           build={build}
           answers={answers}
           error={{
-            name: buildNameError(answers, build.id) ?? errors[`builds.${build.id}.name`],
+            name: errors[`builds.${build.id}.name`],
             dieArrival: errors[`builds.${build.id}.dieArrival`],
           }}
           onChange={onChange}

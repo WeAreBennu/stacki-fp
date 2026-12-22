@@ -1,5 +1,6 @@
 // Turns the flow definition, loaded module schemas and answers into the ordered
 // list of visible sections. Pure: no I/O, no mutation of its inputs.
+import { buildDisplayName } from '@/lib/flows/builds';
 import { buildScope } from '@/lib/flows/scope';
 import { MissingModuleError } from '@/lib/flows/flowErrors';
 import { evaluateConditions } from '@/lib/forms/conditionalLogic';
@@ -52,7 +53,7 @@ function buildSections(
         path: `build:${build.id}:${entry.key}`,
         title: schema.name,
         module: entry.module,
-        build: { id: build.id, name: build.name },
+        build: { id: build.id, name: buildDisplayName(answers.builds, build) },
         steps: schema.steps,
         scope,
       },

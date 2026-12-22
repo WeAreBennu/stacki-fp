@@ -54,10 +54,10 @@ describe('QP sheet 2: standard chip on board with blanks', () => {
   it('asks the ship-to address once a carrier is chosen while keeping account number optional', () => {
     const result = submit(sheet2('customer', {
       'shipping.shipping_method': 'fedex', 'shipping.account_number': undefined,
-      'shipping.multiple_addresses': 'no', 'shipping.ship_address': undefined,
+      'shipping.multiple_addresses': 'no', 'shipping.ship_street': undefined,
     }));
     expect(result.errors).toEqual({
-      ending: { 'shipping.ship_address': expect.any(String) },
+      ending: { 'shipping.ship_street': expect.any(String) },
     });
   });
 

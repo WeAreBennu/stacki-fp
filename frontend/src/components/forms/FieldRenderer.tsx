@@ -245,6 +245,7 @@ export function FieldRenderer({
             className={cn(monoInput, readOnly && 'bg-muted')}
             min={field.validation?.min}
             max={field.validation?.max}
+            step={field.validation?.integer ? 1 : 'any'}
             aria-invalid={invalid}
             aria-describedby={describedBy}
           />

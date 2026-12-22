@@ -9,6 +9,8 @@ import type { FlowPage } from '@/lib/flows/pages';
 import type { FlowAnswers, Section, StepData } from '@/lib/flows/types';
 import { shouldShowField, shouldShowStep } from '@/lib/forms/conditionalLogic';
 import { validateGroupFields } from '@/lib/forms/groupRules';
+import { groupEntryErrors } from '@/lib/forms/groupValidation';
+import { toggleKeyOf, type ToggleState } from '@/lib/forms/groupToggles';
 import { validateStepFields } from '@/lib/forms/stepValidation';
 import type { EvaluationContext, FormStep } from '@/lib/forms/types';
 import { evaluateStepRules } from '@/lib/forms/rules';
@@ -70,6 +72,8 @@ export function validatePageEntryErrors(steps: readonly PageStep[]): PageErrors 
     const stepData = data[step.id] ?? {};
     const found = {
       ...validateStepFields(fields, stepData, { skipRequired: true }).errors,
+      ...Object.assign({}, ...fields.filter((field) => field.type === 'group').map((field) =>
+        groupEntryErrors(field, stepData[field.id], field.id, stepData[toggleKeyOf(field.id)] as ToggleState | undefined, data))),
       ...pendingLinkErrors(fields, stepData, context),
     };
     if (Object.keys(found).length > 0) errors[key] = found;
