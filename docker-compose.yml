@@ -92,6 +92,7 @@ services:
       - ./supabase/migrations/20261217120000_form_analytics.sql:/docker-entrypoint-initdb.d/migrations/20261217120000_form_analytics.sql
       - ./supabase/migrations/20261222120000_qa_batch_7_modules.sql:/docker-entrypoint-initdb.d/migrations/20261222120000_qa_batch_7_modules.sql
       - ./supabase/migrations/20261223120000_qa_batch_8_modules.sql:/docker-entrypoint-initdb.d/migrations/20261223120000_qa_batch_8_modules.sql
+      - ./supabase/migrations/20261223180000_qp_call_modules.sql:/docker-entrypoint-initdb.d/migrations/20261223180000_qp_call_modules.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

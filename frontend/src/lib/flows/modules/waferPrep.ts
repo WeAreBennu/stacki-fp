@@ -8,7 +8,7 @@ export const waferPrep: ModuleSeed = {
   slug: 'wafer-prep',
   name: 'Wafer prep',
   description:
-    'Backgrind, dicing and pick and place. Left out for now: chipping limit checks, die size, thickness, bump info and traceability carried into assembly, the traceability note required for Other (rules layer, prefill and lookup data).',
+    'Backgrind, dicing and pick and place. Left out for now: chipping limit checks, die size, thickness, bump info and traceability carried into assembly (rules layer, prefill and lookup data).',
   steps: [
     {
       id: 'wafer',
@@ -29,14 +29,19 @@ export const waferPrep: ModuleSeed = {
         text('wafer_material', 'Wafer technology/material'),
         // Usually given in mm, whatever the order's default unit is.
         length('diameter', 'Diameter', { ownUnit: true }),
-        radio('processing', 'Portion to process', [
-          opt('whole', 'Whole'), opt('three_quarter', '3/4'), opt('half', '1/2'), opt('quarter', '1/4'),
-        ], { ...optional, helpText: 'Optional. Defaults to whole wafer if left blank.' }),
         radio('quantity_type', 'Quantity is counted in', [
           opt('whole', 'Whole wafers'), opt('half', 'Halves'), opt('quarter', 'Quarters'),
           opt('reticles', 'Reticles'), opt('die', 'Die'),
         ]),
         count('wafer_quantity', 'Quantity'),
+        // QP prices by the portion of a wafer; it does not apply to reticles or die.
+        radio('processing', 'Portion to process', [
+          opt('whole', 'Whole'), opt('three_quarter', '3/4'), opt('half', '1/2'), opt('quarter', '1/4'),
+        ], {
+          ...optional,
+          helpText: 'Optional. Defaults to whole wafer if left blank.',
+          showIf: when('wafer.quantity_type', ['whole', 'half', 'quarter'], 'in'),
+        }),
       ],
     },
     {

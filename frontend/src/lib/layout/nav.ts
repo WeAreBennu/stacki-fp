@@ -1,7 +1,7 @@
 // What the app header shows for a signed-in user: the main nav links for
 // their role, which one is current, and how their role reads.
 
-import { MY_ACCOUNT, needsAccountStep, type RouteUser } from '@/lib/auth/routeAccess';
+import { homeFor, MY_ACCOUNT, needsAccountStep, type RouteUser } from '@/lib/auth/routeAccess';
 import type { UserRole } from '@/lib/users/types';
 
 export interface NavLink {
@@ -52,6 +52,13 @@ const ACCOUNT_LINK: NavLink = { href: MY_ACCOUNT, label: 'My account' };
 // the account step itself is the only page they can open.
 export function accountLinkFor(user: RouteUser): NavLink | null {
   return needsAccountStep(user) ? null : ACCOUNT_LINK;
+}
+
+// The header logo opens the dashboard for staff. Clients have no dashboard,
+// so theirs opens the page they land on after signing in.
+export function logoHref(user: RouteUser | null): string {
+  if (!user) return '/';
+  return user.role === 'client' || needsAccountStep(user) ? homeFor(user) : '/admin';
 }
 
 // "/admin" is current only on the dashboard itself; every other link also

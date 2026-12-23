@@ -217,7 +217,7 @@ describe('blockingSectionErrors and blockingPageErrors', () => {
     const noBg = answersWith({
       services: { waferPrep: true },
       waferPrep: {
-        ids: { ids_known: 'no' },
+        wafer: { quantity_type: 'whole' }, ids: { ids_known: 'no' },
         features: { bumped: 'no', multi_project: 'no' },
         backgrind: { backgrind: 'no' },
         dicing: { dicing: 'no' },
@@ -228,7 +228,7 @@ describe('blockingSectionErrors and blockingPageErrors', () => {
     const yesBg = answersWith({
       services: { waferPrep: true },
       waferPrep: {
-        ids: { ids_known: 'no' },
+        wafer: { quantity_type: 'whole' }, ids: { ids_known: 'no' },
         features: { bumped: 'no', multi_project: 'no' },
         backgrind: { backgrind: 'yes' },
         dicing: { dicing: 'no' },

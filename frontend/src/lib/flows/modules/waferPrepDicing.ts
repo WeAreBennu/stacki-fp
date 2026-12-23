@@ -80,13 +80,12 @@ export const waferPrepDicingSteps: FormStep[] = [
         opt('none', 'None'), opt('commercial', 'Commercial'), opt('mil_883', 'MIL-STD-883'),
       ]),
       ...traceability('picking'),
-      yesNo('frame_and_ring', 'Return diced wafers on frame and ring?', {
-        helpText:
-          'Default process is to return diced wafers on a frame and ring at additional costs. Is frame and ring required? If no frame and ring required, wafer carcass will be shipped in a jelly jar or ESD bag. QP assumes no responsibility or liability for wafers shipped using this method.',
-      }),
-      radio('remnant_packaging', 'Wafer remnant ships in', [opt('jelly_jar', 'Jelly jar'), opt('esd_bag', 'ESD bag')], {
-        showIf: when('picking.frame_and_ring', 'no'),
-      }),
+      {
+        id: 'frame_and_ring_notice',
+        type: 'info',
+        label: 'Return of diced wafers',
+        helpText: 'Our default process is to return diced wafers on a frame and ring.',
+      },
     ],
   },
   {

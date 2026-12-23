@@ -10,6 +10,9 @@ import { migratedModules } from './bgaMigrationRows';
 
 const MIGRATION = '20261223120000_qa_batch_8_modules';
 const SLUGS = ['wafer-prep', 'standard-package', 'standard-sealing', 'marking'];
+// wafer-prep was later republished by 20261223180000_qp_call_modules
+// (checked against the seed in qpCallModulesMigration.test.ts).
+const CURRENT = SLUGS.filter((slug) => slug !== 'wafer-prep');
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);
 
@@ -18,7 +21,12 @@ describe(MIGRATION, () => {
     expect(rows.map((row) => row.slug)).toEqual(SLUGS);
   });
 
-  it.each(SLUGS)('%s equals its seed and is a valid module', (slug) => {
+  it('wafer-prep is a valid module schema', () => {
+    const { name, description, steps } = rows.find((candidate) => candidate.slug === 'wafer-prep')!;
+    expect(() => updateFormSchemaInput.parse({ name, description, steps })).not.toThrow();
+  });
+
+  it.each(CURRENT)('%s equals its seed and is a valid module', (slug) => {
     const row = rows.find((candidate) => candidate.slug === slug)!;
     const seed = BUILD_SHEET_MODULES.find((module) => module.slug === slug)!;
     const { name, description, steps } = JSON.parse(JSON.stringify(seed));
