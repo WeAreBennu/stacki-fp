@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountLinkFor, isCurrent, navFor, ROLE_LABELS } from '@/lib/layout/nav';
+import { accountLinkFor, isCurrent, navFor, ROLE_LABELS, logoHref } from '@/lib/layout/nav';
 import { syncNav } from '@/lib/layout/syncNav';
 
 const hrefs = (links: { href: string }[]) => links.map((l) => l.href);
@@ -112,5 +112,27 @@ describe('syncNav', () => {
 describe('ROLE_LABELS', () => {
   it('names every role', () => {
     expect(ROLE_LABELS).toEqual({ client: 'Client', admin: 'Admin', developer: 'Developer' });
+  });
+});
+
+describe('logoHref', () => {
+  const finished = { profileComplete: true, mustChangePassword: false };
+
+  it('opens the dashboard for admins and developers', () => {
+    expect(logoHref({ ...finished, role: 'admin' })).toBe('/admin');
+    expect(logoHref({ ...finished, role: 'developer' })).toBe('/admin');
+  });
+
+  it('opens the build sheet for clients, who have no dashboard', () => {
+    expect(logoHref({ ...finished, role: 'client' })).toBe('/forms');
+  });
+
+  it('opens the account page while the account step is unfinished', () => {
+    expect(logoHref({ role: 'client', profileComplete: false, mustChangePassword: false })).toBe('/auth/signup');
+    expect(logoHref({ role: 'admin', profileComplete: true, mustChangePassword: true })).toBe('/auth/signup');
+  });
+
+  it('opens the site root when signed out', () => {
+    expect(logoHref(null)).toBe('/');
   });
 });
