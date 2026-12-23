@@ -3,9 +3,9 @@
 // row of sealing.configurations.
 import type { FieldRule } from '../../forms/ruleTypes';
 import type { FieldCondition } from '../../forms/types';
+import { MAX_DIE_THICKNESS } from './dieThickness';
 import { when } from './fields';
 
-const LID_LIMIT = { value: 305, unit: 'um' } as const;
 const qpLid: FieldCondition[] = [...when('row.method', 'lid'), ...when('build.package.package.provider', 'qp')];
 
 const lidThickness = (from: 'client' | 'wafer_prep', thickness: string): FieldRule => ({
@@ -13,7 +13,7 @@ const lidThickness = (from: 'client' | 'wafer_prep', thickness: string): FieldRu
   field: 'configurations.lid',
   left: { ref: thickness },
   operator: 'lte',
-  right: LID_LIMIT,
+  right: MAX_DIE_THICKNESS,
   when: [...qpLid, ...when('build.meta.dieFrom', from)],
   severity: 'review',
   message: 'With a QP lid the die can be at most 12 mil (305 µm) thick.',

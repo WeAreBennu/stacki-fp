@@ -84,6 +84,15 @@ export const BUILD_SHEET_FLOW: FlowDefinition = {
     unitGuard('die-info', 'die', 'die_width', 'Die width'),
     unitGuard('die-info', 'die', 'die_thickness', 'Die thickness'),
     unitGuard('wafer-prep', 'backgrind', 'final_thickness', 'Final thickness'),
+    {
+      module: 'wafer-prep', stepId: 'backgrind', fieldId: 'backgrind', label: 'Backgrind needed?',
+      type: 'radio', optionValues: ['yes', 'no'],
+    },
+    // Marking reads the lids of these rows (glassLids.ts).
+    {
+      module: 'standard-sealing', stepId: 'sealing', fieldId: 'configurations', label: 'Sealing configurations',
+      type: 'group',
+    },
     ...['standard-package', 'overmold-package', 'bga-package'].map((module) => ({
       module, stepId: 'package', fieldId: 'package_quantity', label: 'Quantity', type: 'number',
     })),

@@ -3,7 +3,7 @@
 // encapsulation or a lid plus a seal, so mixed lots fit in one build.
 import type { ConditionGroup } from '../../forms/types';
 import type { ModuleSeed } from '../types';
-import { count, group, measure, opt, optional, radio, select, text, upload, when } from './fields';
+import { count, group, measure, opt, optional, radio, select, text, upload, when, yesNo } from './fields';
 import { sealingRules } from './sealingRules';
 import { sealQuantityRule } from './quantityRules';
 
@@ -44,6 +44,10 @@ export const standardSealing: ModuleSeed = {
             opt('ceramic', 'Ceramic'), opt('plastic', 'Plastic'), opt('glass', 'Glass'), opt('combo', 'Combo'),
             opt('customer', 'Customer supplied'), opt('other', 'Other'),
           ], { showIf: lid }),
+          yesNo('customer_lid_glass', 'Is the customer supplied lid glass?', {
+            helpText: 'Glass lids cannot be marked.',
+            showIf: [...lid, ...when('row.lid', 'customer')],
+          }),
           select('seal', 'Seal', [
             opt('epoxy', 'Epoxy'), opt('epoxy_2_corners', 'Epoxy on 2 corners'),
             opt('epoxy_4_corners', 'Epoxy on 4 corners'), opt('solder', 'Solder'), opt('taped', 'Taped'),

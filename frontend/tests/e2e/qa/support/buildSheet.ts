@@ -38,6 +38,8 @@ export async function latestModules(): Promise<{ modules: ModuleSchemas; pins: M
 
 function sample(field: FormField): unknown {
   const first = field.options?.[0]?.value;
+  // The street must be narrower than the index.
+  if (field.id === 'street_width') return { value: 50, unit: 'um' };
   switch (field.type) {
     case 'number': return 1;
     case 'email': return 'qa@example.com';

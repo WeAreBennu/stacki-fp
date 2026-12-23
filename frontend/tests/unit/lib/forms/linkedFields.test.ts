@@ -7,7 +7,7 @@ const mil = (value: number) => ({ value, unit: 'mil' });
 const scope = (waferPrep: Record<string, Record<string, unknown>> | null, dieFrom = 'wafer_prep') =>
   ({
     start: {}, furnished: {}, waferPrep,
-    build: { meta: { type: 'standard', name: 'A', dieArrival: 'wafer_prep', dieFrom }, modules: {} },
+    build: { meta: { type: 'standard', name: 'A', dieArrival: 'wafer_prep', dieFrom, glassLids: 'none' }, modules: {} },
   }) as EvaluationContext['scope'];
 const defaultScope = scope({ backgrind: { final_thickness: mil(7) }, dicing: { die_size_x: 2760.2 } });
 const ctx = (data: Record<string, unknown>, s = defaultScope): EvaluationContext => ({

@@ -16,7 +16,7 @@ const linked = (ref: string): FormField => ({
 });
 const scope: FlowScope = {
   start: {}, furnished: {}, waferPrep: { backgrind: { final_thickness: mil(7) } },
-  build: { meta: { type: 'standard', name: 'A', dieArrival: 'wafer_prep', dieFrom: 'wafer_prep' }, modules: { other: { s: { t: mil(3) } } } },
+  build: { meta: { type: 'standard', name: 'A', dieArrival: 'wafer_prep', dieFrom: 'wafer_prep', glassLids: 'none' }, modules: { other: { s: { t: mil(3) } } } },
 };
 const page = (field: FormField): FlowPage => ({
   key: 'build:b1:dieInfo', title: 'Standard 1', group: 'services',

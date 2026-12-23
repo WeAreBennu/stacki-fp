@@ -21,6 +21,7 @@ const ROW = /\('([a-z-]+)', '([a-z_]+)', '((?:[^']|'')*)'::jsonb\)/g;
 const WHOLE_MODULE_MIGRATIONS = [
   '20261216122000_premium_wafer_arrival_notice',
   '20261222120000_qa_batch_7_modules',
+  '20261223120000_qa_batch_8_modules',
 ];
 
 function laterMigratedModules() {

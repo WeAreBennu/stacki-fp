@@ -58,7 +58,7 @@ describe('evaluateStepRules', () => {
     };
     const scope = {
       start: {}, furnished: {}, waferPrep: null,
-      build: { meta: { type: 'standard', name: 'A', dieArrival: null, dieFrom: 'client' }, modules: { package: { package: { package_height: um(10, 'mil') } } } },
+      build: { meta: { type: 'standard', name: 'A', dieArrival: null, dieFrom: 'client', glassLids: 'none' }, modules: { package: { package: { package_height: um(10, 'mil') } } } },
     } as EvaluationContext['scope'];
     const s = step([rule], [field('thickness')]);
     expect(evaluateStepRules(s, ctx({ thickness: um(300) }, scope))).toEqual([

@@ -11,6 +11,7 @@ import {
   packageDetails,
   provider,
 } from './packageParts';
+import { omppRules } from './omppRules';
 import { customerPackageRules } from './packageRules';
 
 export const standardPackage: ModuleSeed = {
@@ -22,7 +23,7 @@ export const standardPackage: ModuleSeed = {
     {
       id: 'package',
       title: 'Package',
-      rules: customerPackageRules(),
+      rules: [...customerPackageRules(), ...omppRules()],
       fields: [
         provider(),
         ...customerPackageSize(),
