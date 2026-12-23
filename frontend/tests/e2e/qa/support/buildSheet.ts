@@ -53,10 +53,11 @@ function sample(field: FormField): unknown {
   }
 }
 
-// Every field of every step filled; hidden ones are pruned by the validator.
+// Every question of every step filled; hidden ones are pruned by the validator.
+// Info blocks hold no answer, so the validator refuses one.
 export function fillSteps(steps: FormStep[]): StepData {
   return Object.fromEntries(
-    steps.map(step => [step.id, Object.fromEntries(step.fields.filter(f => !f.calculate).map(f => [f.id, sample(f)]))]),
+    steps.map(step => [step.id, Object.fromEntries(step.fields.filter(f => !f.calculate && f.type !== 'info').map(f => [f.id, sample(f)]))]),
   );
 }
 
