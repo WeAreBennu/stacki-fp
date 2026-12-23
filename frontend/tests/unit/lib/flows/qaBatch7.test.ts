@@ -136,23 +136,6 @@ describe('sealing "Describe Other"', () => {
   });
 });
 
-describe('frame and ring return', () => {
-  const pickingErrors = (values: Record<string, unknown>) => {
-    const order = filledOrder(null, true);
-    return submit({ ...order, waferPrep: answer(order.waferPrep!, values) }).errors.waferPrep;
-  };
-
-  it('is asked whenever dicing is needed, whatever the die carrier', () => {
-    expect(pickingErrors({
-      'dicing.dicing': 'yes', 'picking.die_carrier': ['waffle_pack'], 'picking.frame_and_ring': undefined,
-    })).toHaveProperty(['picking.frame_and_ring']);
-  });
-
-  it('is not asked without dicing', () => {
-    expect(pickingErrors({ 'dicing.dicing': 'no', 'picking.frame_and_ring': undefined })).toBeUndefined();
-  });
-});
-
 describe('delivery speed charges', () => {
   const delivery = stepOf('shared-start', 'delivery');
   const messages = (speed: string | undefined) =>

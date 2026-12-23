@@ -29,6 +29,7 @@ export const SHARED_SOURCE_FORMS: SourceFormMapping = {
     die: [evidenced(['FM013', 'FM183'], E.sheet1, E.sheet2, E.sheet3), inferred(['FM046'], E.layouts)],
     ids: [inferred(ASSEMBLY, E.layouts)],
     condition: [inferred(ASSEMBLY, E.layouts)],
+    traceability: [inferred(ASSEMBLY, E.layouts)],
   },
   'wire-bond': {
     bonding: [evidenced(ASSEMBLY, E.sheet2, E.sheet3, E.sheet5and6, E.bgaTypeFirst)],

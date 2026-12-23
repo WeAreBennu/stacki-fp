@@ -55,6 +55,15 @@ Merged after the staging delivery; not part of v0.1.0.
 - Die thicker than 12 mil in an OmPP package are flagged for QP review, with a
   button to add back grinding.
 - "Wafer material" is now "Wafer technology/material".
+- Diced wafers are returned on a frame and ring by default. The question about
+  it, and the jelly jar or ESD bag choice, are gone.
+- Assembly sheets ask about die traceability whenever wafer prep did not. The
+  traceability type is one choice from a dropdown, and "Other" asks for a
+  description.
+- "Portion to process" is asked only when the quantity is counted in whole
+  wafers, halves or quarters.
+- The sales rep note asks customers with a non-standard process to get in touch
+  before they start.
 - The build sheet questions follow QP's published forms FM015, FM013, FM046 and
   FM183.
 - Question wording, options and logic updated from QP's feedback, including

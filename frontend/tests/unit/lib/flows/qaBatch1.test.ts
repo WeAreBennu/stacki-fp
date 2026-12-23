@@ -38,7 +38,7 @@ describe('QA Batch 1: quick copy and field updates', () => {
 
   it('#232 adds examples to every die traceability question', () => {
     const waferPrep = fieldOf('wafer-prep', 'picking', 'traceability');
-    const dieInfo = fieldOf('die-info', 'condition', 'traceability');
+    const dieInfo = fieldOf('die-info', 'traceability', 'traceability');
     expect(waferPrep.helpText).toBe('Examples: die type, x,y');
     expect(dieInfo.helpText).toBe('Examples: die type, x,y');
   });

@@ -19,12 +19,6 @@ describe('Feedback Group 1: copy, labels, and disclaimers', () => {
     expect(field.helpText).toMatch(/whole wafer/i);
   });
 
-  it('#277 includes Frame and ring cost default and carcass shipping text', () => {
-    const field = fieldOf('wafer-prep', 'picking', 'frame_and_ring');
-    expect(field.helpText).toMatch(/additional costs/i);
-    expect(field.helpText).toMatch(/jelly jar or ESD bag/i);
-  });
-
   it('#284 adds cost and leadtime disclaimer to Serialization', () => {
     const field = fieldOf('marking', 'marking', 'serialization');
     expect(field.helpText).toContain('(MAY INCREASE MARKING COSTS/LEADTIME)');
@@ -80,7 +74,7 @@ describe('Feedback Group 2: option lists and required-flag tweaks', () => {
   it('#289 provides None required option in Traceability on all sheets', () => {
     for (const [slug, stepId] of [
       ['wafer-prep', 'picking'],
-      ['die-info', 'condition'],
+      ['die-info', 'traceability'],
     ] as const) {
       const field = fieldOf(slug, stepId, 'traceability');
       expect(field.options?.some((o) => o.label === 'None required')).toBe(true);

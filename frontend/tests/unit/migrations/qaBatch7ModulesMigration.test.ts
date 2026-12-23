@@ -13,9 +13,9 @@ const SLUGS = [
   'shared-start', 'furnished-materials', 'wafer-prep', 'die-info', 'standard-package', 'wire-bond',
   'standard-sealing', 'overmold-package', 'bga-package', 'bga-sealing', 'shared-ending',
 ];
-// Republished later by 20261223120000_qa_batch_8_modules
-// (checked against the seeds in qaBatch8ModulesMigration.test.ts).
-const REPUBLISHED = ['wafer-prep', 'standard-package', 'standard-sealing'];
+// Republished later by 20261223120000_qa_batch_8_modules and
+// 20261223180000_qp_call_modules (checked against the seeds in their tests).
+const REPUBLISHED = ['wafer-prep', 'die-info', 'standard-package', 'standard-sealing'];
 const CURRENT = SLUGS.filter((slug) => !REPUBLISHED.includes(slug));
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);

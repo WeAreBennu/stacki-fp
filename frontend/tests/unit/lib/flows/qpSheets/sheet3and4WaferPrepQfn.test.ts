@@ -31,7 +31,7 @@ function order(wireBond: Record<string, unknown>, waferPrep: Record<string, unkn
       'backgrind.backgrind': 'yes', 'backgrind.initial_thickness': mil(31), 'backgrind.final_thickness': mil(7),
       'backgrind.backside_material': 'no', 'dicing.dicing': 'yes', 'dicing.dicing_material': 'wafer',
       'dicing.x_index': um(2840.2), 'dicing.y_index': um(2840.2), 'dicing.street_width': um(80),
-      'picking.pick_place': [], 'picking.traceability': 'yes', 'picking.traceability_type': ['xy'],
+      'picking.pick_place': [], 'picking.traceability': 'yes', 'picking.traceability_type': 'xy',
       ...waferPrep,
     }),
   };
