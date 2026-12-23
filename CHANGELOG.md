@@ -47,6 +47,14 @@ Merged after the staging delivery; not part of v0.1.0.
 
 ### Changed
 
+- Glass lids can no longer be given a marking. The marking page offers only a
+  scribe of the gelpack location and an outside label, and customer supplied
+  lids are asked whether they are glass.
+- Wafer prep blocks a final thickness above the initial thickness, and a street
+  width that is not less than the index.
+- Die thicker than 12 mil in an OmPP package are flagged for QP review, with a
+  button to add back grinding.
+- "Wafer material" is now "Wafer technology/material".
 - The build sheet questions follow QP's published forms FM015, FM013, FM046 and
   FM183.
 - Question wording, options and logic updated from QP's feedback, including

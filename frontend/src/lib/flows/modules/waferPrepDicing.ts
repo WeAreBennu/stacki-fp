@@ -1,5 +1,6 @@
 // Wafer prep steps after backgrind: dicing, pick and place, and return
 // (board: Wafer Prep, from "Dicing needed?" to the acknowledgement).
+import type { FieldRule } from '../../forms/ruleTypes';
 import type { FormField, FormStep } from '../../forms/types';
 import { checks, count, length, opt, optional, radio, text, traceability, when, yesNo } from './fields';
 
@@ -18,10 +19,20 @@ const dieSize = (id: string, label: string, index: string): FormField => ({
   showIf: diced,
 });
 
+const streetWithinIndex = (axis: 'x' | 'y'): FieldRule => ({
+  id: `street_width_within_${axis}_index`,
+  field: 'street_width',
+  operator: 'lt',
+  right: { ref: `dicing.${axis}_index` },
+  severity: 'error',
+  message: `Street width must be less than the ${axis.toUpperCase()} index.`,
+});
+
 export const waferPrepDicingSteps: FormStep[] = [
   {
     id: 'dicing',
     title: 'Dicing',
+    rules: [streetWithinIndex('x'), streetWithinIndex('y')],
     fields: [
       yesNo('dicing', 'Dicing needed?'),
       radio('dicing_material', 'What is being diced?', [

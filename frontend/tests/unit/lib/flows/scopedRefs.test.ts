@@ -8,7 +8,7 @@ const scope = {
   furnished: {},
   waferPrep: null,
   build: {
-    meta: { type: 'bgaFcCob', name: 'B1', dieArrival: 'wafer_prep', dieFrom: 'wafer_prep' },
+    meta: { type: 'bgaFcCob', name: 'B1', dieArrival: 'wafer_prep', dieFrom: 'wafer_prep', glassLids: 'some' },
     modules: { package: { package: { assembly_type: ['wire_bond'] } } },
   },
 } as unknown as EvaluationContext['scope'];
@@ -59,6 +59,11 @@ describe('resolveReference', () => {
     expect(resolveReference('build.meta.dieArrival', ctx({ scope }))).toBe('wafer_prep');
     expect(resolveReference('build.meta.dieFrom', ctx({ scope }))).toBe('wafer_prep');
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('reads glass lids as none where there is no build, as in the module preview', () => {
+    expect(resolveReference('build.meta.glassLids', ctx({ scope }))).toBe('some');
+    expect(resolveReference('build.meta.glassLids', ctx({}))).toBe('none');
   });
 
   it('warns and returns undefined for an unknown build.meta key', () => {

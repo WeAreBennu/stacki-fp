@@ -20,6 +20,8 @@ const SAMPLE: Record<string, unknown> = {
 
 function valueFor(field: FormField): unknown {
   if (field.calculate) return undefined;
+  // The street must be narrower than the index.
+  if (field.id === 'street_width') return { value: 50, unit: 'um' };
   if (field.type === 'unit') return { value: 100, unit: field.units?.[0]?.value ?? 'um' };
   if (field.type === 'pin1_orientation') return { corner: 'top_left', rotation: '0' };
   if (field.type === 'file') return { path: `qa/${field.id}.pdf`, name: `${field.id}.pdf`, size: 1 };

@@ -13,6 +13,10 @@ const SLUGS = [
   'shared-start', 'furnished-materials', 'wafer-prep', 'die-info', 'standard-package', 'wire-bond',
   'standard-sealing', 'overmold-package', 'bga-package', 'bga-sealing', 'shared-ending',
 ];
+// Republished later by 20261223120000_qa_batch_8_modules
+// (checked against the seeds in qaBatch8ModulesMigration.test.ts).
+const REPUBLISHED = ['wafer-prep', 'standard-package', 'standard-sealing'];
+const CURRENT = SLUGS.filter((slug) => !REPUBLISHED.includes(slug));
 const sql = readFileSync(resolve(import.meta.dirname, `../../../../supabase/migrations/${MIGRATION}.sql`), 'utf8');
 const rows = migratedModules(sql);
 
@@ -21,7 +25,12 @@ describe(MIGRATION, () => {
     expect(rows.map((row) => row.slug)).toEqual(SLUGS);
   });
 
-  it.each(SLUGS)('%s equals its seed and is a valid module', (slug) => {
+  it.each(REPUBLISHED)('%s is a valid module schema', (slug) => {
+    const { name, description, steps } = rows.find((candidate) => candidate.slug === slug)!;
+    expect(() => updateFormSchemaInput.parse({ name, description, steps })).not.toThrow();
+  });
+
+  it.each(CURRENT)('%s equals its seed and is a valid module', (slug) => {
     const row = rows.find((candidate) => candidate.slug === slug)!;
     const seed = BUILD_SHEET_MODULES.find((module) => module.slug === slug)!;
     const { name, description, steps } = JSON.parse(JSON.stringify(seed));

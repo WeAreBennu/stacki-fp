@@ -8,7 +8,7 @@ export const waferPrep: ModuleSeed = {
   slug: 'wafer-prep',
   name: 'Wafer prep',
   description:
-    'Backgrind, dicing and pick and place. Left out for now: final thinner than initial, street width and chipping limit checks, die size, thickness, bump info and traceability carried into assembly, the traceability note required for Other (rules layer, prefill and lookup data).',
+    'Backgrind, dicing and pick and place. Left out for now: chipping limit checks, die size, thickness, bump info and traceability carried into assembly, the traceability note required for Other (rules layer, prefill and lookup data).',
   steps: [
     {
       id: 'wafer',
@@ -26,7 +26,7 @@ export const waferPrep: ModuleSeed = {
       ],
       fields: [
         text('project_name', 'Project name'),
-        text('wafer_material', 'Wafer material'),
+        text('wafer_material', 'Wafer technology/material'),
         // Usually given in mm, whatever the order's default unit is.
         length('diameter', 'Diameter', { ownUnit: true }),
         radio('processing', 'Portion to process', [
@@ -78,6 +78,16 @@ export const waferPrep: ModuleSeed = {
     {
       id: 'backgrind',
       title: 'Backgrind',
+      rules: [
+        {
+          id: 'final_thickness_within_initial',
+          field: 'final_thickness',
+          operator: 'lte',
+          right: { ref: 'backgrind.initial_thickness' },
+          severity: 'error',
+          message: 'Final thickness cannot be more than the initial thickness.',
+        },
+      ],
       fields: [
         yesNo('backgrind', 'Backgrind needed?'),
         length('initial_thickness', 'Initial thickness', { showIf: when('backgrind.backgrind', 'yes') }),

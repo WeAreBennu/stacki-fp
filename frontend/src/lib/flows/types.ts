@@ -32,7 +32,11 @@ export interface FlowDefinition {
   guarded: GuardedField[];
 }
 
-export interface BuildMeta { type: BuildType; name: string; dieArrival: DieArrival | null; dieFrom: DieFrom }
+// How many of a build's sealing configurations use a glass lid.
+export type GlassLids = 'none' | 'some' | 'all';
+export interface BuildMeta {
+  type: BuildType; name: string; dieArrival: DieArrival | null; dieFrom: DieFrom; glassLids: GlassLids;
+}
 export interface FlowScope {
   start: StepData; furnished: StepData; waferPrep: StepData | null;
   build?: { meta: BuildMeta; modules: Record<string, StepData> };

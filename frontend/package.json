@@ -97,6 +97,8 @@
     "@sentry/cli"
   ],
   "overrides": {
+    "domutils": "^4.1.2",
+    "postcss-selector-parser": "^7.1.8",
     "qs": "^6.16.0",
     "ws": "^8.23.0"
   }

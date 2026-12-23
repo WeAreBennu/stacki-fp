@@ -5,7 +5,7 @@ import type { EvaluationContext } from '@/lib/forms/types';
 import type { BuildMeta } from './types';
 
 const FIXED_SECTIONS = new Set(['start', 'furnished', 'waferPrep']);
-const META_KEYS = new Set<keyof BuildMeta>(['type', 'name', 'dieArrival', 'dieFrom']);
+const META_KEYS = new Set<keyof BuildMeta>(['type', 'name', 'dieArrival', 'dieFrom', 'glassLids']);
 
 export function resolveReference(ref: string, context: EvaluationContext): unknown {
   const parts = ref.split('.');
@@ -19,6 +19,9 @@ export function resolveReference(ref: string, context: EvaluationContext): unkno
     const section = context.scope?.[p0 as 'start' | 'furnished' | 'waferPrep'];
     return (section as Record<string, Record<string, unknown>> | null | undefined)?.[p1]?.[p2];
   }
+
+  // Without a build (the module preview) there are no lids, so marking shows as usual.
+  if (ref === 'build.meta.glassLids') return context.scope?.build?.meta.glassLids ?? 'none';
 
   if (parts.length === 3 && p0 === 'build' && p1 === 'meta' && p2 && META_KEYS.has(p2 as keyof BuildMeta)) {
     return context.scope?.build?.meta[p2 as keyof BuildMeta];

@@ -133,6 +133,7 @@ describe('resolveFlow build sections', () => {
       name: 'Om 1',
       dieArrival: 'wafer_prep',
       dieFrom: 'wafer_prep',
+      glassLids: 'none',
     });
   });
 
