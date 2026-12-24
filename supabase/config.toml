@@ -252,7 +252,8 @@ subject = "You have a QP Build Sheet Portal account"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.magic_link]
-subject = "Your QP Build Sheet Portal sign-in link"
+# Doubles as the submission notice: see the template.
+subject = '{{ if gt (len .RedirectTo) (len (printf "%s/auth/confirm" .SiteURL)) }}New build sheet submitted{{ else }}Your QP Build Sheet Portal sign-in link{{ end }}'
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.recovery]

@@ -151,7 +151,7 @@ Do these in order, per project:
    | Template | Subject | Body |
    |----------|---------|------|
    | Invite user | `You have a QP Build Sheet Portal account` | `supabase/templates/invite.html` |
-   | Magic link | `Your QP Build Sheet Portal sign-in link` | `supabase/templates/magic_link.html` |
+   | Magic link | `{{ if gt (len .RedirectTo) (len (printf "%s/auth/confirm" .SiteURL)) }}New build sheet submitted{{ else }}Your QP Build Sheet Portal sign-in link{{ end }}` | `supabase/templates/magic_link.html` |
    | Reset password | `Reset your QP Build Sheet Portal password` | `supabase/templates/recovery.html` |
 
    The link in each must read `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=...`,

@@ -51,6 +51,7 @@ Sentry is configured via `@sentry/astro` in `frontend/astro.config.mjs` (org `be
 | Name | Type | Stored in | Rotation requires redeploy? |
 | --- | --- | --- | --- |
 | `SUPABASE_SERVICE_ROLE_KEY` | Runtime secret | Cloudflare Worker secret | No |
+| `SUBMISSION_NOTICE_RECIPIENTS` | Runtime setting, comma-separated emails | Cloudflare Worker secret | No |
 | `PUBLIC_SUPABASE_URL` | Build-time variable (public) | GitHub environment | Yes |
 | `PUBLIC_SUPABASE_ANON_KEY` | Build-time variable (public) | GitHub environment | Yes |
 | `PUBLIC_SITE_URL` | Build-time variable (optional, public) | GitHub environment | Yes |
@@ -123,4 +124,27 @@ Production custom SMTP is not yet configured (tracked in issue #296). Supabase's
 
 - **Client sign-in**: remains in `password` mode until custom SMTP is configured. Switching to `email_link` mode is documented in [Auth setup](../auth-setup.md).
 - **Password reset emails**: `/auth/forgot-password` relies on working SMTP. Until custom SMTP is live, admins reset passwords manually via **Reset password** in `/admin/users` and share the temporary password out of band.
-- **Submission and edit-request notifications**: application-level email notifications (for new submissions, status changes, or edit requests) are not yet implemented. Customers and QP staff check the portal for status updates.
+- **Submission notices**: the QP team is emailed when a build sheet is submitted. See below.
+- **Other notifications**: customer receipts, status changes and edit requests send no email yet. Customers and QP staff check the portal for those.
+
+### Submission notices
+
+Each submit emails `SUBMISSION_NOTICE_RECIPIENTS` the reference and a link to the submitted queue, never form values. Supabase Auth can only send account emails, so the notice is a magic-link email that `supabase/templates/magic_link.html` renders as a notice, without a sign-in token.
+
+Setup, per project:
+
+1. Give every recipient an active portal account with that exact address (`/admin/users`). A shared inbox needs its own account.
+2. While custom SMTP is off, add every recipient to the Supabase organization (Organization > Team) and have them accept. The built-in mailer refuses anyone else. Give the lowest role available: membership also grants Supabase access.
+3. Authentication > URL Configuration: Site URL must equal the portal origin (`PUBLIC_SITE_URL`, or the address people open when that is unset). Otherwise the notice arrives as a plain sign-in email.
+4. Authentication > Emails > Templates > Magic link: paste the subject from [Auth setup](../auth-setup.md#switch-to-email_link) and the body from `supabase/templates/magic_link.html`. Do this before step 5.
+5. `bunx wrangler secret put SUBMISSION_NOTICE_RECIPIENTS --name qp-build-sheet-portal`, for example `sales@example.com,ops@example.com`.
+6. Submit a test build sheet and check each inbox, including spam.
+
+Limits:
+
+- The built-in mailer has a small hourly cap, shared with password resets. Each recipient of each submission counts as one email.
+- Supabase also refuses a second email to the same address within a minute, so two submissions close together can produce one notice.
+- A refused notice is not queued. It is logged as `Submission notice failed` and sent to Sentry; outages are tried three times first. The submission itself is always saved, so treat the submitted queue as the source of truth.
+- A notice replaces any unused sign-in or password reset link the recipient was sent earlier.
+
+Custom SMTP (issue #296) removes step 2 and allows a higher cap.
