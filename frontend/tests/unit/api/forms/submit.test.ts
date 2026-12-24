@@ -19,12 +19,19 @@ vi.mock('@/lib/pdf/stored', () => ({
   storeSubmissionPdfs: vi.fn(async () => undefined),
 }));
 
+vi.mock('@/lib/notifications/createSubmissionNoticeDeps', () => ({
+  createSubmissionNoticeDeps: vi.fn(() => ({ notice: true })),
+}));
+vi.mock('@/lib/notifications/submissionNotice', () => ({ notifySubmission: vi.fn(async () => undefined) }));
+
 import { POST } from '@/pages/api/forms/[id]/submit';
 import { recordValidationEvents } from '@/lib/analytics/recordValidationEvents';
 import { submitFlowResponse } from '@/lib/flows/flowWriteResponses';
 import { getFormSchema, submitForm } from '@/lib/forms/formService';
 import { getSubmission } from '@/lib/submissions/submissionService';
 import { createSubmissionPdfDeps, storeSubmissionPdfs } from '@/lib/pdf/stored';
+import { createSubmissionNoticeDeps } from '@/lib/notifications/createSubmissionNoticeDeps';
+import { notifySubmission } from '@/lib/notifications/submissionNotice';
 
 const schema = {
   id: 'form_1',
@@ -41,6 +48,7 @@ function ctx(user: any, body: any, cfContext?: { waitUntil: (p: Promise<unknown>
   return {
     locals: { user, cfContext },
     params: { id: 'form_1' },
+    url: new URL('https://portal.example.com/api/forms/form_1/submit'),
     request: { json: async () => body },
   } as any;
 }
@@ -118,6 +126,7 @@ describe('POST /api/forms/[id]/submit', () => {
     // The flow submit gets the same PDF-on-submit step.
     await vi.mocked(submitFlowResponse).mock.calls[0][3]('flow-id');
     expect(storeSubmissionPdfs).toHaveBeenCalledWith({ deps: true }, getSubmission, 'flow-id');
+    expect(notifySubmission).toHaveBeenCalledWith({ notice: true }, 'flow-id');
   });
 
   it('stores both PDFs of the new submission inline when there is no Workers context', async () => {
@@ -128,6 +137,35 @@ describe('POST /api/forms/[id]/submit', () => {
 
     expect(createSubmissionPdfDeps).toHaveBeenCalledWith({ server: true });
     expect(storeSubmissionPdfs).toHaveBeenCalledWith({ deps: true }, getSubmission, 'new-id');
+  });
+
+  it('emails the QP team about the new submission', async () => {
+    vi.stubEnv('PUBLIC_SITE_URL', '');
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    vi.mocked(submitForm).mockResolvedValue('new-id');
+
+    await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: { name: 'Ada' } } }));
+
+    expect(createSubmissionNoticeDeps).toHaveBeenCalledWith({ server: true }, 'https://portal.example.com');
+    expect(notifySubmission).toHaveBeenCalledWith({ notice: true }, 'new-id');
+    vi.unstubAllEnvs();
+  });
+
+  it('sends no email when the submission is refused', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: {} } }));
+    expect(notifySubmission).not.toHaveBeenCalled();
+  });
+
+  it('still answers 200 and stores the PDFs when the email step fails', async () => {
+    vi.mocked(getFormSchema).mockResolvedValue(schema);
+    vi.mocked(submitForm).mockResolvedValue('new-id');
+    vi.mocked(notifySubmission).mockRejectedValueOnce(new Error('mail'));
+
+    const response = await POST(ctx({ id: 'u1', role: 'developer' }, { data: { step_1: { name: 'Ada' } } }));
+
+    expect(response.status).toBe(200);
+    expect(storeSubmissionPdfs).toHaveBeenCalled();
   });
 
   it('hands the PDF work to waitUntil on Workers', async () => {

@@ -191,7 +191,8 @@ services:
       GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://mail-templates/magic_link.html
       GOTRUE_MAILER_TEMPLATES_RECOVERY: http://mail-templates/recovery.html
       GOTRUE_MAILER_SUBJECTS_INVITE: You have a QP Build Sheet Portal account
-      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Your QP Build Sheet Portal sign-in link
+      # The magic-link email doubles as the submission notice (magic_link.html).
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: '{{ if gt (len .RedirectTo) (len (printf "%s/auth/confirm" .SiteURL)) }}New build sheet submitted{{ else }}Your QP Build Sheet Portal sign-in link{{ end }}'
       GOTRUE_MAILER_SUBJECTS_RECOVERY: Reset your QP Build Sheet Portal password
       
       GOTRUE_EXTERNAL_PHONE_ENABLED: ${ENABLE_PHONE_SIGNUP:-false}

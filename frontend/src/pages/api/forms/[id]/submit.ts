@@ -12,6 +12,9 @@ import { createServerClient } from '@/lib/db/supabase';
 import { recordValidationEvents } from '@/lib/analytics/recordValidationEvents';
 import { getSubmission } from '@/lib/submissions/submissionService';
 import { createSubmissionPdfDeps, storeSubmissionPdfs } from '@/lib/pdf/stored';
+import { canonicalSiteUrl } from '@/lib/auth/emailLink';
+import { createSubmissionNoticeDeps } from '@/lib/notifications/createSubmissionNoticeDeps';
+import { notifySubmission } from '@/lib/notifications/submissionNotice';
 import { runAfterResponse, type WaitUntilContext } from '@/lib/runtime/runAfterResponse';
 
 export const prerender = false;
@@ -27,6 +30,17 @@ function pdfOnSubmit(locals: App.Locals): (submissionId: string) => Promise<void
     );
 }
 
+// Emails the QP team (#12), on the same terms as the PDFs: after the
+// response, and a failure never reaches the client.
+function noticeOnSubmit(locals: App.Locals, origin: string): (submissionId: string) => Promise<void> {
+  const context = (locals as { cfContext?: WaitUntilContext }).cfContext;
+  const siteUrl = canonicalSiteUrl(import.meta.env.PUBLIC_SITE_URL, origin);
+  return (submissionId) =>
+    runAfterResponse(context, () =>
+      notifySubmission(createSubmissionNoticeDeps(createServerClient(), siteUrl), submissionId),
+    );
+}
+
 function logValidationErrors(locals: App.Locals, formSlug: string, details: unknown): Promise<void> {
   const context = (locals as { cfContext?: WaitUntilContext }).cfContext;
   return runAfterResponse(context, () =>
@@ -34,10 +48,15 @@ function logValidationErrors(locals: App.Locals, formSlug: string, details: unkn
   );
 }
 
-export const POST: APIRoute = async ({ params, request, locals }) => {
+export const POST: APIRoute = async ({ params, request, locals, url }) => {
   const authResult = requireRole(locals);
   if (authResult instanceof Response) return authResult;
-  const afterSubmit = pdfOnSubmit(locals);
+  const sendNotice = noticeOnSubmit(locals, url.origin);
+  const storePdfs = pdfOnSubmit(locals);
+  const afterSubmit = async (submissionId: string) => {
+    await sendNotice(submissionId);
+    await storePdfs(submissionId);
+  };
 
   try {
     const { id: formId } = params;
